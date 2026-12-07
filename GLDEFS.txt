@@ -1,0 +1,14 @@
+// Dynamic lights (hardware renderer, when lights are enabled).
+
+// An unsearched computer's screen glows green.
+pointlight SURV_PCSCREEN
+{
+	color 0.05 0.22 0.08
+	size 12
+	offset 0 38 0
+}
+
+object SurvComputer
+{
+	frame SVPCA { light SURV_PCSCREEN }
+}

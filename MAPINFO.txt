@@ -2,7 +2,7 @@ GameInfo
 {
 	PlayerClasses = "SurvivorPlayer"
 	StatusBarClass = "SurvStatusBar"
-	AddEventHandlers = "SurvData", "SurvEvents", "SurvDayNight", "SurvWaves"
+	AddEventHandlers = "SurvData", "SurvEvents", "SurvDayNight", "SurvWaves", "SurvAftermath"
 }
 
 // Editor numbers for Ultimate Doom Builder (20000+ is ours).
@@ -26,6 +26,18 @@ DoomEdNums
 	20018 = SurvBarricadeKit
 	20019 = SurvWiring
 	20020 = SurvSwitchPart
+	// dead demons (aftermath of the Doom guy's fight)
+	20030 = SurvDeadZombie
+	20031 = SurvDeadShotgunner
+	20032 = SurvDeadChaingunner
+	20033 = SurvDeadImp
+	20034 = SurvDeadDemon
+	20035 = SurvDeadCaco
+	20036 = SurvDeadKnight
+	20037 = SurvDeadBaron
+	20038 = SurvDeadRevenant
+	20039 = SurvDeadMancubus
+	20040 = SurvDeadArachnotron
 }
 
 Map MAP01 "Outpost Delta"

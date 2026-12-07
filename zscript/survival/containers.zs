@@ -213,7 +213,7 @@ class SurvComputer : SurvContainer
 	States
 	{
 	Spawn:
-		SVPC A -1 Bright;	// screen still glowing
+		SVPC A -1;		// screen still glowing (GLDEFS light)
 		Stop;
 	Searched:		// screen dead, case opened
 		SVPC B -1;
