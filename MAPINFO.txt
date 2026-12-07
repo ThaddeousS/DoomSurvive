@@ -1,0 +1,55 @@
+GameInfo
+{
+	PlayerClasses = "SurvivorPlayer"
+	StatusBarClass = "SurvStatusBar"
+	AddEventHandlers = "SurvData", "SurvEvents", "SurvDayNight", "SurvWaves"
+}
+
+// Editor numbers for Ultimate Doom Builder (20000+ is ours).
+DoomEdNums
+{
+	20001 = SurvCrate
+	20002 = SurvLocker
+	20003 = SurvCorpse
+	20004 = SurvWaterTank
+	20006 = SurvExitSwitch
+	20007 = SurvDesk
+	20008 = SurvComputer
+	20010 = SurvScrapMetal
+	20011 = SurvCloth
+	20012 = SurvChemicals
+	20013 = SurvDirtyWater
+	20014 = SurvCannedFood
+	20015 = SurvCleanWater
+	20016 = SurvBandage
+	20017 = SurvMedkit
+	20018 = SurvBarricadeKit
+	20019 = SurvWiring
+	20020 = SurvSwitchPart
+}
+
+Map MAP01 "Outpost Delta"
+{
+	LevelNum = 1
+	Cluster = 1
+	Sky1 = "SKY1"
+	Music = "D_DEAD"
+	Next = "EndTitle"	// the exit switch ends the slice; point this at MAP02 once it exists
+	NoIntermission
+}
+
+// The base is a hub: map state persists as you move between its maps.
+// ExitText is shown when the player leaves the cluster (the exit switch).
+Cluster 1
+{
+	Hub
+	ExitText = "The repaired switch hums to life and the",
+		"blast doors grind open. Cold air rushes in",
+		"from the dark beyond Outpost Delta.",
+		"",
+		"You made it out... for now.",
+		"",
+		"End of the vertical slice."
+	Flat = "FLOOR0_6"
+	Music = "D_READ_M"
+}

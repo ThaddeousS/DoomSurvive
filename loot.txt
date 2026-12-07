@@ -1,0 +1,54 @@
+// Loot tables for searchable containers, read at startup.
+//
+//   table <name> <min rolls> <max rolls>
+//     <item class | none> <weight> <min amount> <max amount>
+//
+// Each roll picks one entry by weight. "none" is an empty roll.
+
+table crate 2 3
+	SurvScrapMetal   40 1 3
+	SurvCloth        20 1 2
+	SurvChemicals    15 1 1
+	SurvWiring       14 1 2
+	SurvCannedFood   12 1 1
+	Clip             10 5 10
+	Shell             5 2 4
+	none             10
+
+table locker 1 3
+	SurvCloth        30 1 2
+	SurvCannedFood   18 1 1
+	SurvDirtyWater   15 1 1
+	SurvCleanWater    8 1 1
+	SurvBandage      12 1 1
+	SurvChemicals     8 1 1
+	SurvWiring       12 1 2
+	Clip             12 5 10
+	none             15
+
+table corpse 1 2
+	Clip             30 4 8
+	SurvBandage      20 1 1
+	SurvCannedFood   15 1 1
+	SurvCloth        15 1 1
+	SurvWiring        6 1 1
+	Shell            10 2 4
+	none             20
+
+table desk 1 3
+	SurvCloth        15 1 2
+	SurvCannedFood   15 1 1
+	SurvBandage      12 1 1
+	SurvCleanWater    8 1 1
+	SurvChemicals     8 1 1
+	SurvWiring        8 1 1
+	Clip             15 4 8
+	none             20
+
+table computer 1 3
+	SurvWiring       45 1 3
+	SurvScrapMetal   30 1 2
+	SurvChemicals     8 1 1
+
+table watertank 1 1
+	SurvDirtyWater   100 2 3

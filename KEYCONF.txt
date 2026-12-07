@@ -1,0 +1,29 @@
+alias surv_inventory "openmenu SurvInventoryMenu"
+alias surv_crafting "openmenu SurvCraftMenu"
+alias surv_eatkey "netevent surv_eat"
+alias surv_drinkkey "netevent surv_drink"
+alias surv_healkey "netevent surv_heal"
+alias surv_clockkey "toggle surv_showclock"
+alias surv_nightkey "netevent surv_night"
+alias surv_daykey "netevent surv_day"
+
+addkeysection "Doom Survival" DoomSurvivalKeys
+addmenukey "Inventory" surv_inventory
+addmenukey "Crafting" surv_crafting
+addmenukey "Eat" surv_eatkey
+addmenukey "Drink" surv_drinkkey
+addmenukey "Bandage / medkit" surv_healkey
+addmenukey "Show / hide clock" surv_clockkey
+addmenukey "Test: skip to night" surv_nightkey
+addmenukey "Test: skip to day" surv_daykey
+
+defaultbind i surv_inventory
+defaultbind c surv_crafting
+defaultbind f surv_eatkey
+defaultbind g surv_drinkkey
+defaultbind h surv_healkey
+defaultbind t surv_clockkey
+defaultbind "=" surv_nightkey
+defaultbind kp+ surv_nightkey
+defaultbind - surv_daykey
+defaultbind kp- surv_daykey

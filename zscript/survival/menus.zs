@@ -1,0 +1,734 @@
+// Grid screens: inventory (I), crafting (C) and the loot screen that opens
+// when a container is searched (drag items between container and player).
+// All are non-pausing menus: the game keeps running while they're open.
+// Anything that changes game state is sent to SurvEvents as a network event.
+
+// One grid of item blocks on a screen.
+class SurvGrid ui
+{
+	String label;
+	double x;
+	double y;
+	int cols;
+	int rows;
+	int sel;
+	int topRow;
+
+	Array<TextureID> icon;
+	Array<int> count;
+	Array<bool> disabled;	// drawn with a red overlay
+	Array<int> ref;			// what the block stands for; meaning set by the menu
+
+	void Clear()
+	{
+		icon.Clear();
+		count.Clear();
+		disabled.Clear();
+		ref.Clear();
+	}
+
+	void Add(TextureID ic, int n, int r, bool dis = false)
+	{
+		icon.Push(ic);
+		count.Push(n);
+		ref.Push(r);
+		disabled.Push(dis);
+	}
+
+	// Adds an item amount split into blocks of its stack size.
+	void AddStacks(class<Inventory> cls, int amount, int r)
+	{
+		int stack = SurvInvUtil.StackSize(cls);
+		TextureID ic = GetDefaultByType(cls).Icon;
+		while (amount > 0)
+		{
+			int n = min(stack, amount);
+			Add(ic, n, r);
+			amount -= n;
+		}
+	}
+
+	int Size() { return icon.Size(); }
+	double Width() { return cols * SurvGridMenu.PITCH - SurvGridMenu.GAP; }
+	double Height() { return rows * SurvGridMenu.PITCH - SurvGridMenu.GAP; }
+
+	void ClampSelection()
+	{
+		sel = clamp(sel, 0, max(0, Size() - 1));
+		int row = sel / cols;
+		if (row < topRow) topRow = row;
+		if (row >= topRow + rows) topRow = row - rows + 1;
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Base screen: one or more grids, keyboard + mouse, drag and drop
+// ---------------------------------------------------------------------------
+
+class SurvGridMenu : GenericMenu
+{
+	// Layout in a 480x300 virtual screen, scaled uniformly and centered.
+	const VW = 480;
+	const VH = 300;
+	const SLOT = 32;
+	const GAP = 4;
+	const PITCH = 36;		// SLOT + GAP
+	const GRID_X = 98;		// centers an 8-column grid
+
+	Array<SurvGrid> grids;
+	int focus;
+
+	// mouse / drag state (virtual coordinates)
+	bool pressed;
+	bool dragging;
+	bool pressWasSelected;
+	int dragGrid;
+	int dragIndex;
+	double pressX;
+	double pressY;
+	double mouseX;
+	double mouseY;
+
+	double scale;
+	double virtW;
+	double virtH;
+	double offX;
+	double offY;
+
+	// --- for subclasses ------------------------------------------------------
+	virtual void Setup() {}							// create grids
+	virtual void Rebuild() {}						// refill grids from game state (every tic)
+	virtual void Activate(int g, int index) {}		// Enter / click a selected block again
+	virtual void Dropped(int fromGrid, int index, int toGrid) {}
+	virtual void DrawDetails(int g, int index, double y) {}
+	virtual void DrawExtras() {}
+	virtual bool ClickExtras(double x, double y) { return false; }
+	virtual bool OnKey(int ch) { return false; }
+	virtual String Title() { return ""; }
+	virtual String EmptyText(int g) { return ""; }
+	virtual String ToggleCommand() { return ""; }	// key that closes this screen
+	virtual String OtherCommand() { return ""; }	// key that switches to OtherMenu
+	virtual Name OtherMenu() { return 'None'; }
+	virtual String Hints() { return ""; }
+	virtual bool StillValid() { return true; }
+
+	SurvGrid AddGrid(double x, double y, int cols, int rows)
+	{
+		let g = new("SurvGrid");
+		g.x = x;
+		g.y = y;
+		g.cols = cols;
+		g.rows = rows;
+		grids.Push(g);
+		return g;
+	}
+
+	override void Init(Menu parent)
+	{
+		Super.Init(parent);
+		menuactive = Menu.OnNoPause;
+		DontDim = true;
+		UpdateTransform();
+		Setup();
+		Rebuild();
+	}
+
+	override void Ticker()
+	{
+		Super.Ticker();
+		let pmo = players[consoleplayer].mo;
+		if (!pmo || pmo.health <= 0 || !StillValid())
+		{
+			Close();
+			return;
+		}
+		Rebuild();
+		for (int i = 0; i < grids.Size(); i++) grids[i].ClampSelection();
+		// Keyboard focus skips empty grids.
+		if (grids.Size() && grids[focus].Size() == 0)
+		{
+			for (int i = 0; i < grids.Size(); i++)
+			{
+				if (grids[i].Size() > 0) { focus = i; break; }
+			}
+		}
+	}
+
+	// --- keyboard ----------------------------------------------------------------
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (grids.Size() == 0) return Super.MenuEvent(mkey, fromcontroller);
+		let g = grids[focus];
+		int oldSel = g.sel;
+		int oldFocus = focus;
+		switch (mkey)
+		{
+		case MKEY_Left:
+			if (g.sel > 0) g.sel--;
+			break;
+		case MKEY_Right:
+			if (g.sel + 1 < g.Size()) g.sel++;
+			break;
+		case MKEY_Up:
+			if (g.sel >= g.cols) g.sel -= g.cols;
+			else MoveFocus(-1, g.sel % g.cols);
+			break;
+		case MKEY_Down:
+			if (g.sel + g.cols < g.Size()) g.sel += g.cols;
+			else MoveFocus(1, g.sel % g.cols);
+			break;
+		case MKEY_Enter:
+			if (g.Size() > 0) Activate(focus, g.sel);
+			return true;
+		default:
+			return Super.MenuEvent(mkey, fromcontroller);
+		}
+		grids[focus].ClampSelection();
+		if (focus != oldFocus || grids[focus].sel != oldSel) MenuSound("menu/cursor");
+		return true;
+	}
+
+	// Moves keyboard focus to the next/previous non-empty grid, keeping the column.
+	void MoveFocus(int dir, int col)
+	{
+		for (int i = focus + dir; i >= 0 && i < grids.Size(); i += dir)
+		{
+			let g = grids[i];
+			if (g.Size() == 0) continue;
+			focus = i;
+			if (dir > 0) g.sel = min(col, g.Size() - 1);
+			else g.sel = min(((g.Size() - 1) / g.cols) * g.cols + col, g.Size() - 1);
+			return;
+		}
+	}
+
+	override bool OnUIEvent(UIEvent ev)
+	{
+		if (ev.Type == UIEvent.Type_KeyDown)
+		{
+			if (KeyMatches(ToggleCommand(), ev.KeyChar))
+			{
+				Close();
+				MenuSound("menu/clear");
+				return true;
+			}
+			if (KeyMatches(OtherCommand(), ev.KeyChar))
+			{
+				Close();
+				Menu.SetMenu(OtherMenu());
+				return true;
+			}
+			if (OnKey(String.CharLower(ev.KeyChar))) return true;
+		}
+		return Super.OnUIEvent(ev);
+	}
+
+	static bool KeyMatches(String command, int ch)
+	{
+		if (command.Length() == 0 || ch <= 0) return false;
+		int k1, k2;
+		[k1, k2] = Bindings.GetKeysForCommand(command);
+		for (int i = 0; i < 2; i++)
+		{
+			int k = i == 0 ? k1 : k2;
+			if (!k) continue;
+			String keyName = KeyBindings.NameKeys(k, 0, false);
+			keyName = keyName.Filter();
+			if (keyName.Length() == 1 && String.CharLower(keyName.ByteAt(0)) == String.CharLower(ch)) return true;
+		}
+		return false;
+	}
+
+	// --- mouse: click to select, click again to activate, drag between grids ------
+
+	override bool MouseEvent(int type, int mx, int my)
+	{
+		mouseX = mx / scale - offX;
+		mouseY = my / scale - offY;
+
+		if (type == MOUSE_Click)
+		{
+			pressed = false;
+			if (ClickExtras(mouseX, mouseY)) return true;
+			int g = GridAt(mouseX, mouseY);
+			int idx = g >= 0 ? SlotAt(g, mouseX, mouseY) : -1;
+			if (idx < 0) return true;
+			pressWasSelected = (g == focus && idx == grids[g].sel);
+			if (!pressWasSelected) MenuSound("menu/cursor");
+			focus = g;
+			grids[g].sel = idx;
+			pressed = true;
+			dragging = false;
+			dragGrid = g;
+			dragIndex = idx;
+			pressX = mouseX;
+			pressY = mouseY;
+		}
+		else if (type == MOUSE_Move)
+		{
+			if (pressed && !dragging && grids.Size() > 1 && (abs(mouseX - pressX) > 4 || abs(mouseY - pressY) > 4)) dragging = true;
+		}
+		else if (type == MOUSE_Release)
+		{
+			if (dragging)
+			{
+				int g = GridAt(mouseX, mouseY);
+				if (g >= 0 && g != dragGrid && dragIndex < grids[dragGrid].Size()) Dropped(dragGrid, dragIndex, g);
+			}
+			else if (pressed && pressWasSelected) Activate(dragGrid, dragIndex);
+			pressed = false;
+			dragging = false;
+		}
+		return true;
+	}
+
+	// Grid whose panel contains the point, or -1.
+	int GridAt(double x, double y)
+	{
+		for (int i = 0; i < grids.Size(); i++)
+		{
+			let g = grids[i];
+			if (x >= g.x - 6 && x <= g.x + g.Width() + 6 && y >= g.y - 6 && y <= g.y + g.Height() + 6) return i;
+		}
+		return -1;
+	}
+
+	// Filled block under the point, or -1.
+	int SlotAt(int gi, double x, double y)
+	{
+		let g = grids[gi];
+		double cx = x - g.x;
+		double cy = y - g.y;
+		if (cx < 0 || cy < 0) return -1;
+		int c = int(cx / PITCH);
+		int r = int(cy / PITCH);
+		if (c >= g.cols || r >= g.rows) return -1;
+		if (cx - c * PITCH > SLOT || cy - r * PITCH > SLOT) return -1;	// in a gap
+		int idx = (g.topRow + r) * g.cols + c;
+		return idx < g.Size() ? idx : -1;
+	}
+
+	// --- drawing helpers (coordinates in the 480x300 layout) -----------------------
+
+	void UpdateTransform()
+	{
+		double sw = screen.GetWidth();
+		double sh = screen.GetHeight();
+		scale = min(sw / VW, sh / VH);
+		virtW = sw / scale;
+		virtH = sh / scale;
+		offX = (virtW - VW) / 2;
+		offY = (virtH - VH) / 2;
+	}
+
+	void Rect(double x, double y, double w, double h, Color c, double alpha = 1.0)
+	{
+		screen.Dim(c, alpha, int((offX + x) * scale), int((offY + y) * scale), int(ceil(w * scale)), int(ceil(h * scale)));
+	}
+
+	void Frame(double x, double y, double w, double h, Color c, double t = 1)
+	{
+		Rect(x, y, w, t, c);
+		Rect(x, y + h - t, w, t, c);
+		Rect(x, y, t, h, c);
+		Rect(x + w - t, y, t, h, c);
+	}
+
+	// align: 0 = left, 1 = center, 2 = right
+	void Text(Font f, int color, double x, double y, String s, int align = 0)
+	{
+		if (align == 1) x -= f.StringWidth(s) / 2.;
+		else if (align == 2) x -= f.StringWidth(s);
+		screen.DrawText(f, color, offX + x, offY + y, s, DTA_VirtualWidthF, virtW, DTA_VirtualHeightF, virtH, DTA_KeepRatio, true);
+	}
+
+	void Icon(TextureID tex, double x, double y, double box, double alpha = 1.0)
+	{
+		if (!tex.IsValid()) return;
+		Vector2 size = TexMan.GetScaledSize(tex);
+		if (size.x <= 0 || size.y <= 0) return;
+		double s = min(min(box / size.x, box / size.y), 3.0);
+		double w = size.x * s;
+		double h = size.y * s;
+		screen.DrawTexture(tex, false, offX + x + (box - w) / 2, offY + y + (box - h) / 2,
+			DTA_VirtualWidthF, virtW, DTA_VirtualHeightF, virtH, DTA_KeepRatio, true,
+			DTA_DestWidthF, w, DTA_DestHeightF, h, DTA_LeftOffsetF, 0., DTA_TopOffsetF, 0., DTA_Alpha, alpha);
+	}
+
+	void DrawGrid(int gi)
+	{
+		let g = grids[gi];
+		double gw = g.Width();
+		double gh = g.Height();
+		if (g.label.Length()) Text(SmallFont, Font.CR_GRAY, g.x - 4, g.y - 17, g.label);
+		Rect(g.x - 6, g.y - 6, gw + 12, gh + 12, Color(46, 42, 36), 0.9);
+		Frame(g.x - 6, g.y - 6, gw + 12, gh + 12, Color(90, 84, 70));
+
+		for (int r = 0; r < g.rows; r++)
+		{
+			for (int c = 0; c < g.cols; c++)
+			{
+				int idx = (g.topRow + r) * g.cols + c;
+				double x = g.x + c * PITCH;
+				double y = g.y + r * PITCH;
+				bool filled = idx < g.Size();
+				Rect(x, y, SLOT, SLOT, filled ? Color(78, 72, 62) : Color(30, 28, 24));
+				Frame(x, y, SLOT, SLOT, Color(14, 12, 10));
+				if (!filled) continue;
+				bool beingDragged = dragging && gi == dragGrid && idx == dragIndex;
+				Icon(g.icon[idx], x + 4, y + 4, SLOT - 8, beingDragged ? 0.3 : 1.0);
+				if (g.count[idx] > 1) Text(SmallFont, Font.CR_WHITE, x + SLOT - 2, y + SLOT - 9, String.Format("%d", g.count[idx]), 2);
+				if (g.disabled[idx]) Rect(x, y, SLOT, SLOT, Color(220, 20, 20), 0.45);
+				if (gi == focus && idx == g.sel) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
+			}
+		}
+		if (g.topRow > 0) Text(SmallFont, Font.CR_GRAY, g.x + gw + 10, g.y, "^");
+		if ((g.topRow + g.rows) * g.cols < g.Size()) Text(SmallFont, Font.CR_GRAY, g.x + gw + 10, g.y + gh - 8, "v");
+		if (g.Size() == 0) Text(SmallFont, Font.CR_DARKGRAY, g.x + gw / 2, g.y + gh / 2 - 4, EmptyText(gi), 1);
+	}
+
+	override void Drawer()
+	{
+		UpdateTransform();
+		screen.Dim(0, 0.7, 0, 0, screen.GetWidth(), screen.GetHeight());
+		Text(BigFont, Font.CR_GOLD, VW / 2, 6, Title(), 1);
+
+		for (int i = 0; i < grids.Size(); i++) DrawGrid(i);
+		DrawExtras();
+
+		if (grids.Size())
+		{
+			let last = grids[grids.Size() - 1];
+			let g = grids[focus];
+			if (g.Size() > 0) DrawDetails(focus, g.sel, last.y + last.Height() + 12);
+		}
+		Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 12, Hints(), 1);
+
+		// The block being dragged follows the mouse.
+		if (dragging && dragIndex < grids[dragGrid].Size())
+		{
+			let g = grids[dragGrid];
+			Rect(mouseX - SLOT / 2, mouseY - SLOT / 2, SLOT, SLOT, Color(78, 72, 62), 0.8);
+			Icon(g.icon[dragIndex], mouseX - SLOT / 2 + 4, mouseY - SLOT / 2 + 4, SLOT - 8);
+			if (g.count[dragIndex] > 1) Text(SmallFont, Font.CR_WHITE, mouseX + SLOT / 2 - 2, mouseY + SLOT / 2 - 9, String.Format("%d", g.count[dragIndex]), 2);
+		}
+	}
+
+	String HintFor(String command, String fallback)
+	{
+		String k = SurvInvUtil.KeyFor(command);
+		return k.Length() ? k : fallback;
+	}
+
+	// Name, amount and description of an item block.
+	void DrawItemDetails(class<Inventory> cls, int amount, double y, String actionText)
+	{
+		let def = GetDefaultByType(cls);
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, String.Format("%s  x%d", def.GetTag(), amount), 1);
+		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
+		if (actionText.Length()) Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, actionText, 1);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Inventory (I): everything you carry, in INV_BLOCKS blocks.
+// ---------------------------------------------------------------------------
+
+class SurvInventoryMenu : SurvGridMenu
+{
+	Array<class<Inventory> > itemClass;
+
+	override String Title() { return "INVENTORY"; }
+	override String EmptyText(int g) { return "Empty. Search lockers and crates."; }
+	override String ToggleCommand() { return "surv_inventory"; }
+	override String OtherCommand() { return "surv_crafting"; }
+	override Name OtherMenu() { return 'SurvCraftMenu'; }
+
+	override String Hints()
+	{
+		return String.Format("Enter / click twice: use     %s: crafting     Esc: close", HintFor("surv_crafting", "Crafting key"));
+	}
+
+	override void Setup()
+	{
+		AddGrid(GRID_X, 48, 8, SurvivorPlayer.INV_BLOCKS / 8);
+	}
+
+	override void Rebuild()
+	{
+		let g = grids[0];
+		g.Clear();
+		itemClass.Clear();
+		let pmo = players[consoleplayer].mo;
+		Array<Inventory> items;
+		SurvInvUtil.Collect(pmo, items);
+		for (int i = 0; i < items.Size(); i++)
+		{
+			itemClass.Push((class<Inventory>)(items[i].GetClass()));
+			g.AddStacks(itemClass[i], items[i].Amount, i);
+		}
+		g.label = String.Format("Carrying: %d / %d blocks", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+	}
+
+	override void Activate(int gi, int index)
+	{
+		let g = grids[gi];
+		if (index < 0 || index >= g.Size()) return;
+		let def = GetDefaultByType(itemClass[g.ref[index]]);
+		if (!SurvInvUtil.IsUsable(def))
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		EventHandler.SendNetworkEvent("surv_use:" .. def.GetClassName());
+		MenuSound("menu/choose");
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		let g = grids[gi];
+		let cls = itemClass[g.ref[index]];
+		DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y,
+			SurvInvUtil.IsUsable(GetDefaultByType(cls)) ? "Enter to use" : "");
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Crafting (C): every learned recipe. Ones you lack materials for are red.
+// ---------------------------------------------------------------------------
+
+class SurvCraftMenu : SurvGridMenu
+{
+	int unknownCount;
+
+	override String Title() { return "CRAFTING"; }
+	override String EmptyText(int g) { return "You don't know any recipes yet."; }
+	override String ToggleCommand() { return "surv_crafting"; }
+	override String OtherCommand() { return "surv_inventory"; }
+	override Name OtherMenu() { return 'SurvInventoryMenu'; }
+
+	override String Hints()
+	{
+		return String.Format("Enter / click twice: craft     %s: inventory     Esc: close", HintFor("surv_inventory", "Inventory key"));
+	}
+
+	override void Setup()
+	{
+		AddGrid(GRID_X, 44, 8, 4);
+	}
+
+	override void Rebuild()
+	{
+		let g = grids[0];
+		g.Clear();
+		unknownCount = 0;
+		let data = SurvData.Get();
+		let pmo = SurvivorPlayer(players[consoleplayer].mo);
+		if (!data || !pmo) return;
+		for (int i = 0; i < data.recipes.Size(); i++)
+		{
+			let r = data.recipes[i];
+			if (!pmo.KnowsRecipe(r))
+			{
+				unknownCount++;
+				continue;
+			}
+			g.Add(GetDefaultByType(r.output).Icon, r.outCount, i, !r.CanCraft(pmo));
+		}
+	}
+
+	override void Activate(int gi, int index)
+	{
+		let g = grids[gi];
+		if (index < 0 || index >= g.Size()) return;
+		if (g.disabled[index])
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		EventHandler.SendNetworkEvent("surv_craft", g.ref[index]);
+		MenuSound("menu/choose");
+	}
+
+	override void DrawExtras()
+	{
+		if (unknownCount > 0)
+		{
+			String s = unknownCount == 1 ? "1 recipe still to discover. Picking up items can teach you."
+				: String.Format("%d recipes still to discover. Picking up items can teach you.", unknownCount);
+			Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 24, s, 1);
+		}
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		let data = SurvData.Get();
+		let pmo = players[consoleplayer].mo;
+		let g = grids[gi];
+		if (!data) return;
+		let r = data.recipes[g.ref[index]];
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, r.OutputName(), 1);
+
+		String needs = "Uses: ";
+		for (int i = 0; i < r.inItems.Size(); i++)
+		{
+			if (i > 0) needs = needs .. ",  ";
+			needs = needs .. String.Format("%d %s (have %d)", r.inCounts[i], GetDefaultByType(r.inItems[i]).GetTag(), pmo.CountInv(r.inItems[i]));
+		}
+		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, needs, 1);
+
+		if (g.disabled[index])
+		{
+			Text(SmallFont, Font.CR_RED, VW / 2, y + 22, "Missing: " .. r.Missing(pmo), 1);
+		}
+		else
+		{
+			int times = r.TimesCraftable(pmo);
+			Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, times == 1 ? "You can make this once." : String.Format("You can make this %d times.", times), 1);
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Loot screen: opens when you search a container. Top grid = container,
+// bottom grid = your inventory. Drag blocks between them, Enter / click twice
+// moves a block, "Take all" (or R) takes everything that fits.
+// ---------------------------------------------------------------------------
+
+class SurvLootMenu : SurvGridMenu
+{
+	const CONTAINER_Y = 40;
+	const PLAYER_Y = 134;
+	const BTN_W = 96;
+	const BTN_H = 13;
+
+	Array<class<Inventory> > playerClass;
+
+	SurvContainer Container()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.ReachableContainer() : null;
+	}
+
+	override bool StillValid() { return Container() != null; }
+	override String ToggleCommand() { return "+use"; }	// pressing Use again closes it
+	override String Title() { return "SEARCH"; }
+
+	override String EmptyText(int g)
+	{
+		return g == 0 ? "Nothing left. You can store items here." : "Your inventory is empty.";
+	}
+
+	override String Hints()
+	{
+		return String.Format("Drag between grids    Enter / click twice: move    R: take all    Esc / %s: close", HintFor("+use", "Use"));
+	}
+
+	override void Setup()
+	{
+		AddGrid(GRID_X, CONTAINER_Y, 8, SurvContainer.BLOCKS / 8);
+		AddGrid(GRID_X, PLAYER_Y, 8, SurvivorPlayer.INV_BLOCKS / 8);
+	}
+
+	override void Rebuild()
+	{
+		let c = Container();
+		let pmo = players[consoleplayer].mo;
+		let cg = grids[0];
+		let pg = grids[1];
+		cg.Clear();
+		pg.Clear();
+		playerClass.Clear();
+		if (c)
+		{
+			for (int i = 0; i < c.contentClass.Size(); i++) cg.AddStacks(c.contentClass[i], c.contentAmount[i], i);
+			cg.label = String.Format("%s  (%d / %d)", c.GetTag(), c.BlocksUsed(), SurvContainer.BLOCKS);
+		}
+		Array<Inventory> items;
+		SurvInvUtil.Collect(pmo, items);
+		for (int i = 0; i < items.Size(); i++)
+		{
+			playerClass.Push((class<Inventory>)(items[i].GetClass()));
+			pg.AddStacks(playerClass[i], items[i].Amount, i);
+		}
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+	}
+
+	// Container block -> player, player block -> container. Moves the block's amount.
+	void MoveBlock(int gi, int index)
+	{
+		let g = grids[gi];
+		if (index < 0 || index >= g.Size()) return;
+		if (gi == 0) EventHandler.SendNetworkEvent("surv_take", g.ref[index], g.count[index]);
+		else EventHandler.SendNetworkEvent("surv_store:" .. GetDefaultByType(playerClass[g.ref[index]]).GetClassName(), g.count[index]);
+		MenuSound("menu/choose");
+	}
+
+	override void Activate(int gi, int index) { MoveBlock(gi, index); }
+	override void Dropped(int fromGrid, int index, int toGrid) { MoveBlock(fromGrid, index); }
+
+	void TakeAll()
+	{
+		if (grids[0].Size() == 0)
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		EventHandler.SendNetworkEvent("surv_takeall");
+		MenuSound("menu/choose");
+	}
+
+	override bool OnKey(int ch)
+	{
+		if (ch == 0x72)	// 'r'
+		{
+			TakeAll();
+			return true;
+		}
+		return false;
+	}
+
+	// "Take all" button, top right of the container grid.
+	double BtnX() { return grids[0].x + grids[0].Width() + 6 - BTN_W; }
+	double BtnY() { return grids[0].y - 6 - BTN_H - 2; }
+
+	override bool ClickExtras(double x, double y)
+	{
+		if (x >= BtnX() && x <= BtnX() + BTN_W && y >= BtnY() && y <= BtnY() + BTN_H)
+		{
+			TakeAll();
+			return true;
+		}
+		return false;
+	}
+
+	override void DrawExtras()
+	{
+		bool active = grids[0].Size() > 0;
+		double bx = BtnX();
+		double by = BtnY();
+		Rect(bx, by, BTN_W, BTN_H, active ? Color(60, 110, 50) : Color(50, 50, 50), 0.95);
+		Frame(bx, by, BTN_W, BTN_H, active ? Color(140, 200, 110) : Color(90, 90, 90));
+		Text(SmallFont, active ? Font.CR_WHITE : Font.CR_DARKGRAY, bx + BTN_W / 2, by + 3, "TAKE ALL (R)", 1);
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		let g = grids[gi];
+		if (gi == 0)
+		{
+			let c = Container();
+			if (!c || g.ref[index] >= c.contentClass.Size()) return;
+			let cls = c.contentClass[g.ref[index]];
+			int room = SurvInvUtil.PlayerRoomFor(players[consoleplayer].mo, cls);
+			DrawItemDetails(cls, c.contentAmount[g.ref[index]], y,
+				room > 0 ? "Enter / drag down: take" : "\cgNo room in your inventory");
+		}
+		else
+		{
+			let cls = playerClass[g.ref[index]];
+			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter / drag up: store in the container");
+		}
+	}
+}

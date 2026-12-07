@@ -1,0 +1,20 @@
+// Crafting recipes, read at startup. One recipe per line:
+//
+//   [known] <output class> [count] = <input class> [count], <input class> [count] ...
+//
+// Counts default to 1. Any Inventory class works as input or output
+// (including Doom ammo such as Clip and Shell). Order here = order in the menu.
+//
+// "known" recipes can be crafted from the start. The rest are learned in play:
+// every time the player receives an item that a recipe makes or uses, there is
+// an unlock_chance percent chance to learn one such recipe.
+
+unlock_chance 25
+
+       SurvBandage          = SurvCloth 2
+       SurvMedkit           = SurvBandage 2, SurvChemicals 1
+known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
+known  Clip 10              = SurvScrapMetal 1, SurvChemicals 1
+       Shell 4              = SurvScrapMetal 2, SurvChemicals 1
+       SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
+known  SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1

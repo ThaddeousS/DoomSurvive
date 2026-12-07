@@ -1,0 +1,2 @@
+// Show the digital clock on the HUD (toggled with the clock key, T by default).
+user bool surv_showclock = false;

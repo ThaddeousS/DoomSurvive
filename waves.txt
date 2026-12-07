@@ -1,0 +1,42 @@
+// Night demon waves, read at startup.
+//
+// Demons only come at night (6 PM - 6 AM, 10 real minutes). Waves teleport in at
+// random spots in the map, away from the player. At dawn the survivors teleport out.
+// "Night 1" is the first night (day 1, 6 PM); every setting can scale per night.
+//
+// Settings that scale:   <setting> <night 1 value> <change per night> <limit>
+//   The value moves by <change> each night and stops at <limit>.
+//
+//   first_wave     seconds after dusk before the first wave
+//   wave_interval  seconds between waves
+//   wave_size      demons per wave
+//   max_alive      no new demons while this many are alive
+//
+// Fixed settings:
+//   min_distance   demons never appear closer than this (map units) to a player
+//
+// Demons:   monster <class> <first night> <weight> [change per night] [limit]
+//   From <first night> on, each demon in a wave is picked by weight. Weight
+//   changes each night by <change> and stops at <limit>, so early demons can
+//   fade out (negative change) while newer ones become common (positive).
+
+first_wave     20   0    20
+wave_interval  80  -6    40
+wave_size       1   1     8
+max_alive       6   2    24
+min_distance  640
+
+monster ZombieMan     1  60  -8  10
+monster DoomImp       1  25   5  40
+monster ShotgunGuy    2  25   5  35
+monster Demon         3  20   3  30
+monster LostSoul      3  10   0  10
+monster ChaingunGuy   4  15   3  25
+monster Spectre       5  12   2  20
+monster Cacodemon     5  10   3  25
+monster HellKnight    6   8   3  20
+monster Revenant      7   6   2  15
+monster Arachnotron   8   5   2  12
+monster Fatso         8   5   2  12
+monster BaronOfHell   9   4   2  10
+monster Archvile     12   2   1   5

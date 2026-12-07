@@ -1,0 +1,101 @@
+// Player commands sent from keys and menus as network events. (Demon waves: waves.zs)
+
+class SurvEvents : EventHandler
+{
+	// -----------------------------------------------------------------------
+	// Commands: "netevent surv_eat" etc. (bound in KEYCONF), and the craft menu.
+	// -----------------------------------------------------------------------
+
+	override void NetworkProcess(ConsoleEvent e)
+	{
+		if (e.Player < 0 || e.Player >= MAXPLAYERS || !playeringame[e.Player]) return;
+		let p = SurvivorPlayer(players[e.Player].mo);
+		if (!p || p.health <= 0) return;
+
+		if (e.Name ~== "surv_craft")
+		{
+			let data = SurvData.Get();
+			if (data) p.Notify(data.Craft(e.Args[0], p));
+		}
+		else if (e.Name ~== "surv_take")		// loot screen: args = content index, amount (0 = all)
+		{
+			let c = p.ReachableContainer();
+			if (!c) return;
+			int moved, wanted;
+			[moved, wanted] = c.TakeTo(p, e.Args[0], e.Args[1]);
+			if (moved < wanted) p.Notify("\cgNo room in your inventory.");
+		}
+		else if (e.Name ~== "surv_takeall")
+		{
+			let c = p.ReachableContainer();
+			if (c) TakeAll(p, c);
+		}
+		else if (e.Name.Left(11) ~== "surv_store:")	// "surv_store:<class>", arg = amount (0 = all)
+		{
+			let c = p.ReachableContainer();
+			class<Inventory> cls = e.Name.Mid(11);
+			if (!c || !cls) return;
+			if (c.StoreFrom(p, cls, e.Args[0]) <= 0) p.Notify("\cgThe " .. c.GetTag() .. " is full.");
+		}
+		else if (e.Name.Left(9) ~== "surv_use:")	// from the inventory screen: "surv_use:<class>"
+		{
+			class<Inventory> cls = e.Name.Mid(9);
+			let item = cls ? p.FindInventory(cls) : null;
+			if (item && SurvInvUtil.IsUsable(item)) p.UseInventory(item);
+		}
+		else if (e.Name ~== "surv_learnall")	// debug: console "netevent surv_learnall"
+		{
+			let data = SurvData.Get();
+			for (int i = 0; data && i < data.recipes.Size(); i++) p.LearnRecipe(data.recipes[i]);
+			p.Notify("You know every recipe.");
+		}
+		else if (e.Name ~== "surv_eat")
+		{
+			if (!UseFirst(p, "SurvCannedFood")) p.Notify("You have nothing to eat.");
+		}
+		else if (e.Name ~== "surv_drink")
+		{
+			if (!UseFirst(p, "SurvCleanWater", "SurvDirtyWater")) p.Notify("You have nothing to drink.");
+		}
+		else if (e.Name ~== "surv_heal")
+		{
+			int missing = p.GetMaxHealth(true) - p.health;
+			bool used = missing > 25
+				? UseFirst(p, "SurvMedkit", "SurvBandage")
+				: UseFirst(p, "SurvBandage", "SurvMedkit");
+			if (!used) p.Notify("You have nothing to heal with.");
+		}
+	}
+
+	// Takes everything that fits, in container order, and reports what was left.
+	static void TakeAll(SurvivorPlayer p, SurvContainer c)
+	{
+		String took = "";
+		String left = "";
+		int i = 0;
+		while (i < c.contentClass.Size())
+		{
+			let cls = c.contentClass[i];
+			String tag = GetDefaultByType(cls).GetTag();
+			int moved, wanted;
+			[moved, wanted] = c.TakeTo(p, i, 0);
+			if (moved > 0) took = took .. (took.Length() ? ", " : "") .. moved .. " " .. tag;
+			if (moved < wanted) left = left .. (left.Length() ? ", " : "") .. (wanted - moved) .. " " .. tag;
+			// TakeTo deletes the entry when it's emptied; otherwise move on.
+			if (i < c.contentClass.Size() && c.contentClass[i] == cls) i++;
+		}
+		if (took.Length()) p.Notify("Took " .. took .. ".");
+		if (left.Length()) p.Notify("\cgNo room for " .. left .. ".");
+	}
+
+	// Uses the first item the player has. Returns false if they had none.
+	// (If they had one but didn't need it, the item prints why and we return true.)
+	static bool UseFirst(Actor p, class<Inventory> a, class<Inventory> b = null)
+	{
+		let item = p.FindInventory(a);
+		if (!item && b) item = p.FindInventory(b);
+		if (!item) return false;
+		p.UseInventory(item);
+		return true;
+	}
+}

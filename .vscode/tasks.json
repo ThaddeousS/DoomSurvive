@@ -1,0 +1,18 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run in UZDoom",
+            "type": "process",
+            "command": "D:/UZDoom/uzdoom.exe",
+            "args": [
+                "-iwad", "D:/Steam/steamapps/common/Ultimate Doom/base/doom2/DOOM2.WAD",
+                "-file", "${workspaceFolder}",
+                "+map", "MAP01"
+            ],
+            "options": { "cwd": "D:/UZDoom" },
+            "problemMatcher": [],
+            "group": { "kind": "build", "isDefault": true }
+        }
+    ]
+}
