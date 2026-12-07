@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "maps", "MAP01.wad")
 MAP_NAME = "MAP01"
 
-SKY_H = 4096                  # shared sky ceiling height of all outdoor sectors
+SKY_H = 6144                  # shared sky ceiling height of all outdoor sectors (room for the smoke)
 
 # --- canyon ----------------------------------------------------------------
 ARENA_R = 1536                # canyon floor radius
@@ -47,15 +47,37 @@ Y0 = 700                      # facade line (canyon is south of it)
 HALF_W = 3600                 # facility half width: runs far past the cliffs
 TIER_DEPTH = [384, 384, 448, 512, 640, 768]
 TIER_FLOOR = [320, 704, 1152, 1664, 2304, 3072]
-# Tier fronts: plain concrete, with windowed sections here and there (tools/make_textures.py).
+# Tier fronts: plain concrete, some tiers windowed all the way across (FRONT/SIDE_WINDOW_TIERS).
 TIER_PLAIN = ["SVCONP1", "SVCONP2", "SVCONP1", "SVCONP2", "SVCONP1", "SVCONP2"]
 TIER_WINDOWS = ["SVCONC1", "SVCONC2", "SVCONC1", "SVCONC2", "SVCONC1", "SVCONC2"]
 TIER_FACE = TIER_PLAIN
-SECTION = 256                 # section grid (window textures tile every 128 / 256)
-PLAIN_RUN = (3, 8)            # plain sections are 3-8 grid cells wide
-WINDOW_RUN = (1, 4)           # windowed sections 1-4 cells
+FRONT_WINDOW_TIERS = (1, 3, 5)  # tiers (2nd, 4th, 6th) whose fronts have windows all the way across
+SIDE_WINDOW_TIERS = (1, 3, 5)   # tiers whose side walls (one column per tier, up to the sky) have windows
+                                # all the way up. The back wall (top tier, up to the sky) stays solid.
 TIER_TOP = "FLAT5_8"
 TIER_LIGHT = 208
+
+# --- open edges ----------------------------------------------------------------
+# A one-sided wall in a sky sector rises all the way to the sky, which boxes the level
+# in. The outermost cliff ring and thin "lip" sectors along the facility's back and
+# outer side edges get a sky ceiling just above their floor instead: between two sky
+# sectors no upper wall is drawn, so the skybox (with more facility) shows past them.
+# Such a low sky also hides what is behind it, so only use it on the outer edges.
+SKY_EDGE = 8                  # low sky ceiling: this far above the floor
+LIP = 16                      # lip sector depth
+
+# --- side blocks + smoke stacks ----------------------------------------------
+# Left and right of every tier a solid block (the facility's vertical side sections)
+# with a flat roof, and two smoke stacks on each roof. The block's inner face is the
+# tier's side texture; its outer walls are canyon rock (they rise to the sky).
+WING_W = 512                  # side block width (x)
+WING_RISE = 512               # side block roof above its tier's roof
+STACK_R, STACK_H = 56, 512    # smoke stack radius / height above the block roof
+STACK_WALL = 10               # rim thickness (the inside is a sooty hole)
+STACK_SIDES = 16
+STACK_X = (160, 352)          # stack centres, measured from the block's inner edge
+STACK_TEX, SOOT = "SVSTACK", "SVSOOT"
+SMOKE_EMITTER = 20050         # SurvSmokeEmitter ednum
 
 # --- entrance (cut into the first tier) ----------------------------------------
 RECESS_W, RECESS_D = 64, 160     # half width / depth: the blast door's 128x128 box + the inset
@@ -69,11 +91,11 @@ HALL_TEX, HALL_FLOOR, HALL_CEIL = "STARGR1", "FLOOR0_6", "CEIL1_1"
 class Sector:
     def __init__(self, name, floor, ceil, ftex, ctex, light, face=None, inner=None, upper_face=None, special=0):
         self.name, self.floor, self.ceil = name, floor, ceil
-        self.window_spans = []        # [(x0, x1)] on this sector's front edge that get windows
-        self.window_face = None
+        self.front_y = None           # tiers: y of the front (facade) edge
         self.interior = False         # walls show 'inner', not the neighbour's face
         self.tag = 0
         self.control = 0              # 3D floor control sector for this tag
+        self.nospawn = False          # UDMF user_nospawn: night waves skip this sector
         self.ftex, self.ctex, self.light = ftex, ctex, light
         self.face = face              # shown on neighbours' lower parts when this floor is higher
         self.upper_face = upper_face  # shown on neighbours' upper parts when this ceiling is lower
@@ -126,20 +148,6 @@ def rect(x0, y0, x1, y1):
     return [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
 
 
-def window_spans(tier):
-    """Alternating plain / windowed runs across the whole front, on the SECTION grid."""
-    rng = random.Random(500 + tier)
-    spans = []
-    x = -HALF_W - rng.randrange(PLAIN_RUN[1]) * SECTION
-    x -= x % SECTION
-    while x < HALF_W:
-        x += rng.randint(*PLAIN_RUN) * SECTION
-        w = rng.randint(*WINDOW_RUN) * SECTION
-        spans.append((x, x + w))
-        x += w
-    return spans
-
-
 def build():
     sectors = []
 
@@ -160,7 +168,8 @@ def build():
     for k in range(1, len(arcs)):
         inner, outer = arcs[k - 1], arcs[k]
         poly = outer + list(reversed(inner))     # outer clockwise, then inner back
-        add(Sector("ring%d" % k, RING_FLOOR[k - 1], SKY_H, CLIFF_FLOOR, "F_SKY1", SAND_LIGHT,
+        ceil = RING_FLOOR[k - 1] + SKY_EDGE if k == len(arcs) - 1 else SKY_H   # rim: open to the sky
+        add(Sector("ring%d" % k, RING_FLOOR[k - 1], ceil, CLIFF_FLOOR, "F_SKY1", SAND_LIGHT,
                    face=CLIFF_WALL, inner=CLIFF_WALL), poly)
 
     # facility tiers
@@ -168,8 +177,11 @@ def build():
     for i, depth in enumerate(TIER_DEPTH):
         sec = Sector("tier%d" % i, TIER_FLOOR[i], SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
                      face=TIER_FACE[i], inner=TIER_FACE[i])
-        sec.window_spans = window_spans(i)
-        sec.window_face = TIER_WINDOWS[i]
+        sec.plain = TIER_PLAIN[i]
+        if i in FRONT_WINDOW_TIERS:
+            sec.face = TIER_WINDOWS[i]
+        if i in SIDE_WINDOW_TIERS:
+            sec.inner = TIER_WINDOWS[i]
         sec.front_y = y
         if i == 0:   # notch for the entrance recess + hall
             ry = y + RECESS_D
@@ -177,7 +189,11 @@ def build():
                     (RECESS_W, y), (RECESS_W, ry), (HALL_W, ry), (HALL_W, HALL_END),
                     (-HALL_W, HALL_END), (-HALL_W, ry), (-RECESS_W, ry), (-RECESS_W, y)]
         else:
-            poly = rect(-HALF_W, y, HALF_W, y + depth)
+            last = i == len(TIER_DEPTH) - 1
+            poly = rect(-HALF_W, y, HALF_W, y + depth - (LIP if last else 0))
+            if last:   # back lip: open to the sky behind the facility
+                add(Sector("lip", TIER_FLOOR[i], TIER_FLOOR[i] + SKY_EDGE, TIER_TOP, "F_SKY1", TIER_LIGHT,
+                           face=TIER_PLAIN[i], inner=TIER_PLAIN[i]), rect(-HALF_W, y + depth - LIP, HALF_W, y + depth))
         add(sec, poly)
         y += depth
 
@@ -198,7 +214,75 @@ def build():
         c = add(Sector("ctl%d" % tag, bottom, TIER_FLOOR[0], HALL_CEIL, TIER_TOP, light, inner=side),
                 rect(x0, cy, x0 + 64, cy + 64))
         c.control = tag
+
+    # side blocks with smoke stacks, both sides of every tier
+    y = Y0
+    for i, depth in enumerate(TIER_DEPTH):
+        side_tex = TIER_WINDOWS[i] if i in SIDE_WINDOW_TIERS else TIER_PLAIN[i]
+        top = TIER_FLOOR[i] + WING_RISE
+        yc = y + depth // 2
+        for sign in (-1, 1):
+            xa, xb = sorted((sign * HALF_W, sign * (HALF_W + WING_W)))
+            # lips along the outer edge (and the back, for the last tier): open to the sky
+            last = i == len(TIER_DEPTH) - 1
+            y1 = y + depth - (LIP if last else 0)
+            lips = [rect(xb - LIP, y, xb, y1) if sign > 0 else rect(xa, y, xa + LIP, y1)]
+            if last:
+                lips.append(rect(xa, y1, xb, y + depth))
+            for lp in lips:
+                add(Sector("lip", top, top + SKY_EDGE, TIER_TOP, "F_SKY1", TIER_LIGHT,
+                           face=side_tex, inner=side_tex), lp).nospawn = True
+            if sign > 0:
+                xb -= LIP
+            else:
+                xa += LIP
+            cxs = sorted(sign * HALF_W + sign * dx for dx in STACK_X)
+            outer = [circle(cx, yc, STACK_R) for cx in cxs]
+            inner = [circle(cx, yc, STACK_R - STACK_WALL) for cx in cxs]
+            for half in split_around(xa, y, xb, y1, yc, outer):
+                w = add(Sector("wing", top, SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
+                               face=side_tex, inner=CLIFF_WALL), half)
+                w.nospawn = True
+            for o, n in zip(outer, inner):
+                for half in annulus_halves(o, n):
+                    r = add(Sector("stack", top + STACK_H, SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
+                                   face=STACK_TEX, inner=STACK_TEX), half)
+                    r.nospawn = True
+                hole = add(Sector("flue", top + STACK_H - 96, SKY_H, SOOT, "F_SKY1", 96,
+                                  face=STACK_TEX, inner=STACK_TEX), list(reversed(n)))
+                hole.nospawn = True
+                hole.emitter = (n[0][0] - (STACK_R - STACK_WALL), yc)
+        y += depth
     return sectors
+
+
+def circle(cx, cy, r):
+    """STACK_SIDES points counter-clockwise from east (index 0 = east, n/2 = west)."""
+    return [(cx + round(r * math.cos(2 * math.pi * i / STACK_SIDES)),
+             cy + round(r * math.sin(2 * math.pi * i / STACK_SIDES))) for i in range(STACK_SIDES)]
+
+
+def split_around(x0, y0, x1, y1, yc, holes):
+    """A rectangle with circular holes centred on y = yc, as two clockwise polygons
+    (north and south of yc), so no polygon needs a hole."""
+    h = STACK_SIDES // 2
+    holes = sorted(holes, key=lambda c: c[0][0])
+    north = [(x0, yc), (x0, y1), (x1, y1), (x1, yc)]
+    for c in reversed(holes):
+        north += c[:h + 1]                   # east -> over the top -> west
+    south = [(x0, yc)]
+    for c in holes:
+        south += c[h:] + [c[0]]              # west -> under the bottom -> east
+    south += [(x1, yc), (x1, y0), (x0, y0)]
+    return north, south
+
+
+def annulus_halves(outer, inner):
+    """The ring between two circles as two clockwise polygons (north and south)."""
+    h = STACK_SIDES // 2
+    north = [outer[i] for i in range(h, -1, -1)] + inner[:h + 1]
+    south = [outer[0]] + [outer[i] for i in range(STACK_SIDES - 1, h - 1, -1)] + inner[h:] + [inner[0]]
+    return north, south
 
 
 def on_segment(p, a, b):
@@ -209,14 +293,8 @@ def on_segment(p, a, b):
 
 
 def split_edges(sectors):
-    """Insert every vertex that lies on a polygon edge into that edge (T-junctions).
-    Window section ends on a tier's front edge are added as vertices too."""
+    """Insert every vertex that lies on a polygon edge into that edge (T-junctions)."""
     allpts = {p for s in sectors for p in s.poly}
-    for s in sectors:
-        for x0, x1 in s.window_spans:
-            for x in (x0, x1):
-                if -HALF_W < x < HALF_W:
-                    allpts.add((x, s.front_y))
     for s in sectors:
         out = []
         n = len(s.poly)
@@ -229,15 +307,12 @@ def split_edges(sectors):
         s.poly = out
 
 
-def face_for(sec, a, b):
-    """A tier's front texture for the edge a-b: windows if it lies in a window span
-    (and starts on the section grid, so the windows line up), else plain concrete."""
-    if sec.window_spans and a[1] == b[1] == sec.front_y:
-        x0, x1 = sorted((a[0], b[0]))
-        for w0, w1 in sec.window_spans:
-            if w0 <= x0 and x1 <= w1 and x0 % SECTION == 0 and x1 % SECTION == 0:
-                return sec.window_face
-    return sec.face
+def world_offset(a, b):
+    """X offset for a side drawn from a to b (axis-aligned) so its texture is aligned
+    to world coordinates: windows line up across lines that were split."""
+    if a[1] == b[1]:
+        return (a[0] if b[0] > a[0] else -a[0]) % 256
+    return (a[1] if b[1] > a[1] else -a[1]) % 256
 
 
 def main():
@@ -268,11 +343,18 @@ def main():
         sd = {"sector": index[id(s)]}
         if other is None:
             sd["texturemiddle"] = s.inner
+            if s.front_y is not None and cur[0][1] == cur[1][1]:
+                sd["texturemiddle"] = s.plain   # back wall: solid
+            if s.front_y is not None:   # tier side/back walls
+                sd["offsetx"] = world_offset(*cur)
             return sd
         if other.floor > s.floor and s.interior:
             sd["texturebottom"] = s.inner
         elif other.floor > s.floor and other.face:
-            sd["texturebottom"] = face_for(other, *cur)
+            sd["texturebottom"] = other.face
+            if cur[0][0] == cur[1][0] or cur[0][1] == cur[1][1]:
+                # align straight walls to world coordinates, so windows line up across split lines
+                sd["offsetx"] = world_offset(*(cur if s is cur_front else cur[::-1]))
         elif other.floor > s.floor:
             sd["texturebottom"] = other.inner
         if other.ceil < s.ceil and not (s.sky and other.sky):
@@ -284,6 +366,7 @@ def main():
         s, a, b = uses[0]
         other = uses[1][0] if len(uses) == 2 else None
         cur = (a, b)
+        cur_front = s
         ld = {"v1": vert(a), "v2": vert(b), "sidefront": len(sidedefs)}
         sidedefs.append(side_for(s, other))
         if other is None:
@@ -322,6 +405,8 @@ def main():
         out.append("}")
         out.append("")
 
+    things += [(*s.emitter, 0, SMOKE_EMITTER) for s in sectors if getattr(s, "emitter", None)]
+
     for x, y, ang, typ in things:
         block("thing", {"x": float(x), "y": float(y), "type": typ, "angle": ang,
                         "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
@@ -337,7 +422,7 @@ def main():
                "textureceiling": s.ctex, "lightlevel": s.light}
         if s.tag:
             sec["id"] = s.tag
-        if s.control or s.interior:   # waves skip these (inside the door / hall, or out of bounds)
+        if s.control or s.interior or s.nospawn:   # waves skip these (door / hall / roofs, or out of bounds)
             sec["user_nospawn"] = 1
         if s.special:
             sec["special"] = s.special

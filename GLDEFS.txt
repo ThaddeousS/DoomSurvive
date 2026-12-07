@@ -12,3 +12,14 @@ object SurvComputer
 {
 	frame SVPCA { light SURV_PCSCREEN }
 }
+
+// MAP01 skybox (tools/make_skybox.py): north, east, south, west, top, bottom.
+// SurvDayNight swaps SVSKYD -> SVSKYN at night.
+skybox SVSKYD
+{
+	SVKDN SVKDE SVKDS SVKDW SVKDT SVKDB
+}
+skybox SVSKYN
+{
+	SVKNN SVKNE SVKNS SVKNW SVKNT SVKNB
+}

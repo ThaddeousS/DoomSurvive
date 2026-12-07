@@ -98,6 +98,9 @@ class SurvDayNight : EventHandler
 	SurvClock clock;
 	Array<int> outdoorSectors;
 	bool wasNight;
+	// Maps whose sky is the day skybox get the night one swapped in after dusk.
+	TextureID daySky, nightSky;
+	bool swapSky;
 
 	static clearscope SurvDayNight Get()
 	{
@@ -120,6 +123,9 @@ class SurvDayNight : EventHandler
 		{
 			if (level.Sectors[i].GetTexture(Sector.ceiling) == skyflatnum) outdoorSectors.Push(i);
 		}
+		daySky = TexMan.CheckForTexture("SVSKYD", TexMan.Type_Any);
+		nightSky = TexMan.CheckForTexture("SVSKYN", TexMan.Type_Any);
+		swapSky = daySky.IsValid() && nightSky.IsValid() && level.skytexture1 == daySky;
 		ApplyLight();
 	}
 
@@ -149,6 +155,12 @@ class SurvDayNight : EventHandler
 		if (d >= 0.5) c = Lerp(duskCol, dayCol, (d - 0.5) * 2);
 		else c = Lerp(nightCol, duskCol, d * 2);
 		for (int i = 0; i < outdoorSectors.Size(); i++) level.Sectors[outdoorSectors[i]].SetColor(c);
+
+		if (swapSky)
+		{
+			TextureID want = d < 0.35 ? nightSky : daySky;
+			if (level.skytexture1 != want) level.ChangeSky(want, want);
+		}
 	}
 
 	static Color Lerp(Color a, Color b, double t)

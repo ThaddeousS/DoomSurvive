@@ -39,6 +39,7 @@ DoomEdNums
 	20038 = SurvDeadRevenant
 	20039 = SurvDeadMancubus
 	20040 = SurvDeadArachnotron
+	20050 = SurvSmokeEmitter
 }
 
 // New Game starts at MAP01 (Doom II's episode list is replaced).
@@ -55,7 +56,7 @@ Map MAP01 "The Canyon"
 {
 	LevelNum = 1
 	Cluster = 2
-	Sky1 = "SKY1"
+	Sky1 = "SVSKYD"           // skybox (GLDEFS); SurvDayNight swaps to SVSKYN at night
 	Music = "D_STALKS"
 	Next = "TEST_BED"
 	NoIntermission
