@@ -13,6 +13,8 @@ Facility facade (MAP01): solid concrete; windows only on some sections.
   SVCONC2  256x64, weathered darker concrete, two bays, one window smashed.
   SVCONC3  64x64 tower concrete: vertical ribs and narrow slit windows (above the door).
   SVCONP3  the same ribbed tower concrete without windows.
+  SVSTACK  128x128 smoke stack: weathered concrete, steel bands, soot running down.
+  SVSOOT   64x64 black soot (the inside of a stack, used as a flat).
 """
 import os
 import random
@@ -152,11 +154,37 @@ def tower(name, base, seed, windows=True):
     t.save(name)
 
 
+def stack(name):
+    rng = random.Random(311)
+    t = Tex(128, 128, (112, 106, 98))
+    t.concrete(311, amount=9)
+    for y0 in (0, 64):                                                 # steel bands every 64
+        t.rect(0, y0, 127, y0 + 4, (78, 76, 74))
+        t.shade(0, y0 + 5, 127, y0 + 5, 0.7)
+        t.shade(0, y0, 127, y0, 1.25)
+        for x in range(4, 128, 16):                                    # bolts
+            t.set(x, y0 + 2, (140, 136, 130))
+    for _ in range(26):                                                # soot streaks (tile vertically)
+        x, w, d = rng.randrange(128), rng.randint(2, 7), rng.uniform(0.55, 0.85)
+        y = rng.randrange(128)
+        for yy in range(rng.randint(30, 128)):
+            t.shade(x, y + yy, x + w - 1, y + yy, d + (1 - d) * yy / 128)
+    t.save(name)
+
+
+def soot(name):
+    t = Tex(64, 64, (20, 18, 17))
+    t.concrete(312, amount=6, pits=0.0)
+    t.save(name)
+
+
 def main():
     facade("SVCONP1", (150, 148, 140), 101, [False], windows=False)
     facade("SVCONP2", (128, 126, 118), 102, [False, False], windows=False)
     facade("SVCONC1", (150, 148, 140), 101, [False])
     facade("SVCONC2", (128, 126, 118), 102, [False, True])
+    stack("SVSTACK")
+    soot("SVSOOT")
     tower("SVCONC3", (140, 138, 132), 103)
     tower("SVCONP3", (140, 138, 132), 103, windows=False)
 

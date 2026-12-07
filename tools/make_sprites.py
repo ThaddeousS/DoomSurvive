@@ -464,6 +464,26 @@ def exit_console(frame):
     c.save("SVXS" + frame + "0")
 
 
+def smoke():
+    """SVSMA0: a soft grey puff with a translucent edge (smoke stack particles)."""
+    rng = random.Random(77)
+    c = Canvas(64, 64)
+    blobs = [(32 + rng.uniform(-10, 10), 32 + rng.uniform(-10, 10), rng.uniform(10, 18)) for _ in range(7)]
+    for y in range(64):
+        for x in range(64):
+            d = 0.0
+            for bx, by, r in blobs:
+                q = 1 - ((x - bx) ** 2 + (y - by) ** 2) / (r * r)
+                if q > 0:
+                    d += q
+            edge = 1 - min(1, ((x - 32) ** 2 + (y - 32) ** 2) / (31 * 31))
+            a = min(1.0, d) * edge
+            if a > 0.02:
+                v = int(clamp(118 + 40 * min(1.0, d - 0.3) + rng.randint(-8, 8)))
+                c.set(x, y, (v, v, int(clamp(v - 4)), int(255 * a)))
+    c.save("SVSMA0", 32, 32)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     crate(False); crate(True)
@@ -478,6 +498,7 @@ def main():
     bottle("SVCWA0", (90, 150, 220))   # clean water
     canned_food(); bandage(); medkit(); barricade_kit()
     wiring(); switch_part()
+    smoke()
     for f in "ABCD":
         exit_console(f)
     print("sprites written to", OUT)
