@@ -133,6 +133,7 @@ class SurvWaves : EventHandler
 			Vector2 xy = (FRandom[SurvWave](minX, maxX), FRandom[SurvWave](minY, maxY));
 			Sector sec = level.PointInSector(xy);
 			if (!sec || sec.damageamount > 0) continue;
+			if (sec.GetUDMFInt("user_nospawn")) continue;	// e.g. 3D floor control sectors
 			double floorZ = sec.floorplane.ZatPoint(xy);
 			double ceilZ = sec.ceilingplane.ZatPoint(xy);
 			if (ceilZ - floorZ < def.height) continue;	// closed door, low ceiling

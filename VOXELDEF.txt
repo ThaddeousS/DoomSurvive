@@ -9,3 +9,4 @@ SVDKA = "voxels/svdka.kvx" {}	// desk
 SVDKB = "voxels/svdkb.kvx" {}	// desk, searched (drawer out)
 SVPCA = "voxels/svpca.kvx" {}	// computer on a cart
 SVPCB = "voxels/svpcb.kvx" {}	// computer, stripped
+SVBDA = "voxels/svbda.kvx" {}	// blast door

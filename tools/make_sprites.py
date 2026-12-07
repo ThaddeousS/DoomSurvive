@@ -242,6 +242,18 @@ def computer(searched):
     c.save("SVPCB0" if searched else "SVPCA0")
 
 
+def blast_door():
+    """Fallback / editor preview for SurvBlastDoor (drawn as a voxel in game)."""
+    c = Canvas(128, 128)
+    c.rect(0, 0, 127, 127, (118, 122, 128))
+    c.rect(63, 0, 64, 127, (30, 30, 32))
+    for x in range(0, 128):
+        for y in range(108, 124):
+            c.set(x, y, (200, 170, 40) if ((x + y) // 8) % 2 == 0 else (30, 30, 30))
+    c.noise(6, 70)
+    c.save("SVBDA0", 64, 128)
+
+
 def water_tank(full):
     c = Canvas(36, 48)
     metal = (92, 104, 116)
@@ -459,6 +471,7 @@ def main():
     water_tank(True); water_tank(False)
     desk(False); desk(True)
     computer(False); computer(True)
+    blast_door()
     barricade()
     scrap(); cloth(); chemicals()
     bottle("SVDWA0", (110, 96, 60))    # dirty water
