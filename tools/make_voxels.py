@@ -441,7 +441,46 @@ def computer(searched):
     m.save("svpcb" if searched else "svpca", pivot_x=PW / 2)
 
 
+# --------------------------------------------------------------------------
+# Blast door (actor: radius 64, height 128). The model is a 16-thick slab at the
+# FRONT edge of the actor's 128x128 box, so its pivot lies 48 units behind it.
+# --------------------------------------------------------------------------
+def blast_door():
+    BW, BD, BH = 128, 16, 128
+    steel, dark, light = (118, 122, 128), (70, 72, 78), (160, 164, 170)
+    m = Model(BW, BD, BH)
+    m.box(0, 0, 0, BW - 1, BD - 1, BH - 1, steel)
+    front = BD - 1
+    m.box(4, front, 4, BW - 5, front, BH - 5, None)            # recessed panel field
+    m.paint(4, front - 1, 4, BW - 5, front - 1, BH - 5, shade(steel, 0.9))
+    for x0 in (8, 68):                                          # two raised leaf panels
+        m.box(x0, front - 1, 24, x0 + 51, front, BH - 12, steel)
+        m.paint(x0, front, BH - 12, x0 + 51, front, BH - 12, light)
+        m.paint(x0, front, 24, x0 + 51, front, 24, dark)
+        m.paint(x0 + 51, front, 24, x0 + 51, front, BH - 12, dark)
+        for z in range(36, BH - 16, 16):                        # horizontal ribs
+            m.paint(x0 + 4, front, z, x0 + 47, front, z, shade(steel, 0.8))
+    m.paint(63, front - 1, 0, 64, front, BH - 1, (30, 30, 32))  # centre seam
+    for i in range(0, BW, 16):                                  # hazard stripes along the bottom
+        for z in range(4, 20):
+            for x in range(i, min(i + 16, BW)):
+                stripe = ((x - z) // 8) % 2 == 0
+                if (x, front, z) in m.v or (x, front - 1, z) in m.v:
+                    yy = front if (x, front, z) in m.v else front - 1
+                    m.v[(x, yy, z)] = (200, 170, 40) if stripe else (30, 30, 30)
+    for x in (6, 121):                                          # rivets down the edges
+        for z in range(10, BH - 6, 12):
+            m.box(x, front, z, x, front, z, None)
+            m.v[(x, front - 1, z)] = light
+    m.box(54, front, 70, 73, front, 82, (40, 40, 40))           # stencil plate
+    m.paint(57, front, 74, 70, front, 78, (210, 200, 160))
+    m.paint(0, 0, 0, BW - 1, 0, BH - 1, dark)                   # back face
+    m.noise(6, 71)
+    m.save("svbda", pivot_y=BD - 64)
+
+
 def main():
+    blast_door()
     locker_closed()
     locker_open()
     crate_closed()

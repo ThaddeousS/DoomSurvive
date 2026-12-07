@@ -2,7 +2,20 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Run in UZDoom",
+            "label": "Run Test Bed Level",
+            "type": "process",
+            "command": "D:/UZDoom/uzdoom.exe",
+            "args": [
+                "-iwad", "D:/Steam/steamapps/common/Ultimate Doom/base/doom2/DOOM2.WAD",
+                "-file", "${workspaceFolder}",
+                "+map", "TEST_BED"
+            ],
+            "options": { "cwd": "D:/UZDoom" },
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "Run Canyon Level (MAP01)",
             "type": "process",
             "command": "D:/UZDoom/uzdoom.exe",
             "args": [
@@ -12,7 +25,7 @@
             ],
             "options": { "cwd": "D:/UZDoom" },
             "problemMatcher": [],
-            "group": { "kind": "build", "isDefault": true }
+            "group": "build"
         }
     ]
 }

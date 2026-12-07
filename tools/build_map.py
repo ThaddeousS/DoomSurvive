@@ -1,4 +1,4 @@
-"""Build maps/MAP01.wad (UDMF) for the vertical slice from a cell grid.
+"""Build maps/TEST_BED.wad (UDMF) for the vertical slice from a cell grid.
 
 Run:  python tools/build_map.py
 
@@ -8,14 +8,15 @@ solid wall (void). 'D' cells are doors. Lines are generated on every
 boundary between different regions. Things are placed by cell coordinate.
 
 This is a stand-in until the map is reworked in Ultimate Doom Builder: once
-you start editing MAP01 in UDB, stop running this script (it would
+you start editing TEST_BED in UDB, stop running this script (it would
 overwrite your edits).
 """
 import os
 import struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "maps", "MAP01.wad")
+OUT = os.path.join(ROOT, "maps", "TEST_BED.wad")
+MAP_NAME = "TEST_BED"   # the file name in maps/ is the map name
 
 CELL = 64
 W, H = 41, 26
@@ -361,8 +362,8 @@ def main():
 
     textmap = "\n".join(out).encode("ascii")
 
-    # PWAD: MAP01 marker, TEXTMAP, ENDMAP (UZDoom builds nodes on load)
-    lumps = [("MAP01", b""), ("TEXTMAP", textmap), ("ENDMAP", b"")]
+    # PWAD: map marker, TEXTMAP, ENDMAP (UZDoom builds nodes on load)
+    lumps = [(MAP_NAME, b""), ("TEXTMAP", textmap), ("ENDMAP", b"")]
     data = b""
     directory = b""
     offset = 12

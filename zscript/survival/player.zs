@@ -164,8 +164,10 @@ class SurvivorPlayer : DoomPlayer
 		{
 			let c = SurvContainer(t.HitActor);
 			let sw = SurvExitSwitch(t.HitActor);
+			let door = SurvBlastDoor(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
 			else if (sw) lookPrompt = sw.GetPrompt(self);
+			else if (door) lookPrompt = door.GetPrompt();
 		}
 	}
 
