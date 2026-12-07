@@ -139,6 +139,12 @@ class SurvData : StaticEventHandler
 	// waves.txt
 	SurvScaled firstWave, waveInterval, waveSize, maxAlive;	// seconds / seconds / demons / demons
 	int minDistance;
+	Array<String> noWaveMaps;	// maps (lower case) where no demons ever spawn
+
+	clearscope bool WavesOff(String mapName) const
+	{
+		return noWaveMaps.Find(mapName.MakeLower()) != noWaveMaps.Size();
+	}
 	Array<SurvWaveMonster> waveMonsters;
 
 	const DEFAULT_UNLOCK_CHANCE = 25;
@@ -325,6 +331,7 @@ class SurvData : StaticEventHandler
 	// waves.txt:
 	//   <first_wave|wave_interval|wave_size|max_alive> <night 1> <per night> <limit>
 	//   min_distance <units>
+	//   no_waves <map> [<map> ...]
 	//   monster <class> <first night> <weight> [per night] [limit]
 	// ---------------------------------------------------------------------
 
@@ -353,6 +360,11 @@ class SurvData : StaticEventHandler
 				m.perNight = tok.Size() > 4 ? tok[4].ToInt() : 0;
 				m.limit = tok.Size() > 5 ? tok[5].ToInt() : m.weight;
 				waveMonsters.Push(m);
+				continue;
+			}
+			if (key == "no_waves")
+			{
+				for (int i = 1; i < tok.Size(); i++) noWaveMaps.Push(tok[i].MakeLower());
 				continue;
 			}
 			if (key == "min_distance")

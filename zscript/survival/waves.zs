@@ -23,10 +23,13 @@ class SurvWaves : EventHandler
 	int nextWave;			// level.time of the next wave while it's night
 	int announcedNight;		// last night whose first wave was announced
 	double minX, minY, maxX, maxY;	// map bounds, for picking random points
+	bool off;			// waves.txt no_waves: this map never gets demons
 
 	override void WorldLoaded(WorldEvent e)
 	{
 		clock = SurvClock.GetOrCreate();
+		let data = SurvData.Get();
+		off = data && data.WavesOff(level.MapName);
 		FindBounds();
 		if (e.IsSaveGame) return;	// fields come from the save
 
@@ -38,7 +41,7 @@ class SurvWaves : EventHandler
 
 	override void WorldTick()
 	{
-		if (!clock) return;
+		if (!clock || off) return;
 		bool night = clock.IsNight();
 		if (night != wasNight)
 		{
@@ -60,6 +63,7 @@ class SurvWaves : EventHandler
 	void ForceNight()
 	{
 		wasNight = true;
+		if (off) { Console.Printf("Test: no demon waves on this map (waves.txt no_waves)."); return; }
 		let data = SurvData.Get();
 		if (!data) return;
 		int n = clock.NightNumber();

@@ -14,6 +14,7 @@
 //
 // Fixed settings:
 //   min_distance   demons never appear closer than this (map units) to a player
+//   no_waves       maps where demons never spawn (any number of map names)
 //
 // Demons:   monster <class> <first night> <weight> [change per night] [limit]
 //   From <first night> on, each demon in a wave is picked by weight. Weight
@@ -25,6 +26,7 @@ wave_interval  80  -6    40
 wave_size       1   1     8
 max_alive       6   2    24
 min_distance  640
+no_waves      MAP01          // the canyon outside the facility: safe, day and night
 
 monster ZombieMan     1  60  -8  10
 monster DoomImp       1  25   5  40

@@ -118,6 +118,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   player, jump to See state); `LastHeard` alone doesn't wake normal monsters. At dawn (and on entering a hub map by day) tagged
   demons teleport out. Wave size, interval, alive cap and the demon pool scale per night
   (`SurvClock.NightNumber()`, 1 = first night) and are tuned in waves.txt.
+- `no_waves <map> ...` in waves.txt turns waves off for those maps (MAP01: the canyon is safe).
 - HUD clock: T toggles `surv_showclock`; the HUD draws a 12-hour LCD clock + "DAY n DAY/NIGHT".
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 9 PM (`netevent surv_night`), `-` or keypad - to 8 AM
