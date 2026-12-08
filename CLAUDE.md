@@ -214,10 +214,10 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (see `crafting_tables()` in make_voxels.py).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crates, desks, trash cans, a few TEST_BED floor pickups.
-  Crafting Table recipe (known): 4 Scrap Metal + 2 Wood Planks.
+  Crafting Table recipe (learned in play): 4 Scrap Metal + 2 Wood Planks.
 
 ## Recipe learning
-- Players start knowing only recipes marked `known` in recipes.txt (Clean Water, Bullets).
+- Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
 - `SurvivorPlayer.HasReceived` fires for every item received (floor pickups, container loot,
@@ -332,7 +332,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 
 ## Exit switch
 - TEST_BED has an exit room east of the courtyard (EXITDOOR door) with a `SurvExitSwitch` (ednum 20006).
-- It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, known recipe:
+- It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned in play, recipe:
   3 Scrap Metal, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
   follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) comes from crates/lockers/corpses
   and a few floor pickups.

@@ -14,8 +14,8 @@ unlock_chance 25
        SurvBandage          = SurvCloth 2
        SurvMedkit           = SurvBandage 2, SurvChemicals 1
 known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
-known  Clip 10              = SurvScrapMetal 1, SurvChemicals 1
+       Clip 10              = SurvScrapMetal 1, SurvChemicals 1
        Shell 4              = SurvScrapMetal 2, SurvChemicals 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
-known  SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
-known  SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
+       SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
+       SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
