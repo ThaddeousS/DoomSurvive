@@ -12,6 +12,9 @@ class SurvivorPlayer : DoomPlayer
 	const INV_BLOCKS = 24;			// inventory blocks (see inventory.zs)
 	const CONTAINER_REACH = 96;		// how far you can walk from an open container
 	const HOTBAR_SLOTS = 9;			// keys 1-9
+	const PLACE_RANGE = 128.0;		// how far away a prop can be placed
+	const PLACE_STEP = 15.0;		// degrees per mouse wheel notch
+	const PLACE_MAX_STEP = 24.0;		// highest floor difference to the spot
 
 	double hunger;
 	double thirst;
@@ -25,6 +28,12 @@ class SurvivorPlayer : DoomPlayer
 	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
 	// one block of its item outside the inventory grid (see inventory.zs).
 	Array<Name> hotbar;
+	// Placement mode (placement.zs): the item being placed ('None' = not placing),
+	// the rotation chosen with the mouse wheel, the ghost and whether it fits.
+	Name placingItem;
+	double placeYaw;
+	Actor placeGhost;
+	bool placeOk;
 
 	Default
 	{
@@ -111,6 +120,13 @@ class SurvivorPlayer : DoomPlayer
 	void UseHotbar(int slot)
 	{
 		let cls = HotbarClass(slot);
+		if (placingItem != 'None')
+		{
+			// another slot cancels placing; the same slot again just cancels
+			bool same = cls && cls.GetClassName() == placingItem;
+			StopPlacing();
+			if (same) return;
+		}
 		if (!cls) return;
 		let item = FindInventory(cls);
 		if (!item)
@@ -131,7 +147,11 @@ class SurvivorPlayer : DoomPlayer
 		if (cls)
 		{
 			let w = Weapon(FindInventory(cls));
-			if (w) return w;
+			if (w)
+			{
+				StopPlacing();
+				return w;
+			}
 			EventHandler.SendNetworkEvent("surv_slot", slot);
 		}
 		return player.ReadyWeapon;
@@ -193,9 +213,11 @@ class SurvivorPlayer : DoomPlayer
 	{
 		Super.Tick();
 		// Voodoo dolls and dead players don't get hungry.
+		if (player && player.mo == self && health <= 0) StopPlacing();
 		if (!player || player.mo != self || health <= 0) return;
 
 		ClearEmptyHotbarSlots();
+		UpdatePlacement();
 		hunger = max(0., hunger - STAT_MAX / (HUNGER_DRAIN_SECONDS * TICRATE));
 		thirst = max(0., thirst - STAT_MAX / (THIRST_DRAIN_SECONDS * TICRATE));
 		CheckWarnings();
@@ -259,10 +281,124 @@ class SurvivorPlayer : DoomPlayer
 			let c = SurvContainer(t.HitActor);
 			let sw = SurvExitSwitch(t.HitActor);
 			let door = SurvBlastDoor(t.HitActor);
+			let pipe = SurvWallPipe(t.HitActor);
+			let table = SurvCraftingTable(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
+			else if (pipe) lookPrompt = pipe.GetPrompt();
+			else if (table) lookPrompt = table.GetPrompt();
 			else if (sw) lookPrompt = sw.GetPrompt(self);
 			else if (door) lookPrompt = door.GetPrompt();
 		}
+	}
+
+	// --- placement mode (placement.zs) ------------------------------------------------
+
+	clearscope class<SurvPlaceableItem> PlacingClass() const
+	{
+		if (placingItem == 'None') return null;
+		String n = placingItem;
+		class<SurvPlaceableItem> cls = n;
+		return cls;
+	}
+
+	void StartPlacing(class<Inventory> itemCls)
+	{
+		let def = SurvPlaceableItem(GetDefaultByType(itemCls));
+		if (!def || !def.placeClass || !def.ghostClass) return;
+		StopPlacing();
+		let pdef = GetDefaultByType(def.placeClass);
+		placeGhost = Spawn(def.ghostClass, pos, NO_REPLACE);
+		if (!placeGhost) return;
+		placeGhost.A_SetSize(pdef.radius, pdef.height);
+		placingItem = itemCls.GetClassName();
+		placeYaw = 0;
+		placeOk = false;
+		UpdatePlacement();
+	}
+
+	void StopPlacing()
+	{
+		if (placeGhost) placeGhost.Destroy();
+		placeGhost = null;
+		placingItem = 'None';
+		placeOk = false;
+	}
+
+	void RotatePlacement(int dir)
+	{
+		if (placingItem == 'None') return;
+		placeYaw = (placeYaw + dir * PLACE_STEP) % 360;
+		UpdatePlacement();
+	}
+
+	// Move the ghost to where the crosshair points (on the floor, in front of the
+	// first wall, within PLACE_RANGE) and check that the prop fits there.
+	void UpdatePlacement()
+	{
+		if (placingItem == 'None') return;
+		let cls = PlacingClass();
+		if (!cls || CountInv(cls) <= 0 || !placeGhost)
+		{
+			StopPlacing();
+			return;
+		}
+		let pdef = GetDefaultByType(GetDefaultByType(cls).placeClass);
+		double r = pdef.radius;
+
+		FLineTraceData t;
+		LineTrace(angle, PLACE_RANGE, pitch, TRF_THRUACTORS, player.viewz - pos.z, data: t);
+		double d = (t.HitLocation.xy - pos.xy).Length();
+		if (t.HitType != TRACE_HitFloor) d -= r;	// keep it in front of the wall
+		d = clamp(d, radius + r + 6, PLACE_RANGE);
+
+		Vector2 xy = Vec2Angle(d, angle);
+		placeGhost.SetOrigin((xy, pos.z), false);
+		placeGhost.SetOrigin((xy, placeGhost.floorz), false);
+		placeGhost.angle = angle + 180 + placeYaw;	// faces the player until rotated
+
+		bool ok = abs(placeGhost.floorz - floorz) <= PLACE_MAX_STEP
+			&& placeGhost.ceilingz - placeGhost.floorz >= pdef.height;
+		if (ok)
+		{
+			// no wall between the player and the spot
+			FLineTraceData w;
+			LineTrace(angle, d + r, 0, TRF_THRUACTORS, PLACE_MAX_STEP + 4, data: w);
+			ok = w.HitType != TRACE_HitWall;
+		}
+		if (ok)
+		{
+			placeGhost.bSolid = true;
+			ok = placeGhost.TestMobjLocation();
+			placeGhost.bSolid = false;
+		}
+		placeOk = ok;
+		placeGhost.frame = ok ? 0 : 1;
+	}
+
+	void ConfirmPlacement()
+	{
+		let cls = PlacingClass();
+		if (!cls || !placeGhost) return;
+		UpdatePlacement();
+		if (!placeOk)
+		{
+			Notify("\cgThere's no room to put it there.");
+			A_StartSound("*usefail", CHAN_VOICE);
+			return;
+		}
+		let a = Spawn(GetDefaultByType(cls).placeClass, placeGhost.pos, ALLOW_REPLACE);
+		if (!a) return;
+		a.angle = placeGhost.angle;
+		a.A_StartSound("plats/pt1_stop", CHAN_BODY);
+		Notify(a.GetTag() .. " placed.");
+		TakeInventory(cls, 1);
+		StopPlacing();
+	}
+
+	override void PreTravelled()
+	{
+		StopPlacing();		// the ghost belongs to the map being left
+		Super.PreTravelled();
 	}
 
 	// Message in the notify area, only for this player.

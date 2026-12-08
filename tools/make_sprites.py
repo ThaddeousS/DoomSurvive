@@ -672,6 +672,23 @@ def wrench():
     c.save("SVWPA0")
 
 
+
+def planks():
+    """Wood Planks pickup: three short boards stacked."""
+    c = Canvas(22, 13)
+    for i, (y, x0, x1) in enumerate(((8, 0, 19), (4, 2, 21), (0, 1, 18))):
+        base = shade((150, 104, 60), 0.9 + 0.08 * i)
+        c.rect(x0, y, x1, y + 4, base)
+        c.line(x0, y, x1, y, shade(base, 1.18))                   # lit top edge
+        c.line(x0, y + 4, x1, y + 4, shade(base, 0.62))           # shadowed bottom edge
+        for gx in range(x0 + 3, x1 - 1, 5):                       # grain
+            c.line(gx, y + 2, gx + 2, y + 2, shade(base, 0.8))
+        c.set(x0 + 1, y + 2, (190, 190, 180))                     # nail heads
+        c.set(x1 - 1, y + 2, (190, 190, 180))
+    c.noise(8, 21)
+    c.outline()
+    c.save("SVWDA0")
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     crate(False); crate(True)
@@ -685,7 +702,7 @@ def main():
     bottle("SVDWA0", (110, 96, 60))    # dirty water
     bottle("SVCWA0", (90, 150, 220))   # clean water
     canned_food(); bandage(); medkit(); barricade_kit()
-    wiring(); switch_part()
+    wiring(); switch_part(); planks()
     smoke()
     wrench()
     for f in "ABCD":

@@ -52,7 +52,7 @@ T = {
     "crate": 20001, "locker": 20002, "corpse": 20003, "watertank": 20004,
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
-    "exitswitch": 20006, "wiring": 20019, "desk": 20007, "computer": 20008,
+    "exitswitch": 20006, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
     # aftermath: dead demons (SurvDead*), Doom gore decorations
     "d_zombie": 20030, "d_shotgun": 20031, "d_chaingun": 20032, "d_imp": 20033, "d_demon": 20034,
     "d_caco": 20035, "d_knight": 20036, "d_baron": 20037, "d_revenant": 20038, "d_mancubus": 20039,
@@ -133,7 +133,20 @@ THINGS = [
     # Exit room: the broken exit switch against the east wall
     (39, 14, "exitswitch", 180, 12, 0),
     (35, 12, "techlamp", 0, 0, 0), (35, 16, "techlamp", 0, 0, 0),
+    # Trash cans against the walls
+    (7, 1, "trashcan", 270, 0, 18),       # barracks, beside the lockers
+    (19, 4, "trashcan", 270, 0, 18),      # medbay
+    (10, 6, "trashcan", 0, -20, 0),       # corridor, west wall
+    (36, 12, "trashcan", 270, 0, 18),     # exit room
 ]
+# Wood planks lying around (also in crates, desks, trash cans): crafting tables
+THINGS += [(4, 6, "planks", 0, 0, 0), (29, 4, "planks", 0, 0, 0), (8, 12, "planks", 0, 10, 0),
+           (21, 16, "planks", 0, 0, 0)]
+# Metal pipe runs along walls (SurvWallPipe, one 64-unit segment per cell, 1 unit off
+# the wall, facing into the room). Breakable for scrap metal.
+THINGS += [(c, 1, "pipe", 270, 0, 31) for c in range(12, 18)]       # corridor, north wall
+THINGS += [(c, 9, "pipe", 90, 0, -31) for c in range(17, 23)]       # corridor, south wall (door at 16)
+THINGS += [(c, 1, "pipe", 270, 0, 31) for c in range(28, 33)]       # storage, north wall
 
 
 def build_grid():

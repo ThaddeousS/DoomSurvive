@@ -1,4 +1,4 @@
-// Grid screens: inventory (I), crafting (C) and the loot screen that opens
+// Grid screens: inventory (Tab), crafting (C) and the loot screen that opens
 // when a container is searched (drag items between container and player).
 // All are non-pausing menus: the game keeps running while they're open.
 // Anything that changes game state is sent to SurvEvents as a network event.
@@ -245,6 +245,7 @@ class SurvGridMenu : GenericMenu
 			String keyName = KeyBindings.NameKeys(k, 0, false);
 			keyName = keyName.Filter();
 			if (keyName.Length() == 1 && String.CharLower(keyName.ByteAt(0)) == String.CharLower(ch)) return true;
+			if (keyName ~== "Tab" && ch == 9) return true;	// UI key code for Tab
 		}
 		return false;
 	}
@@ -454,7 +455,7 @@ class SurvGridMenu : GenericMenu
 }
 
 // ---------------------------------------------------------------------------
-// Inventory (I): everything you carry, in INV_BLOCKS blocks.
+// Inventory (Tab): everything you carry, in INV_BLOCKS blocks.
 // ---------------------------------------------------------------------------
 
 class SurvInventoryMenu : SurvGridMenu

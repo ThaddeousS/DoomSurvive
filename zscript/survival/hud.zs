@@ -22,6 +22,7 @@ class SurvStatusBar : BaseStatusBar
 		resourceList.Push("SurvCloth");
 		resourceList.Push("SurvChemicals");
 		resourceList.Push("SurvWiring");
+		resourceList.Push("SurvWoodPlank");
 		resourceList.Push("SurvDirtyWater");
 	}
 
@@ -41,7 +42,8 @@ class SurvStatusBar : BaseStatusBar
 		if (p) DrawHotbar(p);
 		if (p) DrawSupplies(p);
 		DrawResources();
-		if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
+		if (p && p.placingItem != 'None') DrawPlacingHint(p);
+		else if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
 	}
 
 	void DrawVitals()
@@ -185,6 +187,19 @@ class SurvStatusBar : BaseStatusBar
 			DrawString(mSmall, s, (-6, y), DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT, n > 0 ? Font.CR_WHITE : Font.CR_DARKGRAY);
 			y += 9;
 		}
+	}
+
+	// Placement mode: what the buttons do, and whether the spot is free.
+	void DrawPlacingHint(SurvivorPlayer p)
+	{
+		String place = SurvInvUtil.KeyFor("+attack");
+		String cancel = SurvInvUtil.KeyFor("+altattack");
+		if (place.Length() == 0) place = "Attack";
+		if (cancel.Length() == 0) cancel = "Alt attack";
+		String s = String.Format("[%s] Place    [Wheel] Rotate    [%s] Cancel", place, cancel);
+		DrawString(mSmall, s, (0, 16), DI_SCREEN_CENTER | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD);
+		if (!p.placeOk)
+			DrawString(mSmall, "No room there", (0, 26), DI_SCREEN_CENTER | DI_TEXT_ALIGN_CENTER, Font.CR_RED);
 	}
 
 	void DrawPrompt(String what)

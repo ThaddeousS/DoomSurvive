@@ -2,6 +2,32 @@
 
 class SurvEvents : EventHandler
 {
+	// Placement mode (placement.zs): the mouse wheel rotates the ghost instead of
+	// switching weapons, attack places it, alt attack cancels.
+	override bool InputProcess(InputEvent e)
+	{
+		if (e.Type != InputEvent.Type_KeyDown || gamestate != GS_LEVEL || Menu.GetCurrentMenu()) return false;
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		if (!p || p.placingItem == 'None') return false;
+		if (e.KeyScan == InputEvent.Key_MWheelUp || e.KeyScan == InputEvent.Key_MWheelDown)
+		{
+			SendNetworkEvent("surv_place_rotate", e.KeyScan == InputEvent.Key_MWheelUp ? 1 : -1);
+			return true;
+		}
+		String b = Bindings.GetBinding(e.KeyScan);
+		if (b ~== "+attack")
+		{
+			SendNetworkEvent("surv_place_confirm");
+			return true;
+		}
+		if (b ~== "+altattack")
+		{
+			SendNetworkEvent("surv_place_cancel");
+			return true;
+		}
+		return false;
+	}
+
 	// -----------------------------------------------------------------------
 	// Commands: "netevent surv_drink" etc. (bound in KEYCONF), and the craft menu.
 	// -----------------------------------------------------------------------
@@ -57,6 +83,18 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_hotbar_swap")		// args = slot, slot (0-8)
 		{
 			p.HotbarSwap(e.Args[0], e.Args[1]);
+		}
+		else if (e.Name ~== "surv_place_rotate")	// placement mode: arg = +1 / -1 (mouse wheel)
+		{
+			p.RotatePlacement(e.Args[0]);
+		}
+		else if (e.Name ~== "surv_place_confirm")
+		{
+			p.ConfirmPlacement();
+		}
+		else if (e.Name ~== "surv_place_cancel")
+		{
+			p.StopPlacing();
 		}
 		else if (e.Name ~== "surv_hotbar_clear")	// arg = slot (0-8)
 		{

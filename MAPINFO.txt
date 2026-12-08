@@ -28,6 +28,11 @@ DoomEdNums
 	20019 = SurvWiring
 	20020 = SurvSwitchPart
 	20021 = SurvWrench
+	20022 = SurvTrashCan
+	20023 = SurvWallPipe
+	20024 = SurvWoodPlank
+	20025 = SurvCraftingTable
+	20026 = SurvCraftingTableKit
 	// dead demons (aftermath of the Doom guy's fight)
 	20030 = SurvDeadZombie
 	20031 = SurvDeadShotgunner
