@@ -72,7 +72,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvWrench (ednum 20021, slot 1): the starting weapon. Sprites SVWN A-D
                         (first person, made by make_sprites.py) and SVWP (pickup)
   exit.zs               SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
-  door.zs               SurvBlastDoor (ednum 20009, voxel): an actor door that slides up when used.
+  door.zs               SurvBlastDoor (ednum 20009, voxel SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   aftermath.zs          SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
   effects.zs            SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks
@@ -234,6 +234,8 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - **Every placeable world object gets voxel models** (one per visual state), not just a sprite.
   Pickups and HUD icons stay sprites. Keep the SV sprite as fallback and editor preview.
 - VOXELDEF maps a sprite frame to a KVX model; the actor (and looting) is unchanged, only drawing.
+  The mapping is by sprite name, so **every actor needs its own sprite name**: two classes sharing
+  one (the bandage and blast door both used SVBD) makes the other draw as that model. The blast door is SVDO.
   tools/make_voxels.py builds them in model space x = left->right from the front, y = back->front,
   z = up; the front faces the actor's angle (map angle). One voxel = one map unit.
 - The model's collision is still the actor's Radius/Height box (the open locker's door isn't solid).

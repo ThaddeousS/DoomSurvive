@@ -21,4 +21,4 @@ SVPPC = "voxels/svppc.kvx" {}	// wall pipes, broken down (brackets and stubs)
 SVCTA = "voxels/svcta.kvx" {}	// crafting table (placed)
 SVCGA = "voxels/svcga.kvx" {}	// crafting table placement ghost: fits (green, facing arrow)
 SVCGB = "voxels/svcgb.kvx" {}	// crafting table placement ghost: blocked (red)
-SVBDA = "voxels/svbda.kvx" {}	// blast door
+SVDOA = "voxels/svdoa.kvx" {}	// blast door (its own name: SVBD is the bandage)

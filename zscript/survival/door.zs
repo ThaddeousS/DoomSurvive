@@ -26,7 +26,7 @@ class SurvBlastDoor : Actor
 	States
 	{
 	Spawn:
-		SVBD A -1;
+		SVDO A -1;
 		Stop;
 	}
 

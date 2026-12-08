@@ -476,7 +476,7 @@ def blast_door():
     m.paint(57, front, 74, 70, front, 78, (210, 200, 160))
     m.paint(0, 0, 0, BW - 1, 0, BH - 1, dark)                   # back face
     m.noise(6, 71)
-    m.save("svbda", pivot_y=BD - 64)
+    m.save("svdoa", pivot_y=BD - 64)
 
 
 

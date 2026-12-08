@@ -252,7 +252,7 @@ def blast_door():
         for y in range(108, 124):
             c.set(x, y, (200, 170, 40) if ((x + y) // 8) % 2 == 0 else (30, 30, 30))
     c.noise(6, 70)
-    c.save("SVBDA0", 64, 128)
+    c.save("SVDOA0", 64, 128)
 
 
 def water_tank(full):
