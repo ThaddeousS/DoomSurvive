@@ -3,7 +3,7 @@
 class SurvEvents : EventHandler
 {
 	// -----------------------------------------------------------------------
-	// Commands: "netevent surv_eat" etc. (bound in KEYCONF), and the craft menu.
+	// Commands: "netevent surv_drink" etc. (bound in KEYCONF), and the craft menu.
 	// -----------------------------------------------------------------------
 
 	override void NetworkProcess(ConsoleEvent e)
@@ -41,17 +41,32 @@ class SurvEvents : EventHandler
 		{
 			class<Inventory> cls = e.Name.Mid(9);
 			let item = cls ? p.FindInventory(cls) : null;
-			if (item && SurvInvUtil.IsUsable(item)) p.UseInventory(item);
+			if (item is "Weapon") p.A_SelectWeapon((class<Weapon>)(cls));
+			else if (item && SurvInvUtil.IsUsable(item)) p.UseInventory(item);
+		}
+		else if (e.Name ~== "surv_slot")		// key 1-9 (via PickWeapon) or a hotbar click: arg = slot 1-9
+		{
+			p.UseHotbar(e.Args[0] - 1);
+		}
+		else if (e.Name.Left(16) ~== "surv_hotbar_set:")	// "surv_hotbar_set:<class>", arg = slot 0-8
+		{
+			class<Inventory> cls = e.Name.Mid(16);
+			let def = cls ? GetDefaultByType(cls) : null;
+			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls);
+		}
+		else if (e.Name ~== "surv_hotbar_swap")		// args = slot, slot (0-8)
+		{
+			p.HotbarSwap(e.Args[0], e.Args[1]);
+		}
+		else if (e.Name ~== "surv_hotbar_clear")	// arg = slot (0-8)
+		{
+			p.HotbarSet(e.Args[0], null);
 		}
 		else if (e.Name ~== "surv_learnall")	// debug: console "netevent surv_learnall"
 		{
 			let data = SurvData.Get();
 			for (int i = 0; data && i < data.recipes.Size(); i++) p.LearnRecipe(data.recipes[i]);
 			p.Notify("You know every recipe.");
-		}
-		else if (e.Name ~== "surv_eat")
-		{
-			if (!UseFirst(p, "SurvCannedFood")) p.Notify("You have nothing to eat.");
 		}
 		else if (e.Name ~== "surv_drink")
 		{

@@ -9,7 +9,6 @@ class SurvBarricadeKit : Inventory
 
 	Default
 	{
-		+INVENTORY.INVBAR
 		Tag "Barricade Kit";
 		Inventory.Amount 1;
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks

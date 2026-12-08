@@ -104,8 +104,8 @@ class SurvSwitchPart : SurvResource
 }
 
 // ---------------------------------------------------------------------------
-// Consumables: on the inventory bar ([ ] to select, Enter to use) and on the
-// quick keys (eat / drink / heal).
+// Consumables: used from the inventory screen, the hotbar and the
+// quick keys (H drink / F heal).
 // ---------------------------------------------------------------------------
 
 class SurvConsumable : Inventory
@@ -128,7 +128,6 @@ class SurvConsumable : Inventory
 
 	Default
 	{
-		+INVENTORY.INVBAR
 		Inventory.Amount 1;
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks
 		Inventory.InterHubAmount 999;
@@ -208,6 +207,8 @@ class SurvCleanWater : SurvConsumable
 	{
 		Tag "Clean Water";
 		Inventory.Icon "SVCWA0";
+		Inventory.MaxAmount 999999;	// no practical limit: carried outside the inventory blocks (HUD supply box)
+		Inventory.InterHubAmount 999999;
 		Inventory.PickupMessage "Picked up a bottle of clean water.";
 		SurvConsumable.ThirstGain 40;
 		SurvConsumable.UseMessage "You drink the clean water.";

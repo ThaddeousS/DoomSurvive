@@ -4,6 +4,7 @@ Run from anywhere:  python tools/make_sprites.py
 Writes into <mod>/sprites/. Pure standard library, no PIL needed.
 These are programmer art meant to be replaced later.
 """
+import math
 import os
 import random
 import struct
@@ -484,6 +485,193 @@ def smoke():
     c.save("SVSMA0", 32, 32)
 
 
+# --------------------------------------------------------------------------
+# Wrench (weapon): first-person frames SVWNA0-D0 and the pickup SVWPA0.
+# Drawn with a tiny shaded renderer (signed distances + lighting), not flat
+# colours: a forged combination wrench and a shaded hand in a sleeve.
+# Local space: the grip axis is x = 0, y runs up the wrench, z towards the viewer.
+# --------------------------------------------------------------------------
+STEEL = (176, 180, 186)
+STEEL_DARK = (52, 54, 58)
+SKIN = (212, 160, 128)
+SKIN_SHADOW = (118, 70, 54)
+NAIL = (230, 196, 182)
+CLOTH = (86, 90, 64)
+
+
+def v_norm(x, y, z):
+    l = math.sqrt(x * x + y * y + z * z) or 1.0
+    return x / l, y / l, z / l
+
+
+def hnoise(n):
+    n = (n * 374761393) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFF) / 255.0
+
+
+JAW = math.radians(15)
+
+
+def wrench_sd(x, y):
+    """Signed distance (positive inside) of a combination wrench: open end up top
+    (angled 15 deg), ring end at the bottom, tapered shaft between."""
+    w = 6.6 - y / 108 * 1.4
+    shaft = min(w - abs(x), y + 6, 110 - y)
+    hw = 7 + (y - 98) / 14 * 8
+    neck = min(hw - abs(x), y - 98, 114 - y)
+    hx, hy = x, y - 121
+    head = 19.5 - math.hypot(hx, hy)
+    a = hx * math.sin(JAW) + hy * math.cos(JAW)
+    b = hx * math.cos(JAW) - hy * math.sin(JAW)
+    slot = max(min(7.6 - abs(b), a + 1), 7.6 - math.hypot(a + 1, b))
+    top = min(max(head, neck), -slot)
+    d = math.hypot(x, y + 18)
+    ring = min(12.5 - d, d - 7)
+    return max(shaft, top, ring)
+
+
+def shade_wrench(x, y, L):
+    sd = wrench_sd(x, y)
+    if sd < 0:
+        return None
+    BEV = 2.2
+    if sd < BEV:                                     # machined bevel round the edges
+        gx = wrench_sd(x + 0.4, y) - wrench_sd(x - 0.4, y)
+        gy = wrench_sd(x, y + 0.4) - wrench_sd(x, y - 0.4)
+        k = 1 - sd / BEV
+        n = v_norm(-gx * k, -gy * k, max(0.05, 1 - k * k))
+    else:
+        n = v_norm(x * 0.02, 0, 1)
+    base = STEEL
+    if 48 < y < 96 and abs(x) < 3.4:                 # recessed channel down the shaft
+        base = shade(STEEL, 0.78)
+        if x < -2.6:
+            n = v_norm(0.6, 0, 0.8)
+        elif x > 2.6:
+            n = v_norm(-0.6, 0, 0.8)
+    streak = (hnoise(int(x * 3) + 7) - 0.5) * 0.07 + (hnoise(int(y * 0.5) * 31) - 0.5) * 0.03
+    diff = max(0.0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2])
+    rz = 2 * diff * n[2] - L[2]                      # reflection . view (0, 0, 1)
+    spec = max(0.0, rz) ** 22
+    f = 0.32 + 0.68 * diff + streak
+    return tuple(STEEL_DARK[i] + (base[i] - STEEL_DARK[i]) * f + 255 * 0.5 * spec for i in range(3))
+
+
+def capsule(px, py, ax, ay, bx, by, r):
+    """Distance info for a capsule: (signed distance, outward x, y, along t)."""
+    vx, vy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)))
+    dx, dy = px - (ax + vx * t), py - (ay + vy * t)
+    d = math.hypot(dx, dy)
+    return d - r, (dx / d if d else 0), (dy / d if d else 0), t, d / r
+
+
+# hand parts, back to front: (name, a, b, radius, colour)
+HAND = [
+    ("sleeve", (24, -130), (17, -36), 21, CLOTH),
+    ("wrist", (18, -44), (11, -4), 14, SKIN),
+    ("back", (11, -4), (9, 30), 15, SKIN),
+    ("knuckle", (21, 2), (22, 26), 5.4, SKIN),
+    ("finger", (16, 1), (-8, 3), 4.4, SKIN),         # little finger
+    ("finger", (16, 11), (-8.5, 13), 5.0, SKIN),
+    ("finger", (16, 21), (-9, 23), 5.3, SKIN),
+    ("finger", (16, 31), (-9, 33), 5.2, SKIN),       # index
+    ("thumb", (19, 28), (1, 42), 5.8, SKIN),
+    ("tip", (1, 42), (-5.5, 47), 5.0, SKIN),
+]
+
+
+def shade_hand(x, y, L):
+    hits = [capsule(x, y, a[0], a[1], b[0], b[1], r) for (_, a, b, r, _) in HAND]
+    top = None
+    for k in range(len(HAND) - 1, -1, -1):
+        if hits[k][0] <= 0:
+            top = k
+            break
+    if top is None:
+        return None, min(h[0] for h in hits)
+    name, _, _, r, col = HAND[top]
+    _, ox, oy, t, q = hits[top]
+    q = min(1.0, q)
+    n = v_norm(ox * q, oy * q, math.sqrt(1 - q * q) + 0.05)
+    diff = max(0.0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2])
+    if name == "sleeve":
+        fold = math.sin((y + x * 0.5) / 4.5) * 0.07 + (hnoise(int(x) * 13 + int(y) * 7) - 0.5) * 0.05
+        c = tuple(col[i] * (0.38 + 0.62 * diff + fold) for i in range(3))
+    else:
+        c = mix_c(SKIN_SHADOW, col, min(1.0, 0.2 + 0.85 * diff))
+        rz = 2 * diff * n[2] - L[2]
+        c = tuple(c[i] + 255 * 0.12 * max(0.0, rz) ** 10 for i in range(3))
+        if name == "finger" and abs(x - 4) < 0.9:                     # middle joint crease
+            c = shade(c, 0.82)
+        if name == "tip" and t > 0.3 and abs(x * math.cos(0.8) - (y - 44) * math.sin(0.8) + 1) < 3.4 \
+                and hits[top][0] < -1.2:                               # thumbnail
+            c = mix_c(c, NAIL, 0.75)
+        c = tuple(c[i] * (0.97 + (hnoise(int(x * 2) * 17 + int(y * 2) * 3) - 0.5) * 0.04) for i in range(3))
+    # contact shadow from parts drawn in front of this one
+    for k in range(top + 1, len(HAND)):
+        if -2.4 < hits[k][0] <= 0.6:
+            c = shade(c, 0.62 + 0.38 * max(0.0, -hits[k][0]) / 2.4)
+            break
+    return c, 0
+
+
+def mix_c(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def wrench_frame(name, w, h, grip, angle, draw_hand=True, scale=1.0, ss=3):
+    """Render the wrench rotated by angle (deg, 0 = straight up, + = leaning right)
+    with its grip at canvas point grip. ss x ss supersampled, soft edges."""
+    c = Canvas(w, h)
+    a = math.radians(angle)
+    ca, sa = math.cos(a), math.sin(a)
+    Ls = v_norm(-0.5, 0.6, 0.75)                     # light: upper left, in front
+    L = (Ls[0] * ca - Ls[1] * sa, Ls[0] * sa + Ls[1] * ca, Ls[2])
+    offs = [(k + 0.5) / ss for k in range(ss)]
+    for py in range(h):
+        for px in range(w):
+            dx0, dy0 = px + 0.5 - grip[0], grip[1] - (py + 0.5)
+            lx0 = (dx0 * ca - dy0 * sa) / scale
+            ly0 = (dx0 * sa + dy0 * ca) / scale
+            if abs(lx0) > 50 or ly0 < -140 or ly0 > 150:
+                continue
+            acc, cols = 0, [0.0, 0.0, 0.0]
+            for sy in offs:
+                for sx in offs:
+                    dx, dy = px + sx - grip[0], grip[1] - (py + sy)
+                    lx = (dx * ca - dy * sa) / scale
+                    ly = (dx * sa + dy * ca) / scale
+                    col, near = (shade_hand(lx, ly, L) if draw_hand else (None, 99))
+                    if col is None:
+                        col = shade_wrench(lx, ly, L)
+                        if col is not None and draw_hand and near < 2.4:
+                            col = shade(col, 0.55 + 0.45 * near / 2.4)  # the hand's shadow on the steel
+                    if col is not None:
+                        acc += 1
+                        for k in range(3):
+                            cols[k] += col[k]
+            if acc:
+                c.set(px, py, (int(clamp(cols[0] / acc)), int(clamp(cols[1] / acc)),
+                               int(clamp(cols[2] / acc)), int(255 * acc / (ss * ss))))
+    return c
+
+
+def wrench():
+    W, H = 260, 190
+    # (frame, grip point on the canvas, angle): idle, wind-up, mid swing, follow-through.
+    # The canvas sits at the bottom right of the 320x200 screen (offsets below).
+    frames = [("A", (180, 202), -20), ("B", (192, 190), 12), ("C", (135, 196), -60), ("D", (100, 182), -84)]
+    for f, grip, ang in frames:
+        c = wrench_frame("SVWN" + f, W, H, grip, ang, scale=1.35)
+        # weapon offsets: left edge at screen x 60, top at screen y 10 (at WEAPONTOP 32)
+        c.save("SVWN%s0" % f, -(320 - W), -(200 - H - 32))
+    # pickup: the bare wrench lying at an angle, small
+    c = wrench_frame("SVWPA0", 40, 26, (8, 18), 64, draw_hand=False, scale=0.22)
+    c.save("SVWPA0")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     crate(False); crate(True)
@@ -499,6 +687,7 @@ def main():
     canned_food(); bandage(); medkit(); barricade_kit()
     wiring(); switch_part()
     smoke()
+    wrench()
     for f in "ABCD":
         exit_console(f)
     print("sprites written to", OUT)

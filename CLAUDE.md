@@ -52,13 +52,17 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         engine also uses (e.g. zscript/events.zs) is a fatal "overriding
                         core lump" error.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt, Craft(), RollLoot()
-  player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt
+  player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
+                        Starts with only the wrench, 2 canned food, 2 clean water (no guns/ammo)
   items.zs              SurvResource (materials) and SurvConsumable (food/water/heal) classes
   inventory.zs          SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
   containers.zs         SurvContainer + crate/locker/desk/computer/corpse/water tank (refills).
                         Containers hold their own contents (rolled from loot.txt on first search)
                         and can be used as storage.
   fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
+  weapons.zs            SurvTool (melee weapon base for tools that get more uses later) and
+                        SurvWrench (ednum 20021, slot 1): the starting weapon. Sprites SVWN A-D
+                        (first person, made by make_sprites.py) and SVWP (pickup)
   exit.zs               SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   door.zs               SurvBlastDoor (ednum 20009, voxel): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
@@ -68,12 +72,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   daynight.zs           SurvClock (game time) + SurvDayNight handler (advances clock, tints outdoor light)
   waves.zs              SurvWaves: night demon waves (teleport in at random spots, leave at dawn)
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
-                        SurvInventoryMenu (I), SurvCraftMenu (C: learned recipes, red = missing
+                        SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
                         player grid, drag between them, Take All button / R). All non-pausing.
   hud.zs                SurvStatusBar
 MAPINFO.txt             GameInfo (player class, status bar, handlers), DoomEdNums 20001+, episode (starts MAP01), MAP01 -> TEST_BED, clusters
-KEYCONF.txt             keys: I inventory, C crafting, F eat, G drink, H heal, T clock, = night / - day (test) ([ ] + Enter = inventory bar)
+KEYCONF.txt             keys: I inventory, C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
 CVARINFO.txt            surv_showclock (user cvar toggled by T)
 recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
 sprites/                generated placeholder art (SV**** names)
@@ -95,6 +99,34 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - `SurvivorPlayer.CanReceive` refuses any item that doesn't fit (floor pickups, drops,
   transfers, GiveInventory), with a throttled "No room" message.
 - Weapon pickups add ammo without going through CanReceive, so ammo can overflow the limit.
+- Supplies (`SurvInvUtil.IsSupply`: only Clean Water) are not in the inventory grids and
+  take no blocks and have no carry limit (MaxAmount 999999). Dirty
+  Water is still a normal inventory item (crafting material).
+
+## Hotbar (keys 1-9)
+- `SurvivorPlayer.hotbar`: 9 class names ('None' = empty), on the pawn so it persists. Starts with
+  the wrench in slot 1; newly received weapons go to the first free slot.
+- Keys 1-9 keep the engine's `slot N` binding: the engine asks `SurvivorPlayer.PickWeapon(slot)`,
+  which returns the slot's weapon (engine selects it) or sends `surv_slot N` to use the item.
+  No keybinding / ini changes needed.
+- Weapons (anything with an icon, or a pickup sprite via `SurvInvUtil.IconFor`) show in the
+  inventory and take one block. `CanHotbar` = weapons + usable items.
+- **Hotbar slots are storage**: a slot holding class X stores one block of X (up to StackSize; a
+  weapon = 1) outside the inventory grid. Derived, not stored separately: slots fill first in
+  order (`SurvInvUtil.HotbarAmount`), the rest is in the grid (`GridAmount`), and `BlocksUsed` /
+  `Collect` / `PlayerRoomFor` only count the grid (plus slot room for X, and a free slot for a new
+  weapon). Using / crafting / storing takes from the pooled amount, so the grid empties first.
+  A slot whose item runs out clears itself (`ClearEmptyHotbarSlots`, every tic). Several slots may
+  hold the same class.
+- Inventory screen: drag a block onto a hotbar slot (or select it and press 1-9) to move it there
+  (the slot's old item goes back to the grid); drag between slots to swap; drag a slot off the
+  hotbar to move it back into the grid. Moves that would overflow the grid are refused
+  (`SurvivorPlayer.HotbarSet`). Netevents `surv_hotbar_set:<class>` / `surv_hotbar_swap` /
+  `surv_hotbar_clear`.
+- HUD draws the 9 numbered boxes bottom center (equipped weapon framed gold, each slot's own
+  count). Right of slot 9 `DrawSupplies` draws one
+  permanent water box: icon (faded at 0), the bound drink key (looked up, fallback h) and the count as a plain number. Food
+  types are normal inventory items (block-limited) that the player puts on the hotbar.
 
 ## Recipe learning
 - Players start knowing only recipes marked `known` in recipes.txt (Clean Water, Bullets).
@@ -193,6 +225,9 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - Compile check without opening a game window:
   `uzdoom.exe -iwad <doom2> -file <mod> -norun -stdout` (script errors and warnings print to stdout).
 - Some fatal errors (e.g. lump conflicts) only show in UZDoom's error dialog, not on stdout.
+- Simulated input: SendKeys doesn't reach the game (raw input); SendInput / keybd_event with
+  scan codes (KEYEVENTF_SCANCODE) and mouse_event do. A console `wait` in an +exec script runs
+  out before the map loads, so it can't time key presses.
 - ZScript identifiers are case-insensitive (a field `vw` clashes with a const `VW`).
 - Menu drawing with DTA_VirtualWidthF needs DTA_KeepRatio, or positions stretch on widescreen.
 - User config: `C:\Users\freak\OneDrive\Documents\my games\UZDoom\uzdoom.ini`. A KEYCONF

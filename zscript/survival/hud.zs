@@ -1,5 +1,5 @@
-// Survival HUD: health/armor, hunger/thirst bars, ammo, selected item,
-// resource counts and the "press Use" prompt for containers.
+// Survival HUD: health/armor, hunger/thirst bars, ammo, the hotbar (keys 1-9),
+// selected item, resource counts and the "press Use" prompt for containers.
 
 class SurvStatusBar : BaseStatusBar
 {
@@ -38,7 +38,8 @@ class SurvStatusBar : BaseStatusBar
 		if (p) DrawSurvivalBars(p);
 		DrawAmmo();
 		if (gridOpen) return;
-		DrawSelectedItem();
+		if (p) DrawHotbar(p);
+		if (p) DrawSupplies(p);
 		DrawResources();
 		if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
 	}
@@ -108,13 +109,69 @@ class SurvStatusBar : BaseStatusBar
 		DrawString(mNumFont, FormatNumber(ammo1.Amount, 3), (-6, -20), DI_SCREEN_RIGHT_BOTTOM | DI_TEXT_ALIGN_RIGHT);
 	}
 
-	void DrawSelectedItem()
+	// Nine slots along the bottom, numbered like the keys. The equipped weapon's
+	// slot is framed in gold; items you've run out of are faded.
+	const HB_SLOT = 18;
+	const HB_PITCH = 20;
+
+	void DrawHotbar(SurvivorPlayer p)
 	{
-		let item = CPlayer.mo.InvSel;
-		if (!item) return;
-		DrawInventoryIcon(item, (0, -14), DI_SCREEN_CENTER_BOTTOM | DI_ITEM_CENTER_BOTTOM | DI_DIMDEPLETED, boxsize: (24, 20));
-		String s = String.Format("%s x%d", item.GetTag(), item.Amount);
-		DrawString(mSmall, s, (0, -11), DI_SCREEN_CENTER_BOTTOM | DI_TEXT_ALIGN_CENTER);
+		int flags = DI_SCREEN_CENTER_BOTTOM;
+		int n = SurvivorPlayer.HOTBAR_SLOTS;
+		double x0 = -(n * HB_PITCH - (HB_PITCH - HB_SLOT)) / 2.;
+		double y = -2 - HB_SLOT;
+		for (int i = 0; i < n; i++)
+		{
+			double x = x0 + i * HB_PITCH;
+			let cls = p.HotbarClass(i);
+			let item = cls ? p.FindInventory(cls) : null;
+			bool equipped = item && CPlayer.ReadyWeapon == item;
+			Fill(Color(170, 20, 18, 14), x, y, HB_SLOT, HB_SLOT, flags);
+			Color edge = equipped ? Color(255, 255, 200, 60) : Color(200, 90, 84, 70);
+			Fill(edge, x, y, HB_SLOT, 1, flags);
+			Fill(edge, x, y + HB_SLOT - 1, HB_SLOT, 1, flags);
+			Fill(edge, x, y, 1, HB_SLOT, flags);
+			Fill(edge, x + HB_SLOT - 1, y, 1, HB_SLOT, flags);
+			if (cls)
+			{
+				DrawTexture(SurvInvUtil.IconFor(cls), (x + HB_SLOT / 2., y + HB_SLOT / 2.), flags | DI_ITEM_CENTER,
+					item ? 1.0 : 0.3, (HB_SLOT - 4, HB_SLOT - 4));
+				if (item && !(item is "Weapon"))
+					DrawString(mSmall, FormatNumber(SurvInvUtil.HotbarAmount(p, i)), (x + HB_SLOT - 1, y + HB_SLOT - 5), flags | DI_TEXT_ALIGN_RIGHT,
+						Font.CR_WHITE, scale: (0.5, 0.5));
+			}
+			DrawString(mSmall, String.Format("%d", i + 1), (x + 1.5, y + 1), flags, equipped ? Font.CR_GOLD : Font.CR_GRAY,
+				scale: (0.5, 0.5));
+		}
+	}
+
+	// Water: a permanent box right of the hotbar, labelled with the drink key and
+	// how many you carry. Faded when you have none. (Food goes on the hotbar.)
+	void DrawSupplies(SurvivorPlayer p)
+	{
+		int n = SurvivorPlayer.HOTBAR_SLOTS;
+		double x = (n * HB_PITCH - (HB_PITCH - HB_SLOT)) / 2. + 8;
+		DrawSupplyBox(p, "SurvCleanWater", "surv_drinkkey", "h", x);
+	}
+
+	void DrawSupplyBox(SurvivorPlayer p, class<Inventory> cls, String command, String fallbackKey, double x)
+	{
+		int flags = DI_SCREEN_CENTER_BOTTOM;
+		double y = -2 - HB_SLOT;
+		int have = p.CountInv(cls);
+		Fill(Color(170, 20, 18, 14), x, y, HB_SLOT, HB_SLOT, flags);
+		Color edge = Color(200, 70, 96, 70);
+		Fill(edge, x, y, HB_SLOT, 1, flags);
+		Fill(edge, x, y + HB_SLOT - 1, HB_SLOT, 1, flags);
+		Fill(edge, x, y, 1, HB_SLOT, flags);
+		Fill(edge, x + HB_SLOT - 1, y, 1, HB_SLOT, flags);
+		DrawTexture(SurvInvUtil.IconFor(cls), (x + HB_SLOT / 2., y + HB_SLOT / 2.), flags | DI_ITEM_CENTER,
+			have > 0 ? 1.0 : 0.3, (HB_SLOT - 4, HB_SLOT - 4));
+		String key = SurvInvUtil.KeyFor(command);
+		if (key.Length() == 0) key = fallbackKey;
+		DrawString(mSmall, key.MakeLower(), (x + 1.5, y + 1), flags, Font.CR_GREEN, scale: (0.5, 0.5));
+		DrawString(mSmall, String.Format("%d", have), (x + HB_SLOT - 1, y + HB_SLOT - 5), flags | DI_TEXT_ALIGN_RIGHT,
+			have > 0 ? Font.CR_WHITE : Font.CR_RED, scale: (0.5, 0.5));
 	}
 
 	void DrawResources()
