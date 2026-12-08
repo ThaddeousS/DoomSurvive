@@ -221,6 +221,33 @@ class SurvComputer : SurvContainer
 	}
 }
 
+// Swing-top trash can: searching pushes the flap on the front of the hood, which
+// swings in (overshoots, settles) and stays open.
+class SurvTrashCan : SurvContainer
+{
+	Default
+	{
+		Tag "Trash Can";
+		Radius 12;
+		Height 42;
+		SurvContainer.Verb "Search";
+		SurvContainer.LootTable "trashcan";
+	}
+	States
+	{
+	Spawn:
+		SVTC A -1;
+		Stop;
+	Searched:		// flap angle 35, 70, 95, 65, then resting open at 80 degrees
+		SVTC B 3;
+		SVTC C 3;
+		SVTC D 3;
+		SVTC E 4;
+		SVTC F -1;
+		Stop;
+	}
+}
+
 // Uses the Doom II dead marine sprite.
 class SurvCorpse : SurvContainer
 {

@@ -15,7 +15,7 @@ addmenukey "Show / hide clock" surv_clockkey
 addmenukey "Test: skip to night" surv_nightkey
 addmenukey "Test: skip to day" surv_daykey
 
-defaultbind i surv_inventory
+defaultbind tab surv_inventory
 defaultbind c surv_crafting
 defaultbind h surv_drinkkey
 defaultbind f surv_healkey

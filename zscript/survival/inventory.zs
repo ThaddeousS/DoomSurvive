@@ -27,12 +27,12 @@ class SurvInvUtil
 	{
 		if (!item || item.Amount <= 0 || IsSupply(item) || !IconFor((class<Inventory>)(item.GetClass())).IsValid()) return false;
 		return item is "SurvResource" || item is "SurvConsumable" || item is "Ammo"
-			|| item is "Key" || item is "Weapon" || item is "SurvBarricadeKit";
+			|| item is "Key" || item is "Weapon" || item is "SurvBarricadeKit" || item is "SurvPlaceableItem";
 	}
 
 	static clearscope bool IsUsable(readonly<Inventory> item)
 	{
-		return item is "SurvConsumable" || item is "SurvBarricadeKit";
+		return item is "SurvConsumable" || item is "SurvBarricadeKit" || item is "SurvPlaceableItem";
 	}
 
 	// What can go on the hotbar (keys 1-9): weapons and usable items.
@@ -105,6 +105,7 @@ class SurvInvUtil
 		}
 		if (item is "SurvResource") return "Crafting material.";
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
+		if (item is "SurvPlaceableItem") return "Put it on the hotbar to place it. Wheel: rotate.";
 		if (item is "Ammo") return "Ammunition.";
 		if (item is "SurvTool") return "Melee weapon / tool.";
 		if (item is "Weapon") return "Weapon.";
@@ -125,6 +126,8 @@ class SurvInvUtil
 		if (con) return max(1, con.stackSize);
 		let kit = SurvBarricadeKit(def);
 		if (kit) return max(1, kit.stackSize);
+		let pl = SurvPlaceableItem(def);
+		if (pl) return max(1, pl.stackSize);
 		if (def is "Ammo") return BIG_STACK;
 		return max(1, def.MaxAmount);
 	}

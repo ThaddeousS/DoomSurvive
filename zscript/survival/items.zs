@@ -68,6 +68,22 @@ class SurvChemicals : SurvResource
 	}
 }
 
+class SurvWoodPlank : SurvResource
+{
+	Default
+	{
+		Tag "Wood Planks";
+		Inventory.Icon "SVWDA0";
+		Inventory.PickupMessage "Picked up some wood planks.";
+	}
+	States
+	{
+	Spawn:
+		SVWD A -1;
+		Stop;
+	}
+}
+
 class SurvWiring : SurvResource
 {
 	Default

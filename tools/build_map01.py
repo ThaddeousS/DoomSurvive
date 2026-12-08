@@ -390,6 +390,7 @@ def main():
         (-90, Y0 - 190, 300, 20030), (150, Y0 - 330, 30, 20033),   # dead zombie, imp near the door
         (60, Y0 - 140, 0, 20003),              # searchable marine corpse by the entrance
         (-30, Y0 - 230, 0, 80),                # blood pool
+        (-124, Y0 - 16, 270, 20022), (128, Y0 - 18, 270, 20022),   # trash cans either side of the entrance
     ]
 
     out = ['namespace = "zdoom";', ""]

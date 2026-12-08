@@ -7,6 +7,7 @@
 
 table crate 2 3
 	SurvScrapMetal   40 1 3
+	SurvWoodPlank    25 1 2
 	SurvCloth        20 1 2
 	SurvChemicals    15 1 1
 	SurvWiring       14 1 2
@@ -37,6 +38,7 @@ table corpse 1 2
 
 table desk 1 3
 	SurvCloth        15 1 2
+	SurvWoodPlank    10 1 1
 	SurvCannedFood   15 1 1
 	SurvBandage      12 1 1
 	SurvCleanWater    8 1 1
@@ -49,6 +51,16 @@ table computer 1 3
 	SurvWiring       45 1 3
 	SurvScrapMetal   30 1 2
 	SurvChemicals     8 1 1
+
+table trashcan 1 2
+	SurvCloth        25 1 1
+	SurvWoodPlank     8 1 1
+	SurvScrapMetal   20 1 1
+	SurvWiring       12 1 1
+	SurvCannedFood   10 1 1
+	SurvChemicals     8 1 1
+	SurvDirtyWater    8 1 1
+	none             30
 
 table watertank 1 1
 	SurvDirtyWater   100 2 3
