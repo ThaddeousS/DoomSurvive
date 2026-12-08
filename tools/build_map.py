@@ -53,7 +53,7 @@ T = {
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
     "exitswitch": 20006, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
-    # aftermath: dead demons (SurvDead*), Doom gore decorations
+    # aftermath: dead monsters (SurvDead*), Doom gore decorations
     "d_zombie": 20030, "d_shotgun": 20031, "d_chaingun": 20032, "d_imp": 20033, "d_demon": 20034,
     "d_caco": 20035, "d_knight": 20036, "d_baron": 20037, "d_revenant": 20038, "d_mancubus": 20039,
     "d_arachno": 20040,
@@ -99,7 +99,7 @@ THINGS = [
     (16, 7, "desk", 90, 0, -8), (17, 7, "computer", 90, 8, -10),        # medbay
     (31, 7, "desk", 90, 0, -8), (32, 7, "computer", 90, 8, -10),        # storage (door is at 29,8)
     (36, 16, "desk", 90, 0, -8), (38, 12, "computer", 270, 0, 10),     # exit room
-    # --- Aftermath of the Doom guy's fight -------------------------------
+    # --- Aftermath of the battle -------------------------------------------
     # Barracks: he started here
     (6, 3, "d_zombie", 0, 0, 0), (2, 6, "d_imp", 0, 0, 0), (6, 4, "bloodpool", 0, 10, -6),
     (7, 5, "corpse", 0, 0, 0),

@@ -1,5 +1,5 @@
 // Survival HUD: health/armor, hunger/thirst bars, ammo, the hotbar (keys 1-9),
-// selected item, resource counts and the "press Use" prompt for containers.
+// selected item and the "press Use" prompt for containers.
 
 class SurvStatusBar : BaseStatusBar
 {
@@ -7,23 +7,14 @@ class SurvStatusBar : BaseStatusBar
 	HUDFont mSmall;
 	HUDFont mBig;
 
-	// Resources listed in the top-right corner.
-	Array<class<Inventory> > resourceList;
-
 	override void Init()
 	{
 		Super.Init();
 		SetSize(0, 320, 200);
-		Font fnt = "HUDFONT_DOOM";
+		Font fnt = "SurvHudNum";
 		mNumFont = HUDFont.Create(fnt, fnt.GetCharWidth("0"), Mono_CellLeft, 1, 1);
 		mSmall = HUDFont.Create(SmallFont);
 		mBig = HUDFont.Create(BigFont);
-		resourceList.Push("SurvScrapMetal");
-		resourceList.Push("SurvCloth");
-		resourceList.Push("SurvChemicals");
-		resourceList.Push("SurvWiring");
-		resourceList.Push("SurvWoodPlank");
-		resourceList.Push("SurvDirtyWater");
 	}
 
 	override void Draw(int state, double TicFrac)
@@ -41,22 +32,23 @@ class SurvStatusBar : BaseStatusBar
 		if (gridOpen) return;
 		if (p) DrawHotbar(p);
 		if (p) DrawSupplies(p);
-		DrawResources();
 		if (p && p.placingItem != 'None') DrawPlacingHint(p);
 		else if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
 	}
+
+	const VITALS_SCALE = 0.7;      // health / armor numbers, relative to the HUD number font
 
 	void DrawVitals()
 	{
 		DrawString(mSmall, "HEALTH", (6, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
 		int hcol = CPlayer.health <= 25 ? Font.CR_RED : Font.CR_UNTRANSLATED;
-		DrawString(mNumFont, FormatNumber(CPlayer.health, 3), (6, -20), DI_SCREEN_LEFT_BOTTOM, hcol);
+		DrawString(mNumFont, FormatNumber(CPlayer.health, 3), (6, -20), DI_SCREEN_LEFT_BOTTOM, hcol, scale: (VITALS_SCALE, VITALS_SCALE));
 
 		let armor = CPlayer.mo.FindInventory("BasicArmor", true);
 		if (armor && armor.Amount > 0)
 		{
 			DrawString(mSmall, "ARMOR", (66, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
-			DrawString(mNumFont, FormatNumber(armor.Amount, 3), (66, -20), DI_SCREEN_LEFT_BOTTOM);
+			DrawString(mNumFont, FormatNumber(armor.Amount, 3), (66, -20), DI_SCREEN_LEFT_BOTTOM, scale: (VITALS_SCALE, VITALS_SCALE));
 		}
 	}
 
@@ -174,19 +166,6 @@ class SurvStatusBar : BaseStatusBar
 		DrawString(mSmall, key.MakeLower(), (x + 1.5, y + 1), flags, Font.CR_GREEN, scale: (0.5, 0.5));
 		DrawString(mSmall, String.Format("%d", have), (x + HB_SLOT - 1, y + HB_SLOT - 5), flags | DI_TEXT_ALIGN_RIGHT,
 			have > 0 ? Font.CR_WHITE : Font.CR_RED, scale: (0.5, 0.5));
-	}
-
-	void DrawResources()
-	{
-		double y = 4;
-		for (int i = 0; i < resourceList.Size(); i++)
-		{
-			let cls = resourceList[i];
-			int n = CPlayer.mo.CountInv(cls);
-			String s = String.Format("%s  %d", GetDefaultByType(cls).GetTag(), n);
-			DrawString(mSmall, s, (-6, y), DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT, n > 0 ? Font.CR_WHITE : Font.CR_DARKGRAY);
-			y += 9;
-		}
 	}
 
 	// Placement mode: what the buttons do, and whether the spot is free.

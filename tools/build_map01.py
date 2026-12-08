@@ -42,6 +42,30 @@ SEGMENTS = 72                 # vertices per ring
 SAND, SAND_LIGHT = "RROCK09", 232
 CLIFF_FLOOR, CLIFF_WALL = "RROCK16", "TANROCK5"
 
+# --- road tunnel (behind the player start) ------------------------------------------
+# A road runs south from the canyon floor through a cutting in the first cliff band and
+# into a tunnel under the next two (sky ceilings + 3D-floor roofs flush with the terraces
+# above). An overturned burning truck lies in the mouth, cab toward the canyon, and the
+# portal line behind it is impassable: the way out is blocked.
+TUNNEL_HW = 72                # half width: the wreck (96 wide on its side) leaves no gap to squeeze through
+TUNNEL_H = 160                # tunnel roof height (slab bottom)
+ROAD = "SVROAD"               # asphalt with a dashed centre line on x = 0
+TUNNEL_WALL = "SVCONP1"       # concrete lining, retaining walls and the portal face
+TUNNEL_CEIL = "CEIL5_1"
+TUNNEL_LIGHT = [200, 64]      # the cutting (open air, a little shaded), the tunnel (dark under the roof)
+# The road comes out of the cutting north across the canyon floor and opens into a parking
+# lot: a driving lane up the middle (LANE_HW) and stall rows either side. LOT_X / LOT_Y are
+# multiples of SVPARK's tile (96 x 384), so the painted stalls line up with the lot's edges.
+LOT_X = 672                   # half width (7 stalls each side of the lane)
+LOT_Y = (-1152, -384)         # south / north edge (two double rows)
+LANE_HW = 96
+LOT_TEX, LANE_TEX = "SVPARK", "SVASPH"
+PATH_HW = 64                  # walkway from the front door to the lot (as wide as the door recess)
+PATH_TEX = "SVPAVE"
+PORTAL_D = 16                 # the portal: a thin roofed strip at the mouth. The renderer draws its
+                              # slab's side facing the canyon unlit (black), so a voxel headwall
+                              # (SurvTunnelHeadwall, tunnel_things) stands in front of it
+
 # --- facility ----------------------------------------------------------------
 Y0 = 700                      # facade line (canyon is south of it)
 HALF_W = 3600                 # facility half width: runs far past the cliffs
@@ -144,6 +168,22 @@ def clip_arc(pts):
     return arc
 
 
+def straighten(arc, hw):
+    """Replace the stretch of an arc that crosses |x| < hw at the south with a straight
+    segment from (hw, yc) to (-hw, yc), so the tunnel's edges are straight lines
+    shared by every ring. Returns the new arc and the index of (hw, yc)."""
+    inside = [i for i, (x, y) in enumerate(arc) if abs(x) < hw and y < 0]
+    first, last = inside[0], inside[-1]
+
+    def y_at(x):
+        for i in range(len(arc) - 1):
+            (x0, y0), (x1, y1) = arc[i], arc[i + 1]
+            if y0 < 0 and y1 < 0 and (x0 - x) * (x1 - x) <= 0 and x0 != x1:
+                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    yc = round((y_at(hw) + y_at(-hw)) / 2)
+    return arc[:first] + [(hw, yc), (-hw, yc)] + arc[last + 1:], first
+
+
 def rect(x0, y0, x1, y1):
     """Clockwise rectangle (y up)."""
     return [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
@@ -158,20 +198,59 @@ def build():
         return sec
 
     arcs = [clip_arc(ring_points(ARENA_R, 0))] + [clip_arc(ring_points(r, k + 1)) for k, r in enumerate(RING_R)]
+    cut = [straighten(a, TUNNEL_HW) for a in arcs]
+    arcs, east_end = [c[0] for c in cut], [c[1] for c in cut]
+    PORTAL_Y[0] = arcs[1][east_end[1]][1]
+    MOUTH_Y[0] = arcs[0][east_end[0]][1]
 
     # canyon floor, with the tower front notched into its north edge
     a0 = arcs[0]
     L0, R0 = a0[-1], a0[0]
-    arena = [L0] + a0[:-1]
-    add(Sector("arena", 0, SKY_H, SAND, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), arena)
+    # ... and the road + parking lot notched into its south side, from the cutting's mouth
+    e, (ys, yn) = east_end[0], LOT_Y
+    notch = [(TUNNEL_HW, ys), (LOT_X, ys), (LOT_X, yn), (-LOT_X, yn), (-LOT_X, ys), (-TUNNEL_HW, ys)]
+    yc = a0[e][1]
+    a0 = a0[:e + 1] + notch + a0[e + 1:]
+    # ... and a paved walkway from the front door straight down to the lot's north edge,
+    # which cuts the canyon floor into an east and a west half
+    j = a0.index((LOT_X, yn))
+    east = [(PATH_HW, Y0)] + a0[:j + 1] + [(PATH_HW, yn)]
+    west = [(-PATH_HW, yn)] + a0[j + 1:] + [(-PATH_HW, Y0)]
+    for half in (east, west):
+        add(Sector("arena", 0, SKY_H, SAND, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), half)
+    add(Sector("path", 0, SKY_H, PATH_TEX, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), rect(-PATH_HW, yn, PATH_HW, Y0))
+    add(Sector("road", 0, SKY_H, ROAD, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), rect(-TUNNEL_HW, yc, TUNNEL_HW, ys))
+    add(Sector("lane", 0, SKY_H, LANE_TEX, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), rect(-LANE_HW, ys, LANE_HW, yn))
+    for x0, x1 in ((-LOT_X, -LANE_HW), (LANE_HW, LOT_X)):
+        add(Sector("lot", 0, SKY_H, LOT_TEX, "F_SKY1", SAND_LIGHT, inner=CLIFF_WALL), rect(x0, ys, x1, yn))
 
-    # terraced cliff rings
+    # terraced cliff rings; the inner two are cut in two by the road (cutting, then tunnel;
+    # the tunnel ends in rock under the next band)
     for k in range(1, len(arcs)):
         inner, outer = arcs[k - 1], arcs[k]
-        poly = outer + list(reversed(inner))     # outer clockwise, then inner back
         ceil = RING_FLOOR[k - 1] + SKY_EDGE if k == len(arcs) - 1 else SKY_H   # rim: open to the sky
-        add(Sector("ring%d" % k, RING_FLOOR[k - 1], ceil, CLIFF_FLOOR, "F_SKY1", SAND_LIGHT,
-                   face=CLIFF_WALL, inner=CLIFF_WALL), poly)
+        if k > 2:
+            polys = [outer + list(reversed(inner))]     # outer clockwise, then inner back
+        else:
+            ie, ii = east_end[k], east_end[k - 1]
+            polys = [outer[:ie + 1] + list(reversed(inner[:ii + 1])),          # east of the road
+                     outer[ie + 1:] + list(reversed(inner[ii + 1:]))]          # west of it
+            quad = [outer[ie], outer[ie + 1], inner[ii + 1], inner[ii]]
+            if k == 2:                       # portal strip at the mouth, then the tunnel
+                py = inner[ii][1]
+                p = add(Sector("portal", 0, SKY_H, ROAD, "F_SKY1", SAND_LIGHT, inner=TUNNEL_WALL),
+                        rect(-TUNNEL_HW, py - PORTAL_D, TUNNEL_HW, py))
+                p.interior, p.tag = True, 6
+                quad = [outer[ie], outer[ie + 1], (-TUNNEL_HW, py - PORTAL_D), (TUNNEL_HW, py - PORTAL_D)]
+            t = add(Sector("tunnel%d" % k, 0, SKY_H, ROAD, "F_SKY1", SAND_LIGHT, inner=TUNNEL_WALL), quad)
+            t.interior = True
+            if k == 2:                       # roofed: a 3D floor from TUNNEL_H up to the terrace
+                t.tag = 4
+            else:
+                t.light = TUNNEL_LIGHT[0]
+        for poly in polys:
+            add(Sector("ring%d" % k, RING_FLOOR[k - 1], ceil, CLIFF_FLOOR, "F_SKY1", SAND_LIGHT,
+                       face=CLIFF_WALL, inner=CLIFF_WALL), poly)
 
     # facility tiers
     y = Y0
@@ -214,6 +293,13 @@ def build():
     for tag, bottom, side, light, x0 in ((1, 128, LINTEL_TEX, 160, -96), (2, 192, HALL_TEX, 88, 32)):
         c = add(Sector("ctl%d" % tag, bottom, TIER_FLOOR[0], HALL_CEIL, TIER_TOP, light, inner=side),
                 rect(x0, cy, x0 + 64, cy + 64))
+        c.control = tag
+    # tunnel roof: slab top = the terrace. The portal strip's (tag 6) is lit like the
+    # outside: its underside is seen from the cutting.
+    for tag, light in ((4, TUNNEL_LIGHT[1]), (6, SAND_LIGHT)):
+        c = add(Sector("ctl%d" % tag, TUNNEL_H, RING_FLOOR[1], TUNNEL_CEIL, CLIFF_FLOOR, light,
+                       inner=TUNNEL_WALL),
+                rect(32 + 128 * tag, cy, 96 + 128 * tag, cy + 64))
         c.control = tag
 
     # side blocks on both sides of every tier, smoke stacks on the STACK_TIERS ones
@@ -316,6 +402,156 @@ def world_offset(a, b):
     return (a[1] if b[1] > a[1] else -a[1]) % 256
 
 
+# --- the convoy that didn't make it ----------------------------------------------
+TRUCK, CORPSE, DEAD_MARINE, GIBBED_MARINE, GIBS = 20080, 20003, 15, 10, 12
+TUNNEL_HEADWALL = 20082
+BLOOD_POOL, BLOOD_FLESH = 80, 79
+SCRAP, CLOTH, CHEMICALS, WIRING, PLANKS = 20010, 20011, 20012, 20019, 20024
+TRUCK_BURNT, TRUCK_STRIPPED, TRUCK_ON_SIDE = 0, 1, 2
+# (x, y, angle, variant): on the canyon floor, clear of the path from the start to the door
+TRUCKS = [(-560, 160, 35, TRUCK_BURNT), (520, -240, 160, TRUCK_ON_SIDE),
+          (330, 330, 100, TRUCK_STRIPPED), (-360, -560, 75, TRUCK_BURNT)]
+
+
+PORTAL_Y = [0]          # set by build(): y of the tunnel portal (the cutting / tunnel line)
+MOUTH_Y = [0]           # set by build(): y where the cutting opens onto the canyon floor
+
+# The lot and the road down to the cutting are fenced (chain link, SurvFence): two runs,
+# each from the cutting's mouth up the road side, along the lot's south, outer and north
+# edges to the lane, which stays open to the walkway. The lines under them block (the
+# models are drawing only). At the mouth stands the road gate, rammed open (SurvFenceGate).
+FENCE, FENCE_GATE = 20083, 20084
+FENCE_LENGTHS = (64, 60, 63)     # the lengths make_voxels.py builds (frames 0-2, 3-5, 6-8)
+FENCE_END_POST = 9
+
+
+# Canyon floor scatter (nature.zs): boulders (solid; more toward the cliffs), stone patches,
+# scrub grass (some tucked against boulders) and bushes, kept off the fenced lot and road,
+# the walkway, the door approach, the wrecks and the cliff foot.
+BOULDER, ROCKS, SCRUB_GRASS, BUSH = 20085, 20086, 20087, 20088
+BOULDER_R = (28, 20, 38, 15)     # SurvBoulder radius per variant (nature.zs RADII)
+SCATTER = [(BOULDER, 16), (BUSH, 20), (ROCKS, 45), (SCRUB_GRASS, 55)]
+SCATTER_R = ARENA_R - 2 * RING_NOISE    # stay inside the ragged cliff foot
+
+
+def scatter_free(x, y):
+    """Open canyon floor: not on or by the lot / road / walkway / door, inside the cliffs."""
+    ys, yn = LOT_Y
+    if math.hypot(x, y) > SCATTER_R or y > Y0 - 60:
+        return False
+    if -LOT_X - 48 < x < LOT_X + 48 and ys - 48 < y < yn + 48:
+        return False
+    if abs(x) < TUNNEL_HW + 48 and y < ys:
+        return False
+    if abs(x) < PATH_HW + 40 and y > yn:
+        return False
+    if abs(x) < 240 and y > Y0 - 280:
+        return False
+    return all(math.hypot(x - tx, y - ty) > 190 for tx, ty, _, _ in TRUCKS)
+
+
+def scatter_things(existing):
+    rng = random.Random(4242)
+    placed = [(x, y, 24) for x, y, *_ in existing]          # (x, y, keep-clear radius)
+    boulders, t = [], []
+    for typ, count in SCATTER:
+        n = tries = 0
+        while n < count and tries < 5000:
+            tries += 1
+            if typ == BOULDER:                               # fallen from the cliffs: outer ring
+                r, a = rng.uniform(750, SCATTER_R), rng.uniform(0, 2 * math.pi)
+                x, y = r * math.cos(a), r * math.sin(a)
+                v = rng.choice((0, 0, 1, 1, 2, 3, 3))
+                rad = BOULDER_R[v] + 8
+            else:
+                if typ == SCRUB_GRASS and boulders and rng.random() < 0.3:   # in a boulder's lee
+                    bx, by, br = rng.choice(boulders)
+                    a = rng.uniform(0, 2 * math.pi)
+                    x, y = bx + math.cos(a) * (br + 18), by + math.sin(a) * (br + 18)
+                else:
+                    r, a = SCATTER_R * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
+                    x, y = r * math.cos(a), r * math.sin(a)
+                v = rng.randrange(3 if typ == BUSH else 4)
+                if typ == BUSH and rng.random() < 0.5:
+                    v = 2 if rng.random() < 0.4 else v       # plenty of dead ones
+                rad = {BUSH: 26, ROCKS: 20, SCRUB_GRASS: 18}[typ]
+            x, y = round(x), round(y)
+            if not scatter_free(x, y):
+                continue
+            if any(math.hypot(x - px, y - py) < rad + pr for px, py, pr in placed):
+                continue
+            placed.append((x, y, rad))
+            if typ == BOULDER:
+                boulders.append((x, y, rad))
+            t.append((x, y, rng.randrange(360), typ, v))
+            n += 1
+    return t
+
+
+def fence_things(mouth_y):
+    ys, yn = LOT_Y
+    rng = random.Random(77)
+    runs = [[(TUNNEL_HW, mouth_y), (TUNNEL_HW, ys), (LOT_X, ys), (LOT_X, yn), (LANE_HW, yn)],
+            [(-LANE_HW, yn), (-LOT_X, yn), (-LOT_X, ys), (-TUNNEL_HW, ys), (-TUNNEL_HW, mouth_y)]]
+    t = []
+    for run in runs:
+        for (x0, y0), (x1, y1) in zip(run, run[1:]):
+            length = math.hypot(x1 - x0, y1 - y0)
+            # the model length that divides this side evenly (or nearly: road sides)
+            gi = min(range(len(FENCE_LENGTHS)),
+                     key=lambda i: abs(length / FENCE_LENGTHS[i] - round(length / FENCE_LENGTHS[i])))
+            n = max(1, round(length / FENCE_LENGTHS[gi]))
+            ang = round(math.degrees(math.atan2(y1 - y0, x1 - x0))) - 90   # front faces out of the lot
+            for i in range(n):
+                r = rng.random()
+                kind = 2 if r < 0.14 else 1 if r < 0.34 else 0
+                t.append((round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n), ang % 360,
+                          FENCE, gi * 3 + kind))
+    t.append((LANE_HW, yn, 0, FENCE, FENCE_END_POST))    # the run along the north edge ends here
+    t.append((0, mouth_y, 90, FENCE_GATE))
+    return t
+
+
+def tunnel_things(portal_y):
+    """The wreck blocking the tunnel mouth, cab toward the canyon, and the dead around it."""
+    return [
+        # the concrete face over the mouth, 1 unit out so it takes the cutting's light
+        (0, portal_y + 1, 90, TUNNEL_HEADWALL, 0, TUNNEL_H),
+        (0, portal_y + 40, 90, TRUCK, TRUCK_ON_SIDE),     # 224 long: reaches 72 into the tunnel
+        (-40, portal_y + 185, 250, DEAD_MARINE), (50, portal_y + 180, 0, BLOOD_POOL),
+        (30, portal_y + 310, 300, DEAD_MARINE), (-30, portal_y + 335, 0, SCRAP),   # past the fallen gate
+    ]
+
+
+def convoy_things():
+    """Burning military trucks with the marines who came in on them strewn around."""
+    t = [(x, y, ang, TRUCK, v) for x, y, ang, v in TRUCKS]
+    t += [
+        # around the first truck
+        (-450, 60, 200, DEAD_MARINE), (-650, 40, 70, DEAD_MARINE), (-520, 290, 0, CORPSE),
+        (-470, 80, 0, BLOOD_POOL), (-690, 220, 0, GIBBED_MARINE),
+        # thrown clear of the one on its side
+        (420, -140, 120, DEAD_MARINE), (640, -110, 0, GIBBED_MARINE), (460, -370, 0, CORPSE),
+        (560, -390, 0, BLOOD_POOL), (380, -300, 300, DEAD_MARINE), (650, -330, 0, GIBS),
+        # the stripped one by the facility
+        (220, 240, 250, DEAD_MARINE), (430, 430, 0, GIBS), (240, 255, 0, BLOOD_FLESH),
+        # the one near the start
+        (-250, -470, 160, DEAD_MARINE), (-450, -670, 0, GIBBED_MARINE), (-300, -640, 0, BLOOD_FLESH),
+        (-220, -700, 0, CORPSE),
+        # strays caught in the open
+        (130, -320, 45, DEAD_MARINE), (-150, -820, 210, DEAD_MARINE), (150, -330, 0, BLOOD_POOL),
+        (760, 120, 300, DEAD_MARINE), (-860, -250, 20, DEAD_MARINE),
+    ]
+    # salvage thrown around the wrecks
+    t += [
+        (-430, 250, 0, SCRAP), (-680, 60, 0, WIRING), (-600, 280, 0, CLOTH),
+        (430, -60, 0, SCRAP), (680, -220, 0, CHEMICALS), (600, -400, 0, SCRAP), (380, -230, 0, WIRING),
+        (250, 420, 0, PLANKS), (420, 250, 0, CLOTH), (360, 470, 0, SCRAP),
+        (-280, -440, 0, CHEMICALS), (-460, -540, 0, PLANKS), (-330, -700, 0, SCRAP),
+    ]
+    return t
+
+
 def main():
     sectors = build()
     split_edges(sectors)
@@ -349,7 +585,9 @@ def main():
             if s.front_y is not None:   # tier side/back walls
                 sd["offsetx"] = world_offset(*cur)
             return sd
-        if other.floor > s.floor and s.interior:
+        if other.floor > s.floor and s.name == "tunnel2" and other.name == "ring3":
+            sd["texturebottom"] = other.face     # the tunnel's end (rock: seen above the roof)
+        elif other.floor > s.floor and s.interior:
             sd["texturebottom"] = s.inner
         elif other.floor > s.floor and other.face:
             sd["texturebottom"] = other.face
@@ -378,20 +616,30 @@ def main():
             ld["twosided"] = True
             ld["sideback"] = len(sidedefs)
             sidedefs.append(side_for(other, s))
+            pair = {s.name, other.name}
+            if pair in ({"lot", "arena"}, {"road", "arena"}) or                     (pair == {"lane", "arena"} and a[1] == b[1] == LOT_Y[0]):
+                ld["blocking"] = True            # under the fence
+            if {s.name, other.name} == {"tunnel1", "portal"}:
+                ld["blocking"] = True            # the portal, behind the wreck: no way through
             if {s.name, other.name} == {"hallA", "hallB"}:
-                ld.update({"special": 243, "arg0": 0, "playercross": True})   # Exit_Normal
+                ld.update({"special": 243, "arg0": 0, "playercross": True, "repeatspecial": True})   # Exit_Normal
         linedefs.append(ld)
 
     things = [
         (0, -1150, 90, 1),                     # player 1 start, facing the facility
+        (40, -1100, 30, 20021),                # the wrench, on the ground ahead and to the right
+        (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
-        (-700, -600, 0, 43), (820, -380, 0, 43), (-260, -980, 0, 43), (1100, 260, 0, 43),
-        (-1150, 120, 0, 43),                   # burnt trees
+        (1100, 260, 0, 43), (-1150, 120, 0, 43),   # burnt trees (none on or by the parking lot)
         (-90, Y0 - 190, 300, 20030), (150, Y0 - 330, 30, 20033),   # dead zombie, imp near the door
         (60, Y0 - 140, 0, 20003),              # searchable marine corpse by the entrance
         (-30, Y0 - 230, 0, 80),                # blood pool
         (-124, Y0 - 16, 270, 20022), (128, Y0 - 18, 270, 20022),   # trash cans either side of the entrance
     ]
+    things += convoy_things()
+    things += tunnel_things(PORTAL_Y[0])
+    things += fence_things(MOUTH_Y[0])
+    things += scatter_things(things)
 
     out = ['namespace = "zdoom";', ""]
 
@@ -409,10 +657,15 @@ def main():
 
     things += [(*s.emitter, 0, SMOKE_EMITTER) for s in sectors if getattr(s, "emitter", None)]
 
-    for x, y, ang, typ in things:
-        block("thing", {"x": float(x), "y": float(y), "type": typ, "angle": ang,
-                        "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
-                        "single": True, "coop": True, "dm": True})
+    for x, y, ang, typ, *args in things:     # optional 5th value: arg0; 6th: height above the floor
+        props = {"x": float(x), "y": float(y), "type": typ, "angle": ang,
+                 "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
+                 "single": True, "coop": True, "dm": True}
+        if args and args[0]:
+            props["arg0"] = args[0]
+        if len(args) > 1:
+            props["height"] = float(args[1])
+        block("thing", props)
     for x, y in vertices:
         block("vertex", {"x": float(x), "y": float(y)})
     for ld in linedefs:

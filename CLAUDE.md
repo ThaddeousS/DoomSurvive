@@ -1,22 +1,30 @@
 # Doom Survival Mod — Project Context
 
 ## The game
-A survival/crafting total conversion for the Doom engine. The player is a survivor
-in a military base **after the events of Doom have concluded**. Gameplay is about
-surviving through crafting, scavenging and other means, with combat against the
-leftover demons.
+A survival/crafting total conversion for the Doom engine. The story is its own, not
+Doom's: the player wakes as a marine with no memory, in the aftermath of a large
+battle at a classified facility. Gameplay is about surviving through crafting,
+scavenging and other means, with combat against the monsters.
 
-The Doom guy has already torn through these levels: things are broken, walls are
-shot up, and dead demons and marines lie everywhere. The player has to scavenge,
-repair a way out (the exit switch) and escape before being overwhelmed by the
-demons that teleport in each night. Levels should show that aftermath.
+The player's unit assaulted the facility; why, the player doesn't remember. The
+battle is over: things are broken, walls are shot up, and dead monsters and marines
+lie everywhere (levels should show that aftermath). Something went wrong inside,
+and it is causing monsters to spawn every night. The goal is to push deeper, to the
+centre of the facility, and find out what happened there and why the marines were
+sent in, surviving the nightly waves along the way.
+
+The Freedoom (Doom II-compatible) monsters / sprites are stand-ins (see below), so code and data still say
+"demon" for a monster in places; player-facing text should say "monsters" / "creatures"
+and never refer to Doom, Hell or the Doom guy.
 
 ## Engine and target
 - Engine: **UZDoom** (the community fork/successor of GZDoom, GPLv3). Use ZScript.
-- Game data: requires the player's own **doom2.wad** for now (Doom II monsters,
-  sprites, sounds are reused). A standalone version (Freedoom or original assets)
-  may come later, so keep new content in our own namespaced files and avoid
-  hard-depending on Doom II assets where it's cheap to do so.
+- Game data: **Freedoom** (freedoom2.wad, BSD-licensed, Doom II-compatible) replaces doom2.wad
+  for now. Its monsters, sprites, sounds, textures and music are the stand-ins. Dev runs use
+  `-iwad freedoom2.wad`; the standalone package embeds it (see "Standalone build"). The goal is a
+  **standalone, sellable game**: our own IWAD (ipk3 with IWADINFO), only original or freely
+  licensed assets. Nothing may need doom2.wad (only names Freedoom also has). Prefer our own
+  SV*/Surv* assets for new content, so Freedoom can be replaced later.
 - Dev workflow: the mod lives as a **plain folder** (not a zipped PK3) and is loaded
   with `-file <folder>`. Zip into a .pk3 only for releases.
 
@@ -38,7 +46,7 @@ demons that teleport in each night. Levels should show that aftermath.
   breach zone) using MAPINFO hub clusters so state persists between maps.
 - **Fortifying**: placeable actors (barricades, turrets, campfires, traps). Not true
   geometry building.
-- **Day/night + threat cycles**: light level changes, stronger demon waves at night.
+- **Day/night + threat cycles**: light level changes, stronger monster waves at night.
 - **HUD**: custom BaseStatusBar subclass showing stats, quick slots, crafting prompt.
 
 ## First milestone (vertical slice) — built, now being playtested
@@ -53,18 +61,38 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         core lump" error.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt, Craft(), RollLoot()
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
-                        Starts with only the wrench, 2 canned food, 2 clean water (no guns/ammo)
+                        Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
+                        food, 2 clean water
   items.zs              SurvResource (materials) and SurvConsumable (food/water/heal) classes
   inventory.zs          SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
   containers.zs         SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
-                        and can be used as storage.
+                        and can be used as storage. `ExtraLoot` = a second table also rolled (guarantees).
   fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
   placement.zs          SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
                         voxel workbench; use = crafting screen); SurvPlaceGhost
+  lobby.zs              MAP02 furniture, all voxel (SurvProp base: solid, arg0 -> variant state):
+                        SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end,
+                        3 monitor + GLDEFS glow), SurvReceptionDrawers 20061 (searchable, loot "reception"),
+                        SurvOfficeChair 20062 (1 tipped), SurvLobbyChair 20063 (24 wide, rows join up;
+                        1 = row end with both armrests; torn cushion picked from position), SurvCoffeeTable
+                        20064, SurvPottedPlant 20065 (1 wilted, 2 knocked over / not solid),
+                        SurvSign 20066 (flat plate, back at its position: 0 RECEPTION, 1 ELEVATORS, 2 RESTROOMS,
+                        3 MEN, 4 WOMEN). Powered-down elevators: SurvElevatorDoor 20067 (at the back of an alcove;
+                        0 shut, 1 notice taped on, 2 pried apart), SurvElevatorPanel 20068 (call buttons).
+                        Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
+                        SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
+                        SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
+                        only prints a message (elevator doors / buttons, dry sinks); its prompt shows on look.
+                        SurvSwingDoor 20073 (restroom push door: thing mid-doorway, angle = push side, arg0 =
+                        id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, voxel
+                        SVSD pivoted on the hinge, and turns it +-90 away from whoever opens it: use, a player
+                        walking into it, or a monster bumping it; swings shut after CLOSE_DELAY with nobody
+                        within NEAR). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        the map thing's UDMF `height`.
   salvage.zs            SurvWallPipe (ednum 20023): 64-unit voxel pipe segment along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -75,7 +103,26 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   door.zs               SurvBlastDoor (ednum 20009, voxel SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   aftermath.zs          SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
-  effects.zs            SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks
+  effects.zs            SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks.
+                        SurvFire (20051, arg0 size 0-2): additive flame particles (SVFLA0), embers, dark smoke,
+                        a flickering light (LF_DONTLIGHTACTORS: a voxel is lit as a whole, so a fire on a truck
+                        would light the entire truck), crackle loop (vile/firecrkl) unless `quiet`
+  vehicles.zs           SurvMilitaryTruck (20080): 224-long voxel cargo truck (SVTK; arg0 0 burnt, 1 canvas
+                        burnt away, 2 on its side; arg1 1 = not burning). Not solid: spawns 3 SurvTruckBlockers
+                        (solid, shootable, invulnerable, invisible) along its length, and its own SurvFires
+                        at model-space points (ModelPoint). Upright trucks: tailgate down, rear canvas rolled
+                        up, a SurvMilitarySupplyBox (20081, voxel SVMB, loot military_water + ExtraLoot
+                        military_rations = always water and food) on the bed; the rear blocker's `proxy`
+                        forwards use and the look prompt to it. SurvTunnelHeadwall (20082, voxel SVTH): the
+                        concrete face over MAP01's road tunnel mouth (not solid, NOGRAVITY, UDMF height).
+                        SurvFence (20083, voxel SVFN; arg0 = frame: per length in FENCE_LENGTHS 64/60/63
+                        intact / damaged / RESTRICTED sign, 9 = end post; post on the actor, fence runs to
+                        its right seen from the front) and SurvFenceGate (20084, SVFG: the rammed road gate).
+                        Drawing only (NOBLOCKMAP); the map lines under them block
+  nature.zs             MAP01 canyon-floor scatter, voxel, arg0 = model (frame), angle varies it:
+                        SurvBoulder 20085 (SVBO, 4 sizes, solid; radius/height per variant in RADII/HEIGHTS),
+                        SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
+                        (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
   events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store)
   daynight.zs           SurvClock (game time) + SurvDayNight handler (advances clock, tints outdoor light)
   waves.zs              SurvWaves: night demon waves (teleport in at random spots, leave at dawn)
@@ -84,20 +131,37 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         materials), SurvLootMenu (opens on searching a container: container grid +
                         player grid, drag between them, Take All button / R). All non-pausing.
   hud.zs                SurvStatusBar
-MAPINFO.txt             GameInfo (player class, status bar, handlers), DoomEdNums 20001+, episode (starts MAP01), MAP01 -> TEST_BED, clusters
+MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
+                        (text names), DoomEdNums 20001+, episode (starts MAP01),
+                        MAP01 -> MAP02 -> TEST_BED, all in hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
 CVARINFO.txt            surv_showclock (user cvar toggled by T)
+MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
+fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
+                        survhudnum (HUD numbers)
+graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
+                        (tools/make_standalone.py)
+standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
+                        marker (tools/make_standalone.py)
+dist/                   built packages (git-ignored)
 recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
 sprites/                generated placeholder art (SV**** names)
 textures/               generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
                         concrete, SVCONC1-3 the same with windows (MAP01: FRONT_WINDOW_TIERS / SIDE_WINDOW_TIERS in build_map01.py,
-                        front all the way across, side walls all the way up)
+                        front all the way across, side walls all the way up); SVTILEW / SVTILEF restroom wall
+                        tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
+                        road (144 wide = one tile: dashed yellow centre line on x = 0, white edge lines),
+                        SVASPH plain asphalt, SVPARK parking stalls (96x384 tile, symmetric),
+                        SVPAVE concrete paving slabs
 voxels/  VOXELDEF.txt   voxel models (KVX) drawn in place of sprite frames (locker, crate, desk, computer, trash can, wall pipes,
                         crafting table + its green/red placement ghosts)
 GLDEFS.txt              dynamic lights (computer screen glow), MAP01 skyboxes SVSKYD / SVSKYN
 maps/MAP01.wad          the canyon outside the facility (start of the game), generated by tools/build_map01.py
+maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
-tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_skybox.py, build_map.py, build_map01.py (pure-stdlib Python; exclude from release pk3)
+tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_skybox.py, build_map.py, build_map01.py,
+                        build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py
+                        (pure-stdlib Python; build_ipk3.py leaves them out)
 ```
 
 ## Inventory blocks
@@ -114,7 +178,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 
 ## Hotbar (keys 1-9)
 - `SurvivorPlayer.hotbar`: 9 class names ('None' = empty), on the pawn so it persists. Starts with
-  the wrench in slot 1; newly received weapons go to the first free slot.
+  all slots empty; newly received weapons (the wrench, picked up in MAP01) go to the first free slot.
 - Keys 1-9 keep the engine's `slot N` binding: the engine asks `SurvivorPlayer.PickWeapon(slot)`,
   which returns the slot's weapon (engine selects it) or sends `surv_slot N` to use the item.
   No keybinding / ini changes needed.
@@ -181,10 +245,11 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   (`netevent surv_day`). They replaced the screen-size keys in the user ini.
 
 ## Maps
-- MAP01 "The Canyon" (cluster 2): circular desert canyon with terraced cliffs; the facility's
+- MAP01 "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility's
   stepped tiers rise to the north and run off behind the cliffs. The entrance is a recess in the
   first tier holding a `SurvBlastDoor` (opens onto a dark hall whose walk-over line, Exit_Normal,
-  loads Next = TEST_BED). Built from sector polygons; all outdoor sectors share one sky ceiling
+  loads Next = MAP02). Player start 1 (arg0 1, just outside the door, facing out) is where
+  MAP02's front door brings you back. Things take an optional 5th value = arg0. Built from sector polygons; all outdoor sectors share one sky ceiling
   (SKY_H) so tiers and cliffs are raised floors under the sky.
 - A real (non-sky) ceiling next to the outdoors grows walls up to the sky. So enclosed spaces
   open to the outside (the entrance recess + hall) keep a sky ceiling and get their roof from a
@@ -198,6 +263,38 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   (STACK_TIERS) carry smoke stacks, two each = 4 (round sectors: rim + sooty flue, SVSTACK /
   SVSOOT) with a SurvSmokeEmitter in each flue.
   SKY_H is 6144 so the smoke has room to rise.
+- The convoy (build_map01.py `TRUCKS`, `convoy_things()`): four burning military trucks (one on its
+  side) on the canyon floor, clear of the straight path from the start to the door, with dead marines
+  (Doom 15 / 10 / 12, a few searchable SurvCorpse), blood and scattered resource pickups around
+  them. Keep pickups / corpses out of the trucks' blocker boxes (unreachable). The wrench (20021)
+  lies just ahead-right of player start 0.
+- The blocked road tunnel, straight behind player start 0 (south): `straighten()` flattens every ring
+  boundary's south stretch to |x| < TUNNEL_HW so the road runs straight. Ring 1 is split by "tunnel1",
+  an open-air cutting (SVROAD floor, concrete retaining walls, light TUNNEL_LIGHT[0]); ring 2 by a thin
+  "portal" strip (PORTAL_D) + "tunnel2", both sky-ceilinged with 3D-floor roofs from TUNNEL_H up to the
+  terrace (ctl4 / ctl6). The tunnel ends in rock at ring 3. The tunnel1 / portal line is blocking.
+  GZDoom draws the portal slab's canyon-facing side unlit (black whatever the light), so a voxel
+  SurvTunnelHeadwall stands 1 unit in front of it (inside the slab its light would be the control
+  sector's, untinted at night). `tunnel_things()`: the overturned burning truck straddling the portal,
+  cab toward the player (its blockers close the road), dead marines, blood, scrap.
+  Voxel actors don't take the fires' light (LF_DONTLIGHTACTORS), so keep the cutting's sector light high.
+- The road comes out of the cutting north ("road" sector) into a parking lot (LOT_X, LOT_Y): a plain
+  asphalt "lane" up the middle (LANE_HW) and two "lot" sectors with SVPARK stalls. All are notched into
+  the arena polygon's south side (floor 0, sky). LOT_X / LOT_Y must stay multiples of 96 / 384 so the
+  painted stalls line up with the edges. Player start 0 is where the road meets the lot. No trees on
+  or near the lot.
+- Chain-link fence (`fence_things()`): two runs from the cutting's mouth (MOUTH_Y) up the road sides,
+  along the lot's south, outer and north edges to the lane, which stays open to the walkway. Each side
+  uses the FENCE_LENGTHS model that divides it evenly (make_voxels.py builds the same lengths); fronts
+  face out. The lot / road / lane-south lines against "arena" are `blocking`. The gate stands at the
+  mouth, both leaves knocked flat onto the road in front of the wreck.
+- Canyon floor scatter (`scatter_things()`, SCATTER counts, fixed seed): boulders in the outer ring
+  (fallen from the cliffs), bushes, stone patches, scrub grass (some in boulders' lee). `scatter_free`
+  keeps them off the fenced lot / road, the walkway, the door approach, the wrecks (TRUCKS) and the
+  cliff foot; they keep clear of every other thing. BOULDER_R must match nature.zs RADII.
+- A paved walkway ("path", SVPAVE, PATH_HW = the door recess's half width) runs from the front door
+  straight down to the lot's lane. It cuts the canyon floor in two: "arena" is an east and a west
+  polygon.
 - Open edges: one-sided walls in sky sectors rise to the sky (a box). The outermost cliff ring and
   thin LIP sectors along the facility's back and outer sides have a sky ceiling SKY_EDGE above
   their floor, so no wall is drawn above them and the skybox shows. A low sky hides everything
@@ -209,6 +306,27 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   rendered from the canyon centre with the real tiers/side blocks left out. SurvDayNight swaps
   SVSKYD -> SVSKYN when daylight < 0.35 (any map whose Sky1 is SVSKYD). Rerun it after changing
   the facility constants in build_map01.py.
+- MAP02 "Reception" (cluster 1): built on a 16-unit cell grid (CELL) of region letters (build_map02.py:
+  `region_at`, `REGIONS`, `build_things`); boundaries become merged lines split at T-junctions.
+  Vestibule (player start) whose south wall holds the facility's front door: the same
+  `SurvBlastDoor` as MAP01 (128x128, facing in, slab flush with the wall); behind it a short hall
+  ("H") ends in a walk-over Teleport_NewMap (special 74, MAP01 = LevelNum 1, start 1) line into
+  "O". Teleport_NewMap only fires when crossed from the line's front side, so the generator
+  makes H the front.
+- Map-change lines in hub maps must be `repeatspecial`: a walk-over line clears its special after
+  firing once, and the hub keeps that, so going back the way you came would do nothing. Vestibule -> 1280x896 lobby (pillars, recessed
+  TLITE6_1 light panels, two shot-up / flickering) with seating groups, coffee tables, plants ->
+  14-segment front desk on an 8-unit staff platform -> back corridor whose walk-over Exit_Normal
+  line loads Next (TEST_BED). Things are (x, y, angle, type, arg0[, height]); `chair_row` gives the
+  seat at the row's right end (seen from the front) arg0 1.
+  Off the lobby's north wall, either side of the desk (signs above): left hallway -> elevator hall
+  ("E", red emergency light via SECTOR_EXTRA lightcolor) with six elevators in 64x32 alcoves ("A"),
+  right hallway -> restroom hall ("R") -> men's ("M") and women's ("N", flickers) rooms through
+  96-high doorways split in half ("D" hall side, "G" room side); the D/G line is the swing door's
+  blocking line (UDMF `id` from DOOR_IDS). Both side hallways are 80 wide (ELEV_HALL_X / REST_HALL_X). Each restroom: three stalls on the north wall (`stalls()`; toilets only in
+  the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
+  blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
+  of the walls (no T-junctions).
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
 
@@ -219,9 +337,10 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) comes from crates/lockers/corpses
   and a few floor pickups.
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
-  MAP02 when there is one (the switch actor works in any map).
+  the next map deeper in when there is one (the switch actor works in any map). The ExitText
+  has the doors open deeper into the facility.
 
-## Aftermath (the Doom guy's fight)
+## Aftermath (the battle at the facility)
 - `SurvAftermath` sprays clusters of decals (gunfire chips, blood, imp/rocket/plasma/caco scorches)
   on every solid wall when a map is first entered; density = `CLUSTERS_PER_256`. Any new map gets it.
 - `SurvDead*` (ednums 20030-20040) spawn the real monster frozen on its last death/gib frame:
@@ -250,10 +369,41 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - TEST_BED is generated. Once it's edited in Ultimate Doom Builder, stop running
   build_map.py (it overwrites the map).
 
+## Standalone build (no doom2.wad)
+- `python tools/make_standalone.py` then `python tools/build_ipk3.py` -> `dist/aftermath.ipk3`; run with
+  `uzdoom.exe -iwad dist/aftermath.ipk3` (VS Code task "Build + Run Standalone"). The package = the mod
+  folder minus dev files (tools/, CLAUDE.md, README.md, *.py) + standalone/ at its root
+  + `freedoom-assets.wad` + `licenses/freedoom-*.txt`.
+- Freedoom 0.13.0 lives in `D:\Freedoom` (freedoom2.wad, COPYING.txt, CREDITS*.txt); override with the
+  FREEDOOM_WAD env var. build_ipk3.py embeds it as a PWAD minus its maps, DEHACKED, demos, ENDOOM,
+  DBIGFONT, and **minus any lump name we provide ourselves**: an embedded wad mounts after the package and
+  would otherwise override ours (it did with BRDR_*). Freedoom's BSD license: ship COPYING (done),
+  don't use the Freedoom name to endorse or promote the game.
+- The IWADINFO lump inside the package makes it an IWAD on the Doom II rules base
+  (`Mapinfo = "mapinfo/doom2.txt"`, Game = Doom: Doom DoomEdNums, sound definitions, classes). The
+  in-package IWADINFO takes only an `IWad` block (a `Names` block is a script error). If it's
+  rejected, the engine silently picks another IWAD it finds: check the log for
+  `adding ...aftermath.ipk3`.
+- Working title "Aftermath": GAME_TITLE / IWAD_FILE in make_standalone.py (title art, logo,
+  IWADINFO name, package name). The user hasn't chosen the product name yet.
+- Don't set GameInfo `ForceTextInMenus`: it swaps our MainMenu for the engine's MainMenuTextOnly.
+- `python tools/check_assets.py` lists every reference to an asset we don't have: map textures and
+  thing types, music, sounds, sprites, fonts, MAPINFO graphics, game classes (as parents, names in
+  code or data files). By default, anything Freedoom provides counts (`--base`, default the
+  FREEDOOM_WAD path): what's left would need doom2.wad. It's clean now; keep it clean. `--strict`
+  counts only our own assets: that's the list still to replace to drop Freedoom. Exit 1 until
+  clean. It reads uzdoom.pk3 (`--engine`, default D:/UZDoom/uzdoom.pk3) to know engine content
+  (and the Doom sound names / editor numbers).
+  Engine shared actors that use Doom sprites (blood, puffs) aren't caught: watch for missing
+  sprites in play.
+
 ## Testing notes
 - Compile check without opening a game window:
-  `uzdoom.exe -iwad <doom2> -file <mod> -norun -stdout` (script errors and warnings print to stdout).
+  `uzdoom.exe -iwad D:\Freedoom\freedoom2.wad -file <mod> -norun -stdout` (script errors and warnings print to stdout).
 - Some fatal errors (e.g. lump conflicts) only show in UZDoom's error dialog, not on stdout.
+- Screenshot helper (scratchpad snaplib.ps1 `Snap`) only captures when the game window can come to
+  the front (it never grabs other windows). PrintWindow returns black for the Vulkan renderer, and
+  console `screenshot` queued with `wait` from +exec doesn't fire.
 - Simulated input: SendKeys doesn't reach the game (raw input); SendInput / keybd_event with
   scan codes (KEYEVENTF_SCANCODE) and mouse_event do. A console `wait` in an +exec script runs
   out before the map loads, so it can't time key presses.
@@ -266,5 +416,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 ## Local setup
 - OS: Windows 11
 - UZDoom: `D:\UZDoom\uzdoom.exe`
-- IWAD: `D:\Steam\steamapps\common\Ultimate Doom\base\doom2\DOOM2.WAD`
-- `.vscode/tasks.json`: "Run Test Bed Level" and "Run Canyon Level (MAP01)" (both build tasks: Ctrl+Shift+B lists them)
+- IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
+- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level (MAP01)", "Run Reception Level (MAP02)"
+  (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad), "Build + Run Standalone",
+  "Check Doom asset references"

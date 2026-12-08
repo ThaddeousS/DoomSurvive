@@ -138,8 +138,8 @@ class SurvDayNight : EventHandler
 		bool night = clock.IsNight();
 		if (night != wasNight)
 		{
-			if (night) Console.Printf("\cfThe sun goes down. Night %d begins... the demons are coming.", clock.NightNumber());
-			else Console.Printf("\cdDawn breaks. Day %d. The demons retreat.", clock.Day());
+			if (night) Console.Printf("\cfThe sun goes down. Night %d begins... something is coming.", clock.NightNumber());
+			else Console.Printf("\cdDawn breaks. Day %d. The creatures fade away.", clock.Day());
 			wasNight = night;
 		}
 	}

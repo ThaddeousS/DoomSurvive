@@ -60,3 +60,87 @@ class SurvSmokeEmitter : Actor
 			frandom[smoke](0, 360), frandom[smoke](-1.5, 1.5));      // roll
 	}
 }
+
+// A fire: additive flame tongues (sprite SVFLA0 as particle texture), embers, a
+// column of dark smoke (SVSMA0), a flickering orange light and a crackle. Burning
+// vehicles spawn their own; placed in a map, arg0 is the size (0 small, 1 medium,
+// 2 big). Particles only, no actors per flame.
+class SurvFire : Actor
+{
+	int size;		// 0..2
+	bool quiet;		// no sound (when several fires burn together)
+	TextureID flame, puff;
+	double scale;
+
+	Default
+	{
+		+NOINTERACTION
+		+NOBLOCKMAP
+		+NOGRAVITY
+		+DONTSPLASH
+		+NOTONAUTOMAP
+		RenderStyle "None";
+	}
+	States
+	{
+	Spawn:
+		TNT1 A -1;
+		Stop;
+	}
+
+	override void BeginPlay()
+	{
+		Super.BeginPlay();
+		size = args[0];
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		flame = TexMan.CheckForTexture("SVFLA0", TexMan.Type_Any);
+		puff = TexMan.CheckForTexture("SVSMA0", TexMan.Type_Any);
+		size = clamp(size, 0, 2);
+		scale = size == 0 ? 0.6 : size == 1 ? 1.0 : 1.5;
+		// Lights the ground and walls around it, not actors: a voxel model is lit as a
+		// whole, so a fire on a truck would light the entire truck up.
+		A_AttachLight('fire', DynamicLight.RandomFlickerLight, Color(255, 128, 48),
+			int(48 * scale), int(72 * scale), DynamicLight.LF_DONTLIGHTACTORS, (0, 0, 12 * scale), 0.1);
+		if (!quiet) A_StartSound("vile/firecrkl", CHAN_BODY, CHANF_LOOPING, 0.6, ATTN_NORM);
+	}
+
+	// No Super.Tick(): the fire never moves.
+	override void Tick()
+	{
+		if (IsFrozen()) return;
+		for (int i = 0; i <= size; i++)		// flame tongues
+		{
+			A_SpawnParticleEx(
+				Color(255, random[fire](170, 235), random[fire](110, 170)), flame, STYLE_Add,
+				SPF_FULLBRIGHT | SPF_ROLL, random[fire](16, 28),
+				frandom[fire](14, 22) * scale, 0,
+				frandom[fire](-10, 10) * scale, frandom[fire](-10, 10) * scale, frandom[fire](0, 6),
+				frandom[fire](-0.3, 0.6), frandom[fire](-0.3, 0.3), frandom[fire](1.0, 1.8) * scale,
+				0, 0, 0.04,
+				0.9, -1, -0.35 * scale,
+				frandom[fire](-15, 15), frandom[fire](-2, 2));
+		}
+		if (level.maptime % 3 == 0)			// embers
+		{
+			A_SpawnParticle(Color(255, random[fire](120, 200), 40), SPF_FULLBRIGHT, random[fire](30, 50), 2.5,
+				0, frandom[fire](-8, 8) * scale, frandom[fire](-8, 8) * scale, 8 * scale,
+				frandom[fire](-0.6, 0.9), frandom[fire](-0.6, 0.6), frandom[fire](2.0, 3.5),
+				0, 0, -0.03, 1.0, -1);
+		}
+		if (level.maptime % 4 == 0)			// smoke
+		{
+			A_SpawnParticleEx(
+				Color(44, 42, 40), puff, STYLE_Translucent, SPF_ROLL, random[fire](100, 130),
+				frandom[fire](24, 32) * scale, 0,
+				frandom[fire](-6, 6), frandom[fire](-6, 6), 30 * scale,
+				frandom[fire](0.4, 0.8), frandom[fire](0.0, 0.3), frandom[fire](1.4, 2.0),
+				0, 0, -0.004,
+				0.55, -1, 0.9 * scale,
+				frandom[fire](0, 360), frandom[fire](-1, 1));
+		}
+	}
+}

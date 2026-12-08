@@ -1,0 +1,1 @@
+// Marks this package as the game's IWAD (IWADINFO MustContain).

@@ -62,5 +62,30 @@ table trashcan 1 2
 	SurvDirtyWater    8 1 1
 	none             30
 
+table reception 1 3
+	SurvWiring       22 1 2
+	SurvBandage      14 1 1
+	SurvCannedFood   12 1 1
+	SurvCleanWater   10 1 1
+	SurvChemicals     8 1 1
+	SurvCloth         8 1 1
+	Clip             12 4 8
+	none             20
+
 table watertank 1 1
 	SurvDirtyWater   100 2 3
+
+// toilet tanks: stale water, now and then something someone hid in one
+table toilet 1 1
+	SurvDirtyWater   70 1 2
+	SurvChemicals     6 1 1
+	SurvWiring        6 1 1
+	Clip              4 5 10
+	none             14
+
+// military supply boxes on the convoy trucks (MAP01): always water and rations
+table military_water 1 1
+	SurvCleanWater   100 2 4
+
+table military_rations 1 1
+	SurvCannedFood   100 1 3

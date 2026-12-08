@@ -38,9 +38,9 @@ class SurvivorPlayer : DoomPlayer
 	Default
 	{
 		Player.DisplayName "Survivor";
-		// A wrench, no guns or ammo, a little food and water. (Listing any StartItem
-		// here replaces DoomPlayer's pistol / fist / clip.)
-		Player.StartItem "SurvWrench";
+		// No weapon (the wrench lies on the ground by MAP01's start), no guns or ammo,
+		// a little food and water. (Listing any StartItem here replaces DoomPlayer's
+		// pistol / fist / clip.)
 		Player.StartItem "SurvCannedFood", 2;
 		Player.StartItem "SurvCleanWater", 2;
 	}
@@ -52,7 +52,6 @@ class SurvivorPlayer : DoomPlayer
 		thirst = 70;
 		hotbar.Clear();
 		for (int i = 0; i < HOTBAR_SLOTS; i++) hotbar.Push('None');
-		hotbar[0] = 'SurvWrench';
 
 		// Recipes marked "known" in recipes.txt are known from the start.
 		let data = SurvData.Get();
@@ -205,7 +204,7 @@ class SurvivorPlayer : DoomPlayer
 		if (r)
 		{
 			Notify("\cdYou figured out how to make " .. r.OutputName() .. "! (crafting)");
-			A_StartSound("misc/secret", CHAN_AUTO, CHANF_UI);
+			A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
 		}
 	}
 
@@ -278,12 +277,17 @@ class SurvivorPlayer : DoomPlayer
 		if (LineTrace(angle, UseRange + 16, pitch, TRF_ALLACTORS, player.viewz - pos.z, data: t)
 			&& t.HitType == TRACE_HitActor)
 		{
-			let c = SurvContainer(t.HitActor);
+			let blocker = SurvTruckBlocker(t.HitActor);	// a truck's rear: its supply box
+			let c = SurvContainer(blocker ? blocker.proxy : t.HitActor);
 			let sw = SurvExitSwitch(t.HitActor);
 			let door = SurvBlastDoor(t.HitActor);
 			let pipe = SurvWallPipe(t.HitActor);
 			let table = SurvCraftingTable(t.HitActor);
+			let fixture = SurvDeadFixture(t.HitActor);
+			let sdoor = SurvSwingDoor(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
+			else if (sdoor) lookPrompt = sdoor.GetPrompt();
+			else if (fixture) lookPrompt = fixture.GetPrompt();
 			else if (pipe) lookPrompt = pipe.GetPrompt();
 			else if (table) lookPrompt = table.GetPrompt();
 			else if (sw) lookPrompt = sw.GetPrompt(self);

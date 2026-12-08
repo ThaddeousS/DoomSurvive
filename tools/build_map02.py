@@ -1,0 +1,416 @@
+"""Build maps/MAP02.wad (UDMF): the facility's reception, right inside the entrance.
+
+Run:  python tools/build_map02.py
+
+The player comes in from MAP01's blast door into a vestibule and steps into a big reception room: a lobby with rows of waiting
+chairs, coffee tables and potted plants, and to the north the front desk (a long
+counter of voxel segments) on a raised staff platform. Behind the desk a corridor
+leads further in; its walk-over exit line loads Next (MAPINFO, TEST_BED).
+The vestibule's south wall holds the same blast door as MAP01's entrance
+(SurvBlastDoor, 128x128, facing in); behind it a short hall ends in a walk-over
+Teleport_NewMap line back to MAP01, player start 1 (outside the facility door).
+Two hallways lead off the lobby's north wall either side of the desk: left to a bank
+of six elevators (powered down: shut doors in alcoves, dark call buttons, red
+emergency light, one pair pried apart), right to the men's and women's restrooms
+(toilet stalls, toilets whose tanks can be searched, dry sinks, broken mirrors).
+Stall partitions are voxel models; blocking lines inside the room (both sides the
+same sector, no textures) give them collision.
+
+All furniture is voxel props (zscript/survival/lobby.zs, ednums 20060-20065;
+arg0 picks a variant). The battle came through here: dead monsters, blood, a dead
+marine behind the desk, shot-out ceiling lights. Wall decals come from SurvAftermath.
+
+Geometry is a grid of 32-unit cells, each tagged with a region letter (a sector).
+Region boundaries become lines; collinear runs are merged and split wherever
+another line meets them (no T-junctions).
+
+Once MAP02 is edited in Ultimate Doom Builder, stop running this script.
+"""
+import os
+import struct
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "maps", "MAP02.wad")
+MAP_NAME = "MAP02"
+
+CELL = 16                     # grid cell; regions are mostly multiples of 32, the side hallways 80 wide
+X0, X1 = -640, 640            # grid extent (map units)
+Y0, Y1 = -416, 1408
+
+# region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
+REGIONS = {
+    "V": (0, 128, "FLOOR0_3", "CEIL3_5", 144, "SVCONP1", None, 0, True),      # vestibule
+    "L": (0, 192, "FLAT1", "CEIL3_5", 160, "STARTAN3", None, 0, False),       # lobby
+    "P": (0, 200, "FLAT1", "TLITE6_1", 200, "STARTAN3", None, 0, False),      # ceiling light panels
+    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "STARTAN3", None, 65, False),     # shot-up panels (flicker)
+    "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "STARTAN3", "STEP1", 0, False),  # staff platform
+    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 196, "STARTAN3", "STEP1", 0, False), # light panels over it
+    "C": (0, 128, "FLOOR0_6", "CEIL1_1", 112, "STARGR1", None, 65, False),     # back corridor
+    "X": (0, 128, "FLOOR0_6", "CEIL1_1", 112, "STARGR1", None, 65, True),      # corridor end (exit)
+    "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
+    "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
+    "E": (0, 128, "FLAT1", "CEIL3_5", 144, "STARTAN3", None, 0, False),        # elevator hallway + hall
+    "A": (0, 112, "FLAT1", "CEIL3_5", 128, "DOORSTOP", None, 0, True),          # elevator door alcoves
+    "R": (0, 128, "FLAT1", "CEIL3_5", 136, "STARTAN3", None, 0, False),        # restroom hallway + hall
+    "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # restroom doorways, hall half
+    "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
+    "M": (0, 128, "SVTILEF", "CEIL3_5", 144, "SVTILEW", None, 0, False),       # men's room
+    "N": (0, 128, "SVTILEF", "CEIL3_5", 128, "SVTILEW", None, 65, False),      # women's room (flickers)
+}
+# extra sector properties: the elevators run on emergency lighting
+SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494}}
+PANEL_TRIM = "SHAWN2"         # the 8-unit lip around a recessed light panel
+VEST_S = -160
+HALL_S = -416                 # the hall behind the blast door runs VEST_S..HALL_S (x -64..64)
+LOBBY_N = 896                 # the lobby's north wall
+ELEV_ALCOVES = (-576, -480, -384)   # west x of each 64-wide elevator alcove (north and south walls)
+ELEV_S, ELEV_N = 1056, 1248   # the elevator hall
+REST_HALL = (1088, 1152)      # the restroom hall (y), from x 192 to 608
+REST_S, REST_N = 1184, 1376   # the restrooms (y)
+MENS, WOMENS = (192, 384), (416, 608)
+MENS_DOOR, WOMENS_DOOR = (224, 288), (512, 576)
+DOOR_LINE_Y = 1168            # the restroom doors close across the middle of their doorways
+DOOR_IDS = {MENS_DOOR: 1, WOMENS_DOOR: 2}    # line id of each door's blocking line (SurvSwingDoor arg0)
+ELEV_HALL_X = (-272, -192)    # the side hallways off the lobby: 80 wide
+REST_HALL_X = (192, 272)
+STALL_W, STALL_D = 64, 64
+
+
+def region_at(x, y):
+    """Region letter of the cell whose lower-left corner is (x, y); '#' = solid."""
+    cx, cy = x + CELL / 2, y + CELL / 2
+    if -128 <= cx < 128 and VEST_S <= cy < 0:
+        return "V"
+    if -64 <= cx < 64 and 896 <= cy < 1344:
+        return "C"
+    if -64 <= cx < 64 and 1344 <= cy < 1408:
+        return "X"
+    if -64 <= cx < 64 and HALL_S + 32 <= cy < VEST_S:
+        return "H"
+    if -64 <= cx < 64 and HALL_S <= cy < HALL_S + 32:
+        return "O"
+    if ELEV_HALL_X[0] <= cx < ELEV_HALL_X[1] and LOBBY_N <= cy < ELEV_S:           # hallway to the elevators
+        return "E"
+    if -608 <= cx < -192 and ELEV_S <= cy < ELEV_N:
+        return "E"
+    for ax in ELEV_ALCOVES:
+        if ax <= cx < ax + 64 and (ELEV_N <= cy < ELEV_N + 32 or ELEV_S - 32 <= cy < ELEV_S):
+            return "A"
+    if REST_HALL_X[0] <= cx < REST_HALL_X[1] and LOBBY_N <= cy < REST_HALL[0]:      # hallway to the restrooms
+        return "R"
+    if 192 <= cx < 608 and REST_HALL[0] <= cy < REST_HALL[1]:
+        return "R"
+    if REST_HALL[1] <= cy < REST_S and (MENS_DOOR[0] <= cx < MENS_DOOR[1] or WOMENS_DOOR[0] <= cx < WOMENS_DOOR[1]):
+        return "D" if cy < DOOR_LINE_Y else "G"                # split where the door closes
+    if REST_S <= cy < REST_N:
+        if MENS[0] <= cx < MENS[1]:
+            return "M"
+        if WOMENS[0] <= cx < WOMENS[1]:
+            return "N"
+    if not (-640 <= cx < 640 and 0 <= cy < LOBBY_N):
+        return "#"
+    for px in (-352, 352):                                     # two pillars
+        if px - 32 <= cx < px + 32 and 256 <= cy < 320:
+            return "#"
+    staff = -288 <= cx < 288 and 576 <= cy < 800
+    for lx, ly, broken in PANELS:
+        if lx - 32 <= cx < lx + 32 and ly - 32 <= cy < ly + 32:
+            if staff:
+                return "Q"
+            return "F" if broken else "P"
+    return "S" if staff else "L"
+
+
+# recessed ceiling light panels (centre x, y, shot up?)
+PANELS = [(x, y, (x, y) in ((224, 160), (-448, 384))) for x in (-448, -224, 0, 224, 448) for y in (160, 384)]
+PANELS += [(x, 704, False) for x in (-192, 0, 192)]
+
+
+# --- things -----------------------------------------------------------------
+PLAYER = 1
+BLAST_DOOR = 20009
+COUNTER, DRAWERS, OFFICE_CHAIR, LOBBY_CHAIR, COFFEE_TABLE, PLANT = 20060, 20061, 20062, 20063, 20064, 20065
+SIGN, ELEV_DOOR, ELEV_PANEL, STALL, TOILET, SINK, MIRROR = 20066, 20067, 20068, 20069, 20070, 20071, 20072
+SWING_DOOR = 20073
+SIGN_RECEPTION, SIGN_ELEVATORS, SIGN_RESTROOMS, SIGN_MEN, SIGN_WOMEN = range(5)
+TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
+D_ZOMBIE, D_SHOTGUN, D_IMP, D_DEMON = 20030, 20031, 20033, 20034
+GIBBED_MARINE, GIBS, BLOOD_POOL = 10, 24, 80
+
+
+def chair_row(x0, y0, dx, dy, n, angle):
+    """n lobby chairs from (x0, y0) stepping (dx, dy), all facing angle. Each seat has
+    an armrest on its own left; the seat furthest to the right gets both."""
+    import math
+    a = math.radians(angle)
+    right = (-math.sin(a), math.cos(a))          # seat's right, seen from its front
+    seats = [(x0 + i * dx, y0 + i * dy) for i in range(n)]
+    end = max(seats, key=lambda p: p[0] * right[0] + p[1] * right[1])
+    return [(x, y, angle, LOBBY_CHAIR, 1 if (x, y) == end else 0) for x, y in seats]
+
+
+def build_things():
+    t = [(0, -96, 90, PLAYER, 0)]
+    # the facility's front door seen from inside: same SurvBlastDoor as MAP01, its 128x128
+    # box in the hall, the door slab (front edge of the box) flush with the vestibule wall
+    t.append((0, VEST_S - 64, 90, BLAST_DOOR, 0))
+    # front desk: 14 counter segments facing the lobby (south), the staff platform behind
+    for i in range(14):
+        x = -208 + 32 * i
+        if i in (5, 9):
+            t.append((x, 560, 270, DRAWERS, 0))
+        else:
+            v = 1 if i == 0 else 2 if i == 13 else 3 if i in (3, 7, 11) else 0
+            t.append((x, 560, 270, COUNTER, v))
+    t.append((0, 546, 270, SIGN, SIGN_RECEPTION, 8))   # on the desk's front face, middle, under the band
+    t += [(-144, 604, 265, OFFICE_CHAIR, 0), (-16, 600, 280, OFFICE_CHAIR, 0),
+          (112, 620, 200, OFFICE_CHAIR, 1), (190, 606, 250, OFFICE_CHAIR, 0)]
+    # lobby seating: a group either side of the aisle, two rows facing each other
+    for side in (-1, 1):
+        xs = -560 if side < 0 else 488
+        t += chair_row(xs, 176, 24, 0, 4, 90)
+        t += chair_row(xs, 288, 24, 0, 4, 270)
+        t.append((xs + 36, 232, 90, COFFEE_TABLE, 0))
+    # chairs along the side walls, a table in front
+    t += chair_row(-624, 416, 0, 24, 5, 0)
+    t.append((-572, 464, 0, COFFEE_TABLE, 0))
+    t += chair_row(624, 416, 0, 24, 5, 180)
+    t.append((572, 464, 180, COFFEE_TABLE, 0))
+    # plants
+    t += [(-604, 36, 45, PLANT, 0), (604, 36, 135, PLANT, 1), (-604, 860, 315, PLANT, 1),
+          (604, 860, 225, PLANT, 0), (-316, 560, 0, PLANT, 0), (316, 560, 0, PLANT, 1),
+          (-352, 352, 0, PLANT, 0), (352, 224, 0, PLANT, 1), (430, 540, 30, PLANT, 2),
+          (-96, 860, 0, PLANT, 0), (96, 860, 0, PLANT, 1)]
+    t += [(-400, 16, 90, TRASH_CAN, 0), (400, 16, 90, TRASH_CAN, 0), (ELEV_HALL_X[0] - 18, LOBBY_N - 16, 270, TRASH_CAN, 0)]   # last: against the wall, left of the elevator hallway
+    # the battle came through here
+    t += [(100, 470, 200, D_ZOMBIE, 0), (-260, 380, 30, D_IMP, 0), (380, 690, 120, D_SHOTGUN, 0),
+          (0, 1100, 270, D_DEMON, 0), (90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 0),
+          (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 0),
+          (-180, 120, 0, BLOOD_POOL, 0)]
+    # a few pickups
+    t += [(520, 700, 0, PLANKS, 0), (-150, 660, 0, WIRING, 0), (560, 340, 0, FOOD, 0)]
+    # signs over the two hallways (on the lobby's north wall, above the 128-high openings)
+    t += [(sum(ELEV_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_ELEVATORS, 150),
+          (sum(REST_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_RESTROOMS, 150)]
+    t += elevator_things() + restroom_things()
+    return t
+
+
+def elevator_things():
+    """Six elevators facing each other across the hall, all dead."""
+    t = []
+    variants = {(-576, "n"): 0, (-480, "n"): 1, (-384, "n"): 0, (-576, "s"): 2, (-480, "s"): 0, (-384, "s"): 0}
+    for ax in ELEV_ALCOVES:
+        t.append((ax + 32, ELEV_N + 31, 270, ELEV_DOOR, variants[(ax, "n")]))   # back of the alcove
+        t.append((ax + 32, ELEV_S - 31, 90, ELEV_DOOR, variants[(ax, "s")]))
+        px = ax + 80                                                             # buttons right of each door
+        t.append((px, ELEV_N - 1, 270, ELEV_PANEL, 0, 40))
+        t.append((px - 96, ELEV_S + 1, 90, ELEV_PANEL, 0, 40))                   # (right as seen from the north)
+    t += [(-592, ELEV_N - 16, 315, PLANT, 1), (-592, ELEV_S + 16, 45, PLANT, 2), (-224, ELEV_N - 16, 270, TRASH_CAN, 0)]
+    t += [(-548, ELEV_S + 44, 120, CORPSE, 0), (-530, ELEV_S + 70, 0, BLOOD_POOL, 0), (-300, 1150, 60, D_ZOMBIE, 0)]
+    return t
+
+
+def stalls(x0, variants, t, lines, region):
+    """A row of stalls along a restroom's north wall from x0, one per variant (0 shut,
+    1 open, 2 door torn off); toilets in the ones that can be entered. Blocking lines
+    for the partitions and the front pilasters (and a shut door)."""
+    front = REST_N - STALL_D
+    for i, v in enumerate(variants):
+        sx = x0 + i * STALL_W
+        t.append((sx + STALL_W // 2, REST_N - 1, 270, STALL, v))
+        if v:
+            t.append((sx + STALL_W // 2, REST_N - 16, 270, TOILET, 0))
+    x1 = x0 + len(variants) * STALL_W
+    for i in range(1, len(variants)):                                        # partitions
+        lines.append(((x0 + i * STALL_W, front), (x0 + i * STALL_W, REST_N - 1), region))
+    for i, v in enumerate(variants):                                         # fronts
+        sx, ex = x0 + i * STALL_W, x0 + (i + 1) * STALL_W
+        a = sx + 1 if sx == x0 else sx
+        b = ex - 1 if ex == x1 else ex
+        if v == 0:
+            lines.append(((a, front), (b, front), region))
+        else:
+            lines.append(((a, front), (sx + 12, front), region))
+            lines.append(((sx + 52, front), (b, front), region))
+
+
+def restroom_things():
+    t, lines = [], []
+    stalls(MENS[0], (1, 2, 0), t, lines, "M")
+    stalls(WOMENS[0], (0, 1, 1), t, lines, "N")
+    for y, sv, mv in ((1216, 0, 1), (1264, 1, 2)):                          # men's: sinks on the west wall
+        t.append((MENS[0] + 9, y, 0, SINK, sv))
+        t.append((MENS[0] + 1, y, 0, MIRROR, mv, 44))
+    for y, sv, mv in ((1216, 1, 0), (1264, 0, 1)):                          # women's: on the east wall
+        t.append((WOMENS[1] - 9, y, 180, SINK, sv))
+        t.append((WOMENS[1] - 1, y, 180, MIRROR, mv, 44))
+    t += [(MENS_DOOR[1] + 48, REST_HALL[1] - 1, 270, SIGN, SIGN_MEN, 60),
+          (WOMENS_DOOR[0] - 40, REST_HALL[1] - 1, 270, SIGN, SIGN_WOMEN, 60)]
+    t += [(360, REST_S + 16, 90, TRASH_CAN, 0), (440, REST_S + 16, 90, TRASH_CAN, 0)]
+    for door, line_id in DOOR_IDS.items():                                   # swing doors, push side = hall
+        t.append((sum(door) // 2, DOOR_LINE_Y, 270, SWING_DOOR, line_id))
+    t += [(300, 1250, 0, BLOOD_POOL, 0), (420, 1120, 200, D_ZOMBIE, 0), (560, 1260, 0, GIBS, 0)]
+    STALL_LINES[:] = lines
+    return t
+
+
+STALL_LINES = []        # filled by restroom_things(): (a, b, region) blocking lines
+
+
+# --- geometry -----------------------------------------------------------------
+def main():
+    cols, rows = (X1 - X0) // CELL, (Y1 - Y0) // CELL
+    grid = [[region_at(X0 + c * CELL, Y0 + r * CELL) for c in range(cols)] for r in range(rows)]
+
+    def reg(c, r):
+        return grid[r][c] if 0 <= c < cols and 0 <= r < rows else "#"
+
+    # unit edges: (axis, fixed coord, start, end) -> (front region, back region, v1, v2)
+    vert_edges, horz_edges = {}, {}
+    for r in range(rows):
+        for c in range(cols + 1):
+            a, b = reg(c - 1, r), reg(c, r)                  # west, east
+            if a == b:
+                continue
+            x, y0, y1 = X0 + c * CELL, Y0 + r * CELL, Y0 + (r + 1) * CELL
+            vert_edges[(x, y0)] = (b, a, (x, y0), (x, y1)) if b != "#" else (a, b, (x, y1), (x, y0))
+    for r in range(rows + 1):
+        for c in range(cols):
+            a, b = reg(c, r - 1), reg(c, r)                  # south, north
+            if a == b:
+                continue
+            y, x0, x1 = Y0 + r * CELL, X0 + c * CELL, X0 + (c + 1) * CELL
+            horz_edges[(y, x0)] = (a, b, (x0, y), (x1, y)) if a != "#" else (b, a, (x1, y), (x0, y))
+
+    # points where lines meet: a run may not pass through one (no T-junctions)
+    vpts = {p for e in vert_edges.values() for p in (e[2], e[3])}
+    hpts = {p for e in horz_edges.values() for p in (e[2], e[3])}
+
+    lines = []
+    for (x, y0), e in sorted(vert_edges.items()):
+        if (x, y0 - CELL) in vert_edges and vert_edges[(x, y0 - CELL)][:2] == e[:2] and (x, y0) not in hpts:
+            continue                                           # continues the run below
+        y1 = y0 + CELL
+        while (x, y1) in vert_edges and vert_edges[(x, y1)][:2] == e[:2] and (x, y1) not in hpts:
+            y1 += CELL
+        front, back = e[:2]
+        lines.append((front, back, (x, y0), (x, y1)) if e[2][1] < e[3][1] else (front, back, (x, y1), (x, y0)))
+    for (y, x0), e in sorted(horz_edges.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        if (y, x0 - CELL) in horz_edges and horz_edges[(y, x0 - CELL)][:2] == e[:2] and (x0, y) not in vpts:
+            continue
+        x1 = x0 + CELL
+        while (y, x1) in horz_edges and horz_edges[(y, x1)][:2] == e[:2] and (x1, y) not in vpts:
+            x1 += CELL
+        front, back = e[:2]
+        lines.append((front, back, (x0, y), (x1, y)) if e[2][0] < e[3][0] else (front, back, (x1, y), (x0, y)))
+
+    letters = sorted({ch for row in grid for ch in row if ch != "#"})
+    sec_index = {ch: i for i, ch in enumerate(letters)}
+    vertices, vindex = [], {}
+
+    def vert(p):
+        if p not in vindex:
+            vindex[p] = len(vertices)
+            vertices.append(p)
+        return vindex[p]
+
+    def world_offset(a, b):
+        if a[1] == b[1]:
+            return (a[0] if b[0] > a[0] else -a[0]) % 256
+        return (a[1] if b[1] > a[1] else -a[1]) % 256
+
+    linedefs, sidedefs = [], []
+    for front, back, a, b in lines:
+        if (front, back) == ("O", "H"):        # Teleport_NewMap only fires from the front side
+            front, back, a, b = back, front, b, a
+        F = REGIONS[front]
+        ld = {"v1": vert(a), "v2": vert(b), "sidefront": len(sidedefs)}
+        sd = {"sector": sec_index[front], "offsetx": world_offset(a, b)}
+        if back == "#":
+            sd["texturemiddle"] = F[5]
+            ld["blocking"] = True
+            sidedefs.append(sd)
+        else:
+            B = REGIONS[back]
+
+            def two_sided(S, O, side):
+                if O[0] > S[0]:
+                    side["texturebottom"] = O[6] or S[5]
+                if O[1] < S[1]:
+                    side["texturetop"] = PANEL_TRIM if S[3] == "TLITE6_1" else S[5]
+                return side
+
+            sidedefs.append(two_sided(F, B, sd))
+            ld["twosided"] = True
+            ld["sideback"] = len(sidedefs)
+            sidedefs.append(two_sided(B, F, {"sector": sec_index[back], "offsetx": world_offset(b, a)}))
+            if {front, back} == {"C", "X"}:
+                ld.update({"special": 243, "arg0": 0, "playercross": True, "repeatspecial": True})     # Exit_Normal
+            if {front, back} == {"D", "G"}:                    # a restroom door's line: blocks while it's shut
+                ld.update({"id": next(i for (x0, x1), i in DOOR_IDS.items() if x0 <= a[0] <= x1), "blocking": True})
+            if {front, back} == {"H", "O"}:                    # Teleport_NewMap MAP01, start 1
+                ld.update({"special": 74, "arg0": 1, "arg1": 1, "playercross": True, "repeatspecial": True})
+        linedefs.append(ld)
+
+    out = ['namespace = "zdoom";', ""]
+
+    def block(kind, props):
+        out.append(kind)
+        out.append("{")
+        for k, v in props.items():
+            if isinstance(v, bool):
+                v = "true" if v else "false"
+            elif isinstance(v, str):
+                v = '"%s"' % v
+            out.append("  %s = %s;" % (k, v))
+        out.append("}")
+        out.append("")
+
+    things = build_things()
+    for x, y, ang, typ, arg0, *height in things:    # optional 6th value: height above the floor
+        props = {"x": float(x), "y": float(y), "type": typ, "angle": int(ang) % 360,
+                 "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
+                 "single": True, "coop": True, "dm": True}
+        if height:
+            props["height"] = float(height[0])
+        if arg0:
+            props["arg0"] = arg0
+        block("thing", props)
+    for a, b, region in STALL_LINES:                  # stall partitions: blocking, invisible
+        linedefs.append({"v1": vert(a), "v2": vert(b), "sidefront": len(sidedefs), "sideback": len(sidedefs) + 1,
+                         "twosided": True, "blocking": True})
+        sidedefs += [{"sector": sec_index[region]}, {"sector": sec_index[region]}]
+    for x, y in vertices:
+        block("vertex", {"x": float(x), "y": float(y)})
+    for ld in linedefs:
+        block("linedef", ld)
+    for sd in sidedefs:
+        block("sidedef", sd)
+    for ch in letters:
+        fl, ce, ft, ct, light, wall, step, special, nospawn = REGIONS[ch]
+        sec = {"heightfloor": fl, "heightceiling": ce, "texturefloor": ft, "textureceiling": ct, "lightlevel": light}
+        if special:
+            sec["special"] = special
+        if nospawn:
+            sec["user_nospawn"] = 1      # night waves don't teleport in here
+        sec.update(SECTOR_EXTRA.get(ch, {}))
+        block("sector", sec)
+
+    textmap = "\n".join(out).encode("ascii")
+    lumps = [(MAP_NAME, b""), ("TEXTMAP", textmap), ("ENDMAP", b"")]
+    data, directory, offset = b"", b"", 12
+    for name, content in lumps:
+        directory += struct.pack("<ii8s", offset, len(content), name.encode())
+        data += content
+        offset += len(content)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "wb") as f:
+        f.write(b"PWAD" + struct.pack("<ii", len(lumps), offset) + data + directory)
+    print("wrote %s: %d sectors, %d lines, %d things" % (OUT, len(letters), len(linedefs), len(things)))
+    for r in range(rows - 1, -1, -1):
+        print("".join(grid[r]))
+
+
+if __name__ == "__main__":
+    main()
