@@ -283,7 +283,11 @@ class SurvivorPlayer : DoomPlayer
 			let door = SurvBlastDoor(t.HitActor);
 			let pipe = SurvWallPipe(t.HitActor);
 			let table = SurvCraftingTable(t.HitActor);
+			let fixture = SurvDeadFixture(t.HitActor);
+			let sdoor = SurvSwingDoor(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
+			else if (sdoor) lookPrompt = sdoor.GetPrompt();
+			else if (fixture) lookPrompt = fixture.GetPrompt();
 			else if (pipe) lookPrompt = pipe.GetPrompt();
 			else if (table) lookPrompt = table.GetPrompt();
 			else if (sw) lookPrompt = sw.GetPrompt(self);

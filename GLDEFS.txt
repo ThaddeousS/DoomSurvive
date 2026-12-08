@@ -13,6 +13,19 @@ object SurvComputer
 	frame SVPCA { light SURV_PCSCREEN }
 }
 
+// Reception desk monitors (MAP02) glow blue on the staff side.
+pointlight SURV_DESKSCREEN
+{
+	color 0.08 0.16 0.3
+	size 20
+	offset -10 42 0
+}
+
+object SurvReceptionCounter
+{
+	frame SVRCD { light SURV_DESKSCREEN }
+}
+
 // MAP01 skybox (tools/make_skybox.py): north, east, south, west, top, bottom.
 // SurvDayNight swaps SVSKYD -> SVSKYN at night.
 skybox SVSKYD

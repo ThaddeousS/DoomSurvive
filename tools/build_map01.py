@@ -379,11 +379,12 @@ def main():
             ld["sideback"] = len(sidedefs)
             sidedefs.append(side_for(other, s))
             if {s.name, other.name} == {"hallA", "hallB"}:
-                ld.update({"special": 243, "arg0": 0, "playercross": True})   # Exit_Normal
+                ld.update({"special": 243, "arg0": 0, "playercross": True, "repeatspecial": True})   # Exit_Normal
         linedefs.append(ld)
 
     things = [
         (0, -1150, 90, 1),                     # player 1 start, facing the facility
+        (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
         (-700, -600, 0, 43), (820, -380, 0, 43), (-260, -980, 0, 43), (1100, 260, 0, 43),
         (-1150, 120, 0, 43),                   # burnt trees
@@ -409,10 +410,13 @@ def main():
 
     things += [(*s.emitter, 0, SMOKE_EMITTER) for s in sectors if getattr(s, "emitter", None)]
 
-    for x, y, ang, typ in things:
-        block("thing", {"x": float(x), "y": float(y), "type": typ, "angle": ang,
-                        "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
-                        "single": True, "coop": True, "dm": True})
+    for x, y, ang, typ, *args in things:     # optional 5th value: arg0 (a player start's position)
+        props = {"x": float(x), "y": float(y), "type": typ, "angle": ang,
+                 "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
+                 "single": True, "coop": True, "dm": True}
+        if args and args[0]:
+            props["arg0"] = args[0]
+        block("thing", props)
     for x, y in vertices:
         block("vertex", {"x": float(x), "y": float(y)})
     for ld in linedefs:

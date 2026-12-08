@@ -15,6 +15,11 @@ Facility facade (MAP01): solid concrete; windows only on some sections.
   SVCONP3  the same ribbed tower concrete without windows.
   SVSTACK  128x128 smoke stack: weathered concrete, steel bands, soot running down.
   SVSOOT   64x64 black soot (the inside of a stack, used as a flat).
+
+Restrooms (MAP02):
+  SVTILEW  64x128 wall: grimy white 16x16 tiles, a blue band at waist height,
+           dirtier toward the floor (bottom of the texture = floor, walls 128 high).
+  SVTILEF  64x64 floor: small grey and white tiles, dirty grout.
 """
 import os
 import random
@@ -178,6 +183,55 @@ def soot(name):
     t.save(name)
 
 
+def tiles(t, size, colours, grout, seed, grime=0.0):
+    rng = random.Random(seed)
+    for ty in range(0, t.h, size):
+        for tx in range(0, t.w, size):
+            base = colours((tx // size, ty // size), rng)
+            for y in range(ty, ty + size):
+                for x in range(tx, tx + size):
+                    n = rng.randint(-5, 5)
+                    t.set(x, y, tuple(v + n for v in base))
+            t.rect(tx, ty, tx + size - 1, ty, grout)                       # grout lines
+            t.rect(tx, ty, tx, ty + size - 1, grout)
+            if rng.random() < 0.08:                                        # a cracked tile
+                x, y = tx + rng.randint(2, size - 3), ty + 1
+                while y < ty + size:
+                    t.set(x, y, shade3(grout, 0.8))
+                    x += rng.choice((-1, 0, 1))
+                    y += 1
+
+
+def shade3(c, f):
+    return tuple(v * f for v in c)
+
+
+def restroom_wall(name):
+    t = Tex(64, 128, (220, 220, 214))
+    band = range(64, 80)                                                   # z 48..63 above the floor
+    tiles(t, 16, lambda c, rng: (70, 100, 140) if c[1] * 16 in band else (214, 214, 206),
+          (120, 118, 108), 501)
+    rng = random.Random(502)
+    for y in range(t.h):                                                   # grime rising from the floor
+        f = 1 - 0.35 * max(0, (y - 80) / 48) ** 1.5
+        for x in range(t.w):
+            r, g, b = t.get(x, y)
+            t.set(x, y, (r * f, g * f * 0.98, b * f * 0.92))
+    for _ in range(6):                                                     # water stains running down
+        x, w = rng.randrange(64), rng.randint(2, 5)
+        for y in range(rng.randrange(40), 128):
+            t.shade(x, y, x + w - 1, y, 0.93)
+    t.save(name)
+
+
+def restroom_floor(name):
+    t = Tex(64, 64, (180, 180, 176))
+    tiles(t, 8, lambda c, rng: (196, 196, 190) if (c[0] + c[1]) % 2 else (112, 116, 118),
+          (70, 66, 58), 511)
+    t.concrete(512, amount=4, pits=0.004)
+    t.save(name)
+
+
 def main():
     facade("SVCONP1", (150, 148, 140), 101, [False], windows=False)
     facade("SVCONP2", (128, 126, 118), 102, [False, False], windows=False)
@@ -187,6 +241,8 @@ def main():
     soot("SVSOOT")
     tower("SVCONC3", (140, 138, 132), 103)
     tower("SVCONP3", (140, 138, 132), 103, windows=False)
+    restroom_wall("SVTILEW")
+    restroom_floor("SVTILEF")
 
 
 if __name__ == "__main__":
