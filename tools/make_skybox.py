@@ -37,6 +37,8 @@ EXTRA_DEPTH, EXTRA_RISE = 768, 1400
 # blocks east and west of the real side blocks
 SPRAWL_COLS = 7
 SPRAWL_W = 1024
+# side blocks with smoke stacks: every this many tiers (counting the real ones), plus the top
+STACK_EVERY = 6
 
 SUN = (0.45, -0.62, 0.64)
 PLAIN = [(150, 148, 140), (128, 126, 118)]
@@ -92,6 +94,8 @@ def build_scene():
         i = len(M.TIER_DEPTH) + k
         rows.append((y, y + EXTRA_DEPTH, roof, i % 2 == 1, i % 2 == 1, PLAIN[i % 2]))
         y += EXTRA_DEPTH
+    # the first painted (not real) tier with windows also gets stacks
+    first_win = next(r for r in range(len(M.TIER_DEPTH), len(rows)) if rows[r][3])
     oid = 0
     for row, (y0, y1, roof, fwin, swin, col) in enumerate(rows):
         real = row < len(M.TIER_DEPTH)            # this row exists in the map: skip its tier + side blocks
@@ -100,13 +104,16 @@ def build_scene():
             boxes.append(Box(-M.HALF_W, y0, 0, M.HALF_W, y1, roof, col, fwin, oid))
         top = roof + M.WING_RISE
         for sign in (-1, 1):
-            # the real side block, then the sprawl outwards (lower, with stacks here and there)
+            # the side block, then the sprawl outwards (lower). Side blocks get two smoke
+            # stacks like the real top tier's (the 6th): every STACK_EVERY tiers from it,
+            # on the first painted tier with windows, and on the topmost row.
             x_in = M.HALF_W
-            cols = [(x_in, x_in + M.WING_W, top, True)]
+            stacked = row % STACK_EVERY == STACK_EVERY - 1 or row in (first_win, len(rows) - 1)
+            cols = [(x_in, x_in + M.WING_W, top, stacked)]
             x = x_in + M.WING_W
             for c in range(SPRAWL_COLS):
                 h = max(roof * 0.35, top - (c + 1) * rng.uniform(150, 420)) + rng.choice((0, 0, 256, 512))
-                cols.append((x, x + SPRAWL_W, h, rng.random() < 0.55))
+                cols.append((x, x + SPRAWL_W, h, False))
                 x += SPRAWL_W
             for n, (a, b, h, has_stacks) in enumerate(cols):
                 oid += 1
@@ -115,12 +122,9 @@ def build_scene():
                 xa, xb = sorted((sign * a, sign * b))
                 boxes.append(Box(xa, y0, 0, xb, y1, h, col, swin, oid))
                 if has_stacks:
-                    w = abs(b - a)
-                    for f in ((0.31, 0.69) if w <= M.WING_W else (0.25, 0.5, 0.75)[:rng.randint(1, 3)]):
+                    for dx in M.STACK_X:            # same spots as the real stacks
                         oid += 1
-                        r = M.STACK_R * (1 if w <= M.WING_W else rng.uniform(1.0, 1.8))
-                        stacks.append(Stack(sign * (a + w * f), (y0 + y1) / 2, h,
-                                            h + M.STACK_H * (1 if w <= M.WING_W else rng.uniform(1.0, 2.0)), r, oid))
+                        stacks.append(Stack(sign * (a + dx), (y0 + y1) / 2, h, h + M.STACK_H, M.STACK_R, oid))
     return boxes, stacks
 
 

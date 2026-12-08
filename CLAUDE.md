@@ -138,15 +138,18 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   area. Sectors with UDMF `user_nospawn = 1` are skipped by night waves (control sectors, halls,
   side blocks, stacks).
 - Each tier has a solid side block left and right (WING_W wide, roof WING_RISE above the tier):
-  its inner face is the tier's side texture, outer walls canyon rock. Two smoke stacks per block
-  (round sectors: rim + sooty flue, SVSTACK / SVSOOT) with a SurvSmokeEmitter in each flue.
+  its inner face is the tier's side texture, outer walls canyon rock. Only the top tier's blocks
+  (STACK_TIERS) carry smoke stacks, two each = 4 (round sectors: rim + sooty flue, SVSTACK /
+  SVSOOT) with a SurvSmokeEmitter in each flue.
   SKY_H is 6144 so the smoke has room to rise.
 - Open edges: one-sided walls in sky sectors rise to the sky (a box). The outermost cliff ring and
   thin LIP sectors along the facility's back and outer sides have a sky ceiling SKY_EDGE above
   their floor, so no wall is drawn above them and the skybox shows. A low sky hides everything
   behind it, so only use it on outer edges.
 - Skybox (tools/make_skybox.py, ~1 min): ray-cast cube faces SVKD* (day) / SVKN* (night)
-  continuing the facility (more tiers rising north, blocks + stacks sprawling east/west),
+  continuing the facility (more tiers rising north, blocks sprawling east/west; side-block stacks
+  every STACK_EVERY (6) tiers counting the real ones, the first painted tier with windows and the
+  topmost, at the real STACK_X spots),
   rendered from the canyon centre with the real tiers/side blocks left out. SurvDayNight swaps
   SVSKYD -> SVSKYN when daylight < 0.35 (any map whose Sky1 is SVSKYD). Rerun it after changing
   the facility constants in build_map01.py.

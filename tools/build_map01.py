@@ -68,7 +68,7 @@ LIP = 16                      # lip sector depth
 
 # --- side blocks + smoke stacks ----------------------------------------------
 # Left and right of every tier a solid block (the facility's vertical side sections)
-# with a flat roof, and two smoke stacks on each roof. The block's inner face is the
+# with a flat roof; the top tier's blocks carry two smoke stacks each. The block's inner face is the
 # tier's side texture; its outer walls are canyon rock (they rise to the sky).
 WING_W = 512                  # side block width (x)
 WING_RISE = 512               # side block roof above its tier's roof
@@ -76,6 +76,7 @@ STACK_R, STACK_H = 56, 512    # smoke stack radius / height above the block roof
 STACK_WALL = 10               # rim thickness (the inside is a sooty hole)
 STACK_SIDES = 16
 STACK_X = (160, 352)          # stack centres, measured from the block's inner edge
+STACK_TIERS = (len(TIER_DEPTH) - 1,)   # only the top tier's side blocks have stacks (2 each side)
 STACK_TEX, SOOT = "SVSTACK", "SVSOOT"
 SMOKE_EMITTER = 20050         # SurvSmokeEmitter ednum
 
@@ -215,7 +216,7 @@ def build():
                 rect(x0, cy, x0 + 64, cy + 64))
         c.control = tag
 
-    # side blocks with smoke stacks, both sides of every tier
+    # side blocks on both sides of every tier, smoke stacks on the STACK_TIERS ones
     y = Y0
     for i, depth in enumerate(TIER_DEPTH):
         side_tex = TIER_WINDOWS[i] if i in SIDE_WINDOW_TIERS else TIER_PLAIN[i]
@@ -236,7 +237,7 @@ def build():
                 xb -= LIP
             else:
                 xa += LIP
-            cxs = sorted(sign * HALF_W + sign * dx for dx in STACK_X)
+            cxs = sorted(sign * HALF_W + sign * dx for dx in STACK_X) if i in STACK_TIERS else []
             outer = [circle(cx, yc, STACK_R) for cx in cxs]
             inner = [circle(cx, yc, STACK_R - STACK_WALL) for cx in cxs]
             for half in split_around(xa, y, xb, y1, yc, outer):
