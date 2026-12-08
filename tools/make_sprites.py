@@ -485,6 +485,29 @@ def smoke():
     c.save("SVSMA0", 32, 32)
 
 
+def flame():
+    """SVFLA0: a soft flame tongue, white-yellow core to orange edge, alpha falloff
+    (burning-vehicle fire particles, drawn additive)."""
+    import math
+    c = Canvas(32, 48)
+    for y in range(48):
+        t = y / 47                                  # 0 top (tip) .. 1 bottom
+        half = 14 * math.sin(math.pi * min(1.0, 0.15 + 0.85 * t)) ** 0.8 * (0.35 + 0.65 * t)
+        for x in range(32):
+            if half <= 0:
+                continue
+            u = abs(x - 15.5) / half
+            if u >= 1:
+                continue
+            core = (1 - u) * (0.4 + 0.6 * t)
+            a = (1 - u * u) * min(1.0, 1.6 * t + 0.1)
+            r = 255
+            g = int(clamp(90 + 165 * core))
+            b = int(clamp(20 + 150 * core * core))
+            c.set(x, y, (r, g, b, int(255 * clamp(a * 255) / 255)))
+    c.save("SVFLA0", 16, 24)
+
+
 # --------------------------------------------------------------------------
 # Wrench (weapon): first-person frames SVWNA0-D0 and the pickup SVWPA0.
 # Drawn with a tiny shaded renderer (signed distances + lighting), not flat
@@ -704,6 +727,7 @@ def main():
     canned_food(); bandage(); medkit(); barricade_kit()
     wiring(); switch_part(); planks()
     smoke()
+    flame()
     wrench()
     for f in "ABCD":
         exit_console(f)

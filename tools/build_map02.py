@@ -17,7 +17,7 @@ Stall partitions are voxel models; blocking lines inside the room (both sides th
 same sector, no textures) give them collision.
 
 All furniture is voxel props (zscript/survival/lobby.zs, ednums 20060-20065;
-arg0 picks a variant). The Doom guy came through here: dead demons, blood, a dead
+arg0 picks a variant). The battle came through here: dead monsters, blood, a dead
 marine behind the desk, shot-out ceiling lights. Wall decals come from SurvAftermath.
 
 Geometry is a grid of 32-unit cells, each tagged with a region letter (a sector).
@@ -182,7 +182,7 @@ def build_things():
           (-352, 352, 0, PLANT, 0), (352, 224, 0, PLANT, 1), (430, 540, 30, PLANT, 2),
           (-96, 860, 0, PLANT, 0), (96, 860, 0, PLANT, 1)]
     t += [(-400, 16, 90, TRASH_CAN, 0), (400, 16, 90, TRASH_CAN, 0), (ELEV_HALL_X[0] - 18, LOBBY_N - 16, 270, TRASH_CAN, 0)]   # last: against the wall, left of the elevator hallway
-    # the Doom guy came through here
+    # the battle came through here
     t += [(100, 470, 200, D_ZOMBIE, 0), (-260, 380, 30, D_IMP, 0), (380, 690, 120, D_SHOTGUN, 0),
           (0, 1100, 270, D_DEMON, 0), (90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 0),
           (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 0),

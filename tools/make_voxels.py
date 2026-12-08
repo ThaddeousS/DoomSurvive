@@ -10,6 +10,7 @@ The sprites in sprites/ remain as the fallback / editor preview.
 Model space used below: x = left -> right seen from the front, y = back -> front,
 z = bottom -> top. One voxel = one map unit.
 """
+import math
 import os
 import random
 import struct
@@ -1161,6 +1162,7 @@ FONT5x7 = {
     "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
     "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
     "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+    "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
     "I": [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
     "O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
     "N": ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
@@ -1170,6 +1172,7 @@ FONT5x7 = {
     "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
     "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
     "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
     "man": ["..#..", ".....", ".###.", "#.#.#", "..#..", ".#.#.", ".#.#."],
     "woman": ["..#..", ".....", ".###.", "#.#.#", ".###.", "#####", ".#.#."],
 }
@@ -1492,6 +1495,690 @@ def reception_props():
     coffee_table()
     potted_plants()
 
+# --------------------------------------------------------------------------
+# Military cargo truck (SurvMilitaryTruck, MAP01): abandoned and burning. Three
+# axles, a steel cab behind a long hood, a stake-sided cargo bed with a canvas
+# cover on steel bows. Olive drab, scorched black where it burned, rust, white
+# stars on the doors. 80 wide, 224 long (front = +y), 96 high.
+#   a: burnt, canvas holed      b: canvas burnt away (bare bows, ash and crates)
+#   c: a turned over on its left side (96 wide, 80 high; underside to the right)
+# --------------------------------------------------------------------------
+TK_W, TK_D, TK_H = 80, 224, 96
+TK_OD = (84, 90, 56)
+TK_STEEL = (52, 52, 48)
+TK_CHAR = (26, 24, 22)
+TK_RUST = (94, 60, 40)
+TK_CANVAS = (106, 102, 72)
+TK_TIRE = (30, 29, 28)
+
+
+def value_noise(seed, cell):
+    """Smooth 3D value noise in 0..1 with features about `cell` voxels across."""
+    import math
+    rnd = {}
+
+    def corner(i, j, k):
+        key = (i, j, k)
+        if key not in rnd:
+            rnd[key] = random.Random(hash((seed, i, j, k)) & 0xFFFFFFFF).random()
+        return rnd[key]
+
+    def f(x, y, z):
+        fx, fy, fz = x / cell, y / cell, z / cell
+        i, j, k = int(math.floor(fx)), int(math.floor(fy)), int(math.floor(fz))
+        u, v, w = fx - i, fy - j, fz - k
+        u, v, w = u * u * (3 - 2 * u), v * v * (3 - 2 * v), w * w * (3 - 2 * w)
+        r = 0.0
+        for di in (0, 1):
+            for dj in (0, 1):
+                for dk in (0, 1):
+                    r += corner(i + di, j + dj, k + dk) * (u if di else 1 - u) * (v if dj else 1 - v) * (w if dk else 1 - w)
+        return r
+    return f
+
+
+def truck_wheel(m, x0, x1, cy, cz=16, r=16):
+    for x in range(x0, x1 + 1):
+        outer = x in (x0, x1)
+        for y in range(cy - r, cy + r + 1):
+            for z in range(cz - r, cz + r + 1):
+                d2 = (y - cy) ** 2 + (z - cz) ** 2
+                if d2 > r * r:
+                    continue
+                if d2 > 10 * 10:
+                    c = TK_TIRE if (y + z) % 4 else shade(TK_TIRE, 0.7)          # tread
+                elif outer and d2 > 3 * 3:
+                    c = (72, 68, 52)                                              # rim
+                else:
+                    c = TK_STEEL
+                m.v[(x, y, z)] = c
+
+
+def star(m, x, cy, cz, r, colour):
+    """A five-pointed star painted on the plane x (a door), centre (cy, cz)."""
+    import math
+    pts = []
+    for i in range(10):
+        a = math.radians(90 + 36 * i)
+        rr = r if i % 2 == 0 else r * 0.4
+        pts.append((cy + rr * math.cos(a), cz + rr * math.sin(a)))
+
+    def inside(py, pz):
+        n, j, c = len(pts), len(pts) - 1, False
+        for i in range(n):
+            yi, zi = pts[i]
+            yj, zj = pts[j]
+            if (zi > pz) != (zj > pz) and py < (yj - yi) * (pz - zi) / (zj - zi) + yi:
+                c = not c
+            j = i
+        return c
+    for y in range(int(cy - r), int(cy + r) + 1):
+        for z in range(int(cz - r), int(cz + r) + 1):
+            if inside(y + 0.5, z + 0.5):
+                m.paint(x, y, z, x, y, z, colour)
+
+
+def canvas_top(x):
+    """Height of the canvas roof over bed column x."""
+    return 80 + 12 * max(0.0, 1 - ((x - 39.5) / 38.5) ** 2) ** 0.5
+
+
+def military_truck(kind, seed):
+    m = Model(TK_W, TK_D, TK_H)
+    rng = random.Random(seed)
+    # chassis and running gear
+    for x0 in (22, 52):
+        m.box(x0, 6, 18, x0 + 5, 214, 24, TK_STEEL)
+    for cy in (40, 76, 188):
+        truck_wheel(m, 0, 11, cy)
+        truck_wheel(m, 68, 79, cy)
+        m.box(12, cy - 2, 14, 67, cy + 2, 18, TK_STEEL)                       # axle
+    m.box(4, 100, 18, 13, 128, 29, TK_OD)                                    # fuel tank
+    m.box(66, 100, 18, 75, 128, 29, TK_OD)
+    # hood, grille, bumper
+    m.box(14, 184, 26, 65, 217, 54, TK_OD)
+    m.paint(14, 184, 54, 65, 217, 54, shade(TK_OD, 1.12))
+    for x in range(22, 58, 2):
+        m.paint(x, 217, 30, x, 217, 50, shade(TK_OD, 0.45))                  # grille slats
+    for hx in (16, 58):
+        m.box(hx, 218, 44, hx + 5, 218, 49, (40, 40, 38))                    # smashed headlights
+    m.box(4, 218, 18, 75, 222, 26, TK_STEEL)                                 # bumper
+    for fx0, fx1 in ((0, 13), (66, 79)):                                     # front fenders
+        m.box(fx0, 166, 33, fx1, 210, 35, TK_OD)
+    # cab: a steel shell with the glass gone
+    m.box(6, 146, 26, 73, 183, 83, TK_OD)
+    m.box(8, 148, 30, 71, 181, 81, None)                                     # hollow
+    m.box(12, 183, 58, 67, 183, 78, None)                                    # windshield
+    m.paint(12, 183, 57, 67, 183, 57, shade(TK_OD, 0.6))
+    for x in (6, 73):
+        m.box(x, 152, 58, x, 178, 78, None)                                  # side windows
+        m.paint(x, 148, 28, x, 148, 79, shade(TK_OD, 0.55))                  # door seams
+        m.paint(x, 180, 28, x, 180, 79, shade(TK_OD, 0.55))
+        m.paint(x, 172, 50, x, 175, 51, TK_STEEL)                            # handles
+        star(m, x, 162, 42, 9, (176, 176, 158))
+    m.box(30, 146, 64, 49, 146, 76, None)                                    # rear window
+    m.box(8, 174, 30, 71, 181, 47, (36, 34, 32))                             # dashboard
+    for sx in (12, 44):
+        m.box(sx, 150, 30, sx + 22, 162, 44, (44, 40, 34))                   # seats (burnt to springs)
+        m.box(sx, 148, 44, sx + 22, 151, 66, (44, 40, 34))
+    m.box(36, 176, 46, 43, 178, 52, (20, 20, 20))                            # steering wheel
+    m.box(0, 184, 66, 5, 186, 78, TK_STEEL)                                  # mirror
+    m.box(74, 140, 34, 75, 143, 92, (40, 36, 32))                            # exhaust stack
+    # cargo bed
+    m.box(2, 4, 30, 77, 140, 33, TK_OD)
+    wood = (96, 82, 56)
+    for x0 in (2, 76):
+        for y in range(4, 141):
+            for z in range(34, 53):
+                if z % 6 != 0 or y % 22 < 2:                                  # slats with gaps, stakes
+                    m.v[(x0, y, z)] = wood if y % 22 >= 2 else TK_OD
+                    m.v[(x0 + 1, y, z)] = shade(wood, 0.85)
+    m.box(2, 2, 13, 77, 3, 31, wood)                                         # tailgate, dropped open
+    m.paint(2, 2, 13, 77, 2, 13, shade(wood, 0.7))
+    for x in (6, 73):                                                        # hinges and chains
+        m.box(x, 2, 29, x + 1, 4, 32, TK_STEEL)
+        for i in range(18):
+            m.v[(x, 4 + i // 9, 14 + i * 2 if 14 + i * 2 < 52 else 51)] = TK_STEEL
+    # burnt crates and ash, kept off the back of the bed where the supply box
+    # (SurvMilitarySupplyBox, model y 10..34) sits
+    for bx in range(48, 140, 26):
+        if rng.random() < 0.7:
+            cx = rng.randint(8, 52)
+            m.box(cx, bx, 34, cx + rng.randint(12, 18), bx + rng.randint(10, 16), 34 + rng.randint(6, 14), (58, 46, 32))
+    for x in range(4, 76):
+        for y in range(6, 139):
+            if rng.random() < 0.2 and (x, y, 34) not in m.v and y > 40:
+                m.v[(x, y, 34)] = (64, 62, 58)                               # ash
+    # bows (and the canvas over them)
+    for y in range(12, 140, 24):
+        for x in range(2, 78):
+            top = int(round(canvas_top(x)))
+            m.v[(x, y, top)] = TK_STEEL
+        for z in range(53, 81):
+            m.v[(2, y, z)] = TK_STEEL
+            m.v[(77, y, z)] = TK_STEEL
+    if kind == "a":
+        holes = [(rng.randint(10, 130), rng.randint(0, 79), rng.uniform(8, 22)) for _ in range(7)]
+        for y in range(4, 141):
+            for x in range(2, 78):
+                top = int(round(canvas_top(x)))
+                zs = list(range(53, 81)) if x in (2, 3, 76, 77) else []
+                zs += [top, top + 1] if 3 < x < 76 else []
+                for z in zs:
+                    burnt = min(((y - hy) ** 2 + (x - hx) ** 2) ** 0.5 / hr for hy, hx, hr in holes)
+                    if burnt < 1:
+                        continue
+                    c = TK_CANVAS if burnt > 1.4 else TK_CHAR
+                    m.v[(x if x in (2, 3, 76, 77) else x, y, z)] = shade(c, 0.9 + 0.1 * rng.random())
+        for x in range(4, 76):                                               # rear flap, rolled up
+            for y in range(3, 10):
+                for z in range(71, 79):
+                    if (y - 6) ** 2 + (z - 75) ** 2 <= 10:
+                        m.v[(x, y, z)] = shade(TK_CANVAS, 0.8 + 0.2 * ((y + z) % 3 == 0))
+        for x in (14, 39, 64):                                               # its ties
+            m.box(x, 3, 70, x, 9, 79, (60, 52, 36))
+    else:                                                                    # one bow sagging
+        y = 64
+        for x in range(2, 78):
+            top = int(round(canvas_top(x)))
+            m.v.pop((x, y, top), None)
+            m.v[(x, y, top - 10 + abs(x - 40) // 5)] = TK_STEEL
+    # scorching: black around where it burned hottest, rust and blistered paint
+    hot = [(40, 200, 50, 70), (40, 165, 60, 55), (40, 70, 55, 80 if kind == "b" else 60)]
+    burn, rust = value_noise(seed, 9), value_noise(seed + 1, 6)
+    for k, c in list(m.v.items()):
+        x, y, z = k
+        heat = max(1 - ((x - hx) ** 2 + (y - hy) ** 2 + (z - hz) ** 2) ** 0.5 / hr for hx, hy, hz, hr in hot)
+        heat += 0.6 * (burn(x, y, z) - 0.5)
+        if heat > 0.55:
+            c = TK_CHAR
+        elif heat > 0.4:
+            c = shade(c, 0.4)
+        elif heat > 0.28:
+            c = shade(c, 0.7)
+        elif c in (TK_OD, TK_STEEL, (72, 68, 52)) and rust(x, y, z) > 0.72:
+            c = TK_RUST                                                      # painted steel only
+        m.v[k] = c
+    m.noise(4, seed)
+    return m
+
+
+def supply_box(opened):
+    """SurvMilitarySupplyBox: olive drab steel-cornered crate, 40x24x16 with a lid,
+    rope handles, latches and yellow stencils. Opened: the lid flipped back on its
+    hinges (standing up behind), ration packs and water bottles inside. The body is
+    at model y 4..27 either way (pivot_y 16)."""
+    W, D, H = 40, 28, 40 if opened else 20
+    m = Model(W, D, H)
+    od, edge, stencil = (80, 88, 52), (58, 62, 46), (196, 176, 70)
+    m.box(0, 4, 0, W - 1, 27, 15, od)
+    for x0 in (0, W - 2):
+        m.box(x0, 4, 0, x0 + 1, 27, 15, edge)                               # steel corners
+    m.box(0, 4, 0, W - 1, 5, 15, edge)
+    m.box(0, 26, 0, W - 1, 27, 1, edge)
+    for x in (10, 29):
+        m.box(x - 1, 27, 11, x + 1, 27, 15, (150, 150, 140))               # latches
+    for i, x0 in enumerate((8, 16, 24)):                                    # stencilled markings
+        m.paint(x0, 27, 6, x0 + 5, 27, 7, stencil)
+    m.paint(12, 27, 3, 27, 27, 3, stencil)
+    for x in (0, W - 1):                                                    # rope handles
+        m.box(x, 12, 9, x, 19, 10, (120, 104, 72))
+    if opened:
+        m.box(2, 6, 2, W - 3, 25, 15, None)                                  # open top
+        m.box(2, 6, 2, W - 3, 25, 2, (52, 48, 36))
+        for x0, y0, c in ((4, 7, (176, 152, 104)), (16, 8, (176, 152, 104)), (4, 16, (176, 152, 104))):
+            m.box(x0, y0, 3, x0 + 10, y0 + 7, 7, c)                          # ration packs
+        for x0 in (28, 32):
+            m.box(x0, 14, 3, x0 + 2, 16, 12, (90, 150, 210))                 # water bottles
+            m.box(x0, 14, 13, x0 + 2, 16, 13, (220, 220, 220))
+        m.box(0, 0, 16, W - 1, 3, 39, od)                                    # lid, standing open
+        m.box(0, 3, 16, W - 1, 3, 39, edge)
+    else:
+        m.box(0, 4, 16, W - 1, 27, 19, od)                                   # lid
+        m.paint(0, 4, 19, W - 1, 27, 19, shade(od, 1.1))
+        m.paint(8, 12, 19, 31, 19, 19, stencil)                              # stencil on top
+        m.paint(10, 13, 19, 29, 18, 19, od)
+    m.noise(4, 610 + opened)
+    return m
+
+
+def overturned(m):
+    """m rolled onto its left side: roof to the left, underside to the right."""
+    t = Model(m.h, m.d, m.w)
+    for (x, y, z), c in m.v.items():
+        t.v[(m.h - 1 - z, y, x)] = c
+    return t
+
+
+def military_trucks():
+    a = military_truck("a", 501)
+    a.save("svtka")
+    sprite_from(a, "SVTKA0", scale=2)
+    b = military_truck("b", 502)
+    b.save("svtkb")
+    sprite_from(b, "SVTKB0", scale=2)
+    c = overturned(military_truck("a", 503))
+    c.save("svtkc")
+    sprite_from(c, "SVTKC0", scale=2)
+    for frame, opened in (("a", False), ("b", True)):
+        m = supply_box(opened)
+        m.save("svmb" + frame, pivot_y=16)
+        sprite_from(m, "SVMB" + frame.upper() + "0")
+    fences()
+    canyon_scatter()
+    m = tunnel_headwall()
+    m.save("svtha", pivot_y=0)
+    sprite_from(m, "SVTHA0", scale=2)
+
+
+def tunnel_headwall():
+    """SurvTunnelHeadwall: the concrete face over MAP01's road tunnel mouth, 148x6x160
+    (2 units tuck into the rock either side). A projecting lintel beam along the bottom,
+    panel seams every 64, a stencilled tunnel number, chips and soot from the burning
+    wreck below, densest over the middle."""
+    W, D, H = 148, 6, 160
+    m = Model(W, D, H)
+    base = (150, 148, 140)
+    m.box(0, 0, 0, W - 1, 3, H - 1, base)
+    m.box(0, 0, 0, W - 1, D - 1, 13, shade(base, 0.93))                   # lintel beam
+    m.paint(0, D - 1, 13, W - 1, D - 1, 13, shade(base, 1.08))
+    m.paint(0, 3, 14, W - 1, 3, 14, shade(base, 0.7))                      # shadow under the face
+    for x in range(10, W, 64):                                             # panel seams
+        m.paint(x, 3, 14, x, 3, H - 1, shade(base, 0.72))
+    for z in (78, 142):
+        m.paint(0, 3, z, W - 1, 3, z, shade(base, 0.75))
+    blot = value_noise(731, 12)
+    for (x, y, z), c in list(m.v.items()):
+        f = 0.9 + 0.2 * blot(x, y, z)
+        m.v[(x, y, z)] = shade(c, f)
+    stencil = (58, 58, 56)                                                  # "T 2"
+    for i, ch in enumerate("T2"):
+        for r, row in enumerate(FONT5x7[ch]):
+            for cidx, on in enumerate(row):
+                if on == "#":
+                    x0, z0 = 60 + i * 18 + cidx * 2, 120 - r * 2
+                    m.paint(x0, 3, z0, x0 + 1, 3, z0 + 1, stencil)
+    rng = random.Random(732)
+    for _ in range(26):                                                    # chips and bullet pits
+        x, z = rng.randint(2, W - 3), rng.randint(16, H - 4)
+        rr = rng.choice((1, 1, 2))
+        m.box(x - rr + 1, 3, z - rr + 1, x + rr - 1, 3, z + rr - 1, None)
+        m.paint(x - rr, 2, z - rr, x + rr, 2, z + rr, shade(base, 0.55))
+    soot = value_noise(733, 9)
+    for (x, y, z), c in list(m.v.items()):                                 # soot plume up the face
+        spread = 18 + z * 0.35
+        k = max(0.0, 1 - abs(x - W / 2) / spread) * (1 - z / (H * 1.3))
+        k *= 0.6 + 0.6 * soot(x, y, z)
+        if k > 0:
+            m.v[(x, y, z)] = shade(c, max(0.18, 1 - k))
+    m.noise(5, 734)
+    return m
+
+
+# --------------------------------------------------------------------------
+# MAP01 perimeter fence and the rammed gate (SurvFence, SurvFenceGate)
+# Galvanised chain link (1-voxel diamond mesh) on posts, a top rail, three strands
+# of barbed wire. Model x runs along the fence (post at x 0), y 0..2 (the mesh at
+# y 1), front = +y.
+# --------------------------------------------------------------------------
+FENCE_STEEL, FENCE_MESH, FENCE_RUST = (150, 154, 156), (122, 126, 128), (112, 74, 48)
+FENCE_H = 64                     # mesh / top rail height; the barbed wire rises above it
+RESTRICTED_RED, RESTRICTED_WHITE = (170, 34, 30), (226, 224, 216)
+
+
+def chain_link(u, v):
+    """Diamond mesh: is mesh cell (u along, v up) a wire?"""
+    return (u + v) % 6 == 0 or (u - v) % 6 == 0
+
+
+def restricted_plate(put, u0, v0):
+    """A 63x13 white plate, red border and RESTRICTED, drawn with put(u, v, colour)
+    (u right, v up from the plate's bottom-left corner u0, v0)."""
+    for u in range(63):
+        for v in range(13):
+            edge = u in (1, 61) or v in (1, 11)
+            put(u0 + u, v0 + v, RESTRICTED_RED if edge and 0 < u < 62 and 0 < v < 12 else RESTRICTED_WHITE)
+    x = u0 + 2
+    for g in "RESTRICTED":
+        for r, row in enumerate(FONT5x7[g]):
+            for c, bit in enumerate(row):
+                if bit == "#":
+                    put(x + c, v0 + 9 - r, RESTRICTED_RED)
+        x += 6
+
+
+def fence_post(m, x, h):
+    m.box(x, 0, 0, x + 2, 2, h, FENCE_STEEL)
+    m.paint(x, 0, h, x + 2, 2, h, shade(FENCE_STEEL, 1.2))               # cap
+
+
+def fence_segment(length, kind, seed):
+    """One length of fence with its post at x 0. kind: a intact, b damaged (a hole cut
+    or torn in the mesh, the top rail sagging, a slack strand), c a RESTRICTED sign."""
+    rng = random.Random(seed)
+    H = FENCE_H + 10
+    m = Model(length, 3, H + 1)
+    sag = [0] * length
+    if kind == "b":
+        mid, span = rng.randint(length // 3, 2 * length // 3), rng.randint(14, 22)
+        sag = [max(0, int(6 * (1 - abs(x - mid) / span))) for x in range(length)]
+    for x in range(length):
+        top = FENCE_H - sag[x]
+        m.box(x, 1, top - 1, x, 1, top, FENCE_STEEL)                       # top rail
+        m.box(x, 1, 2, x, 1, 2, FENCE_MESH)                                # bottom tension wire
+        for z in range(3, top - 1):
+            if chain_link(x, z):
+                m.box(x, 1, z, x, 1, z, FENCE_MESH)
+        for k, z in enumerate((FENCE_H + 3, FENCE_H + 6, FENCE_H + 9)):    # barbed wire
+            dz = sag[x] // 2 if kind == "b" and k == 1 else 0
+            m.box(x, 1, z - dz, x, 1, z - dz, shade(FENCE_MESH, 0.85))
+            if (x + 2 * k) % 5 == 0:
+                m.box(x, 0, z - dz, x, 2, z - dz, shade(FENCE_MESH, 0.7))
+    fence_post(m, 0, H)
+    if kind == "b":                                                       # torn hole
+        cx, cz, rx, rz = rng.randint(14, length - 14), rng.randint(14, 30), rng.randint(6, 10), rng.randint(6, 12)
+        for (x, y, z) in list(m.v):
+            if y == 1 and 3 <= z < FENCE_H - 2 and ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 < 1:
+                del m.v[(x, y, z)]
+        for a in range(0, 360, 30):                                       # curled wire ends
+            x = int(cx + rx * math.cos(math.radians(a)))
+            z = int(cz + rz * math.sin(math.radians(a)))
+            m.box(x, 2, z, x, 2, z, FENCE_MESH)
+    if kind == "c":
+        u0 = max(3, (length - 63) // 2 + 1)
+        back = shade(FENCE_STEEL, 0.9)                                     # plain back (seen through the mesh)
+        restricted_plate(lambda u, v, c: (m.box(u, 2, v, u, 2, v, c), m.box(u, 1, v, u, 1, v, back))
+                         if u < length else None, u0, 30)
+    rust = value_noise(seed + 7, 7)
+    for (x, y, z), c in list(m.v.items()):
+        r = rust(x, y, z)
+        if r > 0.62 and c not in (RESTRICTED_RED, RESTRICTED_WHITE):
+            m.v[(x, y, z)] = tuple(int(a + (b - a) * min(1, (r - 0.62) * 3)) for a, b in zip(c, FENCE_RUST))
+    m.noise(5, seed)
+    return m
+
+
+def fence_end_post():
+    m = Model(3, 3, FENCE_H + 11)
+    fence_post(m, 0, FENCE_H + 10)
+    m.noise(4, 655)
+    return m
+
+
+def fence_gate():
+    """The road gate at the cutting's mouth, rammed open from inside: two square posts
+    at x 0..5 and W-6..W-1 (y 0..5, the gate line), both leaves torn off and lying on
+    the road in front of them (+y = toward the canyon). The left one flat and skewed,
+    the RESTRICTED plate still wired to it; the right one buckled, its far end bent up."""
+    W, D = 148, 84
+    m = Model(W, D, FENCE_H + 18)
+    post = (96, 100, 102)
+    for x0 in (0, W - 6):
+        m.box(x0, 0, 0, x0 + 5, 5, FENCE_H + 16, post)
+        m.paint(x0, 0, FENCE_H + 16, x0 + 5, 5, FENCE_H + 16, shade(post, 1.25))
+        for z in (12, FENCE_H - 8):                                       # sheared hinge stubs
+            xs = x0 + 6 if x0 == 0 else x0 - 2
+            m.box(xs, 2, z, xs + 1, 3, z + 3, shade(post, 0.7))
+    LW, LH = 68, 64
+
+    def leaf(place):
+        """Draw a leaf: frame tube, a diagonal brace and mesh, via place(u, v, colour)."""
+        for u in range(LW):
+            for v in range(LH):
+                frame = u < 2 or u >= LW - 2 or v < 2 or v >= LH - 2
+                brace = abs(v - u * (LH - 1) / (LW - 1)) < 1.1
+                if frame or brace:
+                    place(u, v, FENCE_STEEL)
+                elif chain_link(u, v):
+                    place(u, v, FENCE_MESH)
+
+    a = math.radians(-11)                                                 # left leaf: flat, skewed
+
+    def left(u, v, c):
+        x = 8 + u * math.cos(a) - v * math.sin(a)
+        y = 10 + u * math.sin(a) + v * math.cos(a)
+        z = 1 + int(1.5 * math.sin(u / 9.0) + (1 if v > 50 else 0))
+        m.box(int(x), int(y), z, int(x), int(y), z + (1 if c == FENCE_STEEL else 0), c)
+    leaf(left)
+    restricted_plate(lambda u, v, c: left(u + 2, v + 30, c) if u < LW - 4 else None, 0, 0)
+
+    b = math.radians(8)                                                   # right leaf: buckled
+
+    def right(u, v, c):
+        x = W - 10 - u * math.cos(b) - v * math.sin(b)
+        y = 8 - u * math.sin(b) + v * math.cos(b) + 6
+        z = 1 + max(0, (v - 38)) * 0.55 + max(0, u - 40) * 0.25           # bent up at the far end
+        m.box(int(x), int(y), int(z), int(x), int(y), int(z) + (1 if c == FENCE_STEEL else 0), c)
+    leaf(right)
+    for x in range(10, W - 10, 3):                                        # snapped barbed wire on the road
+        y = 6 + int(4 * math.sin(x / 7.0)) + (x % 5)
+        m.box(x, y, 0, x, y, 0, shade(FENCE_MESH, 0.8))
+    rust = value_noise(661, 7)
+    for (x, y, z), c in list(m.v.items()):
+        r = rust(x, y, z)
+        if r > 0.6 and c not in (RESTRICTED_RED, RESTRICTED_WHITE):
+            m.v[(x, y, z)] = tuple(int(p + (q - p) * min(1, (r - 0.6) * 3)) for p, q in zip(c, FENCE_RUST))
+    m.noise(5, 662)
+    return m
+
+
+FENCE_LENGTHS = (64, 60, 63)     # lot sides / lot south edge / road sides (build_map01 fence_things)
+
+
+def fences():
+    """SVFN: frames A.. = for each FENCE_LENGTHS length, kinds a b c; then the end post.
+    SVFG A: the rammed gate."""
+    frame = 0
+    for length in FENCE_LENGTHS:
+        for kind in "abc":
+            m = fence_segment(length, kind, 640 + frame)
+            letter = chr(ord("a") + frame)
+            m.save("svfn" + letter, pivot_x=1.5, pivot_y=1.5)
+            sprite_from(m, "SVFN" + letter.upper() + "0", scale=2)
+            frame += 1
+    m = fence_end_post()
+    letter = chr(ord("a") + frame)
+    m.save("svfn" + letter, pivot_x=1.5, pivot_y=1.5)
+    sprite_from(m, "SVFN" + letter.upper() + "0")
+    g = fence_gate()
+    g.save("svfga", pivot_y=3)
+    sprite_from(g, "SVFGA0", scale=2)
+
+
+# --------------------------------------------------------------------------
+# MAP01 canyon floor: boulders, small rocks, scrub grass, desert bushes
+# (SurvBoulder SVBO, SurvRocks SVRK, SurvScrubGrass SVGR, SurvBush SVBU; frame = arg0)
+# --------------------------------------------------------------------------
+ROCK_TAN, ROCK_DARK, ROCK_RED = (138, 106, 74), (88, 68, 48), (128, 86, 60)
+
+
+def hollow(m):
+    """Drop voxels with all six neighbours filled (never seen; keeps the KVX small)."""
+    full = set(m.v)
+    for (x, y, z) in list(full):
+        if all(n in full for n in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z),
+                                    (x, y, z + 1), (x, y, z - 1))):
+            del m.v[(x, y, z)]
+
+
+def rock_colour(x, y, z, h, grain, strata, base=ROCK_TAN):
+    """Weathered canyon rock: lighter on top, darker at the foot, strata bands, blotches."""
+    f = 0.72 + 0.38 * (z / max(1, h - 1)) + 0.22 * (grain(x, y, z) - 0.5)
+    band = strata(0, 0, z * 1.0 + 3 * grain(x, y, 0))
+    c = base if band < 0.55 else tuple(int(a * 0.6 + b * 0.4) for a, b in zip(base, ROCK_RED))
+    if grain(x * 2.3, y * 2.3, z * 2.3) > 0.78:
+        c = ROCK_DARK                                                     # pits / lichen-dark patches
+    return shade(c, f)
+
+
+def lump(m, cx, cy, rx, ry, rz, seed, rough=0.28, z0=0, colour=None, block=0.0):
+    """A noise-deformed half-ellipsoid of rock sitting on z0, centre (cx, cy). block
+    (0..1) squares it off toward a blocky, fractured shape, sheared by a tilted top plane."""
+    shape = value_noise(seed, max(3, int(min(rx, ry) * 0.7)))
+    grain, strata = value_noise(seed + 1, 3), value_noise(seed + 2, 4)
+    rng = random.Random(seed)
+    tx, ty, top = rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), rz * rng.uniform(0.7, 0.85)
+    for x in range(int(cx - rx * 1.4), int(cx + rx * 1.4) + 1):
+        for y in range(int(cy - ry * 1.4), int(cy + ry * 1.4) + 1):
+            for z in range(0, int(rz * 1.4) + 1):
+                ex, ey, ez = (x - cx) / rx, (y - cy) / ry, z / rz
+                d = (1 - block) * (ex * ex + ey * ey + ez * ez) + block * (ex ** 4 + ey ** 4 + ez ** 4) ** 0.5
+                if block and z > top + tx * (x - cx) + ty * (y - cy):
+                    continue
+                lim = (1 + rough * (shape(x, y, z) - 0.5) * 2) ** 2
+                if d <= lim and 0 <= x < m.w and 0 <= y < m.d and z0 + z < m.h:
+                    m.v[(x, y, z0 + z)] = colour or rock_colour(x, y, z0 + z, rz + z0, grain, strata)
+
+
+def boulder(variant):
+    """Sizes: a 64x52 with a split, b 44x40 rounded, c 84x64 two slabs leaning together,
+    d 34x30 small. Flat bottoms, half sunk into the sand."""
+    seed = 801 + variant * 10
+    if variant == 0:
+        m = Model(68, 56, 44)
+        lump(m, 34, 28, 30, 24, 40, seed, block=0.6)
+        for z in range(10, 44):                                           # weathering crack
+            for y in range(56):
+                x = 34 + int(3 * math.sin(z / 5.0)) + (y - 28) // 9
+                for dx in (0, 1):
+                    m.v.pop((x + dx, y, z), None)
+    elif variant == 1:
+        m = Model(48, 44, 32)
+        lump(m, 24, 22, 21, 19, 30, seed, rough=0.2, block=0.3)
+    elif variant == 2:
+        m = Model(88, 68, 56)
+        lump(m, 30, 34, 26, 28, 50, seed, rough=0.32, block=0.7)
+        lump(m, 62, 32, 24, 26, 38, seed + 5, rough=0.3, block=0.7)
+        lump(m, 46, 16, 10, 9, 10, seed + 6, block=0.5)                              # a chunk broken off
+    else:
+        m = Model(36, 32, 24)
+        lump(m, 18, 16, 15, 13, 22, seed, rough=0.22, block=0.5)
+    hollow(m)
+    m.noise(3, seed)
+    return m
+
+
+def rocks(variant):
+    """A scatter of stones and pebbles in a 40x40 patch (variants 0-3)."""
+    rng = random.Random(821 + variant)
+    m = Model(40, 40, 10)
+    for i in range(rng.randint(3, 5)):                                    # stones
+        r = rng.uniform(3, 6.5)
+        cx, cy = rng.uniform(r + 1, 39 - r), rng.uniform(r + 1, 39 - r)
+        lump(m, cx, cy, r, r * rng.uniform(0.7, 1.1), r * rng.uniform(0.5, 0.9), 830 + variant * 10 + i, rough=0.3)
+    for _ in range(rng.randint(10, 18)):                                  # pebbles and grit
+        x, y = rng.randrange(40), rng.randrange(40)
+        c = shade(rng.choice((ROCK_TAN, ROCK_DARK, ROCK_RED, (170, 150, 120))), rng.uniform(0.8, 1.1))
+        m.v[(x, y, 0)] = c
+        if rng.random() < 0.4 and x + 1 < 40:
+            m.v[(x + 1, y, 0)] = c
+    m.noise(4, 840 + variant)
+    return m
+
+
+GRASS = [(150, 140, 70), (172, 158, 92), (124, 126, 62), (186, 170, 110), (108, 112, 58)]
+
+
+def blade(m, x0, y0, height, lean_a, lean, colours, rng):
+    """One grass blade from (x0, y0) curving over by `lean` toward angle lean_a."""
+    c = rng.choice(colours)
+    for z in range(height):
+        t = z / max(1, height - 1)
+        x = int(round(x0 + math.cos(lean_a) * lean * t * t))
+        y = int(round(y0 + math.sin(lean_a) * lean * t * t))
+        if 0 <= x < m.w and 0 <= y < m.d:
+            m.v[(x, y, z)] = shade(c, 0.75 + 0.35 * t)
+
+
+def scrub_grass(variant):
+    """Dry desert bunchgrass: 1-3 tussocks of blades fanning out of a tight base."""
+    rng = random.Random(851 + variant)
+    m = Model(44, 44, 18)
+    n = (1, 2, 3, 2)[variant]
+    for k in range(n):
+        cx, cy = rng.uniform(13, 31), rng.uniform(13, 31)
+        size = rng.uniform(0.7, 1.15) if k else 1.15
+        for _ in range(int(70 * size)):
+            a = rng.uniform(0, 2 * math.pi)
+            r0 = rng.uniform(0, 3.5 * size)
+            blade(m, cx + math.cos(a) * r0, cy + math.sin(a) * r0, int(rng.uniform(5, 16) * size),
+                  a + rng.uniform(-0.4, 0.4), rng.uniform(2, 9) * size, GRASS, rng)
+        for _ in range(8):                                                # dead thatch at the base
+            x, y = int(cx + rng.uniform(-5, 5)), int(cy + rng.uniform(-5, 5))
+            m.v[(x, y, 0)] = (112, 96, 64)
+    return m
+
+
+BUSH_LEAF = [(108, 118, 84), (124, 132, 96), (92, 104, 74), (140, 144, 108)]
+BUSH_DEAD = [(120, 98, 70), (140, 116, 80), (100, 82, 60)]
+BUSH_WOOD = (84, 64, 46)
+
+
+def bush(variant):
+    """Desert shrub: a twisted woody base branching out, sage-grey leaf clumps on the
+    tips. Variant 2 is dead (bare branches, a few brown leaves), 1 smaller."""
+    rng = random.Random(871 + variant)
+    size = (1.0, 0.7, 0.9)[variant]
+    W = int(56 * size) + 4
+    H = int(40 * size) + 4
+    m = Model(W, W, H)
+    c0 = W / 2
+    tips = []
+
+    def branch(x, y, z, a, up, length, depth):
+        for i in range(int(length)):
+            x += math.cos(a) * math.cos(up)
+            y += math.sin(a) * math.cos(up)
+            z += math.sin(up)
+            if not (0 <= x < W and 0 <= y < W and 0 <= z < H):
+                return
+            m.v[(int(x), int(y), int(z))] = shade(BUSH_WOOD, rng.uniform(0.85, 1.1))
+            a += rng.uniform(-0.15, 0.15)
+        if depth and length > 4:
+            for _ in range(rng.randint(2, 3)):
+                branch(x, y, z, a + rng.uniform(-0.8, 0.8), max(0.15, up + rng.uniform(-0.35, 0.3)),
+                       length * rng.uniform(0.55, 0.75), depth - 1)
+        else:
+            tips.append((x, y, z))
+    for k in range(rng.randint(4, 6)):
+        branch(c0 + rng.uniform(-2, 2), c0 + rng.uniform(-2, 2), 0, rng.uniform(0, 2 * math.pi),
+               rng.uniform(0.6, 1.2), 12 * size, 2)
+    leaves = BUSH_DEAD if variant == 2 else BUSH_LEAF
+    for (tx, ty, tz) in tips:
+        if variant == 2 and rng.random() < 0.7:
+            continue
+        r = rng.uniform(2.5, 5.0) * (0.6 if variant == 2 else 1)
+        for x in range(int(tx - r), int(tx + r) + 1):
+            for y in range(int(ty - r), int(ty + r) + 1):
+                for z in range(int(tz - r * 0.7), int(tz + r * 0.7) + 1):
+                    if ((x - tx) ** 2 + (y - ty) ** 2) / r ** 2 + (z - tz) ** 2 / (r * 0.7) ** 2 <= 1 \
+                            and rng.random() < 0.55 and 0 <= x < W and 0 <= y < W and 0 <= z < H:
+                        m.v[(x, y, z)] = shade(rng.choice(leaves), 0.8 + 0.3 * z / H)
+    for _ in range(14):                                                   # fallen leaves / twigs
+        x, y = int(c0 + rng.uniform(-W / 3, W / 3)), int(c0 + rng.uniform(-W / 3, W / 3))
+        m.v[(x, y, 0)] = rng.choice(BUSH_DEAD)
+    return m
+
+
+def canyon_scatter():
+    for i in range(4):
+        m = boulder(i)
+        m.save("svbo" + "abcd"[i])
+        sprite_from(m, "SVBO" + "ABCD"[i] + "0", scale=2)
+    for i in range(4):
+        m = rocks(i)
+        m.save("svrk" + "abcd"[i])
+        sprite_from(m, "SVRK" + "ABCD"[i] + "0")
+    for i in range(4):
+        m = scrub_grass(i)
+        m.save("svgr" + "abcd"[i])
+        sprite_from(m, "SVGR" + "ABCD"[i] + "0")
+    for i in range(3):
+        m = bush(i)
+        m.save("svbu" + "abc"[i])
+        sprite_from(m, "SVBU" + "ABC"[i] + "0")
+
+
 def sprite_from(m, name, scale=1):
     """Fallback / editor sprite: the model seen from the front (orthographic),
     lit from above. Written to sprites/<name>.png with grAb offsets.
@@ -1535,6 +2222,7 @@ def main():
     wall_pipes()
     crafting_tables()
     reception_props()
+    military_trucks()
 
 
 if __name__ == "__main__":

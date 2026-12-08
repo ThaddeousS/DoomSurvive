@@ -1,5 +1,13 @@
 GameInfo
 {
+	// Our own front end, so the game also runs as its own IWAD (no doom2.wad graphics):
+	// title art (tools/make_standalone.py), text menus (MENUDEF).
+	TitlePage = "SVTITLE"
+	TitleTime = 999
+	TitleMusic = ""
+	PauseSign = ""
+	BorderFlat = "SVASPH"
+	QuitMessages = "Leave the facility?"
 	PlayerClasses = "SurvivorPlayer"
 	StatusBarClass = "SurvStatusBar"
 	AddEventHandlers = "SurvData", "SurvEvents", "SurvDayNight", "SurvWaves", "SurvAftermath"
@@ -33,7 +41,7 @@ DoomEdNums
 	20024 = SurvWoodPlank
 	20025 = SurvCraftingTable
 	20026 = SurvCraftingTableKit
-	// dead demons (aftermath of the Doom guy's fight)
+	// dead monsters (aftermath of the battle)
 	20030 = SurvDeadZombie
 	20031 = SurvDeadShotgunner
 	20032 = SurvDeadChaingunner
@@ -46,6 +54,16 @@ DoomEdNums
 	20039 = SurvDeadMancubus
 	20040 = SurvDeadArachnotron
 	20050 = SurvSmokeEmitter
+	20051 = SurvFire
+	20080 = SurvMilitaryTruck
+	20081 = SurvMilitarySupplyBox
+	20082 = SurvTunnelHeadwall
+	20083 = SurvFence
+	20084 = SurvFenceGate
+	20085 = SurvBoulder
+	20086 = SurvRocks
+	20087 = SurvScrubGrass
+	20088 = SurvBush
 	// MAP02 reception / lobby furniture (lobby.zs); arg0 picks the variant
 	20060 = SurvReceptionCounter
 	20061 = SurvReceptionDrawers
@@ -61,6 +79,31 @@ DoomEdNums
 	20071 = SurvSink
 	20072 = SurvMirror
 	20073 = SurvSwingDoor
+}
+
+// Skills: our own, named in text (the menu needs no skill graphics).
+ClearSkills
+Skill easy
+{
+	AmmoFactor = 2
+	DamageFactor = 0.5
+	SpawnFilter = Easy
+	Name = "Recruit"
+	Key = "r"
+}
+Skill normal
+{
+	SpawnFilter = Normal
+	Name = "Marine"
+	Key = "m"
+	DefaultSkill
+}
+Skill hard
+{
+	DamageFactor = 1.5
+	SpawnFilter = Hard
+	Name = "Veteran"
+	Key = "v"
 }
 
 // New Game starts at MAP01 (Doom II's episode list is replaced).
@@ -113,10 +156,11 @@ Cluster 1
 {
 	Hub
 	ExitText = "The repaired switch hums to life and the",
-		"blast doors grind open. Cold air rushes in",
-		"from the dark beyond Outpost Delta.",
+		"blast doors grind open on a stairwell",
+		"leading down, deeper into the facility.",
 		"",
-		"You made it out... for now.",
+		"Whatever went wrong here, and whatever",
+		"you were sent in for, lies further in.",
 		"",
 		"End of the vertical slice."
 	Flat = "FLOOR0_6"

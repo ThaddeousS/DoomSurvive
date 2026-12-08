@@ -9,10 +9,12 @@ class SurvContainer : Actor
 	const BLOCKS = 16;	// container inventory blocks (2 rows on the loot screen)
 
 	Name lootTable;
+	Name extraLoot;		// a second table, also rolled (e.g. guaranteed food + water)
 	String verb;
 	int refillTics;
 
 	property LootTable: lootTable;
+	property ExtraLoot: extraLoot;
 	property Verb: verb;
 	property RefillTics: refillTics;
 
@@ -51,6 +53,7 @@ class SurvContainer : Actor
 			rolled = true;
 			let data = SurvData.Get();
 			if (data) data.RollLoot(lootTable, contentClass, contentAmount);
+			if (data && extraLoot != 'None') data.RollLoot(extraLoot, contentClass, contentAmount);
 			SetStateLabel("Searched");
 			A_StartSound("misc/w_pkup", CHAN_BODY);
 		}

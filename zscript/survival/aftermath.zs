@@ -1,5 +1,5 @@
-// The aftermath of the Doom guy's rampage through the base: walls scarred by
-// gunfire, blood and demon fireballs, and dead demons everywhere.
+// The aftermath of the marines' battle through the facility: walls scarred by
+// gunfire, blood and monster fireballs, and dead monsters everywhere.
 //
 // SurvAftermath sprays wall decals procedurally when a map is first entered
 // (any map, no mapping needed). SurvDeadBody actors are placed in maps: each
@@ -112,7 +112,7 @@ class SurvAftermath : EventHandler
 	}
 }
 
-// A demon the Doom guy already killed. Spawns its monster and freezes it in the
+// A monster killed in the battle. Spawns its monster and freezes it in the
 // final frame of its death animation (sometimes the gib animation). Not a kill,
 // not shootable, and an Arch-vile can't raise it.
 class SurvDeadBody : Actor

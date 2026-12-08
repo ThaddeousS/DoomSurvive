@@ -20,6 +20,14 @@ Restrooms (MAP02):
   SVTILEW  64x128 wall: grimy white 16x16 tiles, a blue band at waist height,
            dirtier toward the floor (bottom of the texture = floor, walls 128 high).
   SVTILEF  64x64 floor: small grey and white tiles, dirty grout.
+
+Road (MAP01's blocked tunnel):
+  SVPAVE   64x64 concrete paving slabs (32-unit), the walkway from the facility door.
+  SVASPH   64x64 plain worn asphalt (MAP01 parking lot lane).
+  SVPARK   96x384 parking lot: a double row of stalls with half an aisle each side.
+  SVROAD   144x64 asphalt flat, one tile = the 144-wide road on world x = 0: a dashed
+           yellow centre line (texture columns 143 and 0) and white edge lines at
+           x = +-64, cracks and oil stains.
 """
 import os
 import random
@@ -232,6 +240,104 @@ def restroom_floor(name):
     t.save(name)
 
 
+def road(name):
+    rng = random.Random(601)
+    t = Tex(144, 64, (58, 58, 60))                                         # one tile = the road's width
+    t.concrete(601, amount=7, pits=0.03)
+    for y in range(0, 32):                                                 # centre dash
+        for x in (143, 0):
+            t.set(x, y, (196, 164, 52))
+    for y in range(64):                                                    # edge lines, x = +-64
+        for x in (64, 65, 78, 79):
+            t.set(x, y, (186, 186, 180))
+    for _ in range(5):                                                     # cracks
+        x, y = rng.randrange(144), rng.randrange(64)
+        for _ in range(rng.randint(12, 30)):
+            t.shade(x, y, x, y, 0.55)
+            x += rng.choice((-1, 0, 1))
+            y += rng.choice((0, 1))
+    for _ in range(2):                                                     # oil stains
+        cx, cy, r = rng.randrange(144), rng.randrange(64), rng.uniform(4, 9)
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    t.shade(x, y, x, y, 0.8)
+    t.save(name)
+
+
+def asphalt(t, seed, stains):
+    """Worn asphalt in place: grain, a few cracks and oil stains (cx, cy, r)."""
+    rng = random.Random(seed)
+    t.concrete(seed, amount=7, pits=0.03)
+    for _ in range(t.w * t.h // 1400 + 1):                                 # cracks
+        x, y = rng.randrange(t.w), rng.randrange(t.h)
+        for _ in range(rng.randint(12, 30)):
+            t.shade(x % t.w, y % t.h, x % t.w, y % t.h, 0.55)
+            x += rng.choice((-1, 0, 1))
+            y += rng.choice((0, 1))
+    for cx, cy, r in stains:
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r and 0 <= x < t.w and 0 <= y < t.h:
+                    t.shade(x, y, x, y, 0.8)
+
+
+def plain_asphalt(name):
+    t = Tex(64, 64, (58, 58, 60))
+    asphalt(t, 611, [(40, 22, 6)])
+    t.save(name)
+
+
+def parking(name):
+    """96x384: one stall wide, a double row of stalls back to back with half an aisle
+    each side. Symmetric both ways (flats may be flipped against world y), lines on the
+    tile edges: tiled from world (0, 0), stall dividers fall on multiples of 96 in x and
+    the rows on multiples of 384 in y."""
+    rng = random.Random(621)
+    t = Tex(96, 384, (58, 58, 60))
+    asphalt(t, 621, [(48 + rng.uniform(-10, 10), cy + rng.uniform(-14, 14), rng.uniform(5, 11))
+                     for cy in (130, 254) if rng.random() < 0.8])
+    paint = (190, 190, 182)
+
+    def line(x, y):
+        if rng.random() < 0.12:                                            # worn away in places
+            return
+        c = t.get(x, y)
+        t.set(x, y, tuple(int(a * 0.25 + b * 0.75) for a, b in zip(c, paint)))
+    for y in range(64, 320):                                               # stall dividers
+        for x in (0, 1, 94, 95):
+            line(x, y)
+    for x in range(96):                                                    # the rows' shared back line
+        for y in (191, 192):
+            line(x, y)
+    t.save(name)
+
+
+def paving(name):
+    """64x64 walkway: four 32-unit concrete slabs, darker joints on the tile edges and
+    halfway, a few hairline cracks, one slab stained and one chipped at a corner."""
+    rng = random.Random(631)
+    t = Tex(64, 64, (138, 136, 128))
+    t.concrete(631, amount=8, pits=0.02)
+    for i, (sx, sy) in enumerate(((0, 0), (32, 0), (0, 32), (32, 32))):   # slab-to-slab tone
+        t.shade(sx, sy, sx + 31, sy + 31, (0.94, 1.0, 0.97, 1.03)[i])
+    for k in range(64):                                                    # joints
+        for j in (0, 32):
+            t.shade(j, k, j, k, 0.6)
+            t.shade(k, j, k, j, 0.6)
+    t.shade(33, 33, 50, 46, 0.88)                                         # stain
+    for x in range(1, 7):                                                  # chipped corner
+        for y in range(1, 7 - x):
+            t.shade(x, y, x, y, 0.7)
+    for _ in range(2):                                                     # hairline cracks
+        x, y = rng.randrange(64), rng.randrange(64)
+        for _ in range(rng.randint(10, 22)):
+            t.shade(x % 64, y % 64, x % 64, y % 64, 0.65)
+            x += rng.choice((-1, 0, 1))
+            y += 1
+    t.save(name)
+
+
 def main():
     facade("SVCONP1", (150, 148, 140), 101, [False], windows=False)
     facade("SVCONP2", (128, 126, 118), 102, [False, False], windows=False)
@@ -243,6 +349,10 @@ def main():
     tower("SVCONP3", (140, 138, 132), 103, windows=False)
     restroom_wall("SVTILEW")
     restroom_floor("SVTILEF")
+    road("SVROAD")
+    plain_asphalt("SVASPH")
+    parking("SVPARK")
+    paving("SVPAVE")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,27 @@
+// Main and skill menus with our own logo and text items (Doom's menu graphics aren't
+// used, so the same menus work in the standalone IWAD). Art: tools/make_standalone.py.
+
+LISTMENU "MainMenu"
+{
+	Font "BigFont", "Untranslated", "Gold"
+	LineSpacing 20
+	Selector "SVSELECT", -16, 3
+	StaticPatch 52, 12, "SVLOGO"
+	Position 110, 70
+	TextItem "New Game", "n", "PlayerclassMenu"
+	TextItem "Options", "o", "OptionsMenu"
+	TextItem "Load Game", "l", "LoadGameMenu"
+	TextItem "Save Game", "s", "SaveGameMenu"
+	TextItem "Quit", "q", "QuitMenu"
+}
+
+// The engine adds one item per MAPINFO skill below this header.
+LISTMENU "SkillMenu"
+{
+	Font "BigFont", "Untranslated", "Gold"
+	LineSpacing 20
+	Selector "SVSELECT", -16, 3
+	StaticPatch 52, 12, "SVLOGO"
+	StaticText 110, 54, "Choose your skill"
+	Position 110, 76
+}

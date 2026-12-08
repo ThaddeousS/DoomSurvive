@@ -82,3 +82,10 @@ table toilet 1 1
 	SurvWiring        6 1 1
 	Clip              4 5 10
 	none             14
+
+// military supply boxes on the convoy trucks (MAP01): always water and rations
+table military_water 1 1
+	SurvCleanWater   100 2 4
+
+table military_rations 1 1
+	SurvCannedFood   100 1 3
