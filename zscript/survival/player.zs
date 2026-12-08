@@ -11,6 +11,7 @@ class SurvivorPlayer : DoomPlayer
 	const WEAK_SPEED = 0.8;
 	const INV_BLOCKS = 24;			// inventory blocks (see inventory.zs)
 	const CONTAINER_REACH = 96;		// how far you can walk from an open container
+	const HOTBAR_SLOTS = 9;			// keys 1-9
 
 	double hunger;
 	double thirst;
@@ -20,15 +21,19 @@ class SurvivorPlayer : DoomPlayer
 	Array<Name> knownRecipes;	// SurvRecipe.key of every recipe this survivor can craft
 	SurvContainer openContainer;	// container whose loot screen is open
 	int nextFullMessage;
+	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
+	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
+	// one block of its item outside the inventory grid (see inventory.zs).
+	Array<Name> hotbar;
 
 	Default
 	{
 		Player.DisplayName "Survivor";
-		Player.StartItem "Pistol";
-		Player.StartItem "Fist";
-		Player.StartItem "Clip", 30;
-		Player.StartItem "SurvCannedFood", 1;
-		Player.StartItem "SurvCleanWater", 1;
+		// A wrench, no guns or ammo, a little food and water. (Listing any StartItem
+		// here replaces DoomPlayer's pistol / fist / clip.)
+		Player.StartItem "SurvWrench";
+		Player.StartItem "SurvCannedFood", 2;
+		Player.StartItem "SurvCleanWater", 2;
 	}
 
 	override void BeginPlay()
@@ -36,6 +41,9 @@ class SurvivorPlayer : DoomPlayer
 		Super.BeginPlay();
 		hunger = 80;
 		thirst = 70;
+		hotbar.Clear();
+		for (int i = 0; i < HOTBAR_SLOTS; i++) hotbar.Push('None');
+		hotbar[0] = 'SurvWrench';
 
 		// Recipes marked "known" in recipes.txt are known from the start.
 		let data = SurvData.Get();
@@ -55,11 +63,86 @@ class SurvivorPlayer : DoomPlayer
 		if (r && !KnowsRecipe(r)) knownRecipes.Push(r.key);
 	}
 
+	// --- hotbar ---------------------------------------------------------------------
+
+	clearscope class<Inventory> HotbarClass(int slot) const
+	{
+		if (slot < 0 || slot >= hotbar.Size() || hotbar[slot] == 'None') return null;
+		String n = hotbar[slot];
+		class<Inventory> cls = n;
+		return cls;
+	}
+
+	// Move a block of `cls` from the inventory grid into the slot (null = move the
+	// slot's contents back into the grid). Whatever the slot held goes back to the
+	// grid; refused if that doesn't fit.
+	void HotbarSet(int slot, class<Inventory> cls)
+	{
+		if (slot < 0 || slot >= hotbar.Size()) return;
+		if (cls && SurvInvUtil.GridAmount(self, FindInventory(cls)) <= 0) return;	// nothing in the grid to move
+		Name old = hotbar[slot];
+		int before = SurvInvUtil.BlocksUsed(self);
+		hotbar[slot] = cls ? cls.GetClassName() : 'None';
+		if (SurvInvUtil.BlocksUsed(self) > max(before, INV_BLOCKS))
+		{
+			hotbar[slot] = old;
+			Notify("\cgNo room in your inventory for that.");
+		}
+	}
+
+	// Slots whose item ran out (eaten, crafted with, stored) become empty.
+	void ClearEmptyHotbarSlots()
+	{
+		for (int i = 0; i < hotbar.Size(); i++)
+		{
+			if (hotbar[i] != 'None' && SurvInvUtil.HotbarAmount(self, i) <= 0) hotbar[i] = 'None';
+		}
+	}
+
+	void HotbarSwap(int a, int b)
+	{
+		if (a < 0 || b < 0 || a >= hotbar.Size() || b >= hotbar.Size()) return;
+		Name t = hotbar[a];
+		hotbar[a] = hotbar[b];
+		hotbar[b] = t;
+	}
+
+	// Key 1-9 / clicking a hotbar slot: select the weapon or use the item.
+	void UseHotbar(int slot)
+	{
+		let cls = HotbarClass(slot);
+		if (!cls) return;
+		let item = FindInventory(cls);
+		if (!item)
+		{
+			Notify("You don't have " .. GetDefaultByType(cls).GetTag() .. ".");
+			return;
+		}
+		if (item is "Weapon") A_SelectWeapon((class<Weapon>)(cls));
+		else if (SurvInvUtil.IsUsable(item)) UseInventory(item);
+	}
+
+	// The engine's "slot N" command (keys 1-9) asks this which weapon to switch to.
+	// Here the keys mean hotbar slots: weapons are returned (the engine selects
+	// them), anything else is used through a network event.
+	override Weapon PickWeapon(int slot, bool checkammo)
+	{
+		let cls = HotbarClass(slot - 1);
+		if (cls)
+		{
+			let w = Weapon(FindInventory(cls));
+			if (w) return w;
+			EventHandler.SendNetworkEvent("surv_slot", slot);
+		}
+		return player.ReadyWeapon;
+	}
+
 	// Refuse items that don't fit in the inventory blocks (floor pickups, drops, transfers).
 	override bool CanReceive(Inventory item)
 	{
 		if (!Super.CanReceive(item)) return false;
 		if (!player || player.mo != self || !SurvInvUtil.IsShown(item)) return true;
+		if (item is "Weapon" && FindInventory(item.GetClass())) return true;	// a second copy only gives ammo
 		if (SurvInvUtil.PlayerRoomFor(self, (class<Inventory>)(item.GetClass())) >= item.Amount) return true;
 		if (level.time >= nextFullMessage)
 		{
@@ -82,9 +165,19 @@ class SurvivorPlayer : DoomPlayer
 	override void HasReceived(Inventory item, class<Inventory> itemcls)
 	{
 		Super.HasReceived(item, itemcls);
-		if (!player || player.mo != self || level.maptime < 1) return;	// skip starting items
+		if (!player || player.mo != self) return;
 		class<Inventory> cls = itemcls;
 		if (!cls && item) cls = item.GetClass();
+
+		// New weapons go to the first free hotbar slot.
+		if (cls && GetDefaultByType(cls) is "Weapon" && SurvInvUtil.IconFor(cls).IsValid()
+			&& hotbar.Find(cls.GetClassName()) == hotbar.Size())
+		{
+			int free = hotbar.Find('None');
+			if (free < hotbar.Size()) hotbar[free] = cls.GetClassName();
+		}
+
+		if (level.maptime < 1) return;	// starting items don't teach recipes
 		let data = SurvData.Get();
 		if (!cls || !data) return;
 
@@ -102,6 +195,7 @@ class SurvivorPlayer : DoomPlayer
 		// Voodoo dolls and dead players don't get hungry.
 		if (!player || player.mo != self || health <= 0) return;
 
+		ClearEmptyHotbarSlots();
 		hunger = max(0., hunger - STAT_MAX / (HUNGER_DRAIN_SECONDS * TICRATE));
 		thirst = max(0., thirst - STAT_MAX / (THIRST_DRAIN_SECONDS * TICRATE));
 		CheckWarnings();

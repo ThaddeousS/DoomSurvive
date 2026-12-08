@@ -4,6 +4,11 @@
 // fills blocks of up to StackSize() items (12 scrap with a stack size of 10 =
 // 2 blocks). Each ammo type always takes exactly one block. Containers work the
 // same way with SurvContainer.BLOCKS.
+//
+// Hotbar slots are extra storage: a slot holding an item class stores up to one
+// block of it (StackSize; a weapon is one block). Slots fill first, in order, and
+// whatever is left is in the inventory grid. Nothing is stored twice: the slot
+// contents are worked out from the slot assignments and the item's amount.
 
 class SurvInvUtil
 {
@@ -11,16 +16,47 @@ class SurvInvUtil
 
 	// --- which items appear in the grids ---------------------------------------
 
+	// Food and water aren't in the inventory grid and take no blocks: they have
+	// their own box on the HUD (drink key), no carry limit.
+	static clearscope bool IsSupply(readonly<Inventory> item)
+	{
+		return item is "SurvCleanWater";
+	}
+
 	static clearscope bool IsShown(readonly<Inventory> item)
 	{
-		if (!item || item.Amount <= 0 || !item.Icon.IsValid()) return false;
+		if (!item || item.Amount <= 0 || IsSupply(item) || !IconFor((class<Inventory>)(item.GetClass())).IsValid()) return false;
 		return item is "SurvResource" || item is "SurvConsumable" || item is "Ammo"
-			|| item is "Key" || item.bInvBar;
+			|| item is "Key" || item is "Weapon" || item is "SurvBarricadeKit";
 	}
 
 	static clearscope bool IsUsable(readonly<Inventory> item)
 	{
 		return item is "SurvConsumable" || item is "SurvBarricadeKit";
+	}
+
+	// What can go on the hotbar (keys 1-9): weapons and usable items.
+	static clearscope bool CanHotbar(readonly<Inventory> item)
+	{
+		return item is "Weapon" || IsUsable(item);
+	}
+
+	// Grid / HUD icon: the item's Icon, or for weapons without one, their pickup sprite.
+	static clearscope TextureID IconFor(class<Inventory> cls)
+	{
+		TextureID none;
+		if (!cls) return none;
+		let def = GetDefaultByType(cls);
+		if (def.Icon.IsValid()) return def.Icon;
+		if (def is "Weapon" && def.SpawnState)
+		{
+			TextureID tex;
+			bool flip;
+			Vector2 scale;
+			[tex, flip, scale] = def.SpawnState.GetSpriteTexture(0);
+			return tex;
+		}
+		return none;
 	}
 
 	// Sort order: materials, consumables, tools, ammo, keys.
@@ -48,7 +84,7 @@ class SurvInvUtil
 		if (!owner) return;
 		for (let it = owner.Inv; it; it = it.Inv)
 		{
-			if (!IsShown(it)) continue;
+			if (!IsShown(it) || GridAmount(owner, it) <= 0) continue;
 			int pos = list.Size();
 			while (pos > 0 && SortsBefore(it, list[pos - 1])) pos--;
 			list.Insert(pos, it);
@@ -70,6 +106,8 @@ class SurvInvUtil
 		if (item is "SurvResource") return "Crafting material.";
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
 		if (item is "Ammo") return "Ammunition.";
+		if (item is "SurvTool") return "Melee weapon / tool.";
+		if (item is "Weapon") return "Weapon.";
 		if (item is "Key") return "Opens locked doors.";
 		return "";
 	}
@@ -104,7 +142,7 @@ class SurvInvUtil
 		int used = 0;
 		for (let it = owner.Inv; it; it = it.Inv)
 		{
-			if (IsShown(it)) used += BlocksFor((class<Inventory>)(it.GetClass()), it.Amount);
+			if (IsShown(it)) used += BlocksFor((class<Inventory>)(it.GetClass()), GridAmount(owner, it));
 		}
 		return used;
 	}
@@ -117,15 +155,54 @@ class SurvInvUtil
 		return max(0, min(room, maxAmount - have));
 	}
 
-	// How many more of this item the player can carry (blocks and item cap).
+	// How many more of this item the player can carry (hotbar slots holding it,
+	// free inventory blocks and the item cap).
 	static clearscope int PlayerRoomFor(Actor p, class<Inventory> cls)
 	{
 		if (!p || !cls) return 0;
 		let item = p.FindInventory(cls);
 		int have = item ? item.Amount : 0;
 		int maxAmount = item ? item.MaxAmount : GetDefaultByType(cls).MaxAmount;
-		if (!(p is "SurvivorPlayer") || !IsShown(GetDefaultByType(cls))) return max(0, maxAmount - have);
-		return RoomIn(have, StackSize(cls), maxAmount, SurvivorPlayer.INV_BLOCKS - BlocksUsed(p));
+		let sp = SurvivorPlayer(p);
+		if (!sp || !IsShown(GetDefaultByType(cls))) return max(0, maxAmount - have);
+		int stack = StackSize(cls);
+		int hotCap = HotbarSlotsFor(p, cls) * stack;
+		int room = max(0, hotCap - have)
+			+ RoomIn(max(0, have - hotCap), stack, int.Max, SurvivorPlayer.INV_BLOCKS - BlocksUsed(p));
+		// a new weapon goes straight to a free hotbar slot (SurvivorPlayer.HasReceived)
+		if (have == 0 && GetDefaultByType(cls) is "Weapon" && sp.hotbar.Find('None') < sp.hotbar.Size()) room = max(room, 1);
+		return max(0, min(room, maxAmount - have));
+	}
+
+	// --- hotbar storage ----------------------------------------------------------
+
+	// How many of its item hotbar slot `slot` (0-8) holds.
+	static clearscope int HotbarAmount(Actor owner, int slot)
+	{
+		let sp = SurvivorPlayer(owner);
+		let cls = sp ? sp.HotbarClass(slot) : null;
+		if (!cls) return 0;
+		int stack = StackSize(cls);
+		int left = owner.CountInv(cls);
+		for (int i = 0; i < slot; i++) if (sp.HotbarClass(i) == cls) left -= stack;
+		return clamp(left, 0, stack);
+	}
+
+	static clearscope int HotbarSlotsFor(Actor owner, class<Inventory> cls)
+	{
+		let sp = SurvivorPlayer(owner);
+		int n = 0;
+		for (int i = 0; sp && i < SurvivorPlayer.HOTBAR_SLOTS; i++) if (sp.HotbarClass(i) == cls) n++;
+		return n;
+	}
+
+	// How many of this item are in the inventory grid (not stored on the hotbar).
+	static clearscope int GridAmount(Actor owner, readonly<Inventory> item)
+	{
+		if (!item) return 0;
+		class<Inventory> cls = item.GetClass();
+		int hotCap = HotbarSlotsFor(owner, cls) * StackSize(cls);
+		return max(0, item.Amount - hotCap);
 	}
 
 	// Display name of the first key bound to a console command ("I"), or "".
