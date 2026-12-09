@@ -396,6 +396,8 @@ class SurvGridMenu : GenericMenu
 				if (g.numbered) Text(SmallFont, Font.CR_DARKGRAY, x + 2, y + 1, String.Format("%d", c + 1));
 				if (!filled)
 				{
+					// a machine's ghosted part: the icon of what goes here, faint
+					if (g.fixedSlots && idx < g.Size() && g.icon[idx].IsValid()) Icon(g.icon[idx], x + 4, y + 4, SLOT - 8, 0.3);
 					if (g.fixedSlots && gi == focus && idx == g.sel) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
 					continue;
 				}
@@ -597,7 +599,8 @@ class SurvInventoryMenu : SurvGridMenu
 }
 
 // ---------------------------------------------------------------------------
-// Crafting (C): every learned recipe. Ones you lack materials for are red.
+// Crafting (C): every learned recipe and what it needs. Ones you lack materials for,
+// and ones only made on a crafting table ("table" in recipes.txt), are red.
 // ---------------------------------------------------------------------------
 
 class SurvCraftMenu : SurvGridMenu
@@ -657,8 +660,8 @@ class SurvCraftMenu : SurvGridMenu
 	{
 		if (unknownCount > 0)
 		{
-			String s = unknownCount == 1 ? "1 recipe still to discover. Picking up items can teach you."
-				: String.Format("%d recipes still to discover. Picking up items can teach you.", unknownCount);
+			String s = unknownCount == 1 ? "1 recipe still to discover. Try combining items on a crafting table."
+				: String.Format("%d recipes still to discover. Try combining items on a crafting table.", unknownCount);
 			Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 24, s, 1);
 		}
 	}
@@ -680,7 +683,11 @@ class SurvCraftMenu : SurvGridMenu
 		}
 		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, needs, 1);
 
-		if (g.disabled[index])
+		if (r.needsTable)
+		{
+			Text(SmallFont, Font.CR_RED, VW / 2, y + 22, "Made on a Crafting Table: use one and put the materials on it.", 1);
+		}
+		else if (g.disabled[index])
 		{
 			Text(SmallFont, Font.CR_RED, VW / 2, y + 22, "Missing: " .. r.Missing(pmo), 1);
 		}
@@ -831,6 +838,316 @@ class SurvLootMenu : SurvGridMenu
 		{
 			let cls = playerClass[g.ref[index]];
 			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter / drag up: store in the container");
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Machine screen (machines.zs): the machine's slots on top, your inventory below.
+// Drag (or Enter / click twice) a block to put one item in or take it out. Items
+// the machine refuses are red. A machine that needs one specific part shows it
+// ghosted in the empty slot; pointing at it (mouse or keyboard) names it and
+// teaches its recipe.
+// ---------------------------------------------------------------------------
+
+class SurvMachineMenu : SurvGridMenu
+{
+	const MACHINE_Y = 44;
+	const PLAYER_Y = 134;
+
+	Array<class<Inventory> > playerClass;
+	bool learnSent;
+
+	SurvMachine Machine()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.ReachableMachine() : null;
+	}
+
+	override bool StillValid() { return Machine() != null; }
+	override String ToggleCommand() { return "+use"; }
+	override String Title()
+	{
+		let m = Machine();
+		return m ? m.GetTag().MakeUpper() : "";
+	}
+	override String EmptyText(int g) { return g == 1 ? "Your inventory is empty." : ""; }
+
+	override String Hints()
+	{
+		return String.Format("Drag in / out    Enter / click twice: move one    Esc / %s: close", HintFor("+use", "Use"));
+	}
+
+	override void Setup()
+	{
+		let m = Machine();
+		int n = m ? m.SlotCount() : 1;
+		let mg = AddGrid(VW / 2 - (n * PITCH - GAP) / 2., MACHINE_Y, n, 1);
+		mg.fixedSlots = true;
+		AddGrid(GRID_X, PLAYER_Y, 8, SurvivorPlayer.INV_BLOCKS / 8);
+		focus = 1;
+	}
+
+	override void Rebuild()
+	{
+		let m = Machine();
+		let pmo = players[consoleplayer].mo;
+		let mg = grids[0];
+		let pg = grids[1];
+		mg.Clear();
+		pg.Clear();
+		playerClass.Clear();
+		if (!m) return;
+		TextureID ghost;
+		if (m.requiredItem) ghost = SurvInvUtil.IconFor(m.requiredItem);
+		for (int i = 0; i < m.SlotCount(); i++)
+		{
+			if (i < m.contents.Size()) mg.Add(SurvInvUtil.IconFor(m.contents[i]), 1, i);
+			else mg.Add(ghost, 0, -1);
+		}
+		mg.label = m.GetTag();
+		Array<Inventory> items;
+		SurvInvUtil.Collect(pmo, items);
+		for (int i = 0; i < items.Size(); i++)
+		{
+			let cls = (class<Inventory>)(items[i].GetClass());
+			playerClass.Push(cls);
+			pg.AddStacks(cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
+		}
+		// what the machine won't take is red
+		for (int i = 0; i < pg.Size(); i++) pg.disabled[i] = m.Refuses(playerClass[pg.ref[i]]).Length() > 0;
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+	}
+
+	void MoveBlock(int gi, int index)
+	{
+		let g = grids[gi];
+		if (!g.Filled(index)) return;
+		if (gi == 0) EventHandler.SendNetworkEvent("surv_machine_take", g.ref[index]);
+		else
+		{
+			if (g.disabled[index])
+			{
+				MenuSound("menu/invalid");
+				let m = Machine();
+				if (m) Console.Printf("\cg%s", m.Refuses(playerClass[g.ref[index]]));
+				return;
+			}
+			EventHandler.SendNetworkEvent("surv_machine_put:" .. playerClass[g.ref[index]].GetClassName());
+		}
+		MenuSound("menu/choose");
+	}
+
+	override void Activate(int gi, int index) { MoveBlock(gi, index); }
+	override void Dropped(int fromGrid, int index, int toGrid, int toIndex) { MoveBlock(fromGrid, index); }
+
+	// The ghosted part under the mouse or the keyboard selection, or -1.
+	int GhostSlot()
+	{
+		let mg = grids[0];
+		int idx = -1;
+		if (GridAt(mouseX, mouseY) == 0) idx = SlotAt(0, mouseX, mouseY);
+		if (idx < 0 && focus == 0) idx = mg.sel;
+		if (idx < 0 || idx >= mg.Size() || mg.Filled(idx) || !mg.icon[idx].IsValid()) return -1;
+		return idx;
+	}
+
+	override void DrawExtras()
+	{
+		let m = Machine();
+		if (!m) return;
+		let mg = grids[0];
+		Text(SmallFont, Font.CR_WHITE, VW / 2, mg.y + mg.Height() + 10, m.Status(), 1);
+
+		if (GhostSlot() < 0 || !m.requiredItem) return;
+		if (!learnSent)
+		{
+			learnSent = true;
+			EventHandler.SendNetworkEvent("surv_machine_learn");
+		}
+		let def = GetDefaultByType(m.requiredItem);
+		double y = grids[1].y + grids[1].Height() + 12;
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, def.GetTag() .. "  (needed here)", 1);
+		let data = SurvData.Get();
+		let pmo = SurvivorPlayer(players[consoleplayer].mo);
+		String how = "";
+		for (int i = 0; data && i < data.recipes.Size(); i++)
+		{
+			if (data.recipes[i].output == m.requiredItem) { how = data.recipes[i].Describe(); break; }
+		}
+		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
+		if (how.Length()) Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Recipe: " .. how, 1);
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		let m = Machine();
+		let g = grids[gi];
+		if (!m || GhostSlot() >= 0) return;		// the ghost's text is showing there
+		if (gi == 0)
+		{
+			if (g.ref[index] >= m.contents.Size()) return;
+			let cls = m.contents[g.ref[index]];
+			DrawItemDetails(cls, 1, y, m.bLocksIn ? "Fitted in" : "Enter / drag down: take out");
+		}
+		else
+		{
+			let cls = playerClass[g.ref[index]];
+			String why = m.Refuses(cls);
+			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y,
+				why.Length() ? "\cg" .. why : "Enter / drag up: put one in the " .. m.GetTag());
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Crafting table screen (placement.zs SurvCraftingTable): the table's blocks and its
+// result slot on the left, your inventory on the right. Drag a block across to move
+// all of it, Enter / click twice to move one item. When the items on the table make
+// something, it shows in the result slot: Enter / click it twice / drag it to your
+// inventory to make it.
+// ---------------------------------------------------------------------------
+
+class SurvTableMenu : SurvGridMenu
+{
+	const TABLE_X = 30;
+	const TOP_Y = 56;
+	const RESULT_Y = 150;
+	const PLAYER_COLS = 6;
+
+	Array<class<Inventory> > playerClass;
+
+	SurvCraftingTable Table()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.ReachableTable() : null;
+	}
+
+	override bool StillValid() { return Table() != null; }
+	override String ToggleCommand() { return "+use"; }
+	override String Title() { return "CRAFTING TABLE"; }
+	override String EmptyText(int g) { return g == 2 ? "Your inventory is empty." : ""; }
+
+	override String Hints()
+	{
+		return String.Format("Drag: whole block    Enter / click twice: one item    Result: craft    Esc / %s: close", HintFor("+use", "Use"));
+	}
+
+	override void Setup()
+	{
+		let tg = AddGrid(TABLE_X, TOP_Y, 4, SurvCraftingTable.BLOCKS / 4);
+		tg.fixedSlots = true;
+		let rg = AddGrid(TABLE_X + (4 * PITCH - GAP) / 2. - SLOT / 2., RESULT_Y, 1, 1);
+		rg.fixedSlots = true;
+		rg.label = "Result";
+		AddGrid(VW - TABLE_X - (PLAYER_COLS * PITCH - GAP), TOP_Y, PLAYER_COLS, SurvivorPlayer.INV_BLOCKS / PLAYER_COLS);
+		focus = 2;
+	}
+
+	override void Rebuild()
+	{
+		let t = Table();
+		let pmo = SurvivorPlayer(players[consoleplayer].mo);
+		let tg = grids[0];
+		let rg = grids[1];
+		let pg = grids[2];
+		tg.Clear();
+		rg.Clear();
+		pg.Clear();
+		playerClass.Clear();
+		TextureID none;
+		if (t)
+		{
+			for (int i = 0; i < t.contentClass.Size(); i++) tg.AddStacks(t.contentClass[i], t.contentAmount[i], i);
+			while (tg.Size() < SurvCraftingTable.BLOCKS) tg.Add(none, 0, -1);
+			tg.label = String.Format("On the table  (%d / %d)", t.BlocksUsed(), SurvCraftingTable.BLOCKS);
+			int r, times;
+			[r, times] = t.Match();
+			let data = SurvData.Get();
+			if (r >= 0 && data && pmo && pmo.KnowsRecipe(data.recipes[r]))
+			{
+				let rec = data.recipes[r];
+				rg.Add(SurvInvUtil.IconFor(rec.output), rec.outCount * times, r);
+			}
+			else rg.Add(none, 0, -1);
+		}
+		Array<Inventory> items;
+		SurvInvUtil.Collect(pmo, items);
+		for (int i = 0; i < items.Size(); i++)
+		{
+			let cls = (class<Inventory>)(items[i].GetClass());
+			playerClass.Push(cls);
+			pg.AddStacks(cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
+		}
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+	}
+
+	// all = the whole block, else one item
+	void MoveBlock(int gi, int index, bool all)
+	{
+		let g = grids[gi];
+		if (!g.Filled(index)) return;
+		if (gi == 1)
+		{
+			EventHandler.SendNetworkEvent("surv_table_craft");
+			MenuSound("menu/choose");
+			return;
+		}
+		int n = all ? g.count[index] : 1;
+		if (gi == 0) EventHandler.SendNetworkEvent("surv_table_take", g.ref[index], n);
+		else EventHandler.SendNetworkEvent("surv_table_put:" .. playerClass[g.ref[index]].GetClassName(), n);
+		MenuSound("menu/choose");
+	}
+
+	override void Activate(int gi, int index) { MoveBlock(gi, index, false); }
+
+	override void Dropped(int fromGrid, int index, int toGrid, int toIndex)
+	{
+		if (fromGrid == 1 && toGrid != 2) return;			// the result only goes to your inventory
+		if (fromGrid != 1 && (toGrid == 1 || toGrid == fromGrid)) return;
+		MoveBlock(fromGrid, index, true);
+	}
+
+	override void DrawExtras()
+	{
+		let rg = grids[1];
+		let tg = grids[0];
+		// an arrow from the table down to the result
+		Text(SmallFont, Font.CR_GRAY, rg.x + SLOT / 2., tg.y + tg.Height() + 9, "v", 1);
+		if (!rg.Filled(0))
+		{
+			Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., rg.y + SLOT + 8, "Put materials on the table", 1);
+		}
+		else
+		{
+			Frame(rg.x - 3, rg.y - 3, SLOT + 6, SLOT + 6, Color(110, 200, 90), 1);
+		}
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		let g = grids[gi];
+		let t = Table();
+		if (!t) return;
+		if (gi == 1)
+		{
+			let data = SurvData.Get();
+			if (!data) return;
+			let rec = data.recipes[g.ref[index]];
+			Text(SmallFont, Font.CR_GOLD, VW / 2, y, String.Format("%s  x%d", GetDefaultByType(rec.output).GetTag(), g.count[index]), 1);
+			Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, "Uses everything on the table.", 1);
+			Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Enter / click again / drag to your inventory: craft", 1);
+		}
+		else if (gi == 0)
+		{
+			if (g.ref[index] >= t.contentClass.Size()) return;
+			let cls = t.contentClass[g.ref[index]];
+			DrawItemDetails(cls, t.contentAmount[g.ref[index]], y, "Enter: take one back    Drag: take the block back");
+		}
+		else
+		{
+			let cls = playerClass[g.ref[index]];
+			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter: put one on the table    Drag: put the block on it");
 		}
 	}
 }

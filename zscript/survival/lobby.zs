@@ -3,15 +3,29 @@
 // thing's first argument (arg0); each variant is its own state so GLDEFS lights
 // can attach to it.
 
+// Breakable (breakable.zs): Health, Drops, +SURVPROP.BREAKABLE, cracked looks.
 class SurvProp : Actor
 {
+	mixin SurvBreakable;
+
 	Default
 	{
 		+SOLID
 		+DONTTHRUST
 		+NOBLOOD
 		+NOTAUTOAIMED
+		+NOICEDEATH
+		Health 100;
+		PainChance 0;
 		Mass 100000;
+		SurvProp.DebrisColor "88 64 40";
+		SurvProp.BreakSound "surv/break";
+	}
+	States
+	{
+	Broken:		// gone; its pieces are on the floor
+		TNT1 A 1;
+		Stop;
 	}
 
 	// State to show for arg0 (null = keep Spawn).
@@ -20,17 +34,39 @@ class SurvProp : Actor
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
+		bShootable = bBreakable;	// melee traces only hit shootable things
 		let st = VariantState(args[0]);
 		if (st) SetState(st);
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (bBreakable) UpdateCracks();
+	}
+
+	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
+	{
+		Array<class<Inventory> > cls;
+		Array<int> amt;
+		ParseDrops(BreakDrops(), cls, amt);
+		BreakApart(cls, amt);
 	}
 }
 
 // One 32-unit segment of the front desk; segments side by side make the counter.
-// arg0: 0 middle, 1 left end, 2 right end (seen from the front), 3 with a monitor.
+// arg0: 0 middle, 1 left end, 2 right end (seen from the front). Monitors are their
+// own props on top (SurvDeskMonitor).
 class SurvReceptionCounter : SurvProp
 {
 	Default
 	{
+		SurvProp.CrackFrames "ABC";
+		+SURVPROP.BREAKABLE
+		Health 120;
+		SurvProp.Drops "SurvWoodPlank 1-2";
+		SurvProp.DebrisColor "120 96 70";
+		SurvProp.CrackStart "E";
 		Tag "Reception Desk";
 		Radius 15;
 		Height 44;
@@ -46,16 +82,57 @@ class SurvReceptionCounter : SurvProp
 	RightEnd:
 		SVRC C -1;
 		Stop;
-	Monitor:
-		SVRC D -1;		// GLDEFS: screen glow
-		Stop;
 	}
+
+	// The segment's box encloses the work surface, so a swing at a monitor standing
+	// on it hits the segment: the monitor takes it (and breaks first).
+	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
+	{
+		if (IsMeleeHit(source))
+		{
+			let it = BlockThingsIterator.Create(self, radius);
+			while (it.Next())
+			{
+				let mon = SurvDeskMonitor(it.thing);
+				if (mon && mon.health > 0 && mon.bShootable && Distance2D(mon) < radius)
+					return mon.DamageMobj(inflictor, source, damage, mod, flags, angle);
+			}
+		}
+		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
+	}
+
 	override State VariantState(int v)
 	{
 		if (v == 1) return ResolveState("LeftEnd");
 		if (v == 2) return ResolveState("RightEnd");
-		if (v == 3) return ResolveState("Monitor");
 		return null;
+	}
+}
+
+// Monitor, keyboard and mouse on the front desk's work surface (staff side). Placed
+// 8.5 units behind its segment's centre with UDMF height 31; not solid. GLDEFS: the
+// screen glows (cracked copies too).
+class SurvDeskMonitor : SurvProp
+{
+	Default
+	{
+		+SURVPROP.BREAKABLE
+		-SOLID
+		+NOGRAVITY
+		Tag "Computer Monitor";
+		Health 30;
+		Radius 10;
+		Height 20;
+		SurvProp.Drops "SurvWiring 1, SurvScrapMetal 1, SurvElectronicScrap 1-2, SurvPlasticScrap 1, SurvBrokenGlass 1";
+		SurvProp.DebrisColor "50 50 56";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
+	}
+	States
+	{
+	Spawn:
+		SVMN A -1;
+		Stop;
 	}
 }
 
@@ -64,6 +141,12 @@ class SurvReceptionDrawers : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 100;
+		SurvContainer.Drops "SurvWoodPlank 1, SurvScrapMetal 1-2";
+		SurvContainer.DebrisColor "120 96 70";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Reception Desk";
 		Radius 15;
 		Height 44;
@@ -86,6 +169,12 @@ class SurvOfficeChair : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 50;
+		SurvProp.Drops "SurvScrapMetal 1, SurvCloth 1, SurvPlasticScrap 1";
+		SurvProp.DebrisColor "40 40 44";
+		SurvProp.CrackFrames "AB";
+		SurvProp.CrackStart "C";
 		Tag "Office Chair";
 		Radius 10;
 		Height 36;
@@ -114,6 +203,12 @@ class SurvLobbyChair : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 60;
+		SurvProp.Drops "SurvCloth 1-2, SurvScrapMetal 1, SurvPlasticScrap 1";
+		SurvProp.DebrisColor "70 80 110";
+		SurvProp.CrackFrames "ABCD";
+		SurvProp.CrackStart "E";
 		Tag "Lobby Chair";
 		Radius 11;
 		Height 32;
@@ -150,6 +245,12 @@ class SurvCoffeeTable : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 50;
+		SurvProp.Drops "SurvWoodPlank 1-2";
+		SurvProp.DebrisColor "110 80 50";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
 		Tag "Coffee Table";
 		Radius 20;
 		Height 16;
@@ -167,6 +268,12 @@ class SurvPottedPlant : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 20;
+		SurvProp.DebrisColor "70 110 50";
+		SurvProp.Drops "SurvFiberScrap 1-2";
+		SurvProp.CrackFrames "ABC";
+		SurvProp.CrackStart "D";
 		Tag "Potted Plant";
 		Radius 9;
 		Height 56;
@@ -255,12 +362,12 @@ class SurvDeadFixture : SurvProp
 	property UseMessage: useMessage;
 	property Prompt: prompt;
 
-	clearscope String GetPrompt() const { return prompt; }
+	clearscope String GetPrompt() const { return health > 0 ? prompt : ""; }
 
 	override bool Used(Actor user)
 	{
 		let p = SurvivorPlayer(user);
-		if (!p) return false;
+		if (!p || health <= 0) return false;	// broken (breakable fixtures)
 		p.Notify(useMessage);
 		return true;
 	}
@@ -374,6 +481,12 @@ class SurvToilet : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 70;
+		SurvContainer.Drops "SurvScrapMetal 1, SurvPlasticScrap 1";
+		SurvContainer.DebrisColor "226 226 220";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Toilet Tank";
 		Radius 10;
 		Height 30;

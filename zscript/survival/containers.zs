@@ -3,9 +3,14 @@
 // (SurvLootMenu) where items are moved between the container and the player.
 // Containers can also be used as storage: the player can put items in.
 // RefillTics > 0 (water tanks): once emptied, the contents re-roll after a while.
+//
+// Breakable (breakable.zs): Health, Drops, +SURVCONTAINER.BREAKABLE, cracked looks.
+// Breaking also spills the contents (rolled first if it was never searched).
 
 class SurvContainer : Actor
 {
+	mixin SurvBreakable;
+
 	const BLOCKS = 16;	// container inventory blocks (2 rows on the loot screen)
 
 	Name lootTable;
@@ -26,10 +31,34 @@ class SurvContainer : Actor
 	Default
 	{
 		+SOLID
+		+NOBLOOD
+		+DONTTHRUST
+		+NOTAUTOAIMED
+		+NOICEDEATH
+		Health 100;
+		Mass 100000;
+		PainChance 0;
 		Radius 16;
 		Height 32;
+		SurvContainer.DebrisColor "88 64 40";
+		SurvContainer.BreakSound "surv/break";
+		SurvContainer.CrackFrames "AB";		// the closed and the searched look ...
+		SurvContainer.CrackStart "";		// ... once a class has cracked models (set "C")
 		SurvContainer.Verb "Search";
 		SurvContainer.LootTable "crate";
+	}
+
+	States
+	{
+	Broken:		// gone; its pieces are on the floor
+		TNT1 A 1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		bShootable = bBreakable;	// melee traces only hit shootable things
 	}
 
 	clearscope bool IsEmpty() const
@@ -50,16 +79,36 @@ class SurvContainer : Actor
 		if (!p) return false;
 		if (!rolled)
 		{
-			rolled = true;
-			let data = SurvData.Get();
-			if (data) data.RollLoot(lootTable, contentClass, contentAmount);
-			if (data && extraLoot != 'None') data.RollLoot(extraLoot, contentClass, contentAmount);
+			RollContents();
 			SetStateLabel("Searched");
 			A_StartSound("surv/search", CHAN_BODY);
 		}
 		p.openContainer = self;
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvLootMenu');
 		return true;
+	}
+
+	void RollContents()
+	{
+		rolled = true;
+		let data = SurvData.Get();
+		if (data) data.RollLoot(lootTable, contentClass, contentAmount);
+		if (data && extraLoot != 'None') data.RollLoot(extraLoot, contentClass, contentAmount);
+	}
+
+	// --- breaking ------------------------------------------------------------
+
+	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
+	{
+		if (!rolled) RollContents();
+		Array<class<Inventory> > cls;
+		Array<int> amt;
+		cls.Copy(contentClass);
+		amt.Copy(contentAmount);
+		contentClass.Clear();
+		contentAmount.Clear();
+		ParseDrops(BreakDrops(), cls, amt);
+		BreakApart(cls, amt);
 	}
 
 	// --- contents ------------------------------------------------------------
@@ -124,6 +173,7 @@ class SurvContainer : Actor
 	override void Tick()
 	{
 		Super.Tick();
+		if (bBreakable) UpdateCracks();
 		if (refillTics <= 0 || !rolled) return;
 		if (!IsEmpty())
 		{
@@ -144,6 +194,11 @@ class SurvCrate : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 60;
+		SurvContainer.Drops "SurvWoodPlank 1-2";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Supply Crate";
 		Radius 20;
 		Height 36;
@@ -164,6 +219,12 @@ class SurvLocker : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 100;
+		SurvContainer.Drops "SurvScrapMetal 2-3";
+		SurvContainer.DebrisColor "86 98 74";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Locker";
 		Radius 12;
 		Height 56;
@@ -185,6 +246,12 @@ class SurvDesk : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 90;
+		SurvContainer.Drops "SurvScrapMetal 1-2, SurvWoodPlank 1";
+		SurvContainer.DebrisColor "110 108 100";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Desk";
 		Radius 24;
 		Height 32;
@@ -207,6 +274,12 @@ class SurvComputer : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 40;
+		SurvContainer.Drops "SurvWiring 1-2, SurvScrapMetal 1, SurvElectronicScrap 1-2, SurvPlasticScrap 1, SurvBrokenGlass 1";
+		SurvContainer.DebrisColor "170 166 150";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Computer";
 		Radius 14;
 		Height 48;
@@ -230,6 +303,12 @@ class SurvTrashCan : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 50;
+		SurvContainer.Drops "SurvScrapMetal 1";
+		SurvContainer.DebrisColor "90 96 92";
+		SurvContainer.CrackFrames "AF";
+		SurvContainer.CrackStart "G";
 		Tag "Trash Can";
 		Radius 12;
 		Height 42;
@@ -251,11 +330,17 @@ class SurvTrashCan : SurvContainer
 	}
 }
 
-// Uses the Doom II dead marine sprite.
+// A dead marine (the IWAD's dead player sprite). Breakable: hacking it apart leaves gibs
+// and some raw meat.
 class SurvCorpse : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 40;
+		SurvContainer.Drops "SurvRawMeat 1-2";
+		SurvContainer.DebrisColor "120 10 8";
+		SurvContainer.BreakSound "misc/gibbed";
 		-SOLID
 		Tag "Dead Marine";
 		Radius 20;
@@ -268,6 +353,9 @@ class SurvCorpse : SurvContainer
 	Searched:
 		PLAY N -1;
 		Stop;
+	Broken:		// hacked apart: the gibbed body stays
+		PLAY W -1;
+		Stop;
 	}
 }
 
@@ -275,6 +363,10 @@ class SurvWaterTank : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 120;
+		SurvContainer.Drops "SurvScrapMetal 2, SurvPlasticScrap 1-2";
+		SurvContainer.DebrisColor "70 80 90";
 		Tag "Rain Tank";
 		Radius 18;
 		Height 48;

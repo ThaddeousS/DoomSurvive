@@ -101,9 +101,11 @@ class SurvInvUtil
 			if (c.thirstGain > 0) s = s .. "+" .. c.thirstGain .. " water  ";
 			if (c.healAmount > 0) s = s .. "+" .. c.healAmount .. " health  ";
 			if (c.sickChance > 0) s = s .. "(" .. c.sickChance .. "% chance to make you sick)";
+			if (c.cooksInto) s = s .. "(cook it in a microwave)";
 			return s;
 		}
-		if (item is "SurvResource") return "Crafting material.";
+		let res = SurvResource(item);
+		if (res) return res.desc.Length() ? res.desc : "Crafting material.";
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
 		if (item is "SurvPlaceableItem") return "Put it on the hotbar to place it. Wheel: rotate.";
 		if (item is "Ammo") return "Ammunition.";

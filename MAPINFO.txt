@@ -93,6 +93,14 @@ DoomEdNums
 	20093 = SurvMopBucket
 	20094 = SurvWetFloorSign
 	20095 = SurvPistol
+	20096 = SurvRawMeat
+	20097 = SurvDeskMonitor
+	20098 = SurvElectronicScrap
+	20099 = SurvFiberScrap
+	20100 = SurvPlasticScrap
+	20101 = SurvBrokenGlass
+	20102 = SurvMetalCogs
+	20103 = SurvCookedMeat
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).

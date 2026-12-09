@@ -20,6 +20,36 @@ from sprite_dirs import sprite_path, voxel_path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+# Breakable props: model name -> sprite frame letter of its first cracked copy.
+# save() also writes three cracked copies (frames letter, letter+1, letter+2: health
+# <= 75 / 50 / 25 %), so name "svcra" -> "svcrc", "svcrd", "svcre". SurvContainer
+# picks them by health (CrackFrames / CrackStart in containers.zs must match).
+CRACKED = {
+    "svcra": "c", "svcrb": "f",          # crate closed / open
+    "svdka": "c", "svdkb": "f",          # desk
+    "svpca": "c", "svpcb": "f",          # computer
+    "svtca": "g", "svtcf": "j",          # trash can closed / resting open
+    "svmba": "c", "svmbb": "f",          # military supply box
+    "svjca": "c", "svjcb": "f",          # janitor cart
+    "svlka": "c", "svlkb": "f",          # locker closed / door open
+    "svfra": "c", "svfrb": "f",          # fridge
+    "svtoa": "c", "svtob": "f",          # toilet
+    "svjsa": "c", "svjsb": "f",          # janitor shelf
+    # MAP02 lobby furniture (SurvProp)
+    "svrca": "e", "svrcb": "h", "svrcc": "k",                 # reception counter segments
+    "svrda": "c", "svrdb": "f",          # reception drawers
+    "svmna": "b",                        # desk monitor (+ keyboard, mouse)
+    "svoca": "c", "svocb": "f",          # office chair upright / tipped
+    "svlca": "e", "svlcb": "h", "svlcc": "k", "svlcd": "n",   # lobby chairs
+    "svcfa": "b",                        # coffee table
+    "svpla": "d", "svplb": "g", "svplc": "j",                 # potted plant alive / dead / fallen
+    "svkna": "c", "svknb": "f",          # kitchen counter plain / sink
+    "svmwa": "c", "svmwb": "f",          # microwave off / running
+    "svbta": "b",                        # break room table
+    "svkca": "c", "svkcb": "f",          # kitchen chair upright / knocked over
+}
+
+
 class Model:
     def __init__(self, w, d, h):
         self.w, self.d, self.h = w, d, h
@@ -53,7 +83,16 @@ class Model:
 
     def save(self, name, pivot_y=None, pivot_x=None):
         """Write a single-mip KVX. Pivot (the actor's position): pivot_x / pivot_y,
-        default the centre; always the bottom in z."""
+        default the centre; always the bottom in z. Names in CRACKED also get their
+        three cracked copies."""
+        if name in CRACKED:
+            first = ord(CRACKED[name])
+            for stage in (1, 2, 3):
+                cracked(self, stage, seed=sum(map(ord, name)) * 7 + stage).write_kvx(
+                    name[:4] + chr(first + stage - 1), pivot_y, pivot_x)
+        self.write_kvx(name, pivot_y, pivot_x)
+
+    def write_kvx(self, name, pivot_y=None, pivot_x=None):
         w, d, h = self.w, self.d, self.h
         # palette: every used colour (max 255; index 255 is left unused)
         colours = sorted(set(self.v.values()))
@@ -123,6 +162,85 @@ class Model:
         with open(path, "wb") as f:
             f.write(out + pal)
         print("wrote %s  %dx%dx%d  %d voxels  %d colours" % (os.path.relpath(path, ROOT).replace(os.sep, "/"), w, d, h, len(self.v), len(colours)))
+
+
+def cracked(m, stage, seed):
+    """Copy of m with damage carved into its surface: stage 1 a few thin cracks,
+    2 more and longer ones with gouges, 3 lots of wide cracks, holes and chipped
+    edges. Cracks are dark lines walked across exposed voxels; gouges / holes remove
+    surface voxels (darkening what shows behind)."""
+    rng = random.Random(seed)
+    out = Model(m.w, m.d, m.h)
+    out.v = dict(m.v)
+    v = out.v
+    dirs6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+
+    def exposed(p):
+        x, y, z = p
+        return any((x + dx, y + dy, z + dz) not in v for dx, dy, dz in dirs6 if z + dz >= 0)
+
+    surface = [p for p in sorted(v) if p[2] > 0 and exposed(p)]
+    if not surface:
+        return out
+    count, length, width, gouge = {1: (5, (10, 16), 0, 0.0),
+                                   2: (10, (14, 24), 0, 0.2),
+                                   3: (16, (18, 32), 1, 0.4)}[stage]
+    count = max(2, int(count * min(2.0, len(surface) / 1500.0) + 0.5))
+
+    def darken(p, f):
+        if p in v:
+            v[p] = shade(v[p], f)
+
+    def walk(start, steps, wide):
+        p = start
+        heading = rng.choice(dirs6)
+        for _ in range(steps):
+            if p not in v:
+                break
+            if rng.random() < gouge * 0.5 and exposed(p):
+                del v[p]                                   # gouged out
+                for dx, dy, dz in dirs6:
+                    darken((p[0] + dx, p[1] + dy, p[2] + dz), 0.55)
+            else:
+                v[p] = shade(v[p], 0.28)
+            if wide:
+                for dx, dy, dz in dirs6:
+                    q = (p[0] + dx, p[1] + dy, p[2] + dz)
+                    if q in v and exposed(q) and rng.random() < 0.5:
+                        v[q] = shade(v[q], 0.42)
+            # next: a neighbouring surface voxel, mostly keeping the heading
+            options = []
+            for d in dirs6 + ((1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
+                              (1, 0, -1), (-1, 0, -1), (0, 1, -1), (0, -1, -1)):
+                q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
+                if q in v and q[2] > 0 and exposed(q):
+                    w = 12.0 if d == heading else (0.1 if d == tuple(-c for c in heading) else 1.0)
+                    options.append((w, q))
+            if not options:
+                break
+            r = rng.random() * sum(w for w, _ in options)
+            for w, q in options:
+                r -= w
+                if r <= 0:
+                    p = q
+                    break
+            if rng.random() < 0.08:
+                heading = rng.choice(dirs6)
+            if stage >= 2 and rng.random() < 0.08:          # a branch
+                walk(p, steps // 3, False)
+
+    for _ in range(count):
+        walk(rng.choice(surface), rng.randint(*length), width > 0)
+    if stage == 3:
+        for _ in range(max(2, count // 5)):                 # holes knocked through
+            cx, cy, cz = rng.choice(surface)
+            r = rng.uniform(1.5, 2.8)
+            for p in [q for q in v if (q[0] - cx) ** 2 + (q[1] - cy) ** 2 + (q[2] - cz) ** 2 <= r * r]:
+                if p[2] > 0:
+                    del v[p]
+            for p in [q for q in v if (q[0] - cx) ** 2 + (q[1] - cy) ** 2 + (q[2] - cz) ** 2 <= (r + 1.5) ** 2]:
+                v[p] = shade(v[p], 0.5)
+    return out
 
 
 def quantize(model, n):
@@ -900,15 +1018,6 @@ def counter_model(kind, seed):
     if kind == "right":
         m.box(RC_W - 2, 0, 0, RC_W - 1, f, 44, RC_VENEER)
         m.paint(RC_W - 1, 0, 0, RC_W - 1, f, 44, shade(RC_VENEER, 0.85))
-    if kind == "monitor":
-        m.box(12, 5, 31, 19, 9, 31, (40, 40, 44))                         # foot
-        m.box(15, 8, 32, 16, 9, 36, (40, 40, 44))                         # neck
-        m.box(5, 7, 35, 26, 9, 51, (36, 36, 40))                          # screen housing
-        m.box(6, 6, 36, 25, 6, 50, (70, 130, 175))                        # screen (faces the staff)
-        for z in range(38, 50, 3):
-            m.paint(8, 6, z, 8 + (z * 7) % 14, 6, z, (150, 200, 230))     # lines of text
-        m.box(8, 1, 31, 23, 4, 31, (54, 54, 58))                          # keyboard
-        m.box(24, 2, 31, 26, 4, 31, (54, 54, 58))                         # mouse
     rng = random.Random(seed)                                            # bullet holes and a scorch
     for _ in range(rng.randint(1, 4)):
         x, z = rng.randint(2, RC_W - 3), rng.randint(6, 39)
@@ -923,8 +1032,31 @@ def counter_model(kind, seed):
     return m
 
 
+# The monitor, keyboard and mouse on a counter segment's work surface (SurvDeskMonitor,
+# its own breakable prop). Model space = the counter's x 5..26, y 1..9, z 31..51: placed
+# 8.5 units behind the segment's centre (staff side), 31 up, facing the same way.
+MN_W, MN_D, MN_H = 22, 9, 21
+
+
+def desk_monitor():
+    m = Model(MN_W, MN_D, MN_H)
+    m.box(7, 4, 0, 14, 8, 0, (40, 40, 44))                                # foot
+    m.box(10, 7, 1, 11, 8, 5, (40, 40, 44))                               # neck
+    m.box(0, 6, 4, 21, 8, 20, (36, 36, 40))                               # screen housing
+    m.box(1, 5, 5, 20, 5, 19, (70, 130, 175))                             # screen (faces the staff)
+    for z in range(7, 19, 3):
+        m.paint(3, 5, z, 3 + ((z + 31) * 7) % 14, 5, z, (150, 200, 230))  # lines of text
+    m.box(3, 0, 0, 18, 3, 0, (54, 54, 58))                                # keyboard
+    m.box(19, 1, 0, 21, 3, 0, (54, 54, 58))                               # mouse
+    m.noise(4, 240)
+    return m
+
+
 def reception_counters():
-    for frame, kind in zip("abcd", ("middle", "left", "right", "monitor")):
+    m = desk_monitor()
+    m.save("svmna")
+    sprite_from(m, "SVMNA0")
+    for frame, kind in zip("abc", ("middle", "left", "right")):
         m = counter_model(kind, 200 + ord(frame))
         m.save("svrc" + frame)
         sprite_from(m, "SVRC" + frame.upper() + "0")
@@ -1566,7 +1698,8 @@ def kitchen_cabinet(pulled):
     return m
 
 
-def microwave():
+def microwave(lit=False):
+    """lit: running (powered, cooking): warm light behind the window, display on."""
     W, D, H = 22, 14, 12
     m = Model(W, D, H)
     body = (54, 54, 58)
@@ -1582,6 +1715,16 @@ def microwave():
             m.paint(xx, y, zz, xx, y, zz, (120, 120, 126))
     m.box(4, 3, H - 1, 9, 9, H - 1, shade(body, 0.6))                      # scorch on top
     m.noise(5, 77)
+    if lit:
+        for x in range(3, 13):
+            for z in range(3, H - 3):
+                glow = 1.0 - 0.06 * abs(x - 7.5) - 0.05 * abs(z - 5.5)
+                m.v[(x, y, z)] = shade((255, 206, 120), glow)              # the lit oven
+        m.v[(4, y, H - 5)] = (255, 240, 200)
+        for x in range(17, 21):
+            m.v[(x, y, H - 4)] = (90, 255, 120)                            # display digits
+        m.v[(18, y, H - 3)] = (90, 255, 120)
+        m.v[(20, y, H - 3)] = (90, 255, 120)
     return m
 
 
@@ -1683,9 +1826,10 @@ def kitchen_props():
         m = kitchen_cabinet(pulled)
         m.save("svkb" + frame, pivot_y=KN_D / 2)
         sprite_from(m, "SVKB" + frame.upper() + "0")
-    m = microwave()
-    m.save("svmwa")
-    sprite_from(m, "SVMWA0")
+    for frame, lit in (("a", False), ("b", True)):
+        m = microwave(lit)
+        m.save("svmw" + frame)
+        sprite_from(m, "SVMW" + frame.upper() + "0")
     for frame, open_ in (("a", False), ("b", True)):
         m = fridge(open_)
         m.save("svfr" + frame, pivot_y=FR_D / 2)

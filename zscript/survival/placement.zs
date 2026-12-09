@@ -81,9 +81,18 @@ class SurvCraftingTableGhost : SurvPlaceGhost
 	}
 }
 
-// A workbench. Using it opens the crafting screen.
+// A workbench with BLOCKS item blocks on it. Using it opens SurvTableMenu (its blocks and
+// result slot beside the player's inventory). Whatever recipe the items on it match
+// exactly (SurvData.MatchRecipe: same items, each amount the same multiple) shows in the
+// result slot; a match the player doesn't know yet teaches it. Taking the result uses up
+// everything on the table. Recipes marked "table" in recipes.txt are only made here.
 class SurvCraftingTable : Actor
 {
+	const BLOCKS = 8;
+
+	Array<class<Inventory> > contentClass;
+	Array<int> contentAmount;
+
 	Default
 	{
 		Tag "Crafting Table";
@@ -111,7 +120,115 @@ class SurvCraftingTable : Actor
 	{
 		let p = SurvivorPlayer(user);
 		if (!p) return false;
-		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvCraftMenu');
+		p.openTable = self;
+		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTableMenu');
 		return true;
+	}
+
+	clearscope int BlocksUsed() const
+	{
+		int used = 0;
+		for (int i = 0; i < contentClass.Size(); i++) used += SurvInvUtil.BlocksFor(contentClass[i], contentAmount[i]);
+		return used;
+	}
+
+	clearscope int RoomFor(class<Inventory> cls) const
+	{
+		int idx = contentClass.Find(cls);
+		int have = idx < contentClass.Size() ? contentAmount[idx] : 0;
+		return SurvInvUtil.RoomIn(have, SurvInvUtil.StackSize(cls), int.Max, BLOCKS - BlocksUsed());
+	}
+
+	// The recipe (index into SurvData.recipes) the items on the table make, and how
+	// many times; -1 = none.
+	clearscope int, int Match() const
+	{
+		let data = SurvData.Get();
+		if (!data) return -1, 0;
+		int r, times;
+		[r, times] = data.MatchRecipe(contentClass, contentAmount);
+		return r, times;
+	}
+
+	// Up to 'amount' (0 = all) of an item from the player onto the table.
+	int StoreFrom(SurvivorPlayer p, class<Inventory> cls, int amount)
+	{
+		let item = p.FindInventory(cls);
+		if (!item || !SurvInvUtil.IsShown(item)) return 0;
+		int n = amount <= 0 ? item.Amount : min(amount, item.Amount);
+		n = min(n, RoomFor(cls));
+		if (n <= 0)
+		{
+			p.Notify("\cgThe crafting table is full.");
+			return 0;
+		}
+		p.TakeInventory(cls, n);
+		int idx = contentClass.Find(cls);
+		if (idx == contentClass.Size())
+		{
+			contentClass.Push(cls);
+			contentAmount.Push(n);
+		}
+		else contentAmount[idx] += n;
+		Discover(p);
+		return n;
+	}
+
+	// Up to 'amount' (0 = all) of entry 'index' back to the player.
+	int TakeTo(SurvivorPlayer p, int index, int amount)
+	{
+		if (index < 0 || index >= contentClass.Size()) return 0;
+		let cls = contentClass[index];
+		int n = amount <= 0 ? contentAmount[index] : min(amount, contentAmount[index]);
+		n = min(n, SurvInvUtil.PlayerRoomFor(p, cls));
+		if (n <= 0)
+		{
+			p.Notify("\cgNo room in your inventory.");
+			return 0;
+		}
+		contentAmount[index] -= n;
+		if (contentAmount[index] <= 0)
+		{
+			contentClass.Delete(index);
+			contentAmount.Delete(index);
+		}
+		p.GiveInventory(cls, n);
+		Discover(p);
+		return n;
+	}
+
+	// The right combination of an unknown recipe teaches it.
+	void Discover(SurvivorPlayer p)
+	{
+		int r, times;
+		[r, times] = Match();
+		let data = SurvData.Get();
+		if (r < 0 || !data || p.KnowsRecipe(data.recipes[r])) return;
+		let rec = data.recipes[r];
+		p.LearnRecipe(rec);
+		p.Notify(String.Format("\cdYou worked out a recipe: %s (%s).", GetDefaultByType(rec.output).GetTag(), rec.Describe()));
+		p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
+	}
+
+	// Makes what the table shows, using up everything on it.
+	void CraftFor(SurvivorPlayer p)
+	{
+		int r, times;
+		[r, times] = Match();
+		let data = SurvData.Get();
+		if (r < 0 || !data) return;
+		let rec = data.recipes[r];
+		if (!p.KnowsRecipe(rec)) return;
+		int n = rec.outCount * times;
+		if (SurvInvUtil.PlayerRoomFor(p, rec.output) < n)
+		{
+			p.Notify("\cgNo room in your inventory for " .. n .. " " .. GetDefaultByType(rec.output).GetTag() .. ".");
+			return;
+		}
+		contentClass.Clear();
+		contentAmount.Clear();
+		p.GiveInventory(rec.output, n);
+		A_StartSound("surv/craft", CHAN_ITEM);
+		p.Notify(String.Format("\cdCrafted %d %s.", n, GetDefaultByType(rec.output).GetTag()));
 	}
 }

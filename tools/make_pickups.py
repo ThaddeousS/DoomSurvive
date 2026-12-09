@@ -339,6 +339,190 @@ def barricade_kit():
     return m
 
 
+def raw_meat(cooked=False):
+    """A slab of red meat with a fat rim and marbling, a round bone through it.
+    cooked: browned, with dark grill stripes from the microwave's grill."""
+    m = Model(32, 24, 9)
+    rng = random.Random(121)
+    if cooked:
+        red, dark, fat = (150, 84, 44), (104, 54, 28), (200, 150, 96)
+    else:
+        red, dark, fat = (160, 34, 34), (112, 20, 22), (226, 196, 176)
+    cx, cy, rx, ry = 15.5, 12, 14.5, 10
+    for x in range(m.w):
+        for y in range(m.d):
+            e = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 \
+                + 0.12 * math.sin(x * 0.7 + y * 0.4)                    # lumpy outline
+            if e > 1:
+                continue
+            top = 6 - int(3 * e)                                     # thicker in the middle
+            for z in range(0, top + 1):
+                c = fat if e > 0.78 else (red if rng.random() > 0.25 else dark)
+                if e <= 0.78 and z == top:
+                    if cooked and (x + y) % 6 == 0:
+                        c = (62, 32, 18)                             # grill stripes
+                    elif not cooked and math.sin(x * 1.3 + y * 2.1) > 0.82:
+                        c = (210, 150, 140)                          # marbling
+                put(m, x, y, z, c)
+    bone, marrow = ((214, 196, 160), (150, 110, 74)) if cooked else ((236, 228, 206), (196, 160, 120))
+    cylinder(m, 21, 9, 2.6, 0, 7, lambda x, y, z, e: bone if e else marrow)  # bone
+    m.noise(5, 122)
+    top_light(m, 1.06)
+    return m
+
+
+def cooked_meat():
+    return raw_meat(cooked=True)
+
+
+def gear(m, cx, cy, z0, z1, r, teeth, steel, hole=2.2):
+    """A flat spur gear lying on the floor: rim with square teeth, a hole in the hub."""
+    for x in range(int(cx - r) - 3, int(cx + r) + 4):
+        for y in range(int(cy - r) - 3, int(cy + r) + 4):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            d = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            tooth = math.cos(a * teeth) > 0.1
+            if d > r + (3.2 if tooth else 0) or d < hole:
+                continue
+            for z in range(z0, z1 + 1):
+                c = steel
+                if d > r + 0.5:
+                    c = shade(steel, 1.12)                           # teeth catch the light
+                elif d > r - 1.2:
+                    c = shade(steel, 0.62)                           # rim groove
+                elif d < hole + 1.5:
+                    c = shade(steel, 1.15)                           # hub boss
+                put(m, x, y, z + (1 if d < hole + 1.5 else 0), c)
+
+
+def metal_cogs():
+    """Two cut steel cogs: a big one standing on its edge (its face to the front), a
+    small one lying flat in front of it."""
+    m = Model(30, 20, 22)
+    steel = (156, 160, 166)
+    cx, cz, r, teeth, hole = 13, 10.5, 7.5, 8, 2.8
+    for x in range(m.w):
+        for z in range(m.h):
+            dx, dz = x + 0.5 - cx, z + 0.5 - cz
+            d = math.hypot(dx, dz)
+            tooth = math.cos(math.atan2(dz, dx) * teeth) > 0.1
+            if d > r + (3 if tooth else 0) or d < hole:
+                continue
+            c = shade(steel, 1.12) if d > r + 0.5 else shade(steel, 0.6) if d > r - 1.2 else steel
+            for y in range(4, 7):
+                put(m, x, y, z, c)
+            if d < hole + 1.6:
+                put(m, x, 7, z, shade(steel, 1.2))                  # hub boss
+    gear(m, 22, 13, 0, 1, 3.6, 6, (184, 172, 140), hole=1.6)
+    top_light(m, 1.08)
+    return m
+
+
+def electronic_scrap():
+    """A cracked green circuit board with chips, a capacitor and a wire stub, and a
+    loose second board fragment."""
+    m = Model(30, 24, 8)
+    rng = random.Random(131)
+    pcb, trace = (40, 112, 56), (190, 170, 80)
+    for x in range(2, 24):                                         # main board, a corner snapped off
+        for y in range(3, 19):
+            if x + (18 - y) > 36:
+                continue
+            put(m, x, y, 0, pcb)
+            put(m, x, y, 1, trace if (x * 3 + y) % 7 == 0 else shade(pcb, 0.95 + 0.1 * rng.random()))
+    m.box(5, 6, 2, 10, 10, 3, (24, 24, 26))                        # chips
+    m.box(13, 5, 2, 16, 8, 2, (24, 24, 26))
+    for x in range(5, 11, 2):
+        put(m, x, 5, 2, (200, 200, 200))                           # pins
+        put(m, x, 11, 2, (200, 200, 200))
+    cylinder(m, 18.5, 13.5, 2.2, 2, 6, lambda x, y, z, e: (40, 60, 150) if z < 6 else (180, 180, 186))  # capacitor
+    m.box(7, 13, 2, 8, 14, 3, (200, 120, 40))                      # resistors
+    m.box(11, 14, 2, 12, 15, 3, (200, 120, 40))
+    for k in range(7):                                             # wire stub
+        put(m, 23 + k // 2, 16 + k // 3, 2, (190, 40, 34))
+    for x in range(18, 28):                                        # a loose fragment
+        for y in range(19, 24):
+            if x - 18 < (y - 19) * 2 + 3:
+                put(m, x, y, 0, shade(pcb, 0.85))
+    top_light(m)
+    return m
+
+
+def fiber_scrap():
+    """A tangled handful of stems, leaves and plant fibre."""
+    m = Model(32, 22, 8)
+    rng = random.Random(141)
+    greens = [(70, 112, 48), (96, 128, 56), (120, 104, 60), (88, 72, 44)]
+    for _ in range(26):                                            # strands
+        x, y, z = rng.uniform(4, 28), rng.uniform(4, 18), rng.uniform(0, 4)
+        a = rng.uniform(0, math.pi)
+        c = rng.choice(greens)
+        for k in range(rng.randint(8, 16)):
+            put(m, int(x), int(y), int(z), shade(c, 0.9 + 0.2 * rng.random()))
+            x += math.cos(a); y += math.sin(a) * 0.6; z += rng.uniform(-0.3, 0.35)
+            a += rng.uniform(-0.35, 0.35)
+            z = max(0, min(m.h - 1, z))
+    for _ in range(6):                                             # leaves
+        cx, cy = rng.randint(5, 26), rng.randint(4, 17)
+        for dx in range(-2, 3):
+            for dy in range(-1, 2):
+                if abs(dx) + abs(dy) * 2 <= 3:
+                    put(m, cx + dx, cy + dy, rng.randint(1, 4), (82, 134, 52))
+    top_light(m)
+    return m
+
+
+def plastic_scrap():
+    """Broken plastic: a curved beige casing shard, a white piece, a blue cap and a
+    red chunk."""
+    m = Model(30, 24, 9)
+    rng = random.Random(151)
+    beige = (206, 196, 168)
+    for x in range(2, 20):                                         # curved casing shard
+        for y in range(3, 14):
+            if (x - 2) + (y - 3) * 0.6 > 20:
+                continue
+            z = int(3 * math.sin((y - 3) / 10.0 * math.pi))
+            put(m, x, y, z, shade(beige, 0.92 + 0.12 * rng.random()))
+            put(m, x, y, z + 1, beige)
+    for x in range(14, 27):                                        # white flat piece
+        for y in range(13, 21):
+            if (x - 14) * 0.7 + (20 - y) < 9:
+                put(m, x, y, 0, (232, 232, 228))
+    cylinder(m, 7, 18, 3.2, 0, 3, lambda x, y, z, e: (40, 90, 200) if e or z == 3 else (30, 70, 160))  # cap
+    m.box(22, 4, 0, 26, 8, 2, (196, 46, 40))                       # red chunk
+    m.box(23, 5, 3, 25, 7, 3, (210, 60, 52))
+    top_light(m)
+    return m
+
+
+def broken_glass():
+    """A scatter of jagged pale glass shards."""
+    m = Model(30, 24, 5)
+    rng = random.Random(161)
+    tints = [(176, 214, 220), (150, 196, 206), (200, 230, 234), (130, 176, 190)]
+    for _ in range(11):
+        cx, cy = rng.uniform(6, 24), rng.uniform(6, 18)
+        size = rng.uniform(4.0, 7.0)
+        pts = [(cx + size * math.cos(a), cy + size * math.sin(a))
+               for a in sorted(rng.uniform(0, 2 * math.pi) for _ in range(3))]
+        c = rng.choice(tints)
+        z = rng.randint(0, 2)
+        for x in range(int(cx - size) - 1, int(cx + size) + 2):
+            for y in range(int(cy - size) - 1, int(cy + size) + 2):
+                px, py = x + 0.5, y + 0.5
+                signs = []
+                for i in range(3):
+                    (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % 3]
+                    signs.append((x2 - x1) * (py - y1) - (y2 - y1) * (px - x1) >= 0)
+                if all(signs) or not any(signs):
+                    edge = rng.random() < 0.3
+                    put(m, x, y, z, (236, 248, 250) if edge else c)   # glints along the edges
+    top_light(m, 1.04)
+    return m
+
+
 # --------------------------------------------------------------------------
 # Icons: an orthographic ray cast of the model
 # --------------------------------------------------------------------------
@@ -443,6 +627,9 @@ PICKUPS = [
     ("SVSC", scrap_metal), ("SVCL", cloth), ("SVCH", chemicals), ("SVWD", wood_planks),
     ("SVWR", wiring), ("SVSP", switch_part), ("SVFD", canned_food), ("SVDW", dirty_water),
     ("SVCW", clean_water), ("SVBD", bandage), ("SVMK", medkit), ("SVBK", barricade_kit),
+    ("SVRM", raw_meat), ("SVEC", electronic_scrap), ("SVFB", fiber_scrap),
+    ("SVPT", plastic_scrap), ("SVGL", broken_glass),
+    ("SVCO", metal_cogs), ("SVKM", cooked_meat),
 ]
 
 

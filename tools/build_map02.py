@@ -150,6 +150,7 @@ PANELS += [(x, 704, False) for x in (-192, 0, 192)]
 PLAYER = 1
 BLAST_DOOR = 20009
 COUNTER, DRAWERS, OFFICE_CHAIR, LOBBY_CHAIR, COFFEE_TABLE, PLANT = 20060, 20061, 20062, 20063, 20064, 20065
+MONITOR = 20097                                               # SurvDeskMonitor (on the desk)
 SIGN, ELEV_DOOR, ELEV_PANEL, STALL, TOILET, SINK, MIRROR = 20066, 20067, 20068, 20069, 20070, 20071, 20072
 SWING_DOOR = 20073
 BREAK_TABLE, KITCHEN_CHAIR, KITCHEN_COUNTER, KITCHEN_CABINET, MICROWAVE, FRIDGE = range(20074, 20080)
@@ -184,8 +185,10 @@ def build_things():
         if i in (5, 9):
             t.append((x, 560, 270, DRAWERS, 0))
         else:
-            v = 1 if i == 0 else 2 if i == 13 else 3 if i in (3, 7, 11) else 0
+            v = 1 if i == 0 else 2 if i == 13 else 0
             t.append((x, 560, 270, COUNTER, v))
+            if i in (3, 7, 11):                        # a monitor on the staff-side work surface
+                t.append((x, 568.5, 270, MONITOR, 0, 31))
     t.append((0, 546, 270, SIGN, SIGN_RECEPTION, 8))   # on the desk's front face, middle, under the band
     t += [(-144, 604, 265, OFFICE_CHAIR, 0), (-16, 600, 280, OFFICE_CHAIR, 0),
           (112, 620, 200, OFFICE_CHAIR, 1), (190, 606, 250, OFFICE_CHAIR, 0)]

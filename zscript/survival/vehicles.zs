@@ -135,6 +135,12 @@ class SurvMilitarySupplyBox : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 60;
+		SurvContainer.Drops "SurvWoodPlank 1-2, SurvScrapMetal 1";
+		SurvContainer.DebrisColor "80 88 52";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Military Supply Box";
 		Radius 16;
 		Height 20;

@@ -123,7 +123,9 @@ class SurvWrench : SurvTool
 		LineTrace(angle, invoker.REACH, pitch, TRF_THRUHITSCAN, player.viewz - pos.z, data: tr);
 		if (tr.HitType == TRACE_HitWall || tr.HitType == TRACE_HitFloor || tr.HitType == TRACE_HitCeiling)
 			A_StartSound("surv/wrenchmetal", CHAN_WEAPON, CHANF_OVERLAP, 0.8);
-		A_CustomPunch(dmg, true, CPF_NOTURN, "BulletPuff", invoker.REACH, 0, 0, null, "surv/wrenchhit", "");
+		// a crate or other breakable container knocks hollow instead of thudding
+		Sound hit = (tr.HitType == TRACE_HitActor && tr.HitActor is "SurvContainer") ? "surv/knock" : "surv/wrenchhit";
+		A_CustomPunch(dmg, true, CPF_NOTURN, "BulletPuff", invoker.REACH, 0, 0, null, hit, "");
 	}
 }
 

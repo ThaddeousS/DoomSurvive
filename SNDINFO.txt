@@ -11,9 +11,15 @@ surv/wrenchhit      svwhit      // wrench hits a creature
 surv/wrenchmetal    svwmtl      // wrench hits a wall / floor; breaking down a wall pipe
 surv/spark          svspk       // SurvGenerator's sparking panel
 surv/hum            svhum       // SurvGenerator's looping hum
+surv/mwhum          svmwhum     // SurvMicrowave cooking (loop)
+surv/mwding         svmwdng     // SurvMicrowave done
+surv/genstart       svgenst     // SurvGenerator starting up (metal cogs fitted)
+surv/genrun         svgenrun    // SurvGenerator running (loop)
 surv/creak          svcreak     // swing door opening
 surv/locked         svlockd     // locked swing door: latch rattle
 surv/search         svsrch      // first search of a container
+surv/knock          svknock     // melee hit on a breakable container
+surv/break          svbreak     // a container smashed apart
 surv/pickup         svpkup      // picking up an item; using one with no sound of its own
 surv/craft          svcraft     // crafting something
 surv/eat            sveat       // eating
