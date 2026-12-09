@@ -92,6 +92,7 @@ DoomEdNums
 	20092 = SurvJanitorShelf
 	20093 = SurvMopBucket
 	20094 = SurvWetFloorSign
+	20095 = SurvPistol
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).

@@ -18,7 +18,7 @@ from make_standalone import FREEDOOM_WAD, IWAD_FILE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
-SKIP_DIRS = {".git", ".vscode", "tools", "dist", "standalone", "__pycache__", ".claude"}
+SKIP_DIRS = {".git", ".vscode", "tools", "dist", "standalone", "__pycache__", ".claude", "references"}
 SKIP_FILES = {"CLAUDE.md", "README.md", ".gitignore", ".gitattributes"}
 MAP_LUMPS = {"THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS",
              "REJECT", "BLOCKMAP", "BEHAVIOR", "SCRIPTS", "TEXTMAP", "ZNODES", "DIALOGUE", "ENDMAP"}
@@ -56,7 +56,7 @@ def own_lump_names(arcs):
     out = set()
     for arc in arcs:
         folder, _, fname = arc.rpartition("/")
-        if folder in OWN_LUMP_DIRS:
+        if folder.split("/")[0] in OWN_LUMP_DIRS:             # sprites/<object>/ too
             out.add(os.path.splitext(fname)[0].upper()[:8])
     return out
 

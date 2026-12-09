@@ -63,7 +63,7 @@ class SurvWallPipe : Actor
 		}
 		broken = true;
 		SetStateLabel("Broken");
-		A_StartSound("plats/pt1_stop", CHAN_BODY);
+		A_StartSound("surv/wrenchmetal", CHAN_BODY);
 		p.GiveInventory("SurvScrapMetal", n);	// counts as receiving it (recipe unlock rolls)
 		p.Notify(String.Format("You break down the pipes. +%d Scrap Metal", n));
 		return true;

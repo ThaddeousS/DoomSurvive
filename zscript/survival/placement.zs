@@ -23,7 +23,7 @@ class SurvPlaceableItem : Inventory
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks
 		Inventory.InterHubAmount 999;
 		SurvPlaceableItem.StackSize 1;
-		Inventory.PickupSound "misc/i_pkup";
+		Inventory.PickupSound "surv/pickup";
 	}
 
 	override bool Use(bool pickup)

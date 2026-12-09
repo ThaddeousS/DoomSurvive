@@ -20,6 +20,7 @@ defaultbind c surv_crafting
 defaultbind h surv_drinkkey
 defaultbind f surv_healkey
 defaultbind t surv_clockkey
+defaultbind r +reload
 defaultbind "=" surv_nightkey
 defaultbind kp+ surv_nightkey
 defaultbind - surv_daykey

@@ -55,7 +55,7 @@ class SurvContainer : Actor
 			if (data) data.RollLoot(lootTable, contentClass, contentAmount);
 			if (data && extraLoot != 'None') data.RollLoot(extraLoot, contentClass, contentAmount);
 			SetStateLabel("Searched");
-			A_StartSound("misc/w_pkup", CHAN_BODY);
+			A_StartSound("surv/search", CHAN_BODY);
 		}
 		p.openContainer = self;
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvLootMenu');

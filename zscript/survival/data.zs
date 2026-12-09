@@ -471,7 +471,7 @@ class SurvData : StaticEventHandler
 			who.TakeInventory(r.inItems[i], r.inCounts[i]);
 		}
 		who.GiveInventory(r.output, r.outCount);
-		who.A_StartSound("misc/w_pkup", CHAN_ITEM, CHANF_UI);
+		who.A_StartSound("surv/craft", CHAN_ITEM, CHANF_UI);
 		return "\cdCrafted " .. r.OutputName() .. ".";
 	}
 }

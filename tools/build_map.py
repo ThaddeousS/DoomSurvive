@@ -47,7 +47,7 @@ EXIT_DOOR_FACE = "EXITDOOR"
 
 # Editor numbers. Custom ones are declared in MAPINFO (DoomEdNums).
 T = {
-    "player": 1, "zombie": 3004, "shotgunner": 9, "imp": 3001, "demon": 3002,
+    "player": 1, "wrench": 20021, "pistol": 20095, "clip": 2007, "zombie": 3004, "shotgunner": 9, "imp": 3001, "demon": 3002,
     "barrel": 2035, "techlamp": 85, "floorlamp": 2028,
     "crate": 20001, "locker": 20002, "corpse": 20003, "watertank": 20004,
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
@@ -66,6 +66,8 @@ T = {
 THINGS = [
     # Barracks (start)
     (3, 4, "player", 0, 0, 0),
+    (4, 4, "pistol", 0, 8, 0), (4, 4, "clip", 0, 16, -20),     # test: SurvPistol + ammo
+    (4, 4, "wrench", 0, 8, 24),                                 # test: SurvWrench
     (2, 1, "locker", 270, 0, 18), (4, 1, "locker", 270, 0, 18), (6, 1, "locker", 270, 0, 18),
     (8, 7, "crate", 180, 0, -8),
     (8, 1, "floorlamp", 0, 0, 0), (1, 7, "techlamp", 0, 0, 0),

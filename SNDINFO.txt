@@ -1,0 +1,20 @@
+// Sound definitions: logical name -> lump (sounds/<lump>.wav, made by tools/make_sounds.py).
+// Code plays the logical names (A_StartSound("surv/pistol")).
+
+surv/pistol         svpist      // SurvPistol shot
+surv/pistoldry      svpdry      // SurvPistol fired with no ammo
+surv/cylopen        svcylop     // SurvPistol reload: cylinder swings out
+surv/roundin        svround     // SurvPistol reload: one round thumbed in
+surv/cylclose       svcylcl     // SurvPistol reload: cylinder snapped shut
+surv/swing          svwswg      // wrench swing
+surv/wrenchhit      svwhit      // wrench hits a creature
+surv/wrenchmetal    svwmtl      // wrench hits a wall / floor; breaking down a wall pipe
+surv/spark          svspk       // SurvGenerator's sparking panel
+surv/hum            svhum       // SurvGenerator's looping hum
+surv/creak          svcreak     // swing door opening
+surv/locked         svlockd     // locked swing door: latch rattle
+surv/search         svsrch      // first search of a container
+surv/pickup         svpkup      // picking up an item; using one with no sound of its own
+surv/craft          svcraft     // crafting something
+surv/eat            sveat       // eating
+surv/drink          svdrink     // drinking
