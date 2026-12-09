@@ -58,7 +58,7 @@ class SurvCraftingTableKit : SurvPlaceableItem
 	Default
 	{
 		Tag "Crafting Table";
-		Inventory.Icon "SVCIA0";
+		Inventory.Icon "SVCIICON";
 		Inventory.PickupMessage "Picked up a crafting table (flat-packed).";
 		SurvPlaceableItem.PlaceClass "SurvCraftingTable";
 		SurvPlaceableItem.GhostClass "SurvCraftingTableGhost";

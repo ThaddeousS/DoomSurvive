@@ -111,6 +111,9 @@ def gather_ours():
     if os.path.exists(tx):
         o["textures"] |= {m.upper() for m in re.findall(r'(?im)^\s*(?:wall|flat|texture|graphic|sprite)\s+"?(\w+)', read(tx))}
     o["sprites"] = {n[:4] for n in our_files("sprites")}
+    vd = os.path.join(ROOT, "VOXELDEF.txt")
+    if os.path.exists(vd):  # a sprite may exist only as voxel models (the item pickups)
+        o["sprites"] |= {m[:4].upper() for m in re.findall(r'(?m)^\s*(\w{5,6})\s*=', read(vd))}
     o["fonts"] = {d.upper() for d in os.listdir(os.path.join(ROOT, "fonts"))} if os.path.isdir(os.path.join(ROOT, "fonts")) else set()
     o["music"] = our_files("music")
     o["sounds"] = set()

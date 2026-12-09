@@ -1,8 +1,11 @@
-"""Where each sprite lives: sprites/<object>/<NAME>.png, one folder per object.
+"""Where each sprite and voxel model lives, one folder per object:
+sprites/<object>/<NAME>.png and voxels/<object>/<name>.kvx.
 
 The engine finds sprites in any subfolder of sprites/ by file name (the lump name),
-so folders are only for us. Tools that write sprites call sprite_path(name).
-A new sprite prefix must be added to DIRS (sprite_path refuses unknown ones).
+so those folders are only for us; VOXELDEF names each model by its full path.
+Tools that write sprites call sprite_path(name), models voxel_path(name).
+A new prefix must be added to DIRS (or ITEM_DIRS for a voxel-only item pickup);
+both refuse unknown ones.
 """
 import os
 
@@ -15,15 +18,11 @@ DIRS = {
     "SVWN": "wrench", "SVWP": "wrench",                 # first person, pickup
     "SVPS": "pistol", "SVPG": "pistol",                 # first person, pickup
     "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol",  # reload: gun frames, left hand, casing
-    # materials
-    "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
-    "SVWR": "wiring", "SVSP": "switch_part",
-    # consumables
-    "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
-    "SVBD": "bandage", "SVMK": "medkit",
+    # (item pickups - materials, food, water, medical, kits - have no sprite images:
+    #  voxel models + graphics/icons/, tools/make_pickups.py)
     # fortifying / placing
-    "SVBK": "barricade", "SVBR": "barricade",           # kit, placed barricade
-    "SVCI": "crafting_table", "SVCT": "crafting_table", "SVCG": "crafting_table",  # kit, table, ghost
+    "SVBR": "barricade",                                # placed barricade
+    "SVCT": "crafting_table", "SVCG": "crafting_table", # table, ghost
     # containers
     "SVCR": "crate", "SVLK": "locker", "SVDK": "desk", "SVPC": "computer",
     "SVTC": "trash_can", "SVWT": "water_tank", "SVMB": "supply_box",
@@ -46,6 +45,27 @@ DIRS = {
     # effects
     "SVSM": "smoke", "SVFL": "fire",
 }
+
+# item pickups: voxel models only (tools/make_pickups.py), no sprite images
+ITEM_DIRS = {
+    "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
+    "SVWR": "wiring", "SVSP": "switch_part",
+    "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
+    "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade",
+}
+
+VOXELS = os.path.join(ROOT, "voxels")
+
+
+def voxel_path(name):
+    """Full path for voxel model `name` (e.g. 'svlka'); creates its folder."""
+    prefix = name[:4].upper()
+    folder = DIRS.get(prefix) or ITEM_DIRS.get(prefix)
+    if not folder:
+        raise KeyError("voxel %s: add its prefix %s to DIRS or ITEM_DIRS in tools/sprite_dirs.py" % (name, prefix))
+    d = os.path.join(VOXELS, folder)
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, name.lower() + ".kvx")
 
 
 def sprite_dir(name):
