@@ -81,7 +81,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         1 = row end with both armrests; torn cushion picked from position), SurvCoffeeTable
                         20064, SurvPottedPlant 20065 (1 wilted, 2 knocked over / not solid),
                         SurvSign 20066 (flat plate, back at its position: 0 RECEPTION, 1 ELEVATORS, 2 RESTROOMS,
-                        3 MEN, 4 WOMEN). Powered-down elevators: SurvElevatorDoor 20067 (at the back of an alcove;
+                        3 MEN, 4 WOMEN, 5 EMPLOYEES ONLY, 6 MECHANICAL). Powered-down elevators: SurvElevatorDoor 20067 (at the back of an alcove;
                         0 shut, 1 notice taped on, 2 pried apart), SurvElevatorPanel 20068 (call buttons).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
@@ -91,8 +91,20 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, voxel
                         SVSD pivoted on the hinge, and turns it +-90 away from whoever opens it: use, a player
                         walking into it, or a monster bumping it; swings shut after CLOSE_DELAY with nobody
-                        within NEAR). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        within NEAR). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
+                        2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
+  kitchen.zs            MAP02 staff break room, all voxel: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075
+                        (1 knocked over; collision = full 32 height, or it's a step onto the table),
+                        SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink), SurvKitchenCabinet
+                        20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
+                        (dead fixture, NOGRAVITY, sits on the counter via UDMF height 36), SurvFridge 20079
+                        (searchable, loot "fridge", searched = door swung open)
+  utility.zs            MAP02 mechanical / janitor room, all voxel: SurvGenerator 20090 (wrecked backup generator,
+                        48x96; not solid, two SurvTruckBlockers along its length proxy use / prompt to it; sparks
+                        from its open control panel with a flash light + world/spark), SurvJanitorCart 20091 and
+                        SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
+                        SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid)
   salvage.zs            SurvWallPipe (ednum 20023): 64-unit voxel pipe segment along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -120,7 +132,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         its right seen from the front) and SurvFenceGate (20084, SVFG: the rammed road gate).
                         Drawing only (NOBLOCKMAP); the map lines under them block
   nature.zs             MAP01 canyon-floor scatter, voxel, arg0 = model (frame), angle varies it:
-                        SurvBoulder 20085 (SVBO, 4 sizes, solid; radius/height per variant in RADII/HEIGHTS),
+                        SurvBoulder 20085 (SVBO, 6 variants, solid; radius/height per variant in RADII/HEIGHTS;
+                        4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
   events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store)
@@ -133,9 +146,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   hud.zs                SurvStatusBar
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
-                        MAP01 -> MAP02 -> TEST_BED, all in hub cluster 1 (map state persists going back and forth)
+                        MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
+                        hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
-CVARINFO.txt            surv_showclock (user cvar toggled by T)
+CVARINFO.txt            surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
+                        player's X / Y / Z, facing angle and map name; on by default)
 MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
@@ -292,6 +307,12 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   (fallen from the cliffs), bushes, stone patches, scrub grass (some in boulders' lee). `scatter_free`
   keeps them off the fenced lot / road, the walkway, the door approach, the wrecks (TRUCKS) and the
   cliff foot; they keep clear of every other thing. BOULDER_R must match nature.zs RADII.
+- The first cliff ring (ring1, floor 48) can be jumped onto from the canyon floor. `ledge_barrier()`:
+  overlapping tall outcrops (boulder variants 4 / 5) along both cutting edges, canyon edge to the next
+  cliff, so nobody reaches the wreck (80 high) from the ledge. Nothing climbable may stand near them
+  (from on top of a 52-high boulder a jump reaches their tops). `ledge_things()` scatters boulders,
+  rocks, grass and bushes on the rest of ring1 (inside its polygons, away from its edges and from
+  the cutting, LEDGE_CLEAR). A player jumps about 36 high and can then step up 24.
 - A paved walkway ("path", SVPAVE, PATH_HW = the door recess's half width) runs from the front door
   straight down to the lot's lane. It cuts the canyon floor in two: "arena" is an east and a west
   polygon.
@@ -316,14 +337,24 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - Map-change lines in hub maps must be `repeatspecial`: a walk-over line clears its special after
   firing once, and the hub keeps that, so going back the way you came would do nothing. Vestibule -> 1280x896 lobby (pillars, recessed
   TLITE6_1 light panels, two shot-up / flickering) with seating groups, coffee tables, plants ->
-  14-segment front desk on an 8-unit staff platform -> back corridor whose walk-over Exit_Normal
-  line loads Next (TEST_BED). Things are (x, y, angle, type, arg0[, height]); `chair_row` gives the
+  14-segment front desk on an 8-unit staff platform. Behind the desk, in the lobby's north wall, an
+  EMPLOYEES ONLY swing door (KITCHEN_DOOR, the restroom door again, line id 3; its doorway is D/G too)
+  opens on the staff break room ("K", KITCHEN_X / KITCHEN_S..KITCHEN_N, `kitchen_things()`): counter run
+  along the north wall with a sink, two searchable cupboards and the microwave, the fridge in the
+  north-east corner, a table with four chairs. MAP02 has no exit forward any more (the old back
+  corridor and its Exit_Normal line are gone). West of the elevator hallway, a locked steel swing door
+  (MECH_DOOR, line id 4, arg1 LOCKED | STEEL, doorway regions "W" / "Z") with a MECHANICAL sign leads to
+  the mechanical / janitor room ("U", dark, flickering, `mech_things()`): a strip behind the lobby's north
+  wall (MECH_X, MECH_S..MECH_N) plus a bigger block past the lobby's west wall (MECH_WEST; the grid's X0
+  is -896 for it) holding the sparking generator; lockers, janitor shelf, cart, mop bucket, wet floor
+  sign. Nothing unlocks the door yet. Things are (x, y, angle, type, arg0[, height or None[, arg1]]); `chair_row` gives the
   seat at the row's right end (seen from the front) arg0 1.
   Off the lobby's north wall, either side of the desk (signs above): left hallway -> elevator hall
   ("E", red emergency light via SECTOR_EXTRA lightcolor) with six elevators in 64x32 alcoves ("A"),
   right hallway -> restroom hall ("R") -> men's ("M") and women's ("N", flickers) rooms through
   96-high doorways split in half ("D" hall side, "G" room side); the D/G line is the swing door's
-  blocking line (UDMF `id` from DOOR_IDS). Both side hallways are 80 wide (ELEV_HALL_X / REST_HALL_X). Each restroom: three stalls on the north wall (`stalls()`; toilets only in
+  blocking line (UDMF `id` from DOOR_IDS, looked up by x). Every DOOR_IDS door needs its own
+  SurvSwingDoor thing, placed once (restroom_things places only the restroom ones). Both side hallways are 80 wide (ELEV_HALL_X / REST_HALL_X). Each restroom: three stalls on the north wall (`stalls()`; toilets only in
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).

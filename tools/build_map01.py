@@ -429,7 +429,7 @@ FENCE_END_POST = 9
 # scrub grass (some tucked against boulders) and bushes, kept off the fenced lot and road,
 # the walkway, the door approach, the wrecks and the cliff foot.
 BOULDER, ROCKS, SCRUB_GRASS, BUSH = 20085, 20086, 20087, 20088
-BOULDER_R = (28, 20, 38, 15)     # SurvBoulder radius per variant (nature.zs RADII)
+BOULDER_R = (28, 20, 38, 15, 30, 25)   # SurvBoulder radius per variant (nature.zs RADII)
 SCATTER = [(BOULDER, 16), (BUSH, 20), (ROCKS, 45), (SCRUB_GRASS, 55)]
 SCATTER_R = ARENA_R - 2 * RING_NOISE    # stay inside the ragged cliff foot
 
@@ -483,6 +483,85 @@ def scatter_things(existing):
             placed.append((x, y, rad))
             if typ == BOULDER:
                 boulders.append((x, y, rad))
+            t.append((x, y, rng.randrange(360), typ, v))
+            n += 1
+    return t
+
+
+# The first cliff ring ("ring1", RING_FLOOR[0] = 48) is low enough to jump up onto, and
+# from its edge by the cutting the wreck (80 high) is in reach. Tall outcrops (boulder
+# variants 4 / 5, too tall to jump onto) wall off the ledge on both sides of the cutting,
+# from the canyon-side edge back to the next cliff. The rest of the ring gets its own scatter.
+OUTCROP, SLAB = 4, 5
+LEDGE_SCATTER = [(BOULDER, 14), (BUSH, 16), (ROCKS, 36), (SCRUB_GRASS, 46)]
+LEDGE_CLEAR = 300            # no ledge scatter within this of the cutting (x) south of y = -1350
+
+
+def point_in_poly(x, y, poly):
+    inside = False
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (x1 - x0) * (y - y0) / (y1 - y0):
+            inside = not inside
+    return inside
+
+
+def edge_distance(x, y, poly):
+    best = 1e9
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = x1 - x0, y1 - y0
+        t = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy or 1)))
+        best = min(best, math.hypot(x - x0 - t * dx, y - y0 - t * dy))
+    return best
+
+
+def ledge_barrier(mouth_y, portal_y):
+    """Overlapping tall rocks along both cutting edges, plus one at the canyon-side corner.
+    Nothing climbable may stand near them: standing on a 52-high boulder, a jump reaches
+    their tops."""
+    rng = random.Random(606)
+    t = []
+    n = 5
+    for side in (1, -1):
+        for i in range(n):
+            v = (OUTCROP, SLAB)[(i + (side < 0)) % 2]
+            r = BOULDER_R[v]
+            y = round(mouth_y - 16 + (portal_y + 14 - (mouth_y - 16)) * i / (n - 1))
+            x = side * (TUNNEL_HW + r + 4 + rng.randrange(4))
+            t.append((x, y, rng.randrange(360), BOULDER, v))
+        # a tall one at the corner too: a normal boulder here would be a step up onto the row
+        t.append((side * (TUNNEL_HW + 96), mouth_y - 40, rng.randrange(360), BOULDER, (SLAB, OUTCROP)[side < 0]))
+    return t
+
+
+def ledge_things(sectors, existing):
+    """Random rocks and plants on the first cliff ring, away from its edges and the cutting."""
+    polys = [s.poly for s in sectors if s.name == "ring1"]
+    rng = random.Random(5151)
+    placed = [(x, y, 24) for x, y, *_ in existing]
+    t = []
+    for typ, count in LEDGE_SCATTER:
+        n = tries = 0
+        while n < count and tries < 20000:
+            tries += 1
+            a = rng.uniform(0, 2 * math.pi)
+            r = rng.uniform(ARENA_R - RING_NOISE * 2, RING_R[0] + RING_NOISE * 2)
+            x, y = round(r * math.cos(a)), round(r * math.sin(a))
+            if abs(x) < LEDGE_CLEAR and y < -1350:
+                continue
+            if typ == BOULDER:
+                v = rng.choice((0, 1, 1, 3, 3, 3, 2, OUTCROP, SLAB))
+                rad = BOULDER_R[v] + 6
+            else:
+                v = rng.randrange(3 if typ == BUSH else 4)
+                if typ == BUSH and rng.random() < 0.5:
+                    v = 2 if rng.random() < 0.4 else v
+                rad = {BUSH: 26, ROCKS: 20, SCRUB_GRASS: 18}[typ]
+            poly = next((p for p in polys if point_in_poly(x, y, p)), None)
+            if not poly or edge_distance(x, y, poly) < rad + 10:
+                continue
+            if any(math.hypot(x - px, y - py) < rad + pr for px, py, pr in placed):
+                continue
+            placed.append((x, y, rad))
             t.append((x, y, rng.randrange(360), typ, v))
             n += 1
     return t
@@ -639,7 +718,9 @@ def main():
     things += convoy_things()
     things += tunnel_things(PORTAL_Y[0])
     things += fence_things(MOUTH_Y[0])
+    things += ledge_barrier(MOUTH_Y[0], PORTAL_Y[0])
     things += scatter_things(things)
+    things += ledge_things(sectors, things)
 
     out = ['namespace = "zdoom";', ""]
 

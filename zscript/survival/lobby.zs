@@ -227,6 +227,12 @@ class SurvSign : SurvProp
 	Women:
 		SVRS E -1;
 		Stop;
+	Employees:
+		SVRS F -1;
+		Stop;
+	Mechanical:
+		SVRS G -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
@@ -234,6 +240,8 @@ class SurvSign : SurvProp
 		if (v == 2) return ResolveState("Restrooms");
 		if (v == 3) return ResolveState("Men");
 		if (v == 4) return ResolveState("Women");
+		if (v == 5) return ResolveState("Employees");
+		if (v == 6) return ResolveState("Mechanical");
 		return null;
 	}
 }
@@ -455,6 +463,9 @@ class SurvSwingDoor : Actor
 	const SWING_SPEED = 6;		// degrees per tic
 	const CLOSE_DELAY = 35;		// tics with nobody near before it swings shut
 	const NEAR = 72;		// "near" = within this of the doorway centre
+	// arg1 flags
+	const LOCKED = 1;		// won't open for anyone (use: "Locked.")
+	const STEEL = 2;		// steel service-door leaf instead of the restroom one
 
 	Line doorLine;
 	Actor leaf;
@@ -487,11 +498,18 @@ class SurvSwingDoor : Actor
 		if (i >= 0) doorLine = level.lines[i];
 		Vector2 hinge = pos.xy + HALF_W * (cos(angle - 90), sin(angle - 90));
 		leaf = Spawn("SurvSwingDoorLeaf", (hinge, pos.z), ALLOW_REPLACE);
-		if (leaf) leaf.angle = angle;
+		if (leaf)
+		{
+			leaf.angle = angle;
+			if (args[1] & STEEL) leaf.SetStateLabel("Steel");
+		}
 	}
+
+	clearscope bool IsLocked() const { return args[1] & LOCKED; }
 
 	clearscope String GetPrompt() const
 	{
+		if (IsLocked()) return "Open Door (Locked)";
 		return (targetSwing == 0 && swing == 0) ? "Open Door" : "Close Door";
 	}
 
@@ -519,6 +537,14 @@ class SurvSwingDoor : Actor
 
 	override bool Used(Actor user)
 	{
+		if (IsLocked())
+		{
+			let p = SurvivorPlayer(user);
+			if (p) p.Notify("\cgLocked. It won't budge.");
+			user.A_StartSound("*usefail", CHAN_VOICE);
+			A_StartSound("doors/dr1_clos", CHAN_BODY, volume: 0.25);	// the latch rattles
+			return true;
+		}
 		if (targetSwing == 0) OpenFor(user);
 		else Shut();
 		return true;
@@ -546,7 +572,7 @@ class SurvSwingDoor : Actor
 			if (a == self || a.health <= 0 || !(a.player || a.bIsMonster)) continue;
 			if ((a.pos.xy - pos.xy).Length() > NEAR) continue;
 			someoneNear = true;
-			if (targetSwing == 0 && Pushing(a)) OpenFor(a);
+			if (targetSwing == 0 && !IsLocked() && Pushing(a)) OpenFor(a);
 		}
 		// close behind them
 		if (targetSwing != 0)
@@ -583,6 +609,9 @@ class SurvSwingDoorLeaf : Actor
 	{
 	Spawn:
 		SVSD A -1;
+		Stop;
+	Steel:
+		SVSD B -1;
 		Stop;
 	}
 }

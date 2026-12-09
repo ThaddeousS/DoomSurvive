@@ -79,6 +79,19 @@ DoomEdNums
 	20071 = SurvSink
 	20072 = SurvMirror
 	20073 = SurvSwingDoor
+	// MAP02 employee break room (kitchen.zs)
+	20074 = SurvBreakTable
+	20075 = SurvKitchenChair
+	20076 = SurvKitchenCounter
+	20077 = SurvKitchenCabinet
+	20078 = SurvMicrowave
+	20079 = SurvFridge
+	// MAP02 mechanical / janitor room (utility.zs)
+	20090 = SurvGenerator
+	20091 = SurvJanitorCart
+	20092 = SurvJanitorShelf
+	20093 = SurvMopBucket
+	20094 = SurvWetFloorSign
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).
