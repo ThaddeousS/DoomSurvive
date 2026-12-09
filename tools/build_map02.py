@@ -4,8 +4,10 @@ Run:  python tools/build_map02.py
 
 The player comes in from MAP01's blast door into a vestibule and steps into a big reception room: a lobby with rows of waiting
 chairs, coffee tables and potted plants, and to the north the front desk (a long
-counter of voxel segments) on a raised staff platform. Behind the desk a corridor
-leads further in; its walk-over exit line loads Next (MAPINFO, TEST_BED).
+counter of voxel segments) on a raised staff platform. Behind the desk an
+EMPLOYEES ONLY swing door (the restrooms' SurvSwingDoor) opens on the staff break room:
+a kitchen counter along the back wall (sink, searchable cupboards, a microwave, the
+fridge) and a table with chairs (kitchen.zs).
 The vestibule's south wall holds the same blast door as MAP01's entrance
 (SurvBlastDoor, 128x128, facing in); behind it a short hall ends in a walk-over
 Teleport_NewMap line back to MAP01, player start 1 (outside the facility door).
@@ -34,7 +36,7 @@ OUT = os.path.join(ROOT, "maps", "MAP02.wad")
 MAP_NAME = "MAP02"
 
 CELL = 16                     # grid cell; regions are mostly multiples of 32, the side hallways 80 wide
-X0, X1 = -640, 640            # grid extent (map units)
+X0, X1 = -896, 640            # grid extent (map units); west of -640 only the mechanical room
 Y0, Y1 = -416, 1408
 
 # region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
@@ -45,14 +47,16 @@ REGIONS = {
     "F": (0, 200, "FLAT1", "TLITE6_1", 150, "STARTAN3", None, 65, False),     # shot-up panels (flicker)
     "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "STARTAN3", "STEP1", 0, False),  # staff platform
     "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 196, "STARTAN3", "STEP1", 0, False), # light panels over it
-    "C": (0, 128, "FLOOR0_6", "CEIL1_1", 112, "STARGR1", None, 65, False),     # back corridor
-    "X": (0, 128, "FLOOR0_6", "CEIL1_1", 112, "STARGR1", None, 65, True),      # corridor end (exit)
+    "K": (0, 112, "FLOOR0_3", "CEIL3_5", 144, "STARTAN3", None, 0, False),     # staff break room
+    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 65, True),       # mechanical / janitor room
+    "W": (0, 96, "FLOOR0_6", "CEIL3_5", 136, "DOORSTOP", None, 0, True),       # its doorway, lobby half
+    "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
     "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
     "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
     "E": (0, 128, "FLAT1", "CEIL3_5", 144, "STARTAN3", None, 0, False),        # elevator hallway + hall
     "A": (0, 112, "FLAT1", "CEIL3_5", 128, "DOORSTOP", None, 0, True),          # elevator door alcoves
     "R": (0, 128, "FLAT1", "CEIL3_5", 136, "STARTAN3", None, 0, False),        # restroom hallway + hall
-    "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # restroom doorways, hall half
+    "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
     "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
     "M": (0, 128, "SVTILEF", "CEIL3_5", 144, "SVTILEW", None, 0, False),       # men's room
     "N": (0, 128, "SVTILEF", "CEIL3_5", 128, "SVTILEW", None, 65, False),      # women's room (flickers)
@@ -70,7 +74,17 @@ REST_S, REST_N = 1184, 1376   # the restrooms (y)
 MENS, WOMENS = (192, 384), (416, 608)
 MENS_DOOR, WOMENS_DOOR = (224, 288), (512, 576)
 DOOR_LINE_Y = 1168            # the restroom doors close across the middle of their doorways
-DOOR_IDS = {MENS_DOOR: 1, WOMENS_DOOR: 2}    # line id of each door's blocking line (SurvSwingDoor arg0)
+KITCHEN_DOOR = (-32, 32)      # the break room door, in the lobby's north wall behind the desk
+KITCHEN_DOOR_Y = LOBBY_N + 16 # where it closes (its doorway runs LOBBY_N .. LOBBY_N + 32)
+KITCHEN_X = (-160, 160)       # the break room
+KITCHEN_S, KITCHEN_N = LOBBY_N + 32, 1216
+MECH_DOOR = (-448, -384)      # the locked steel door to the mechanical room, lobby north wall
+MECH_DOOR_Y = LOBBY_N + 16
+MECH_X = (-880, -288)         # mechanical room: a strip behind the lobby wall (MECH_S..MECH_N) ...
+MECH_S, MECH_N = LOBBY_N + 32, 1008
+MECH_WEST = (-880, -656, 1200)  # ... and a bigger block at its west end, past the lobby's west wall, up to y 1200
+DOOR_IDS = {MENS_DOOR: 1, WOMENS_DOOR: 2, KITCHEN_DOOR: 3, MECH_DOOR: 4}   # line id of each door's blocking line (SurvSwingDoor arg0)
+SWING_LOCKED, SWING_STEEL = 1, 2  # SurvSwingDoor arg1 flags
 ELEV_HALL_X = (-272, -192)    # the side hallways off the lobby: 80 wide
 REST_HALL_X = (192, 272)
 STALL_W, STALL_D = 64, 64
@@ -81,10 +95,16 @@ def region_at(x, y):
     cx, cy = x + CELL / 2, y + CELL / 2
     if -128 <= cx < 128 and VEST_S <= cy < 0:
         return "V"
-    if -64 <= cx < 64 and 896 <= cy < 1344:
-        return "C"
-    if -64 <= cx < 64 and 1344 <= cy < 1408:
-        return "X"
+    if KITCHEN_DOOR[0] <= cx < KITCHEN_DOOR[1] and LOBBY_N <= cy < KITCHEN_S:       # break room doorway
+        return "D" if cy < KITCHEN_DOOR_Y else "G"
+    if KITCHEN_X[0] <= cx < KITCHEN_X[1] and KITCHEN_S <= cy < KITCHEN_N:
+        return "K"
+    if MECH_DOOR[0] <= cx < MECH_DOOR[1] and LOBBY_N <= cy < MECH_S:              # mechanical room doorway
+        return "W" if cy < MECH_DOOR_Y else "Z"
+    if MECH_X[0] <= cx < MECH_X[1] and MECH_S <= cy < MECH_N:
+        return "U"
+    if MECH_WEST[0] <= cx < MECH_WEST[1] and MECH_N <= cy < MECH_WEST[2]:
+        return "U"
     if -64 <= cx < 64 and HALL_S + 32 <= cy < VEST_S:
         return "H"
     if -64 <= cx < 64 and HALL_S <= cy < HALL_S + 32:
@@ -132,7 +152,11 @@ BLAST_DOOR = 20009
 COUNTER, DRAWERS, OFFICE_CHAIR, LOBBY_CHAIR, COFFEE_TABLE, PLANT = 20060, 20061, 20062, 20063, 20064, 20065
 SIGN, ELEV_DOOR, ELEV_PANEL, STALL, TOILET, SINK, MIRROR = 20066, 20067, 20068, 20069, 20070, 20071, 20072
 SWING_DOOR = 20073
-SIGN_RECEPTION, SIGN_ELEVATORS, SIGN_RESTROOMS, SIGN_MEN, SIGN_WOMEN = range(5)
+BREAK_TABLE, KITCHEN_CHAIR, KITCHEN_COUNTER, KITCHEN_CABINET, MICROWAVE, FRIDGE = range(20074, 20080)
+SIGN_RECEPTION, SIGN_ELEVATORS, SIGN_RESTROOMS, SIGN_MEN, SIGN_WOMEN, SIGN_EMPLOYEES, SIGN_MECHANICAL = range(7)
+LOCKER = 20002
+GENERATOR, JANITOR_CART, JANITOR_SHELF, MOP_BUCKET, WET_FLOOR_SIGN = range(20090, 20095)
+SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
 D_ZOMBIE, D_SHOTGUN, D_IMP, D_DEMON = 20030, 20031, 20033, 20034
 GIBBED_MARINE, GIBS, BLOOD_POOL = 10, 24, 80
@@ -184,7 +208,7 @@ def build_things():
     t += [(-400, 16, 90, TRASH_CAN, 0), (400, 16, 90, TRASH_CAN, 0), (ELEV_HALL_X[0] - 18, LOBBY_N - 16, 270, TRASH_CAN, 0)]   # last: against the wall, left of the elevator hallway
     # the battle came through here
     t += [(100, 470, 200, D_ZOMBIE, 0), (-260, 380, 30, D_IMP, 0), (380, 690, 120, D_SHOTGUN, 0),
-          (0, 1100, 270, D_DEMON, 0), (90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 0),
+          (90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 0),
           (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 0),
           (-180, 120, 0, BLOOD_POOL, 0)]
     # a few pickups
@@ -192,7 +216,7 @@ def build_things():
     # signs over the two hallways (on the lobby's north wall, above the 128-high openings)
     t += [(sum(ELEV_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_ELEVATORS, 150),
           (sum(REST_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_RESTROOMS, 150)]
-    t += elevator_things() + restroom_things()
+    t += elevator_things() + restroom_things() + kitchen_things() + mech_things()
     return t
 
 
@@ -248,14 +272,61 @@ def restroom_things():
     t += [(MENS_DOOR[1] + 48, REST_HALL[1] - 1, 270, SIGN, SIGN_MEN, 60),
           (WOMENS_DOOR[0] - 40, REST_HALL[1] - 1, 270, SIGN, SIGN_WOMEN, 60)]
     t += [(360, REST_S + 16, 90, TRASH_CAN, 0), (440, REST_S + 16, 90, TRASH_CAN, 0)]
-    for door, line_id in DOOR_IDS.items():                                   # swing doors, push side = hall
-        t.append((sum(door) // 2, DOOR_LINE_Y, 270, SWING_DOOR, line_id))
+    for door in (MENS_DOOR, WOMENS_DOOR):                                    # swing doors, push side = hall
+        t.append((sum(door) // 2, DOOR_LINE_Y, 270, SWING_DOOR, DOOR_IDS[door]))
     t += [(300, 1250, 0, BLOOD_POOL, 0), (420, 1120, 200, D_ZOMBIE, 0), (560, 1260, 0, GIBS, 0)]
     STALL_LINES[:] = lines
     return t
 
 
 STALL_LINES = []        # filled by restroom_things(): (a, b, region) blocking lines
+
+
+def mech_things():
+    """The mechanical / janitor room behind a locked steel swing door: the wrecked backup
+    generator in the west block (control panel facing into the room, sparking), lockers at
+    the strip's east end, the janitor's shelf, cart, mop bucket and a wet floor sign."""
+    t = []
+    t.append((sum(MECH_DOOR) // 2, MECH_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[MECH_DOOR], None,
+              SWING_LOCKED | SWING_STEEL))
+    t.append((sum(MECH_DOOR) // 2, LOBBY_N - 1, 270, SIGN, SIGN_MECHANICAL, 100))
+    gx = (MECH_WEST[0] + MECH_WEST[1]) // 2 - 16
+    t.append((gx, 1104, 90, GENERATOR, 0))                    # length north-south, panel on its east side
+    t += [(gx + 44, 1060, 0, SCRAP, 0), (gx + 52, 1150, 0, SCRAP, 0)]   # bits blown off it
+    for x in (MECH_X[1] - 12, MECH_X[1] - 36, MECH_X[1] - 60):          # lockers on the north wall
+        t.append((x, MECH_N - 13, 270, LOCKER, 0))
+    t.append((-540, MECH_N - 1, 270, JANITOR_SHELF, 0))       # back against the north wall
+    t.append((-620, MECH_S + 30, 0, JANITOR_CART, 0))
+    t.append((-520, MECH_S + 24, 30, MOP_BUCKET, 0))
+    t.append((-352, MECH_S + 18, 200, WET_FLOOR_SIGN, 0))
+    return t
+
+
+def kitchen_things():
+    """The staff break room: counter run along the north wall (sink, two searchable
+    cupboards, the microwave on the counter), the fridge in the north-east corner, a
+    table with four chairs (one knocked over), and the fighting that reached it."""
+    t = []
+    cy = KITCHEN_N - 12                                       # counter segments: back to the wall
+    for i, x in enumerate(range(KITCHEN_X[0] + 16, KITCHEN_X[1] - 32, 32)):
+        if x in (-112, 48):
+            t.append((x, cy, 270, KITCHEN_CABINET, 0))
+        else:
+            t.append((x, cy, 270, KITCHEN_COUNTER, 1 if x == -48 else 0))
+    t.append((80, KITCHEN_N - 13, 270, MICROWAVE, 0, 36))      # on the counter, near the back
+    t.append((KITCHEN_X[1] - 16, KITCHEN_N - 14, 270, FRIDGE, 0))
+    tx, ty = -8, 1056                                         # table, chairs facing it
+    t.append((tx, ty, 0, BREAK_TABLE, 0))
+    t += [(tx, ty - 34, 90, KITCHEN_CHAIR, 0), (tx + 34, ty + 4, 180, KITCHEN_CHAIR, 0),
+          (tx - 30, ty + 2, 10, KITCHEN_CHAIR, 0), (tx + 14, ty + 50, 250, KITCHEN_CHAIR, 1)]
+    t.append((KITCHEN_X[0] + 18, KITCHEN_S + 18, 0, TRASH_CAN, 0))
+    # the fighting reached in here too
+    t += [(60, 1130, 200, D_DEMON, 0), (40, 1110, 0, BLOOD_POOL, 0), (-120, 1000, 0, GIBS, 0),
+          (100, 980, 0, FOOD, 0)]
+    # the door: push side = the lobby; EMPLOYEES ONLY over it on the lobby side
+    t.append((0, KITCHEN_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[KITCHEN_DOOR]))
+    t.append((0, LOBBY_N - 1, 270, SIGN, SIGN_EMPLOYEES, 100))
+    return t
 
 
 # --- geometry -----------------------------------------------------------------
@@ -345,9 +416,7 @@ def main():
             ld["twosided"] = True
             ld["sideback"] = len(sidedefs)
             sidedefs.append(two_sided(B, F, {"sector": sec_index[back], "offsetx": world_offset(b, a)}))
-            if {front, back} == {"C", "X"}:
-                ld.update({"special": 243, "arg0": 0, "playercross": True, "repeatspecial": True})     # Exit_Normal
-            if {front, back} == {"D", "G"}:                    # a restroom door's line: blocks while it's shut
+            if {front, back} in ({"D", "G"}, {"W", "Z"}):      # a swing door's line: blocks while it's shut
                 ld.update({"id": next(i for (x0, x1), i in DOOR_IDS.items() if x0 <= a[0] <= x1), "blocking": True})
             if {front, back} == {"H", "O"}:                    # Teleport_NewMap MAP01, start 1
                 ld.update({"special": 74, "arg0": 1, "arg1": 1, "playercross": True, "repeatspecial": True})
@@ -368,14 +437,16 @@ def main():
         out.append("")
 
     things = build_things()
-    for x, y, ang, typ, arg0, *height in things:    # optional 6th value: height above the floor
+    for x, y, ang, typ, arg0, *rest in things:    # optional: height above the floor (or None), arg1
         props = {"x": float(x), "y": float(y), "type": typ, "angle": int(ang) % 360,
                  "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
                  "single": True, "coop": True, "dm": True}
-        if height:
-            props["height"] = float(height[0])
+        if rest and rest[0]:
+            props["height"] = float(rest[0])
         if arg0:
             props["arg0"] = arg0
+        if len(rest) > 1 and rest[1]:
+            props["arg1"] = rest[1]
         block("thing", props)
     for a, b, region in STALL_LINES:                  # stall partitions: blocking, invisible
         linedefs.append({"v1": vert(a), "v2": vert(b), "sidefront": len(sidedefs), "sideback": len(sidedefs) + 1,

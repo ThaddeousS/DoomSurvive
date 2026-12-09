@@ -277,13 +277,13 @@ class SurvivorPlayer : DoomPlayer
 		if (LineTrace(angle, UseRange + 16, pitch, TRF_ALLACTORS, player.viewz - pos.z, data: t)
 			&& t.HitType == TRACE_HitActor)
 		{
-			let blocker = SurvTruckBlocker(t.HitActor);	// a truck's rear: its supply box
+			let blocker = SurvTruckBlocker(t.HitActor);	// a truck's rear: its supply box; the generator
 			let c = SurvContainer(blocker ? blocker.proxy : t.HitActor);
 			let sw = SurvExitSwitch(t.HitActor);
 			let door = SurvBlastDoor(t.HitActor);
 			let pipe = SurvWallPipe(t.HitActor);
 			let table = SurvCraftingTable(t.HitActor);
-			let fixture = SurvDeadFixture(t.HitActor);
+			let fixture = SurvDeadFixture(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
 			else if (sdoor) lookPrompt = sdoor.GetPrompt();

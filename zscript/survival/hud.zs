@@ -27,6 +27,7 @@ class SurvStatusBar : BaseStatusBar
 		bool gridOpen = Menu.GetCurrentMenu() is "SurvGridMenu";	// screens draw their own item info
 		DrawVitals();
 		DrawClock();
+		DrawPosition();
 		if (p) DrawSurvivalBars(p);
 		DrawAmmo();
 		if (gridOpen) return;
@@ -50,6 +51,19 @@ class SurvStatusBar : BaseStatusBar
 			DrawString(mSmall, "ARMOR", (66, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
 			DrawString(mNumFont, FormatNumber(armor.Amount, 3), (66, -20), DI_SCREEN_LEFT_BOTTOM, scale: (VITALS_SCALE, VITALS_SCALE));
 		}
+	}
+
+	// Debug: the player's map position and facing, top right (cvar surv_showpos).
+	void DrawPosition()
+	{
+		let cv = CVar.GetCVar("surv_showpos", CPlayer);
+		if (!cv || !cv.GetBool() || !CPlayer.mo) return;
+		let mo = CPlayer.mo;
+		int flags = DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT;
+		DrawString(mSmall, String.Format("X %d  Y %d  Z %d", int(mo.pos.x), int(mo.pos.y), int(mo.pos.z)),
+			(-6, 4), flags, Font.CR_WHITE);
+		DrawString(mSmall, String.Format("ANGLE %d  %s", (int(mo.angle) % 360 + 360) % 360, level.MapName),
+			(-6, 13), flags, Font.CR_GRAY);
 	}
 
 	// Digital 12-hour clock, top center. Toggled with the clock key (surv_showclock).

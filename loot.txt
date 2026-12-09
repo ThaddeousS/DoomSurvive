@@ -89,3 +89,25 @@ table military_water 1 1
 
 table military_rations 1 1
 	SurvCannedFood   100 1 3
+
+// MAP02 break room: the fridge (what's left of the staff's lunches) and the counter cupboards
+table fridge 1 2
+	SurvCannedFood   30 1 2
+	SurvCleanWater   22 1 2
+	SurvDirtyWater   10 1 1
+	none             25
+
+table kitchen 1 2
+	SurvCloth        25 1 2
+	SurvChemicals    20 1 1
+	SurvCannedFood   12 1 1
+	SurvScrapMetal   10 1 1
+	none             25
+
+// MAP02 mechanical / janitor room: cart and supply shelf
+table janitor 1 3
+	SurvChemicals    35 1 2
+	SurvCloth        30 1 2
+	SurvDirtyWater   10 1 1
+	SurvScrapMetal    8 1 1
+	none             15

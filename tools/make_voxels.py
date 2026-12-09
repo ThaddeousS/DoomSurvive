@@ -1155,6 +1155,7 @@ def potted_plants():
 # optional pictogram) on a navy panel in a brushed steel frame, with screw heads,
 # a couple of bullet holes and a scorched corner.
 #   a RECEPTION (front of the desk)   b ELEVATORS   c RESTROOMS   d MEN   e WOMEN
+#   f EMPLOYEES ONLY (the break room door)   g MECHANICAL (the locked service door)
 # --------------------------------------------------------------------------
 FONT5x7 = {
     "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
@@ -1173,6 +1174,9 @@ FONT5x7 = {
     "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
     "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
     "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+    "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
     "man": ["..#..", ".....", ".###.", "#.#.#", "..#..", ".#.#.", ".#.#."],
     "woman": ["..#..", ".....", ".###.", "#.#.#", ".###.", "#####", ".#.#."],
 }
@@ -1214,7 +1218,8 @@ def sign_model(glyphs, seed):
 
 def signs():
     for frame, glyphs in (("a", list("RECEPTION")), ("b", list("ELEVATORS")), ("c", list("RESTROOMS")),
-                          ("d", ["man"] + list("MEN")), ("e", ["woman"] + list("WOMEN"))):
+                          ("d", ["man"] + list("MEN")), ("e", ["woman"] + list("WOMEN")),
+                          ("f", list("EMPLOYEES ONLY")), ("g", list("MECHANICAL"))):
         m = sign_model(glyphs, 66 + ord(frame))
         m.save("svrs" + frame, pivot_y=0)
         sprite_from(m, "SVRS" + frame.upper() + "0")
@@ -1483,6 +1488,432 @@ def restroom_props():
         m = mirror(kind, 430 + ord(frame))
         m.save("svmr" + frame, pivot_y=0)
         sprite_from(m, "SVMR" + frame.upper() + "0")
+
+
+# --------------------------------------------------------------------------
+# Employee break room (MAP02, kitchen.zs). Back (y 0) of wall pieces against the wall,
+# front (+y) faces the room.
+#   SVKN kitchen counter segment (32 wide, 24 deep, 36 high): a plain, b with the sink
+#   SVKB searchable counter segment: a closed (same as SVKN a), b drawer pulled out
+#   SVMW microwave (sits on the counter, 36 up)
+#   SVFR fridge (32x28x72): a shut, b door swung open (hinge on its left)
+#   SVBT square table (48x48), SVKC stacking chair (a upright, b knocked over)
+# --------------------------------------------------------------------------
+KN_W, KN_D, KN_H = 32, 24, 36
+KN_CAB = (198, 192, 176)          # laminate cupboard fronts
+KN_TOP = (64, 66, 70)             # dark speckled worktop
+KN_KICK = (44, 42, 40)
+KN_STEEL = (170, 174, 180)
+
+
+def kitchen_counter(kind, seed):
+    """kind: "plain", "sink". Cupboard doors under a drawer row, worktop with a front lip."""
+    m = Model(KN_W, KN_D, KN_H + 10)
+    y = KN_D - 2                                                           # cupboard front face
+    m.box(0, 0, 0, KN_W - 1, y - 2, 3, KN_KICK)                            # recessed kick plate
+    m.box(0, 0, 4, KN_W - 1, y, KN_H - 4, shade(KN_CAB, 0.9))              # carcass
+    m.paint(0, y, 4, KN_W - 1, y, KN_H - 4, KN_CAB)
+    m.paint(15, y, 4, 16, y, KN_H - 4, shade(KN_CAB, 0.62))                # gap between the doors
+    m.paint(0, y, 24, KN_W - 1, y, 24, shade(KN_CAB, 0.62))                # under the drawer row
+    for x0 in (2, 18):
+        m.paint(x0 + 4, y, 28, x0 + 8, y, 28, KN_STEEL)                    # drawer pulls
+    m.paint(13, y, 16, 13, y, 21, KN_STEEL)                                # door handles
+    m.paint(18, y, 16, 18, y, 21, KN_STEEL)
+    m.box(0, 0, KN_H - 3, KN_W - 1, KN_D - 1, KN_H - 1, KN_TOP)            # worktop, 1 over the front
+    m.paint(0, KN_D - 1, KN_H - 3, KN_W - 1, KN_D - 1, KN_H - 1, shade(KN_TOP, 1.2))
+    rng = random.Random(seed)
+    for _ in range(40):                                                    # speckle
+        x, yy = rng.randrange(KN_W), rng.randrange(KN_D)
+        m.paint(x, yy, KN_H - 1, x, yy, KN_H - 1, shade(KN_TOP, rng.choice((0.7, 1.4))))
+    if kind == "sink":
+        m.box(6, 5, KN_H - 9, 25, 19, KN_H - 1, None)                      # basin
+        m.box(6, 5, KN_H - 10, 25, 19, KN_H - 10, shade(KN_STEEL, 0.8))
+        for x in (6, 25):
+            m.box(x, 5, KN_H - 9, x, 19, KN_H - 1, shade(KN_STEEL, 0.9))
+        for yy in (5, 19):
+            m.box(6, yy, KN_H - 9, 25, yy, KN_H - 1, shade(KN_STEEL, 0.9))
+        m.box(15, 1, KN_H, 16, 2, KN_H + 7, KN_STEEL)                      # tap, spout over the basin
+        m.box(15, 2, KN_H + 7, 16, 9, KN_H + 8, KN_STEEL)
+        m.box(12, 1, KN_H, 13, 2, KN_H + 1, (180, 40, 40))                 # hot / cold knobs
+        m.box(18, 1, KN_H, 19, 2, KN_H + 1, (50, 80, 180))
+        m.box(9, 8, KN_H - 9, 14, 12, KN_H - 7, (220, 220, 214))           # a mug left in it
+        m.box(10, 9, KN_H - 8, 13, 11, KN_H - 7, (52, 36, 24))
+    else:
+        if rng.random() < 0.5:                                             # clutter on the worktop
+            m.box(4, 4, KN_H, 9, 9, KN_H + 6, (220, 218, 210))             # a mug
+            m.box(5, 5, KN_H + 6, 8, 8, KN_H + 6, (40, 28, 18))
+        else:
+            m.box(18, 3, KN_H, 27, 9, KN_H + 1, (200, 196, 184))           # a stack of paper plates
+    m.noise(4, seed)
+    return m
+
+
+def kitchen_cabinet(pulled):
+    """A searchable counter segment: same as the plain one; searched = the left drawer
+    out 8 units (model 8 deeper, pivot kept on the segment's centre)."""
+    base = kitchen_counter("plain", 341)
+    m = shifted(base, d=KN_D + 8 + 10, h=KN_H + 10)
+    if pulled:
+        y = KN_D - 2
+        m.box(2, y + 1, 25, 14, y + 8, 31, KN_CAB)                         # drawer front, moved out
+        m.box(3, y - 6, 26, 13, y + 7, 31, None)                           # open top
+        m.box(3, y - 6, 25, 13, y + 7, 25, (60, 58, 54))                   # bottom
+        m.box(3, y - 6, 26, 3, y + 7, 31, shade(KN_CAB, 0.8))
+        m.box(13, y - 6, 26, 13, y + 7, 31, shade(KN_CAB, 0.8))
+        m.paint(6, y + 8, 28, 10, y + 8, 28, KN_STEEL)
+        m.box(5, y - 3, 26, 11, y + 1, 26, (180, 180, 186))                # cutlery
+        m.box(6, y + 3, 26, 9, y + 5, 26, (220, 210, 170))                 # a dish towel
+    return m
+
+
+def microwave():
+    W, D, H = 22, 14, 12
+    m = Model(W, D, H)
+    body = (54, 54, 58)
+    m.box(0, 0, 0, W - 1, D - 1, H - 1, body)
+    y = D - 1
+    m.paint(1, y, 1, 15, y, H - 2, shade(body, 0.8))                       # door
+    m.paint(3, y, 3, 12, y, H - 4, (22, 26, 24))                           # window (dark)
+    m.paint(4, y, H - 5, 7, y, H - 5, (60, 70, 66))                        # glint
+    m.paint(14, y, 3, 14, y, H - 4, (150, 150, 156))                       # door handle
+    m.paint(17, y, H - 4, 20, y, H - 3, (16, 18, 16))                      # dead display
+    for zz in (2, 4, 6):                                                   # keypad
+        for xx in (17, 19):
+            m.paint(xx, y, zz, xx, y, zz, (120, 120, 126))
+    m.box(4, 3, H - 1, 9, 9, H - 1, shade(body, 0.6))                      # scorch on top
+    m.noise(5, 77)
+    return m
+
+
+FR_W, FR_D, FR_H = 32, 28, 72
+FR_BODY = (214, 212, 204)
+
+
+def fridge(open_):
+    D = FR_D + (30 if open_ else 0)
+    m = Model(FR_W, D, FR_H)
+    m.box(0, 0, 0, FR_W - 1, FR_D - 2, FR_H - 1, shade(FR_BODY, 0.9))     # cabinet
+    m.box(1, FR_D - 6, 0, FR_W - 2, FR_D - 2, 1, (40, 40, 42))             # grille at the foot
+    y = FR_D - 1
+    if not open_:
+        m.box(0, y, 2, FR_W - 1, y, FR_H - 1, FR_BODY)                     # doors
+        m.paint(0, y, 50, FR_W - 1, y, 50, shade(FR_BODY, 0.6))            # freezer / fridge split
+        m.box(27, y, 54, 28, y, 64, KN_STEEL)                              # handles (hinges left)
+        m.box(27, y, 30, 28, y, 46, KN_STEEL)
+        m.box(6, y, 34, 12, y, 40, (230, 200, 60))                         # a note under a magnet
+        m.paint(7, y, 38, 11, y, 38, (90, 90, 90))
+        m.paint(7, y, 36, 10, y, 36, (90, 90, 90))
+        m.box(20, y, 10, 23, y, 18, (110, 30, 26))                         # a bloody hand smear
+        m.box(18, y, 14, 20, y, 16, (110, 30, 26))
+    else:
+        m.box(1, 1, 2, FR_W - 2, FR_D - 1, 49, None)                       # fridge compartment open
+        m.box(1, 1, 2, FR_W - 2, 1, 49, (226, 228, 228))                   # back wall inside
+        for x in (1, FR_W - 2):
+            m.box(x, 1, 2, x, FR_D - 1, 49, (220, 222, 222))
+        m.box(1, 1, 2, FR_W - 2, FR_D - 1, 2, (210, 212, 212))
+        m.box(1, 1, 49, FR_W - 2, FR_D - 1, 49, (230, 232, 232))
+        for z in (14, 26, 38):                                             # wire shelves
+            for x in range(2, FR_W - 2, 2):
+                m.box(x, 2, z, x, FR_D - 2, z, (170, 172, 176))
+        m.box(4, 4, 15, 9, 9, 22, (240, 240, 236))                         # a milk carton (gone off)
+        m.box(4, 4, 23, 9, 9, 23, (80, 110, 170))
+        m.box(20, 6, 27, 25, 11, 31, (150, 60, 40))                        # a jar
+        m.box(20, 6, 32, 25, 11, 32, (180, 180, 180))
+        m.box(8, 12, 39, 20, 20, 41, (120, 130, 90))                       # a takeout box
+        m.box(0, y, 50, FR_W - 1, y, FR_H - 1, FR_BODY)                    # freezer door still shut
+        m.box(27, y, 54, 28, y, 64, KN_STEEL)
+        m.box(0, y, 2, 1, y + 30, 49, FR_BODY)                             # fridge door swung open
+        m.box(2, y + 1, 4, 2, y + 28, 47, (226, 226, 222))                 # its inner lining
+        for z in (12, 24, 36):                                             # door shelves
+            m.box(2, y + 2, z, 5, y + 27, z + 4, (200, 204, 210))
+        m.box(3, y + 4, 25, 4, y + 7, 33, (60, 120, 60))                   # a bottle
+    m.noise(4, 91 + open_)
+    return m
+
+
+def break_table():
+    W = 48
+    m = Model(W, W, 34)
+    top = (186, 176, 152)
+    m.box(0, 0, 27, W - 1, W - 1, 29, top)
+    for x, y in ((0, 0), (0, W - 1), (W - 1, 0), (W - 1, W - 1)):
+        m.paint(x, y, 27, x, y, 29, shade(top, 0.8))
+    m.paint(0, 0, 27, W - 1, W - 1, 27, shade(top, 0.7))                   # edge band
+    m.box(22, 22, 0, 25, 25, 26, (70, 72, 76))                             # pedestal
+    m.box(14, 22, 0, 33, 25, 1, (70, 72, 76))                              # cross foot
+    m.box(22, 14, 0, 25, 33, 1, (70, 72, 76))
+    m.box(6, 8, 30, 11, 13, 35, (226, 224, 218))                           # mugs
+    m.box(7, 9, 35, 10, 12, 35, (46, 30, 20))
+    m.box(34, 30, 30, 38, 34, 34, (180, 50, 40))
+    m.box(36, 32, 30, 47, 36, 30, (46, 30, 20))                            # spilled coffee to the edge
+    m.box(16, 26, 30, 31, 37, 30, (214, 210, 196))                         # newspaper
+    for z in range(3):
+        m.paint(18, 28 + 3 * z, 30, 29, 28 + 3 * z, 30, (120, 118, 110))
+    m.box(26, 6, 30, 41, 19, 31, (190, 150, 90))                           # a pizza box
+    m.paint(29, 9, 31, 38, 16, 31, (170, 60, 40))
+    m.noise(4, 93)
+    return m
+
+
+KC_PLASTIC = (176, 84, 52)
+
+
+def kitchen_chair():
+    W, D, H = 16, 16, 32
+    m = Model(W, D, H)
+    for x in (1, W - 2):
+        for y in (2, D - 2):
+            m.box(x, y, 0, x, y, 15, KN_STEEL)                             # legs
+    m.box(0, 1, 16, W - 1, D - 1, 17, KC_PLASTIC)                          # seat
+    m.paint(0, D - 1, 16, W - 1, D - 1, 17, shade(KC_PLASTIC, 1.15))
+    for z in range(18, H):                                                 # back, leaning a little
+        y = 1 - (z - 18) // 9
+        m.box(1, max(0, y), z, W - 2, max(0, y) + 1, z, KC_PLASTIC)
+    m.box(3, 0, 26, W - 4, 0, 28, None)                                    # hand hole
+    m.noise(4, 95)
+    return m
+
+
+def kitchen_props():
+    for frame, kind in (("a", "plain"), ("b", "sink")):
+        m = kitchen_counter(kind, 330 + ord(frame))
+        m.save("svkn" + frame, pivot_y=KN_D / 2)
+        sprite_from(m, "SVKN" + frame.upper() + "0")
+    for frame, pulled in (("a", False), ("b", True)):
+        m = kitchen_cabinet(pulled)
+        m.save("svkb" + frame, pivot_y=KN_D / 2)
+        sprite_from(m, "SVKB" + frame.upper() + "0")
+    m = microwave()
+    m.save("svmwa")
+    sprite_from(m, "SVMWA0")
+    for frame, open_ in (("a", False), ("b", True)):
+        m = fridge(open_)
+        m.save("svfr" + frame, pivot_y=FR_D / 2)
+        sprite_from(m, "SVFR" + frame.upper() + "0")
+    m = break_table()
+    m.save("svbta")
+    sprite_from(m, "SVBTA0")
+    up = kitchen_chair()
+    up.save("svkca")
+    sprite_from(up, "SVKCA0")
+    t = Model(up.w, up.h, up.d)                                            # knocked over onto its back
+    for (x, y, z), c in up.v.items():
+        t.v[(x, up.h - 1 - z, y)] = c
+    t.save("svkcb", pivot_y=up.h - 8)
+    sprite_from(t, "SVKCB0")
+
+
+# --------------------------------------------------------------------------
+# Mechanical / janitor room (MAP02, utility.zs).
+#   SVSD b  steel service-door leaf (same size and pivot as the restroom leaf)
+#   SVGN    wrecked diesel backup generator, 48 wide x 96 long x 60 (front = +y)
+#   SVJC    janitor's cart (a, b searched)      SVJS  supply shelf (a, b searched)
+#   SVMP    mop bucket                           SVWF  wet floor sign
+# --------------------------------------------------------------------------
+UT_STEEL = (112, 118, 122)
+UT_YELLOW = (214, 172, 40)
+BOTTLE_COLOURS = [(60, 120, 200), (230, 230, 220), (90, 170, 80), (200, 60, 60), (240, 200, 60)]
+
+
+def steel_door_leaf():
+    W, D, H = 62, 5, 94
+    m = Model(W, D, H)
+    rng = random.Random(450)
+    m.box(0, 1, 0, W - 1, 3, H - 1, UT_STEEL)
+    m.paint(0, 0, 0, W - 1, 4, H - 1, UT_STEEL)
+    for y in (0, 4):                                                       # both faces: panel seams
+        m.box(0, y, 0, W - 1, y, H - 1, shade(UT_STEEL, 0.95))
+        m.paint(4, y, 4, W - 5, y, 4, shade(UT_STEEL, 0.7))
+        m.paint(4, y, H - 5, W - 5, y, H - 5, shade(UT_STEEL, 1.2))
+        for z in range(10, 28, 3):                                         # louvred vent, low
+            m.paint(16, y, z, 46, y, z, (34, 36, 38))
+    for x in range(W):                                                     # yellow/black kick band
+        for z in range(0, 6):
+            c = UT_YELLOW if ((x + z) // 4) % 2 == 0 else (30, 28, 24)
+            m.v[(x, 0, z)] = c
+            m.v[(x, 4, z)] = c
+    m.box(50, 4, 44, 57, 4, 45, (150, 154, 158))                           # lever handle (front)
+    m.box(50, 4, 40, 51, 4, 41, (60, 60, 62))                              # keyhole
+    m.box(50, 0, 44, 57, 0, 45, (150, 154, 158))                           # and the back
+    m.box(16, 4, 60, 45, 4, 74, (230, 230, 224))                           # warning plate (front)
+    m.paint(18, 4, 70, 43, 4, 72, (200, 40, 30))
+    for z in (62, 65, 68):
+        m.paint(18, 4, z, 40, 4, z, (40, 40, 40))
+    for z in (10, 50, 84):                                                 # hinges
+        m.box(0, 1, z, 1, 3, z + 5, shade(UT_STEEL, 0.7))
+    for _ in range(3):                                                     # dents / bullet marks
+        x, z = rng.randint(6, W - 7), rng.randint(14, 86)
+        m.paint(x, 4, z, x, 4, z, (40, 40, 40))
+    m.noise(3, 451)
+    m.save("svsdb", pivot_y=2.5, pivot_x=0.5)
+    sprite_from(m, "SVSDB0")
+
+
+def generator():
+    W, D, H = 48, 96, 60
+    m = Model(W, D, H)
+    rng = random.Random(460)
+    skid = (60, 62, 64)
+    body = (170, 136, 52)                                                  # faded industrial yellow
+    m.box(0, 0, 0, W - 1, D - 1, 3, skid)                                  # skid base
+    m.box(2, 2, 4, W - 3, 20, 44, (70, 74, 70))                            # radiator end (back)
+    for z in range(8, 42, 2):
+        m.paint(4, 2, z, W - 5, 2, z, (36, 38, 36))                        # radiator grille
+    m.box(4, 21, 4, W - 5, 72, 46, body)                                   # engine housing
+    m.paint(4, 21, 46, W - 5, 72, 46, shade(body, 1.15))
+    for y in range(26, 70, 6):                                             # housing vents, both sides
+        for z in (30, 32, 34):
+            m.paint(4, y, z, 4, y + 3, z, shade(body, 0.55))
+            m.paint(W - 5, y, z, W - 5, y + 3, z, shade(body, 0.55))
+    m.box(6, 73, 4, W - 7, D - 3, 30, (64, 68, 66))                        # alternator
+    m.box(W - 14, 66, 30, W - 1, 86, 54, (84, 88, 90))                     # control panel box (right side)
+    m.box(W - 2, 68, 32, W - 2, 84, 52, None)                              # its door torn off: open front
+    m.box(W - 6, 68, 32, W - 3, 84, 52, (22, 22, 24))                      # dark inside
+    for z, c in ((48, (200, 40, 30)), (44, (240, 200, 60)), (40, (40, 120, 200)), (36, (220, 220, 220))):
+        for k in range(4):                                                 # torn wires hanging out
+            y = 70 + k * 4 + rng.randint(-1, 1)
+            for t in range(rng.randint(4, 9)):
+                m.v[(W - 2 + (1 if t > 3 else 0), y + (t % 2), z - t)] = c
+    m.box(W - 12, 64, 0, W - 2, 66, 2, (84, 88, 90))                       # the panel door, on the floor
+    m.box(12, 40, 47, 15, 43, H - 1, (50, 48, 46))                         # exhaust stack
+    m.box(11, 39, H - 3, 16, 44, H - 1, (36, 34, 32))
+    m.box(26, 28, 47, 37, 40, 50, (150, 40, 32))                           # fuel filler / tank cap
+    for _ in range(9):                                                     # scorch and oil
+        cx, cy, cz = rng.randint(4, W - 5), rng.randint(22, 90), rng.randint(10, 46)
+        for (x, y, z), c in list(m.v.items()):
+            if (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 < rng.randint(20, 70):
+                m.v[(x, y, z)] = shade(c, 0.45)
+    for (x, y, z), c in list(m.v.items()):                                 # soot above the open panel
+        if x >= W - 6 and 64 <= y <= 88 and z >= 50:
+            m.v[(x, y, z)] = shade(c, 0.3)
+    m.noise(5, 461)
+    hollow(m)
+    m.save("svgna")
+    sprite_from(m, "SVGNA0", scale=2)
+
+
+def janitor_cart(searched):
+    W, D, H = 40, 20, 38
+    m = Model(W, D, H + 12)
+    grey = (96, 98, 100)
+    for x in (0, 1, 26, 27):                                               # end frames
+        m.box(x, 0, 2, x, D - 1, 36, grey)
+    for z in (4, 18, 33):                                                  # shelves (x 0..27)
+        m.box(0, 0, z, 27, D - 1, z + 1, grey)
+    for x, y in ((2, 2), (2, D - 3), (25, 2), (25, D - 3), (37, D // 2)):  # casters
+        m.box(x, y, 0, x + 1, y + 1, 1, (30, 30, 30))
+    m.box(28, 2, 2, W - 1, D - 3, 34, (210, 170, 40))                      # yellow vinyl bag (end)
+    m.box(29, 3, 34, W - 2, D - 4, 34, None)
+    m.box(29, 3, 26, W - 2, D - 4, 33, (40, 38, 34))                       # trash inside
+    m.box(0, 0, 36, 27, 1, 37, grey)                                       # push handle
+    if not searched:
+        rng = random.Random(470)
+        for z0 in (6, 20, 35):
+            x = 2
+            while x < 25:
+                c = rng.choice(BOTTLE_COLOURS)
+                h = rng.randint(6, 10)
+                if rng.random() < 0.3:                                     # paper towel roll
+                    m.box(x, 6, z0, x + 5, 12, z0 + 7, (236, 234, 228))
+                    x += 7
+                else:                                                      # spray bottle
+                    m.box(x, 8, z0, x + 2, 11, z0 + h, c)
+                    m.box(x, 9, z0 + h, x + 1, 10, z0 + h + 2, (240, 240, 240))
+                    x += 4
+    m.noise(4, 471 + searched)
+    return m
+
+
+def janitor_shelf(searched):
+    W, D, H = 40, 16, 72
+    m = Model(W, D, H)
+    steel = (150, 154, 160)
+    for x in (0, W - 1):
+        for y in (0, D - 1):
+            m.box(x, y, 0, x, y, H - 1, steel)                             # posts
+    shelves = (4, 24, 44, 64)
+    for z in shelves:
+        for x in range(0, W, 2):
+            m.box(x, 0, z, x, D - 1, z, steel)                             # wire decks
+        m.box(0, 0, z, W - 1, 0, z, steel)
+        m.box(0, D - 1, z, W - 1, D - 1, z, steel)
+    rng = random.Random(480 + searched)
+    for z0 in shelves:
+        x = 2
+        while x < W - 4:
+            r = rng.random()
+            if searched and r < 0.6:
+                x += 6
+                continue
+            if r < 0.25:                                                   # carton
+                m.box(x, 2, z0 + 1, x + 9, D - 3, z0 + 9, (170, 140, 96))
+                m.paint(x, D - 3, z0 + 5, x + 9, D - 3, z0 + 5, (120, 96, 60))
+                x += 11
+            elif r < 0.45:                                                 # toilet rolls
+                m.box(x, 4, z0 + 1, x + 5, 10, z0 + 6, (236, 234, 228))
+                x += 7
+            elif r < 0.6:                                                  # big jug
+                m.box(x, 4, z0 + 1, x + 4, 10, z0 + 11, rng.choice(BOTTLE_COLOURS))
+                m.box(x + 1, 6, z0 + 12, x + 2, 7, z0 + 13, (230, 230, 230))
+                x += 6
+            else:                                                          # spray bottle
+                c = rng.choice(BOTTLE_COLOURS)
+                m.box(x, 6, z0 + 1, x + 2, 9, z0 + 8, c)
+                m.box(x, 7, z0 + 9, x + 1, 8, z0 + 10, (240, 240, 240))
+                x += 4
+    m.noise(3, 482 + searched)
+    return m
+
+
+def mop_bucket():
+    W, D, H = 20, 16, 60
+    m = Model(W, D, H)
+    y_ = UT_YELLOW
+    for x, y in ((1, 1), (1, D - 2), (W - 2, 1), (W - 2, D - 2)):
+        m.box(x, y, 0, x, y, 1, (30, 30, 30))
+    m.box(0, 0, 2, W - 1, D - 1, 16, y_)                                   # bucket
+    m.box(2, 2, 6, W - 3, D - 3, 16, None)
+    m.box(2, 2, 6, W - 3, D - 3, 12, (90, 84, 60))                         # grey water
+    m.box(W - 9, 1, 16, W - 2, D - 2, 22, shade(y_, 0.85))                 # wringer
+    m.box(W - 6, D // 2, 22, W - 5, D // 2 + 1, 34, (60, 60, 60))          # wringer lever
+    for z in range(8, H):                                                  # mop handle, leaning
+        x = 6 - (z - 8) // 14
+        m.box(x, 7, z, x + 1, 8, z, (150, 110, 60))
+    m.box(3, 4, 6, 10, 11, 12, (200, 196, 180))                            # mop head in the water
+    m.noise(4, 490)
+    return m
+
+
+def wet_floor_sign():
+    W, D, H = 12, 12, 26
+    m = Model(W, D, H)
+    for z in range(H):                                                     # A-frame: two panels
+        d = int(z * 4 / H)
+        m.box(0, 1 + d, z, W - 1, 1 + d, z, UT_YELLOW)
+        m.box(0, D - 2 - d, z, W - 1, D - 2 - d, z, UT_YELLOW)
+    for (x, y, z) in list(m.v):                                            # a black "!" on both panels
+        if x in (5, 6) and (13 <= z <= 20 or z in (9, 10)):
+            m.v[(x, y, z)] = (24, 22, 20)
+    m.noise(3, 495)
+    return m
+
+
+def utility_props():
+    steel_door_leaf()
+    m = generator()
+    for frame, searched in (("a", False), ("b", True)):
+        c = janitor_cart(searched)
+        c.save("svjc" + frame)
+        sprite_from(c, "SVJC" + frame.upper() + "0")
+        sh = janitor_shelf(searched)
+        sh.save("svjs" + frame, pivot_y=0)
+        sprite_from(sh, "SVJS" + frame.upper() + "0")
+    b = mop_bucket()
+    b.save("svmpa")
+    sprite_from(b, "SVMPA0")
+    w = wet_floor_sign()
+    w.save("svwfa")
+    sprite_from(w, "SVWFA0")
 
 
 def reception_props():
@@ -2032,7 +2463,8 @@ def lump(m, cx, cy, rx, ry, rz, seed, rough=0.28, z0=0, colour=None, block=0.0):
 
 def boulder(variant):
     """Sizes: a 64x52 with a split, b 44x40 rounded, c 84x64 two slabs leaning together,
-    d 34x30 small. Flat bottoms, half sunk into the sand."""
+    d 34x30 small, e 68x60 tall outcrop, f 56x48 tall slab (e, f: too tall to climb). Flat
+    bottoms, half sunk into the sand."""
     seed = 801 + variant * 10
     if variant == 0:
         m = Model(68, 56, 44)
@@ -2050,9 +2482,18 @@ def boulder(variant):
         lump(m, 30, 34, 26, 28, 50, seed, rough=0.32, block=0.7)
         lump(m, 62, 32, 24, 26, 38, seed + 5, rough=0.3, block=0.7)
         lump(m, 46, 16, 10, 9, 10, seed + 6, block=0.5)                              # a chunk broken off
-    else:
+    elif variant == 3:
         m = Model(36, 32, 24)
         lump(m, 18, 16, 15, 13, 22, seed, rough=0.22, block=0.5)
+    elif variant == 4:                       # e: tall outcrop, a fractured pillar with a shoulder
+        m = Model(68, 60, 112)
+        lump(m, 32, 30, 26, 24, 136, seed, rough=0.22, block=0.75)
+        lump(m, 50, 26, 16, 18, 64, seed + 5, rough=0.28, block=0.7)
+        lump(m, 16, 38, 12, 12, 30, seed + 6, rough=0.3, block=0.5)
+    else:                                    # f: narrower tall slab
+        m = Model(56, 48, 100)
+        lump(m, 28, 24, 22, 19, 122, seed, rough=0.24, block=0.8)
+        lump(m, 12, 20, 10, 12, 36, seed + 5, rough=0.3, block=0.6)
     hollow(m)
     m.noise(3, seed)
     return m
@@ -2161,10 +2602,12 @@ def bush(variant):
 
 
 def canyon_scatter():
-    for i in range(4):
+    for i in range(6):
         m = boulder(i)
-        m.save("svbo" + "abcd"[i])
-        sprite_from(m, "SVBO" + "ABCD"[i] + "0", scale=2)
+        m.save("svbo" + "abcdef"[i])
+        sprite_from(m, "SVBO" + "ABCDEF"[i] + "0", scale=2)
+        zs = [v[2] for v in m.v]
+        print("  svbo%s  %dx%d, top z %d" % ("abcdef"[i], m.w, m.d, max(zs)))
     for i in range(4):
         m = rocks(i)
         m.save("svrk" + "abcd"[i])
@@ -2222,6 +2665,8 @@ def main():
     wall_pipes()
     crafting_tables()
     reception_props()
+    kitchen_props()
+    utility_props()
     military_trucks()
 
 

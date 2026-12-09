@@ -13,11 +13,12 @@ class SurvScatter : Actor
 	}
 }
 
-// Sandstone boulder, solid. arg0: 0 split, 1 rounded, 2 two slabs leaning together, 3 small.
+// Sandstone boulder, solid. arg0: 0 split, 1 rounded, 2 two slabs leaning together, 3 small,
+// 4 tall outcrop, 5 tall slab (4 and 5 are too tall to jump onto: use them as barriers).
 class SurvBoulder : SurvScatter
 {
-	static const int RADII[] = { 28, 20, 38, 15 };
-	static const int HEIGHTS[] = { 40, 28, 52, 20 };
+	static const int RADII[] = { 28, 20, 38, 15, 30, 25 };
+	static const int HEIGHTS[] = { 40, 28, 52, 20, 108, 94 };
 
 	Default
 	{
@@ -33,7 +34,7 @@ class SurvBoulder : SurvScatter
 		Radius 28;
 		Height 40;
 	}
-	override int Variants() { return 4; }
+	override int Variants() { return 6; }
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
