@@ -1,7 +1,7 @@
 """Generate the mod's voxel models (KVX) for 3D-looking props.
 
 Run from anywhere:  python tools/make_voxels.py
-Writes into <mod>/voxels/. Pure standard library.
+Writes into <mod>/voxels/<object>/ (sprite_dirs.voxel_path). Pure standard library.
 
 VOXELDEF (mod root) maps sprite frames to these files, so the actors stay
 ordinary actors (looting etc. unchanged); only the drawing becomes 3D.
@@ -15,10 +15,9 @@ import os
 import random
 import struct
 
-from sprite_dirs import sprite_path
+from sprite_dirs import sprite_path, voxel_path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "voxels")
 
 
 class Model:
@@ -120,10 +119,10 @@ class Model:
         for i in range(256):
             r, g, b = colours[i] if i < len(colours) else (0, 0, 0)
             pal += bytes((r >> 2, g >> 2, b >> 2))
-        os.makedirs(OUT, exist_ok=True)
-        with open(os.path.join(OUT, name + ".kvx"), "wb") as f:
+        path = voxel_path(name)
+        with open(path, "wb") as f:
             f.write(out + pal)
-        print("wrote voxels/%s.kvx  %dx%dx%d  %d voxels  %d colours" % (name, w, d, h, len(self.v), len(colours)))
+        print("wrote %s  %dx%dx%d  %d voxels  %d colours" % (os.path.relpath(path, ROOT).replace(os.sep, "/"), w, d, h, len(self.v), len(colours)))
 
 
 def quantize(model, n):
@@ -843,7 +842,6 @@ def crafting_tables():
     table.d = CT_D                                                   # no arrow room on the real one
     table.save("svcta", pivot_y=14)
     sprite_from(table, "SVCTA0")
-    sprite_from(table, "SVCIA0", scale=2)                            # inventory icon
     for name, tint in (("svcga", (60, 230, 100)), ("svcgb", (240, 50, 40))):
         g = tinted(table, tint, 0.55)
         g.d = CT_D + CT_ARROW_LEN + 2

@@ -302,132 +302,8 @@ def barricade():
 
 
 # --------------------------------------------------------------------------
-# Small pickups (also used as HUD icons)
+# Exit switch console (the item pickups are voxels: tools/make_pickups.py)
 # --------------------------------------------------------------------------
-def scrap():
-    c = Canvas(20, 12)
-    c.rect(1, 6, 9, 11, (120, 122, 128))
-    c.line(5, 2, 16, 9, (150, 150, 156), 2)
-    c.rect(10, 7, 18, 11, (100, 96, 92))
-    c.rect(13, 8, 16, 9, (140, 80, 40))
-    c.noise(12, 8)
-    c.outline()
-    c.save("SVSCA0")
-
-
-def cloth():
-    c = Canvas(18, 10)
-    base = (176, 160, 124)
-    c.rect(1, 2, 16, 9, base)
-    for y in (4, 7):
-        c.line(1, y, 16, y, shade(base, 0.75))
-    c.line(1, 2, 16, 2, shade(base, 1.15))
-    c.noise(8, 9)
-    c.outline()
-    c.save("SVCLA0")
-
-
-def chemicals():
-    c = Canvas(12, 18)
-    c.rect(2, 4, 9, 17, (70, 150, 60))             # jug
-    c.rect(4, 1, 7, 3, (40, 40, 40))               # cap
-    c.rect(3, 8, 8, 13, (230, 210, 60))            # hazard label
-    c.set(5, 10, (20, 20, 20)); c.set(6, 10, (20, 20, 20)); c.set(5, 11, (20, 20, 20))
-    c.line(2, 5, 2, 16, (110, 190, 100))
-    c.noise(6, 10)
-    c.outline()
-    c.save("SVCHA0")
-
-
-def bottle(name, liquid):
-    c = Canvas(10, 20)
-    glass = (180, 200, 210)
-    c.rect(1, 6, 8, 19, glass)
-    c.rect(3, 2, 6, 5, glass)
-    c.rect(3, 0, 6, 1, (200, 60, 50) if name == "SVCWA0" else (90, 90, 90))  # cap
-    c.rect(2, 9, 7, 18, liquid)
-    c.line(2, 7, 2, 17, (240, 250, 255))  # highlight
-    c.noise(4, sum(map(ord, name)))
-    c.outline()
-    c.save(name)
-
-
-def canned_food():
-    c = Canvas(12, 14)
-    metal = (170, 170, 175)
-    c.rect(1, 1, 10, 13, metal)
-    c.rect(1, 4, 10, 10, (170, 50, 40))   # label
-    c.line(1, 6, 10, 6, (230, 200, 120))
-    c.line(1, 1, 10, 1, shade(metal, 1.2))
-    c.line(1, 13, 10, 13, shade(metal, 0.7))
-    c.noise(6, 11)
-    c.outline()
-    c.save("SVFDA0")
-
-
-def bandage():
-    c = Canvas(14, 10)
-    c.rect(1, 1, 12, 9, (230, 226, 214))
-    c.ellipse(4, 5, 3, 4, (210, 205, 192))
-    c.ellipse(4, 5, 1, 1.5, (160, 150, 130))
-    c.line(7, 2, 12, 2, (200, 195, 180))
-    c.noise(5, 12)
-    c.outline()
-    c.save("SVBDA0")
-
-
-def medkit():
-    c = Canvas(20, 14)
-    c.rect(1, 2, 18, 13, (220, 220, 210))
-    c.rect(7, 0, 12, 2, (120, 120, 120))  # handle
-    c.rect(8, 4, 11, 11, (40, 140, 60))   # green cross (not the Doom red one)
-    c.rect(5, 6, 14, 9, (40, 140, 60))
-    c.noise(5, 13)
-    c.outline()
-    c.save("SVMKA0")
-
-
-def barricade_kit():
-    c = Canvas(24, 12)
-    for i, y in enumerate((2, 5, 8)):
-        c.rect(1, y, 22, y + 2, WOOD_LIGHT if i % 2 else WOOD)
-    c.rect(6, 1, 8, 11, (90, 90, 96))   # straps
-    c.rect(15, 1, 17, 11, (90, 90, 96))
-    c.noise(8, 14)
-    c.outline()
-    c.save("SVBKA0")
-
-
-def wiring():
-    c = Canvas(18, 14)
-    copper = (200, 110, 50)
-    red, blue = (190, 40, 40), (50, 80, 190)
-    c.ellipse(9, 7, 7, 6, red)            # coil of red wire
-    c.ellipse(9, 7, 4, 3, (0, 0, 0, 0))
-    for i in range(0, 14, 3):
-        c.line(2 + i // 2, 2, 2 + i // 2, 12, shade(red, 0.75))
-    c.ellipse(9, 7, 4, 3, (0, 0, 0, 0))
-    c.line(9, 7, 17, 3, blue, 1)          # loose blue lead
-    c.set(17, 2, copper); c.set(16, 2, copper)
-    c.noise(6, 15)
-    c.outline()
-    c.save("SVWRA0")
-
-
-def switch_part():
-    c = Canvas(16, 18)
-    c.rect(1, 6, 14, 17, (90, 92, 100))   # housing
-    c.frame(1, 6, 14, 17, (60, 60, 66))
-    c.rect(6, 1, 9, 9, (200, 40, 30))      # lever
-    c.rect(4, 9, 11, 11, (40, 40, 44))
-    c.rect(3, 13, 5, 15, (60, 200, 70))    # status light
-    c.line(10, 14, 13, 14, (200, 110, 50)) # copper contacts
-    c.line(10, 16, 13, 16, (200, 110, 50))
-    c.noise(6, 16)
-    c.outline()
-    c.save("SVSPA0")
-
-
 def exit_console(frame):
     """A: broken, B: repaired (light off), C: repaired (red light on), D: thrown (green)."""
     c = Canvas(32, 52)
@@ -510,22 +386,6 @@ def flame():
     c.save("SVFLA0", 16, 24)
 
 
-def planks():
-    """Wood Planks pickup: three short boards stacked."""
-    c = Canvas(22, 13)
-    for i, (y, x0, x1) in enumerate(((8, 0, 19), (4, 2, 21), (0, 1, 18))):
-        base = shade((150, 104, 60), 0.9 + 0.08 * i)
-        c.rect(x0, y, x1, y + 4, base)
-        c.line(x0, y, x1, y, shade(base, 1.18))                   # lit top edge
-        c.line(x0, y + 4, x1, y + 4, shade(base, 0.62))           # shadowed bottom edge
-        for gx in range(x0 + 3, x1 - 1, 5):                       # grain
-            c.line(gx, y + 2, gx + 2, y + 2, shade(base, 0.8))
-        c.set(x0 + 1, y + 2, (190, 190, 180))                     # nail heads
-        c.set(x1 - 1, y + 2, (190, 190, 180))
-    c.noise(8, 21)
-    c.outline()
-    c.save("SVWDA0")
-
 def main():
     crate(False); crate(True)
     locker(False); locker(True)
@@ -534,11 +394,6 @@ def main():
     computer(False); computer(True)
     blast_door()
     barricade()
-    scrap(); cloth(); chemicals()
-    bottle("SVDWA0", (110, 96, 60))    # dirty water
-    bottle("SVCWA0", (90, 150, 220))   # clean water
-    canned_food(); bandage(); medkit(); barricade_kit()
-    wiring(); switch_part(); planks()
     smoke()
     flame()
     for f in "ABCD":

@@ -14,7 +14,7 @@ class SurvBarricadeKit : Inventory
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks
 		Inventory.InterHubAmount 999;
 		SurvBarricadeKit.StackSize 2;
-		Inventory.Icon "SVBKA0";
+		Inventory.Icon "SVBKICON";
 		Inventory.PickupSound "surv/pickup";
 		Inventory.PickupMessage "Picked up a barricade kit.";
 	}

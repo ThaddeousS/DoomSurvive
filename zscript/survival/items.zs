@@ -24,7 +24,7 @@ class SurvScrapMetal : SurvResource
 	Default
 	{
 		Tag "Scrap Metal";
-		Inventory.Icon "SVSCA0";
+		Inventory.Icon "SVSCICON";
 		Inventory.PickupMessage "Picked up scrap metal.";
 	}
 	States
@@ -40,7 +40,7 @@ class SurvCloth : SurvResource
 	Default
 	{
 		Tag "Cloth";
-		Inventory.Icon "SVCLA0";
+		Inventory.Icon "SVCLICON";
 		Inventory.PickupMessage "Picked up some cloth.";
 	}
 	States
@@ -57,7 +57,7 @@ class SurvChemicals : SurvResource
 	{
 		Tag "Chemicals";
 		SurvResource.StackSize 5;
-		Inventory.Icon "SVCHA0";
+		Inventory.Icon "SVCHICON";
 		Inventory.PickupMessage "Picked up a jug of chemicals.";
 	}
 	States
@@ -73,7 +73,7 @@ class SurvWoodPlank : SurvResource
 	Default
 	{
 		Tag "Wood Planks";
-		Inventory.Icon "SVWDA0";
+		Inventory.Icon "SVWDICON";
 		Inventory.PickupMessage "Picked up some wood planks.";
 	}
 	States
@@ -90,7 +90,7 @@ class SurvWiring : SurvResource
 	{
 		Tag "Wiring";
 		SurvResource.StackSize 10;
-		Inventory.Icon "SVWRA0";
+		Inventory.Icon "SVWRICON";
 		Inventory.PickupMessage "Picked up some wiring.";
 	}
 	States
@@ -108,7 +108,7 @@ class SurvSwitchPart : SurvResource
 	{
 		Tag "Switch Assembly";
 		SurvResource.StackSize 1;
-		Inventory.Icon "SVSPA0";
+		Inventory.Icon "SVSPICON";
 		Inventory.PickupMessage "Picked up a switch assembly.";
 	}
 	States
@@ -185,7 +185,7 @@ class SurvCannedFood : SurvConsumable
 	Default
 	{
 		Tag "Canned Food";
-		Inventory.Icon "SVFDA0";
+		Inventory.Icon "SVFDICON";
 		Inventory.PickupMessage "Picked up a can of food.";
 		SurvConsumable.HungerGain 35;
 		Inventory.UseSound "surv/eat";
@@ -204,7 +204,7 @@ class SurvDirtyWater : SurvConsumable
 	Default
 	{
 		Tag "Dirty Water";
-		Inventory.Icon "SVDWA0";
+		Inventory.Icon "SVDWICON";
 		Inventory.PickupMessage "Picked up a bottle of dirty water.";
 		SurvConsumable.ThirstGain 20;
 		Inventory.UseSound "surv/drink";
@@ -224,7 +224,7 @@ class SurvCleanWater : SurvConsumable
 	Default
 	{
 		Tag "Clean Water";
-		Inventory.Icon "SVCWA0";
+		Inventory.Icon "SVCWICON";
 		Inventory.MaxAmount 999999;	// no practical limit: carried outside the inventory blocks (HUD supply box)
 		Inventory.InterHubAmount 999999;
 		Inventory.PickupMessage "Picked up a bottle of clean water.";
@@ -245,7 +245,7 @@ class SurvBandage : SurvConsumable
 	Default
 	{
 		Tag "Bandage";
-		Inventory.Icon "SVBDA0";
+		Inventory.Icon "SVBDICON";
 		Inventory.PickupMessage "Picked up a bandage.";
 		SurvConsumable.HealAmount 15;
 		SurvConsumable.UseMessage "You wrap your wounds.";
@@ -264,7 +264,7 @@ class SurvMedkit : SurvConsumable
 	{
 		Tag "Field Medkit";
 		SurvConsumable.StackSize 3;
-		Inventory.Icon "SVMKA0";
+		Inventory.Icon "SVMKICON";
 		Inventory.PickupMessage "Picked up a field medkit.";
 		SurvConsumable.HealAmount 50;
 		SurvConsumable.UseMessage "You patch yourself up with the medkit.";
