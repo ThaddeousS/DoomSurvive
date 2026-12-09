@@ -524,7 +524,7 @@ class SurvSwingDoor : Actor
 		else
 		{
 			targetSwing = FrontDist(by.pos.xy) >= 0 ? 90 : -90;		// away from them
-			A_StartSound("plats/pt1_stop", CHAN_BODY, volume: 0.35);
+			A_StartSound("surv/creak", CHAN_BODY, volume: 0.6);
 		}
 		if (doorLine) doorLine.flags &= ~Line.ML_BLOCKING;
 		clearTics = 0;
@@ -542,7 +542,7 @@ class SurvSwingDoor : Actor
 			let p = SurvivorPlayer(user);
 			if (p) p.Notify("\cgLocked. It won't budge.");
 			user.A_StartSound("*usefail", CHAN_VOICE);
-			A_StartSound("doors/dr1_clos", CHAN_BODY, volume: 0.25);	// the latch rattles
+			A_StartSound("surv/locked", CHAN_BODY, volume: 0.7);	// the latch rattles
 			return true;
 		}
 		if (targetSwing == 0) OpenFor(user);

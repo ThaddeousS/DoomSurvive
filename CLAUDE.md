@@ -109,8 +109,35 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
   weapons.zs            SurvTool (melee weapon base for tools that get more uses later) and
-                        SurvWrench (ednum 20021, slot 1): the starting weapon. Sprites SVWN A-D
-                        (first person, made by make_sprites.py) and SVWP (pickup)
+                        SurvWrench (ednum 20021, slot 1): the starting weapon, held like the pistol (same gloved hand,
+                        WeaponScale 0.8 / 0.96). A floating glove (forearm cut square
+                        ARM_LEN past the cuff, like the pistol's reload hand) grips low on the handle. Three poses,
+                        SVWN A ready / B mid-chop / C strike (160x224 canvases), cut by tools/import_wrench.py from
+                        PixelLab art in references/wrench/ (git-ignored), and SVWP (pickup). The axe-style chop is
+                        A_ChopTick: a key table (CHOP_TIC / _FRAME / _X / _Y / _ROT / _SCALE) moves, turns and scales
+                        the weapon psprite about its glove (PIVOT_X / _Y): up and back out of view over the top,
+                        back over big and close, down to the crosshair (hit at HIT_TIC), drop away, ready rises
+                        SurvPistol (ednum 20095, slot 2; its own DoomWeapon, not a replacement of the engine's
+                        Pistol; found loaded): a revolver built from scrap, held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96;
+                        the engine scales toward the screen bottom). Fires from a 6-round cylinder, ammo 1 =
+                        SurvPistolChamber (Ammo, no icon: never in the grids, takes no block). Reload (+reload, R;
+                        A_WeaponReady(WRF_ALLOWRELOAD)): the gun breaks open on its hinge (SVPR A-H), spent casings
+                        (empty chambers) fly out as overlays (SVPB, moved in DoEffect), the second hand (overlay SVPH: a floating glove, the gun hand's size, forearm cut off square at
+                        the gun hand's length by import_pistol.py ARM_EXT / ARM_CUT)
+                        thumbs one round per chamber in from ammo 2 = Clip (Bullets) until full or out (A_ReloadTick
+                        timeline; SVPR H+k = k rounds showing), then it snaps shut (SVPR O-V). All reload frames share
+                        hand_ready's 128x128 canvas; chamber centres / the hand's round tip are canvas pixels printed by
+                        import_pistol.py (CHAMBER_X / _Y, TIP_X / _Y in SurvPistol).
+                        AMMO_OPTIONAL: empty it stays in hand and the trigger dry-clicks (DryFire). The HUD shows
+                        loaded "/6", the Bullets above it and "R: RELOAD" when empty with bullets left
+                        Sprites SVPS A (ready) / B (firing, flash drawn in;
+                        the Flash layer only lights the room) and SVPG (pickup + icon), cut by
+                        tools/import_pistol.py from PixelLab art in references/pistol/ and references/pistol/reload/
+                        (git-ignored, local only)
+  monsters.zs           Monsters never drop weapons, only ammo, rarely: SurvZombieMan / SurvChaingunGuy /
+                        SurvWolfensteinSS (Clip) and SurvShotgunGuy (Shell) replace the engine's to set DropItem
+                        (24 / 255, ~9%; a subclass's DropItem replaces the inherited list). Reaches map things and
+                        waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
   exit.zs               SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   door.zs               SurvBlastDoor (ednum 20009, voxel SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
@@ -148,7 +175,7 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
                         hub cluster 1 (map state persists going back and forth)
-KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
+KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, R reload (+reload), = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
 CVARINFO.txt            surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle and map name; on by default)
 MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
@@ -160,7 +187,17 @@ standalone/             only in the standalone IWAD (never loaded with -file): i
                         marker (tools/make_standalone.py)
 dist/                   built packages (git-ignored)
 recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
-sprites/                generated placeholder art (SV**** names)
+sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
+                        finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
+                        to its folder; make_sprites / make_voxels / import_pistol write through sprite_path(), which
+                        refuses a prefix not in its DIRS: add new prefixes there
+sounds/                 generated sound effects (tools/make_sounds.py, 22050 Hz 16-bit mono .wav, SV* lump
+                        names <= 8 chars, fixed seed per name; --list shows them)
+SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
+                        (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
+                        (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
+                        swing door creak / locked rattle, generator sparks + looping hum, wall-pipe salvage.
+                        New sound: add it to make_sounds.py, run it, add a line here
 textures/               generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
                         concrete, SVCONC1-3 the same with windows (MAP01: FRONT_WINDOW_TIERS / SIDE_WINDOW_TIERS in build_map01.py,
                         front all the way across, side walls all the way up); SVTILEW / SVTILEF restroom wall
@@ -175,8 +212,9 @@ maps/MAP01.wad          the canyon outside the facility (start of the game), gen
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_skybox.py, build_map.py, build_map01.py,
-                        build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py
-                        (pure-stdlib Python; build_ipk3.py leaves them out)
+                        build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
+                        import_pistol.py, import_wrench.py, make_sounds.py, sprite_dirs.py (sprite folder map)
+                        (pure-stdlib Python, except make_sounds.py: numpy + scipy; build_ipk3.py leaves them out)
 ```
 
 ## Inventory blocks
@@ -358,7 +396,8 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).
-- TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. Breakable wall pipe runs
+- TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a pistol (SurvPistol, 20095) and a clip lie
+  just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
 
 ## Exit switch
@@ -403,7 +442,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 ## Standalone build (no doom2.wad)
 - `python tools/make_standalone.py` then `python tools/build_ipk3.py` -> `dist/aftermath.ipk3`; run with
   `uzdoom.exe -iwad dist/aftermath.ipk3` (VS Code task "Build + Run Standalone"). The package = the mod
-  folder minus dev files (tools/, CLAUDE.md, README.md, *.py) + standalone/ at its root
+  folder minus dev files (tools/, references/, CLAUDE.md, README.md, *.py) + standalone/ at its root
   + `freedoom-assets.wad` + `licenses/freedoom-*.txt`.
 - Freedoom 0.13.0 lives in `D:\Freedoom` (freedoom2.wad, COPYING.txt, CREDITS*.txt); override with the
   FREEDOOM_WAD env var. build_ipk3.py embeds it as a PWAD minus its maps, DEHACKED, demos, ENDOOM,

@@ -5,7 +5,7 @@ Writes into <mod>/voxels/. Pure standard library.
 
 VOXELDEF (mod root) maps sprite frames to these files, so the actors stay
 ordinary actors (looting etc. unchanged); only the drawing becomes 3D.
-The sprites in sprites/ remain as the fallback / editor preview.
+The sprites in sprites/<object>/ remain as the fallback / editor preview.
 
 Model space used below: x = left -> right seen from the front, y = back -> front,
 z = bottom -> top. One voxel = one map unit.
@@ -14,6 +14,8 @@ import math
 import os
 import random
 import struct
+
+from sprite_dirs import sprite_path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "voxels")
@@ -2624,7 +2626,7 @@ def canyon_scatter():
 
 def sprite_from(m, name, scale=1):
     """Fallback / editor sprite: the model seen from the front (orthographic),
-    lit from above. Written to sprites/<name>.png with grAb offsets.
+    lit from above. Written to sprites/<object>/<name>.png (sprite_dirs.py) with grAb offsets.
     scale = 2 halves it (every other voxel), for small icons."""
     import zlib
     w, h = m.w, m.h
@@ -2648,7 +2650,7 @@ def sprite_from(m, name, scale=1):
 
     png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
            + chunk(b"grAb", struct.pack(">ii", w // 2, h)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
-    with open(os.path.join(ROOT, "sprites", name + ".png"), "wb") as f:
+    with open(sprite_path(name), "wb") as f:
         f.write(png)
 
 def main():

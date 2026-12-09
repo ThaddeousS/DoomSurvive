@@ -15,7 +15,7 @@ class SurvResource : Inventory
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks
 		Inventory.InterHubAmount 999;
 		SurvResource.StackSize 10;
-		Inventory.PickupSound "misc/i_pkup";
+		Inventory.PickupSound "surv/pickup";
 	}
 }
 
@@ -147,8 +147,8 @@ class SurvConsumable : Inventory
 		Inventory.Amount 1;
 		Inventory.MaxAmount 999;	// the real limit is inventory blocks
 		Inventory.InterHubAmount 999;
-		Inventory.PickupSound "misc/i_pkup";
-		Inventory.UseSound "misc/i_pkup";
+		Inventory.PickupSound "surv/pickup";
+		Inventory.UseSound "surv/pickup";
 		SurvConsumable.StackSize 5;
 	}
 
@@ -188,6 +188,7 @@ class SurvCannedFood : SurvConsumable
 		Inventory.Icon "SVFDA0";
 		Inventory.PickupMessage "Picked up a can of food.";
 		SurvConsumable.HungerGain 35;
+		Inventory.UseSound "surv/eat";
 		SurvConsumable.UseMessage "You eat the cold beans. Better than nothing.";
 	}
 	States
@@ -206,6 +207,7 @@ class SurvDirtyWater : SurvConsumable
 		Inventory.Icon "SVDWA0";
 		Inventory.PickupMessage "Picked up a bottle of dirty water.";
 		SurvConsumable.ThirstGain 20;
+		Inventory.UseSound "surv/drink";
 		SurvConsumable.SickChance 35;
 		SurvConsumable.UseMessage "You drink the murky water.";
 	}
@@ -227,6 +229,7 @@ class SurvCleanWater : SurvConsumable
 		Inventory.InterHubAmount 999999;
 		Inventory.PickupMessage "Picked up a bottle of clean water.";
 		SurvConsumable.ThirstGain 40;
+		Inventory.UseSound "surv/drink";
 		SurvConsumable.UseMessage "You drink the clean water.";
 	}
 	States

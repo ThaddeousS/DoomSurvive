@@ -30,6 +30,7 @@ class SurvGenerator : SurvDeadFixture
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
+		A_StartSound("surv/hum", CHAN_7, CHANF_LOOPING, 0.35, ATTN_STATIC);
 		for (int i = -1; i <= 1; i += 2)
 		{
 			let b = SurvTruckBlocker(Spawn("SurvTruckBlocker", (pos.xy + (cos(angle), sin(angle)) * (i * 24), pos.z)));
@@ -72,7 +73,7 @@ class SurvGenerator : SurvDeadFixture
 		// a brief flash on the walls and floor (not on itself: a voxel is lit as a whole)
 		A_AttachLight('SurvSpark', DynamicLight.PointLight, Color(255, 200, 90), Random[SurvSpark](48, 80), 0,
 			DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS, (PANEL_Y - LENGTH / 2, 0, PANEL_Z));
-		if (Random[SurvSpark](0, 2) == 0) A_StartSound("world/spark", CHAN_AUTO, volume: 0.5, attenuation: ATTN_STATIC);
+		if (Random[SurvSpark](0, 2) == 0) A_StartSound("surv/spark", CHAN_AUTO, volume: 0.6, attenuation: ATTN_STATIC);
 	}
 }
 

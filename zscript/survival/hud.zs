@@ -113,8 +113,28 @@ class SurvStatusBar : BaseStatusBar
 		Inventory ammo1, ammo2;
 		[ammo1, ammo2] = GetCurrentAmmo();
 		if (!ammo1) return;
-		DrawString(mSmall, ammo1.GetTag(), (-6, -30), DI_SCREEN_RIGHT_BOTTOM | DI_TEXT_ALIGN_RIGHT, Font.CR_GRAY);
-		DrawString(mNumFont, FormatNumber(ammo1.Amount, 3), (-6, -20), DI_SCREEN_RIGHT_BOTTOM | DI_TEXT_ALIGN_RIGHT);
+		int flags = DI_SCREEN_RIGHT_BOTTOM | DI_TEXT_ALIGN_RIGHT;
+		if (!ammo2 || ammo2 == ammo1)
+		{
+			DrawString(mSmall, ammo1.GetTag(), (-6, -30), flags, Font.CR_GRAY);
+			DrawString(mNumFont, FormatNumber(ammo1.Amount, 3), (-6, -20), flags);
+			return;
+		}
+		// A gun with a magazine (the pistol's cylinder): loaded "/ max" big, the reserve
+		// (ammo 2) above it, and a reload hint when it's empty but there are rounds left.
+		String cap = "/" .. ammo1.MaxAmount;
+		DrawString(mSmall, cap, (-6, -12), flags, Font.CR_GRAY);
+		int capW = mSmall.mFont.StringWidth(cap);
+		DrawString(mNumFont, FormatNumber(ammo1.Amount, 1), (-8 - capW, -20), flags,
+			ammo1.Amount > 0 ? Font.CR_UNTRANSLATED : Font.CR_RED);
+		DrawString(mSmall, ammo2.GetTag() .. " " .. ammo2.Amount, (-6, -30), flags, Font.CR_GRAY);
+		if (ammo1.Amount == 0 && ammo2.Amount > 0)
+		{
+			int k1, k2;
+			[k1, k2] = Bindings.GetKeysForCommand("+reload");
+			String key = k1 ? KeyBindings.NameKeys(k1, 0, false) : "R";
+			DrawString(mSmall, key.MakeUpper() .. ": RELOAD", (-6, -40), flags, Font.CR_RED);
+		}
 	}
 
 	// Nine slots along the bottom, numbered like the keys. The equipped weapon's

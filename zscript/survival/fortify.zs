@@ -15,7 +15,7 @@ class SurvBarricadeKit : Inventory
 		Inventory.InterHubAmount 999;
 		SurvBarricadeKit.StackSize 2;
 		Inventory.Icon "SVBKA0";
-		Inventory.PickupSound "misc/i_pkup";
+		Inventory.PickupSound "surv/pickup";
 		Inventory.PickupMessage "Picked up a barricade kit.";
 	}
 
