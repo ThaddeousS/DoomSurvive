@@ -11,10 +11,12 @@ class SurvRecipe
 	int outCount;
 	Array<class<Inventory> > inItems;
 	Array<int> inCounts;
+	bool needsTable;	// "table": only made on a crafting table (SurvCraftingTable's screen), not from C
 
+	// From what the player carries (the C screen): never for a table recipe.
 	clearscope bool CanCraft(Actor who) const
 	{
-		if (!who) return false;
+		if (!who || needsTable) return false;
 		for (int i = 0; i < inItems.Size(); i++)
 		{
 			if (who.CountInv(inItems[i]) < inCounts[i]) return false;
@@ -25,11 +27,28 @@ class SurvRecipe
 	// How many times this recipe can be made from what the actor carries.
 	clearscope int TimesCraftable(Actor who) const
 	{
-		if (!who || inItems.Size() == 0) return 0;
+		if (!who || inItems.Size() == 0 || needsTable) return 0;
 		int times = int.Max;
 		for (int i = 0; i < inItems.Size(); i++)
 		{
 			times = min(times, who.CountInv(inItems[i]) / inCounts[i]);
+		}
+		return times;
+	}
+
+	// How many times the recipe fits these exact items: the same item types, each amount
+	// the same multiple of the recipe's. 0 = it doesn't.
+	clearscope int MatchTimes(Array<class<Inventory> > items, Array<int> amounts) const
+	{
+		if (items.Size() != inItems.Size() || items.Size() == 0) return 0;
+		int times = 0;
+		for (int i = 0; i < inItems.Size(); i++)
+		{
+			int idx = items.Find(inItems[i]);
+			if (idx == items.Size() || amounts[idx] % inCounts[i] != 0) return 0;
+			int k = amounts[idx] / inCounts[i];
+			if (k <= 0 || (times && k != times)) return 0;
+			times = k;
 		}
 		return times;
 	}
@@ -63,6 +82,7 @@ class SurvRecipe
 			if (i > 0) s = s .. ", ";
 			s = s .. inCounts[i] .. " " .. GetDefaultByType(inItems[i]).GetTag();
 		}
+		if (needsTable) s = s .. ", on a Crafting Table";
 		return s;
 	}
 
@@ -134,7 +154,6 @@ class SurvData : StaticEventHandler
 {
 	Array<SurvRecipe> recipes;
 	Array<SurvLootTable> lootTables;
-	int unlockChance;	// percent, per recipe-related item received ("unlock_chance" in recipes.txt)
 
 	// waves.txt
 	SurvScaled firstWave, waveInterval, waveSize, maxAlive;	// seconds / seconds / demons / demons
@@ -147,7 +166,6 @@ class SurvData : StaticEventHandler
 	}
 	Array<SurvWaveMonster> waveMonsters;
 
-	const DEFAULT_UNLOCK_CHANCE = 25;
 
 	static clearscope SurvData Get()
 	{
@@ -156,7 +174,6 @@ class SurvData : StaticEventHandler
 
 	override void OnRegister()
 	{
-		unlockChance = DEFAULT_UNLOCK_CHANCE;
 		int lump = -1;
 		while ((lump = Wads.FindLump("RECIPES", lump + 1)) != -1)
 		{
@@ -223,8 +240,7 @@ class SurvData : StaticEventHandler
 
 	// ---------------------------------------------------------------------
 	// recipes.txt:
-	//   [known] <output> [count] = <input> [count], <input> [count] ...
-	//   unlock_chance <percent>
+	//   [known] <output> [count] = <input> [count], <input> [count] ... [table]
 	// ---------------------------------------------------------------------
 
 	void ParseRecipes(String text)
@@ -239,12 +255,6 @@ class SurvData : StaticEventHandler
 			Array<String> tok;
 			line.Split(tok, " ", TOK_SKIPEMPTY);
 			if (tok.Size() == 0) continue;
-
-			if (tok[0] ~== "unlock_chance")
-			{
-				if (tok.Size() > 1) unlockChance = clamp(tok[1].ToInt(), 0, 100);
-				continue;
-			}
 
 			int i = 0;
 			let r = new("SurvRecipe");
@@ -267,6 +277,12 @@ class SurvData : StaticEventHandler
 			bool ok = r.output != null;
 			while (i < tok.Size())
 			{
+				if (tok[i] ~== "table")
+				{
+					r.needsTable = true;
+					i++;
+					continue;
+				}
 				class<Inventory> item = FindItemClass(tok[i++], "recipes.txt", ln + 1);
 				int count = 1;
 				if (i < tok.Size() && IsNumber(tok[i])) count = tok[i++].ToInt();
@@ -441,19 +457,15 @@ class SurvData : StaticEventHandler
 		}
 	}
 
-	// Called whenever a player receives an item. Each unknown recipe that makes
-	// or uses the item is a candidate; with unlockChance% one of them is learned.
-	SurvRecipe TryUnlockFrom(SurvivorPlayer p, class<Inventory> cls)
+	// The recipe these exact items make (crafting table), and how many times; -1 = none.
+	clearscope int, int MatchRecipe(Array<class<Inventory> > items, Array<int> amounts) const
 	{
-		Array<SurvRecipe> candidates;
 		for (int i = 0; i < recipes.Size(); i++)
 		{
-			if (!p.KnowsRecipe(recipes[i]) && recipes[i].Involves(cls)) candidates.Push(recipes[i]);
+			int k = recipes[i].MatchTimes(items, amounts);
+			if (k > 0) return i, k;
 		}
-		if (candidates.Size() == 0 || Random[SurvLearn](1, 100) > unlockChance) return null;
-		let r = candidates[Random[SurvLearn](0, candidates.Size() - 1)];
-		p.LearnRecipe(r);
-		return r;
+		return -1, 0;
 	}
 
 	// Returns a message for the player. Room is checked before the inputs are
@@ -464,6 +476,7 @@ class SurvData : StaticEventHandler
 		let r = recipes[index];
 		let sp = SurvivorPlayer(who);
 		if (sp && !sp.KnowsRecipe(r)) return "\cgYou don't know how to make that yet.";
+		if (r.needsTable) return "\cgMake " .. r.OutputName() .. " on a Crafting Table: use one and put the materials on it.";
 		if (!r.CanCraft(who)) return "\cgMissing materials for " .. r.OutputName() .. ".";
 		if (SurvInvUtil.PlayerRoomFor(who, r.output) < r.outCount) return "\cgYou can't carry any more " .. GetDefaultByType(r.output).GetTag() .. ".";
 		for (int i = 0; i < r.inItems.Size(); i++)

@@ -2,11 +2,18 @@
 // microwave and a fridge, a table with chairs. All voxel props (models from
 // tools/make_voxels.py, kitchen_props()); arg0 picks a variant (SurvProp).
 
-// Square break-room table (48x48), a few mugs and papers left on it.
+// Square break-room table (48x48), a few mugs and papers left on it. Breakable:
+// laminated particleboard top (planks, plastic), steel pedestal.
 class SurvBreakTable : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 70;
+		SurvProp.Drops "SurvWoodPlank 1-2, SurvPlasticScrap 1, SurvScrapMetal 1";
+		SurvProp.DebrisColor "186 176 152";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
 		Tag "Table";
 		Radius 24;
 		Height 30;
@@ -20,10 +27,17 @@ class SurvBreakTable : SurvProp
 }
 
 // Plastic stacking chair; the front faces the actor's angle. arg0: 1 = knocked over.
+// Breakable: plastic shell on steel legs.
 class SurvKitchenChair : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 40;
+		SurvProp.Drops "SurvPlasticScrap 1-2, SurvScrapMetal 1";
+		SurvProp.DebrisColor "176 84 52";
+		SurvProp.CrackFrames "AB";
+		SurvProp.CrackStart "C";
 		Tag "Chair";
 		Radius 8;
 		Height 32;		// the whole chair: as a 18-high seat it would be a step up onto the table
@@ -46,10 +60,18 @@ class SurvKitchenChair : SurvProp
 
 // One 32-unit segment of the kitchen counter (cupboard doors under a drawer row, dark
 // worktop); segments side by side make the run, back against the wall. arg0: 1 = the sink.
+// Breakable: particleboard carcass (planks), laminate worktop (plastic), steel pulls and
+// hinges; the sink segment adds its steel basin and tap.
 class SurvKitchenCounter : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 100;
+		SurvProp.Drops "SurvWoodPlank 1-2, SurvPlasticScrap 1, SurvScrapMetal 1";
+		SurvProp.DebrisColor "150 130 100";
+		SurvProp.CrackFrames "AB";
+		SurvProp.CrackStart "C";
 		Tag "Counter";
 		Radius 15;
 		Height 36;
@@ -67,6 +89,28 @@ class SurvKitchenCounter : SurvProp
 	{
 		if (v == 1) return ResolveState("Sink");
 		return null;
+	}
+	override String BreakDrops()
+	{
+		if (args[0] == 1) return drops .. ", SurvScrapMetal 2";
+		return drops;
+	}
+
+	// A swing at the microwave standing on this segment hits the segment's box first:
+	// the microwave takes it (and breaks first).
+	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
+	{
+		if (IsMeleeHit(source))
+		{
+			let it = BlockThingsIterator.Create(self, radius + 16);
+			while (it.Next())
+			{
+				let mw = SurvMicrowave(it.thing);
+				if (mw && mw.health > 0 && mw.bShootable && Distance2D(mw) < radius + 4)
+					return mw.DamageMobj(inflictor, source, damage, mod, flags, angle);
+			}
+		}
+		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
 	}
 }
 
@@ -92,32 +136,17 @@ class SurvKitchenCabinet : SurvContainer
 	}
 }
 
-// Microwave on the counter (NOGRAVITY: its height comes from the map thing). No power.
-class SurvMicrowave : SurvDeadFixture
-{
-	Default
-	{
-		Tag "Microwave";
-		Radius 10;
-		Height 12;
-		-SOLID
-		+NOGRAVITY
-		SurvDeadFixture.Prompt "Use Microwave";
-		SurvDeadFixture.UseMessage "The display stays dark. No power.";
-	}
-	States
-	{
-	Spawn:
-		SVMW A -1;
-		Stop;
-	}
-}
-
 // Fridge, back against the wall. Searched: door swung open.
 class SurvFridge : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 120;
+		SurvContainer.Drops "SurvScrapMetal 2-3, SurvWiring 1, SurvElectronicScrap 1, SurvPlasticScrap 1-2, SurvBrokenGlass 1";
+		SurvContainer.DebrisColor "214 212 204";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Fridge";
 		Radius 15;
 		Height 72;

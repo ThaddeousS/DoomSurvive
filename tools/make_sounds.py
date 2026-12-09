@@ -253,6 +253,62 @@ def hum(rng):
     return np.tanh(1.5 * x) * 0.6                          # 2 s = whole cycles of every term
 
 
+@sound("svmwhum", "microwave running: transformer hum, turntable fan (loops, 1 s)", loop=True)
+def microwave_hum(rng):
+    dur = 1.0
+    t = t_axis(dur)
+    x = sum(a * np.sin(2 * np.pi * 120 * k * t) for k, a in [(1, 1.0), (2, 0.45), (3, 0.25), (4, 0.12)])
+    spec = np.fft.rfft(noise(rng, dur))                     # fan: band-limited noise, circular
+    f = np.fft.rfftfreq(len(t), 1 / RATE)
+    spec[(f < 300) | (f > 2500)] = 0
+    fan = np.fft.irfft(spec, len(t))
+    fan /= np.abs(fan).max()
+    return np.tanh(1.2 * x) * 0.45 + 0.25 * fan * (1 + 0.2 * np.sin(2 * np.pi * 4 * t))
+
+
+@sound("svmwdng", "microwave done: a bright ding")
+def microwave_ding(rng):
+    dur = 1.6
+    bell = modes([1568, 1568 * 2.76, 1568 * 5.4, 1568 * 1.002], [0.6, 0.25, 0.1, 0.55], [1.0, 0.4, 0.15, 0.6], dur, rng)
+    click = bandpass(noise(rng, 0.02), 1500, 6000) * env_exp(0.02, 0.003)
+    return mix(bell, 0.5 * click)
+
+
+@sound("svgenst", "generator starting: starter motor cranks, the diesel coughs and catches")
+def generator_start(rng):
+    dur = 2.6
+    t = t_axis(dur)
+    crank = np.zeros(len(t))
+    for k in range(9):                                      # starter: whine plus slow compression thumps
+        o = 0.1 + k * 0.13
+        crank += at(lowpass(noise(rng, 0.09), 400) * env_exp(0.09, 0.03), o, dur)
+    whine = signal.sawtooth(2 * np.pi * (180 + 40 * t) * t) * env_adsr(dur, 0.05, 0.1, 1.0, 0.1) * (t < 1.35)
+    eng = np.zeros(len(t))
+    rate = 6.0
+    o = 1.3
+    while o < dur:                                          # firing pulses, speeding up to idle
+        eng += at(lowpass(noise(rng, 0.06), 300) * env_exp(0.06, 0.02), o, dur)
+        rate = min(rate * 1.12, 24)
+        o += 1 / rate
+    return mix(0.8 * crank, 0.12 * lowpass(whine, 1200), 1.1 * eng)
+
+
+@sound("svgenrun", "generator running: steady diesel idle (loops, 1 s)", loop=True)
+def generator_run(rng):
+    dur = 1.0
+    t = t_axis(dur)
+    x = np.zeros(len(t))
+    n = 24                                                  # 24 firing pulses a second, whole cycle
+    pulse = lowpass(noise(rng, 0.05), 260) * env_exp(0.05, 0.015)
+    for k in range(n):
+        o = int(k / n * len(t))
+        p = pulse * rng.uniform(0.8, 1.0)
+        idx = (np.arange(len(p)) + o) % len(t)              # wrap round: seamless loop
+        x[idx] += p
+    hum = 0.25 * np.sin(2 * np.pi * 48 * t) + 0.1 * np.sin(2 * np.pi * 96 * t)
+    return np.tanh(2.0 * x) * 0.8 + hum
+
+
 @sound("svcreak", "door hinge creak")
 def creak(rng):
     dur = 0.8
@@ -288,6 +344,35 @@ def search(rng):
         g = bandpass(noise(rng, d), rng.uniform(300, 900), rng.uniform(2000, 5000), 2)
         x += at(g * env_adsr(d, d * 0.2, d * 0.3, 0.5, d * 0.4) * rng.uniform(0.3, 1), o, dur)
     return x
+
+
+@sound("svknock", "hitting a crate / container with a wrench: hollow knock and rattle")
+def knock(rng):
+    dur = 0.45
+    body = modes([190, 410, 760], [0.09, 0.06, 0.04], [0.6, 0.35, 0.2], dur, rng)  # hollow box
+    hitn = bandpass(noise(rng, dur), 500, 3000, 2) * env_exp(dur, 0.012)
+    rattle = np.zeros(int(dur * RATE))
+    for _ in range(4):                                       # loose things inside
+        o = rng.uniform(0.03, 0.2)
+        d = 0.04
+        rattle += at(bandpass(noise(rng, d), 1500, 5000, 2) * env_exp(d, 0.01) * rng.uniform(0.2, 0.5), o, dur)
+    return np.tanh(1.4 * mix(body, 0.9 * hitn, rattle))
+
+
+@sound("svbreak", "a container smashed apart: crack, splintering crash, debris clattering down")
+def smash(rng):
+    dur = 1.1
+    crack = highpass(noise(rng, dur), 800) * env_exp(dur, 0.02)
+    boom = lowpass(noise(rng, dur), 300) * env_exp(dur, 0.08)
+    thump = sweep(140, 45, dur) * env_exp(dur, 0.09)
+    debris = np.zeros(int(dur * RATE))
+    for _ in range(18):                                      # pieces landing
+        o = rng.uniform(0.05, 0.85)
+        d = rng.uniform(0.03, 0.09)
+        f = rng.uniform(600, 2500)
+        piece = bandpass(noise(rng, d), f * 0.6, f * 1.8, 2) * env_exp(d, d / 4)
+        debris += at(piece * rng.uniform(0.2, 0.7) * (1 - o), o, dur)
+    return reverb(np.tanh(1.5 * mix(crack, 1.2 * boom, 0.8 * thump, debris)), room=0.2, wet=0.2, rng=rng)
 
 
 # --- inventory / survival ----------------------------------------------------

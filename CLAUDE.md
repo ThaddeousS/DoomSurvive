@@ -59,26 +59,51 @@ zscript.zs              entry point, #includes zscript/survival/*
 zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path the
                         engine also uses (e.g. zscript/events.zs) is a fatal "overriding
                         core lump" error.
-  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt, Craft(), RollLoot()
+  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt, Craft(), MatchRecipe() (crafting table), RollLoot()
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water
-  items.zs              SurvResource (materials) and SurvConsumable (food/water/heal) classes. Their pickups
+  items.zs              SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
+                        (20096, edible, from breaking corpses). Salvage scraps, only from breaking props: SurvElectronicScrap
+                        20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
+                        20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
+                        rain tank), SurvBrokenGlass 20101
+                        (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part,
+                        SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
+                        SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
+                        microwave). Their pickups
                         (and the barricade / crafting table kits) are voxel models only: no sprite images,
                         VOXELDEF defines the sprite names; Inventory.Icon = graphics/icons/<SPR>ICON
   inventory.zs          SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
+  breakable.zs          mixin SurvBreakable, used by SurvContainer and SurvProp: Health, `Drops` ("Class
+                        [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
+                        DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
+                        (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
+                        spill as pickups, splinters, dust, sound, then the "Broken" state (TNT1 = gone). The wrench
+                        plays surv/knock on a container. Damage shows: cracked voxel copies at health <= 75 / 50 / 25 %
+                        (make_voxels.py CRACKED: model -> first cracked frame letter; Model.save writes them via
+                        cracked()); CrackFrames ("AB": frames with copies) / CrackStart ("C"; empty = none) pick them
+                        each tic (UpdateCracks keeps whatever frame the state / variant shows as the intact one).
+                        Breakable: crate, locker, desk, computer, trash can, military supply box, janitor cart,
+                        janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
+                        MAP02 lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
+                        chairs, coffee table, potted plant; MAP02 kitchen counter segments, microwave, table and chairs. Not: kitchen cupboards.
   containers.zs         SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
                         and can be used as storage. `ExtraLoot` = a second table also rolled (guarantees).
+                        Breakable (breakable.zs): breaking also spills the contents (rolled first if never searched).
+                        Corpse: breaks into raw meat + its loot, leaves the gibbed body (PLAY W), misc/gibbed.
   fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
   placement.zs          SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
-                        voxel workbench; use = crafting screen); SurvPlaceGhost
+                        voxel workbench; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
   lobby.zs              MAP02 furniture, all voxel (SurvProp base: solid, arg0 -> variant state):
-                        SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end,
-                        3 monitor + GLDEFS glow), SurvReceptionDrawers 20061 (searchable, loot "reception"),
+                        SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
+                        hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
+                        mouse, its own breakable prop: not solid, NOGRAVITY, placed 8.5 behind its segment's centre
+                        at UDMF height 31; GLDEFS screen glow), SurvReceptionDrawers 20061 (searchable, loot "reception"),
                         SurvOfficeChair 20062 (1 tipped), SurvLobbyChair 20063 (24 wide, rows join up;
                         1 = row end with both armrests; torn cushion picked from position), SurvCoffeeTable
                         20064, SurvPottedPlant 20065 (1 wilted, 2 knocked over / not solid),
@@ -96,17 +121,30 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         within NEAR). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  kitchen.zs            MAP02 staff break room, all voxel: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075
+  kitchen.zs            MAP02 staff break room, all voxel: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
-                        SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink), SurvKitchenCabinet
+                        SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
+                        hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
-                        (dead fixture, NOGRAVITY, sits on the counter via UDMF height 36), SurvFridge 20079
+                        (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
                         (searchable, loot "fridge", searched = door swung open)
-  utility.zs            MAP02 mechanical / janitor room, all voxel: SurvGenerator 20090 (wrecked backup generator,
-                        48x96; not solid, two SurvTruckBlockers along its length proxy use / prompt to it; sparks
-                        from its open control panel with a flash light + world/spark), SurvJanitorCart 20091 and
+  utility.zs            MAP02 mechanical / janitor room, all voxel: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
                         SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid)
+  machines.zs           SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
+                        item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
+                        RequiredItem = only that part, drawn ghosted in the empty slot: pointing at the ghost (mouse or
+                        keyboard) shows it and its recipe; using the machine (or pointing at the ghost, netevent
+                        surv_machine_learn) teaches that recipe (LearnRequired).
+                        +SURVMACHINE.LOCKSIN = what goes in can't come out. OnInserted / OnRemoved hooks; breakable ones
+                        spill their contents. SurvGenerator 20090 (MAP02 mechanical room, 48x96, not solid, not
+                        breakable; two SurvTruckBlockers along its length proxy use / prompt to it; ReachRadius = half its
+                        length): wrecked, sparks + surv/hum until Metal Cogs are fitted (RequiredItem, LOCKSIN), then
+                        runs: surv/genstart, surv/genrun loop, its sector's light effect (Lighting thinker) is destroyed
+                        and the light raised to LIT_LIGHT. SurvGenerator.PowerOn() = any generator in the map running.
+                        SurvMicrowave 20078 (breakable): takes one food that isn't +METAL; powered, it cooks CooksInto
+                        in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
+                        surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
   salvage.zs            SurvWallPipe (ednum 20023): 64-unit voxel pipe segment along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -165,13 +203,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
-  events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store)
+  events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft)
   daynight.zs           SurvClock (game time) + SurvDayNight handler (advances clock, tints outdoor light)
   waves.zs              SurvWaves: night demon waves (teleport in at random spots, leave at dawn)
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R). All non-pausing.
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table). All non-pausing.
   hud.zs                SurvStatusBar
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
@@ -272,15 +310,28 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (see `crafting_tables()` in make_voxels.py).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crates, desks, trash cans, a few TEST_BED floor pickups.
-  Crafting Table recipe (learned in play): 4 Scrap Metal + 2 Wood Planks.
+  Crafting Table recipe (known from the start; no map places a table): 4 Scrap Metal + 2 Wood Planks.
+
+## Crafting table
+- `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
+  container; they stay on it). Use = `SurvTableMenu` (menus.zs): the table's 4x2 grid with the result slot
+  under it on the left, the player's grid (6 wide) on the right. Drag = the whole block, Enter / click
+  twice = one item. Netevents `surv_table_put:<class>` (arg amount), `surv_table_take` (entry, amount),
+  `surv_table_craft`.
+- `SurvData.MatchRecipe` / `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are
+  exactly its item types, each amount the same multiple k of the recipe's (k crafts at once; one extra
+  item breaks the match). The result slot shows a known match; taking it (`CraftFor`) uses up everything
+  on the table. A match the player doesn't know is learned at once (`Discover`).
+- recipes.txt `table` = only made on a table: the C screen lists it red ("Made on a Crafting Table") and
+  `SurvData.Craft` refuses it. Other known recipes can still be made anywhere from C.
 
 ## Recipe learning
-- Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
+- Players start knowing only recipes marked `known` in recipes.txt (Clean Water, Crafting Table).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
-- `SurvivorPlayer.HasReceived` fires for every item received (floor pickups, container loot,
-  monster drops). Each unknown recipe that makes or uses that item is a candidate; with
-  `unlock_chance` % (recipes.txt, default 25) one is learned. Starting items don't roll.
+- Learning: the right combination on a crafting table, or using a machine that needs a specific part
+  (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Picking items up teaches
+  nothing.
 - Debug: console `netevent surv_learnall` teaches every recipe.
 
 ## Day/night cycle

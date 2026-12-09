@@ -63,6 +63,38 @@ class SurvEvents : EventHandler
 			if (!c || !cls) return;
 			if (c.StoreFrom(p, cls, e.Args[0]) <= 0) p.Notify("\cgThe " .. c.GetTag() .. " is full.");
 		}
+		else if (e.Name.Left(15) ~== "surv_table_put:")	// crafting table: "surv_table_put:<class>", arg = amount
+		{
+			let t = p.ReachableTable();
+			class<Inventory> cls = e.Name.Mid(15);
+			if (t && cls) t.StoreFrom(p, cls, e.Args[0]);
+		}
+		else if (e.Name ~== "surv_table_take")		// args = entry, amount
+		{
+			let t = p.ReachableTable();
+			if (t) t.TakeTo(p, e.Args[0], e.Args[1]);
+		}
+		else if (e.Name ~== "surv_table_craft")
+		{
+			let t = p.ReachableTable();
+			if (t) t.CraftFor(p);
+		}
+		else if (e.Name.Left(17) ~== "surv_machine_put:")	// machine screen: "surv_machine_put:<class>" (one item)
+		{
+			let m = p.ReachableMachine();
+			class<Inventory> cls = e.Name.Mid(17);
+			if (m && cls) m.Insert(p, cls);
+		}
+		else if (e.Name ~== "surv_machine_take")	// arg = slot
+		{
+			let m = p.ReachableMachine();
+			if (m) m.TakeOut(p, e.Args[0]);
+		}
+		else if (e.Name ~== "surv_machine_learn")	// looking at a machine's ghosted part
+		{
+			let m = p.ReachableMachine();
+			if (m) m.LearnRequired(p);
+		}
 		else if (e.Name.Left(9) ~== "surv_use:")	// from the inventory screen: "surv_use:<class>"
 		{
 			class<Inventory> cls = e.Name.Mid(9);

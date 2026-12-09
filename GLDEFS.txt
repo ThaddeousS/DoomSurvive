@@ -11,6 +11,9 @@ pointlight SURV_PCSCREEN
 object SurvComputer
 {
 	frame SVPCA { light SURV_PCSCREEN }
+	frame SVPCC { light SURV_PCSCREEN }	// cracked copies, screen still on
+	frame SVPCD { light SURV_PCSCREEN }
+	frame SVPCE { light SURV_PCSCREEN }
 }
 
 // Reception desk monitors (MAP02) glow blue on the staff side.
@@ -18,12 +21,31 @@ pointlight SURV_DESKSCREEN
 {
 	color 0.08 0.16 0.3
 	size 20
-	offset -10 42 0
+	offset -2 11 0
 }
 
-object SurvReceptionCounter
+object SurvDeskMonitor
 {
-	frame SVRCD { light SURV_DESKSCREEN }
+	frame SVMNA { light SURV_DESKSCREEN }
+	frame SVMNB { light SURV_DESKSCREEN }	// cracked copies
+	frame SVMNC { light SURV_DESKSCREEN }
+	frame SVMND { light SURV_DESKSCREEN }
+}
+
+// A running microwave (MAP02 break room): warm light from its window.
+pointlight SURV_MICROWAVE
+{
+	color 0.45 0.32 0.14
+	size 28
+	offset 0 8 6
+}
+
+object SurvMicrowave
+{
+	frame SVMWB { light SURV_MICROWAVE }	// running, and its cracked copies
+	frame SVMWF { light SURV_MICROWAVE }
+	frame SVMWG { light SURV_MICROWAVE }
+	frame SVMWH { light SURV_MICROWAVE }
 }
 
 // MAP01 skybox (tools/make_skybox.py): north, east, south, west, top, bottom.

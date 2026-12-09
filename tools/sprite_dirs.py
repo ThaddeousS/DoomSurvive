@@ -30,7 +30,7 @@ DIRS = {
     "SVDO": "blast_door", "SVXS": "exit_switch", "SVPP": "wall_pipe",
     # MAP02 lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
-    "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
+    "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
     "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
     # MAP02 break room
@@ -51,7 +51,9 @@ ITEM_DIRS = {
     "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
     "SVWR": "wiring", "SVSP": "switch_part",
     "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
-    "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade",
+    "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade", "SVRM": "raw_meat",
+    "SVEC": "electronic_scrap", "SVFB": "fiber_scrap", "SVPT": "plastic_scrap", "SVGL": "broken_glass",
+    "SVCO": "metal_cogs", "SVKM": "cooked_meat",
 }
 
 VOXELS = os.path.join(ROOT, "voxels")

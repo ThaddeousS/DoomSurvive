@@ -7,7 +7,9 @@
 class SurvResource : Inventory
 {
 	int stackSize;	// items per inventory block
+	String desc;	// inventory description (default "Crafting material.")
 	property StackSize: stackSize;
+	property Desc: desc;
 
 	Default
 	{
@@ -119,6 +121,94 @@ class SurvSwitchPart : SurvResource
 	}
 }
 
+// Electronic Scrap: circuit boards and components (broken electronics drop them).
+class SurvElectronicScrap : SurvResource
+{
+	Default
+	{
+		Tag "Electronic Scrap";
+		Inventory.Icon "SVECICON";
+		Inventory.PickupMessage "Picked up electronic scrap.";
+	}
+	States
+	{
+	Spawn:
+		SVEC A -1;
+		Stop;
+	}
+}
+
+// Fiber Scrap: stems, leaves and fibre (broken plants drop it).
+class SurvFiberScrap : SurvResource
+{
+	Default
+	{
+		Tag "Fiber Scrap";
+		Inventory.Icon "SVFBICON";
+		Inventory.PickupMessage "Picked up plant fiber.";
+	}
+	States
+	{
+	Spawn:
+		SVFB A -1;
+		Stop;
+	}
+}
+
+// Plastic Scrap: broken plastic (anything with plastic parts drops it).
+class SurvPlasticScrap : SurvResource
+{
+	Default
+	{
+		Tag "Plastic Scrap";
+		Inventory.Icon "SVPTICON";
+		Inventory.PickupMessage "Picked up plastic scrap.";
+	}
+	States
+	{
+	Spawn:
+		SVPT A -1;
+		Stop;
+	}
+}
+
+// Broken Glass: glass shards (anything with glass in it drops them).
+class SurvBrokenGlass : SurvResource
+{
+	Default
+	{
+		Tag "Broken Glass";
+		Inventory.Icon "SVGLICON";
+		Inventory.PickupMessage "Picked up broken glass.";
+	}
+	States
+	{
+	Spawn:
+		SVGL A -1;
+		Stop;
+	}
+}
+
+// Metal Cogs: cut from scrap at a crafting table. A machine part: the generator needs
+// one to run (SurvGenerator, machines.zs).
+class SurvMetalCogs : SurvResource
+{
+	Default
+	{
+		Tag "Metal Cogs";
+		Inventory.Icon "SVCOICON";
+		Inventory.PickupMessage "Picked up metal cogs.";
+		SurvResource.StackSize 5;
+		SurvResource.Desc "Machine part. A generator needs these to run.";
+	}
+	States
+	{
+	Spawn:
+		SVCO A -1;
+		Stop;
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Consumables: used from the inventory screen, the hotbar and the
 // quick keys (H drink / F heal).
@@ -132,6 +222,9 @@ class SurvConsumable : Inventory
 	int sickChance;		// percent chance to take SICK_DAMAGE
 	String useMessage;
 	int stackSize;		// items per inventory block
+	class<Inventory> cooksInto;	// what a powered microwave turns it into (machines.zs)
+	int consumableFlags;
+	flagdef Metal: consumableFlags, 0;	// in a can / tin: never goes in a microwave
 
 	property HungerGain: hungerGain;
 	property ThirstGain: thirstGain;
@@ -139,6 +232,7 @@ class SurvConsumable : Inventory
 	property SickChance: sickChance;
 	property UseMessage: useMessage;
 	property StackSize: stackSize;
+	property CooksInto: cooksInto;
 
 	const SICK_DAMAGE = 6;
 
@@ -185,6 +279,7 @@ class SurvCannedFood : SurvConsumable
 	Default
 	{
 		Tag "Canned Food";
+		+SURVCONSUMABLE.METAL
 		Inventory.Icon "SVFDICON";
 		Inventory.PickupMessage "Picked up a can of food.";
 		SurvConsumable.HungerGain 35;
@@ -195,6 +290,47 @@ class SurvCannedFood : SurvConsumable
 	{
 	Spawn:
 		SVFD A -1;
+		Stop;
+	}
+}
+
+// Raw meat, hacked from a corpse (breakable SurvCorpse drops it). Edible as it is.
+class SurvRawMeat : SurvConsumable
+{
+	Default
+	{
+		Tag "Raw Meat";
+		Inventory.Icon "SVRMICON";
+		Inventory.PickupMessage "Picked up some raw meat.";
+		SurvConsumable.HungerGain 25;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "You choke down the raw meat.";
+		SurvConsumable.CooksInto "SurvCookedMeat";
+	}
+	States
+	{
+	Spawn:
+		SVRM A -1;
+		Stop;
+	}
+}
+
+// Raw meat cooked in a powered microwave (SurvMicrowave): twice the food.
+class SurvCookedMeat : SurvConsumable
+{
+	Default
+	{
+		Tag "Cooked Meat";
+		Inventory.Icon "SVKMICON";
+		Inventory.PickupMessage "Picked up some cooked meat.";
+		SurvConsumable.HungerGain 50;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "You eat the cooked meat. Hot, and actually good.";
+	}
+	States
+	{
+	Spawn:
+		SVKM A -1;
 		Stop;
 	}
 }

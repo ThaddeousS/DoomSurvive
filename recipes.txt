@@ -1,15 +1,18 @@
 // Crafting recipes, read at startup. One recipe per line:
 //
-//   [known] <output class> [count] = <input class> [count], <input class> [count] ...
+//   [known] <output class> [count] = <input class> [count], <input class> [count] ... [table]
 //
-// Counts default to 1. Any Inventory class works as input or output
-// (including Doom ammo such as Clip and Shell). Order here = order in the menu.
+// Counts default to 1. Any Inventory class works as input or output (including Doom ammo
+// such as Clip and Shell). Order here = order in the crafting menu (C).
 //
-// "known" recipes can be crafted from the start. The rest are learned in play:
-// every time the player receives an item that a recipe makes or uses, there is
-// an unlock_chance percent chance to learn one such recipe.
-
-unlock_chance 25
+// A crafting table (SurvCraftingTable) makes any recipe: the player puts items on it and
+// whatever recipe they match exactly (the same items, each amount the same multiple of
+// the recipe's) shows in its result slot. Matching a recipe the player doesn't know
+// teaches it. "table": only on a crafting table; the C screen lists it but can't make it.
+// Without "table", a known recipe can also be made anywhere from the C screen.
+//
+// "known" recipes are known from the start. The rest are learned on a crafting table,
+// or from a machine that needs the item (SurvMachine.RequiredItem).
 
        SurvBandage          = SurvCloth 2
        SurvMedkit           = SurvBandage 2, SurvChemicals 1
@@ -17,5 +20,6 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        Clip 10              = SurvScrapMetal 1, SurvChemicals 1
        Shell 4              = SurvScrapMetal 2, SurvChemicals 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
-       SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
+known  SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
        SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
+       SurvMetalCogs        = SurvScrapMetal 4 table

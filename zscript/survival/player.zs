@@ -23,6 +23,8 @@ class SurvivorPlayer : DoomPlayer
 	String lookPrompt;	// what the crosshair is on, shown by the HUD
 	Array<Name> knownRecipes;	// SurvRecipe.key of every recipe this survivor can craft
 	SurvContainer openContainer;	// container whose loot screen is open
+	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
+	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
 	int nextFullMessage;
 	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
 	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
@@ -171,6 +173,22 @@ class SurvivorPlayer : DoomPlayer
 		return false;
 	}
 
+	// The open crafting table, or null if it's gone or out of reach.
+	clearscope SurvCraftingTable ReachableTable() const
+	{
+		if (!openTable || health <= 0) return null;
+		if (Distance2D(openTable) > openTable.radius + radius + CONTAINER_REACH) return null;
+		return openTable;
+	}
+
+	// The open machine, or null if it's gone, broken or out of reach.
+	clearscope SurvMachine ReachableMachine() const
+	{
+		if (!openMachine || health <= 0 || openMachine.health <= 0) return null;
+		if (Distance2D(openMachine) > openMachine.ReachRadius() + radius + CONTAINER_REACH) return null;
+		return openMachine;
+	}
+
 	// The open container, or null if it's gone or out of reach.
 	clearscope SurvContainer ReachableContainer() const
 	{
@@ -179,8 +197,7 @@ class SurvivorPlayer : DoomPlayer
 		return openContainer;
 	}
 
-	// Every item received (floor pickups, container loot, drops) is a chance
-	// to work out a recipe that makes or uses it.
+	// New weapons go to the hotbar.
 	override void HasReceived(Inventory item, class<Inventory> itemcls)
 	{
 		Super.HasReceived(item, itemcls);
@@ -194,17 +211,6 @@ class SurvivorPlayer : DoomPlayer
 		{
 			int free = hotbar.Find('None');
 			if (free < hotbar.Size()) hotbar[free] = cls.GetClassName();
-		}
-
-		if (level.maptime < 1) return;	// starting items don't teach recipes
-		let data = SurvData.Get();
-		if (!cls || !data) return;
-
-		let r = data.TryUnlockFrom(self, cls);
-		if (r)
-		{
-			Notify("\cdYou figured out how to make " .. r.OutputName() .. "! (crafting)");
-			A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
 		}
 	}
 
@@ -284,9 +290,11 @@ class SurvivorPlayer : DoomPlayer
 			let pipe = SurvWallPipe(t.HitActor);
 			let table = SurvCraftingTable(t.HitActor);
 			let fixture = SurvDeadFixture(blocker ? blocker.proxy : t.HitActor);
+			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
 			else if (sdoor) lookPrompt = sdoor.GetPrompt();
+			else if (machine) lookPrompt = machine.GetPrompt();
 			else if (fixture) lookPrompt = fixture.GetPrompt();
 			else if (pipe) lookPrompt = pipe.GetPrompt();
 			else if (table) lookPrompt = table.GetPrompt();
