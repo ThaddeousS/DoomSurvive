@@ -1,0 +1,132 @@
+// Ceiling light fixtures as dynamic lights (hardware renderer, lights on).
+//
+// SurvCeilingLight (ednum 20107): an invisible thing under a light fixture. It hangs
+// DROP below its sector's ceiling, at most MAX_HANG above the floor (the map thing needs
+// no height), and carries one point light (radius at most 255: the engine's limit). Map args:
+//   arg0 kind:  0 fluorescent panel (cool white), 1 emergency lamp (red), 2 elevator car
+//               (warm white)
+//   arg1 mode:  0 steady, 1 flickering (shot up), 2 off until the power is on, then
+//               steady, 3 flickering until the power is on, then steady
+//   arg2 size:  light radius; 0 = the kind's default, from the room's height
+// The rooms keep a dim sector light as their base; the fixtures make the light pools.
+// Point lights shine through walls onto floors and onto walls facing them (without
+// shadowmaps), so keep fixtures a radius away from rooms they mustn't light.
+// Power = SurvGenerator.PowerOn() (any generator in the map running).
+
+class SurvCeilingLight : Actor
+{
+	const DROP = 6;			// below the ceiling
+	const MAX_HANG = 120;	// ... but no higher than this above the floor (tall rooms)
+	const MAX_SIZE = 255;	// the engine's largest light radius
+	const POWER_CHECK = 17;	// tics between power checks
+
+	enum EKind { KIND_PANEL, KIND_EMERGENCY, KIND_CAR }
+	enum EMode { MODE_STEADY, MODE_FLICKER, MODE_POWERED, MODE_FLICKER_UNTIL_POWER }
+
+	bool lit;			// the light is showing now
+	bool powered;		// power came on (modes 2 / 3)
+	int nextFlick;		// maptime of the next flicker change
+
+	Default
+	{
+		Radius 4;
+		Height 4;
+		+NOINTERACTION
+		+NOBLOCKMAP
+		+NOGRAVITY
+		+DONTSPLASH
+		+NOTONAUTOMAP
+		RenderStyle "None";
+	}
+	States
+	{
+	Spawn:
+		TNT1 A -1;
+		Stop;
+	}
+
+	Color LightColor() const
+	{
+		switch (args[0])
+		{
+		case KIND_EMERGENCY:	return Color(255, 48, 32);
+		case KIND_CAR:			return Color(255, 236, 200);
+		}
+		return Color(214, 228, 255);
+	}
+
+	// Reaches the floor from where it hangs.
+	int LightSize() const
+	{
+		if (args[2] > 0) return min(args[2], MAX_SIZE);
+		double h = pos.z - floorz;
+		switch (args[0])
+		{
+		case KIND_EMERGENCY:	return int(min(h + 24, MAX_SIZE));
+		case KIND_CAR:			return int(min(h + 24, MAX_SIZE));
+		}
+		return int(min(h * 1.5 + 16, MAX_SIZE));
+	}
+
+	bool Flickers() const
+	{
+		return args[1] == MODE_FLICKER || (args[1] == MODE_FLICKER_UNTIL_POWER && !powered);
+	}
+
+	bool Shows() const
+	{
+		return args[1] != MODE_POWERED || powered;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		SetOrigin((pos.xy, min(ceilingz - DROP, floorz + MAX_HANG)), false);
+		powered = SurvGenerator.PowerOn();
+		SetLit(Shows());
+		nextFlick = level.maptime + Random[SurvLight](0, 35);
+	}
+
+	// strength 0..1 of the full light
+	void SetLit(bool on, double strength = 1.0)
+	{
+		lit = on;
+		if (!on)
+		{
+			A_RemoveLight('SurvLamp');
+			return;
+		}
+		Color c = LightColor();
+		A_AttachLight('SurvLamp', DynamicLight.PointLight,
+			Color(int(c.r * strength), int(c.g * strength), int(c.b * strength)),
+			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF);
+	}
+
+	override void Tick()
+	{
+		Super.Tick();		// updates the attached light
+		if (IsFrozen()) return;
+		int t = level.maptime;
+		if ((args[1] == MODE_POWERED || args[1] == MODE_FLICKER_UNTIL_POWER) && !powered
+			&& t % POWER_CHECK == 0 && SurvGenerator.PowerOn())
+		{
+			powered = true;
+			SetLit(true);
+			return;
+		}
+		if (!Flickers() || !Shows() || t < nextFlick) return;
+		// a shot-up tube: mostly on, dropping out for a moment, now and then
+		// a stutter of quick blinks before it catches again
+		if (lit)
+		{
+			SetLit(Random[SurvLight](0, 3) == 0, 0.3);	// out, or a dim sputter
+			lit = false;
+			nextFlick = t + Random[SurvLight](2, 10);
+		}
+		else
+		{
+			SetLit(true, FRandom[SurvLight](0.75, 1.0));
+			nextFlick = t + (Random[SurvLight](0, 2) ? Random[SurvLight](3, 6) : Random[SurvLight](20, 90));
+		}
+	}
+}

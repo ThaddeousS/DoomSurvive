@@ -44,28 +44,31 @@ Y0, Y1 = -416, 1408
 REGIONS = {
     "V": (0, 128, "FLOOR0_3", "CEIL3_5", 144, "SVCONP1", None, 0, True),      # vestibule
     "L": (0, 192, "FLAT1", "CEIL3_5", 160, "SVLOBBY", None, 0, False),       # lobby
-    "P": (0, 200, "FLAT1", "TLITE6_1", 200, "SVLOBBY", None, 0, False),      # ceiling light panels
-    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "SVLOBBY", None, 65, False),     # shot-up panels (flicker)
+    "P": (0, 200, "FLAT1", "TLITE6_1", 160, "SVLOBBY", None, 0, False),      # ceiling light panels (SurvCeilingLight each)
+    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "SVLOBBY", None, 0, False),      # shot-up panels (their lights flicker)
     "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "SVLOBBY", "STEP1", 0, False),  # staff platform
-    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 196, "SVLOBBY", "STEP1", 0, False), # light panels over it
+    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 160, "SVLOBBY", "STEP1", 0, False), # light panels over it
     "K": (0, 112, "SVTILEF", "CEIL3_5", 144, "SVLOBBY", None, 0, False),     # staff break room
-    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 65, True),       # mechanical / janitor room
+    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (lights flicker until the power is on)
     "X": (16, 48, "SVDUCTF", "SVDUCT", 72, "SVDUCT", None, 0, True),          # ventilation duct (32 high: crouch)
     "W": (0, 96, "FLOOR0_6", "CEIL3_5", 136, "DOORSTOP", None, 0, True),       # its doorway, lobby half
     "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
     "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
     "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
-    "E": (0, 128, "FLAT1", "CEIL3_5", 144, "SVLOBBY", None, 0, False),        # elevator hallway + hall
+    "E": (0, 128, "FLAT1", "CEIL3_5", 128, "SVLOBBY", None, 0, False),        # elevator hallway + hall
     "A": (0, 112, "FLAT1", "CEIL3_5", 128, "DOORSTOP", None, 0, True),          # elevator door alcoves
     "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when powered)
     "R": (0, 128, "FLAT1", "CEIL3_5", 136, "SVLOBBY", None, 0, False),        # restroom hallway + hall
     "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
     "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
-    "M": (0, 128, "SVTILEF", "CEIL3_5", 144, "SVTILEW", None, 0, False),       # men's room
-    "N": (0, 128, "SVTILEF", "CEIL3_5", 128, "SVTILEW", None, 65, False),      # women's room (flickers)
+    "M": (0, 128, "SVTILEF", "CEIL3_5", 120, "SVTILEW", None, 0, False),       # men's room
+    "N": (0, 128, "SVTILEF", "CEIL3_5", 112, "SVTILEW", None, 0, False),       # women's room (its light flickers)
 }
 # extra sector properties: the elevators run on emergency lighting
-SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494}}
+SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494},
+                # lit panels glow (the floor under them is lit by their SurvCeilingLight)
+                "P": {"lightceiling": 255, "lightceilingabsolute": True},
+                "Q": {"lightceiling": 255, "lightceilingabsolute": True}}
 PANEL_TRIM = "SHAWN2"         # the 8-unit lip around a recessed light panel
 VEST_S = -160
 HALL_S = -416                 # the hall behind the blast door runs VEST_S..HALL_S (x -64..64)
@@ -182,6 +185,9 @@ LOCKER = 20002
 GENERATOR, JANITOR_CART, JANITOR_SHELF, MOP_BUCKET, WET_FLOOR_SIGN = range(20090, 20095)
 VENT_COVER = 20104
 FALLEN_VENT_COVER = 20105
+CEILING_LIGHT = 20107                                         # SurvCeilingLight: arg0 kind, arg1 mode
+LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
+LAMP_STEADY, LAMP_FLICKER, LAMP_POWERED, LAMP_FLICKER_UNTIL_POWER = 0, 1, 2, 3
 CRAFTING_TABLE = 20025
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
@@ -245,7 +251,24 @@ def build_things():
     # signs over the two hallways (on the lobby's north wall, above the 128-high openings)
     t += [(sum(ELEV_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_ELEVATORS, 150),
           (sum(REST_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_RESTROOMS, 150)]
-    t += elevator_things() + restroom_things() + kitchen_things() + mech_things()
+    t += elevator_things() + restroom_things() + kitchen_things() + mech_things() + light_things()
+    return t
+
+
+def lamp(x, y, kind, mode):
+    return (x, y, 0, CEILING_LIGHT, kind, None, mode)
+
+
+def light_things():
+    """Dynamic lights under the light fixtures (SurvCeilingLight hangs itself under the ceiling)."""
+    t = [lamp(x, y, LAMP_PANEL, LAMP_FLICKER if broken else LAMP_STEADY) for x, y, broken in PANELS]
+    # elevators: emergency lighting (none in the hallway: it would shine through into the
+    # mechanical room; the hall's lamps hang on its north side, away from that room)
+    t += [lamp(-512, 1200, LAMP_EMERGENCY, LAMP_STEADY), lamp(-336, 1200, LAMP_EMERGENCY, LAMP_STEADY)]
+    t.append(lamp(ELEV_CAR_X + 32, ELEV_N + 64, LAMP_CAR, LAMP_POWERED))        # the car: on with the power
+    t.append(lamp(sum(MENS) // 2, 1264, LAMP_PANEL, LAMP_STEADY))
+    t.append(lamp(sum(WOMENS) // 2, 1264, LAMP_PANEL, LAMP_FLICKER))
+    t += [lamp(-480, 968, LAMP_PANEL, LAMP_FLICKER_UNTIL_POWER), lamp(-768, 1104, LAMP_PANEL, LAMP_FLICKER_UNTIL_POWER)]
     return t
 
 

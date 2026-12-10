@@ -382,7 +382,7 @@ class SurvDeadFixture : SurvProp
 class SurvElevatorDoor : SurvDeadFixture
 {
 	const OPEN_TICS = 42;		// the slide, over the frames D..I
-	const CAR_LIGHT = 192;
+	const CAR_LIGHT = 144;	// plus its SurvCeilingLight, which comes on with the power
 
 	int openTic;				// 0 = shut; level.maptime the slide started
 

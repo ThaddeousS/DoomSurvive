@@ -25,7 +25,7 @@ W, H = 41, 26
 REGIONS = {
     #     floor ceil  floor tex   ceil tex   light wall tex
     "B": (0, 128, "FLOOR4_8", "CEIL3_5", 160, "STARG3"),     # barracks
-    "C": (0, 112, "FLOOR5_1", "CEIL5_1", 128, "GRAY1"),      # corridors
+    "C": (0, 112, "FLOOR5_1", "CEIL5_1", 112, "GRAY1"),      # corridors (lit by SurvCeilingLights)
     "M": (0, 128, "FLAT19", "CEIL3_5", 176, "STARTAN3"),     # medbay
     "S": (0, 160, "FLAT5_4", "CEIL5_1", 136, "BROWN1"),      # storage
     "Y": (0, 256, "FLAT10", "F_SKY1", 200, "STONE2"),        # courtyard
@@ -52,7 +52,7 @@ T = {
     "crate": 20001, "locker": 20002, "corpse": 20003, "watertank": 20004,
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
-    "exitswitch": 20006, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
+    "exitswitch": 20006, "ceilinglight": 20107, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
     # aftermath: dead monsters (SurvDead*), Doom gore decorations
     "d_zombie": 20030, "d_shotgun": 20031, "d_chaingun": 20032, "d_imp": 20033, "d_demon": 20034,
     "d_caco": 20035, "d_knight": 20036, "d_baron": 20037, "d_revenant": 20038, "d_mancubus": 20039,
@@ -149,6 +149,12 @@ THINGS += [(4, 6, "planks", 0, 0, 0), (29, 4, "planks", 0, 0, 0), (8, 12, "plank
 THINGS += [(c, 1, "pipe", 270, 0, 31) for c in range(12, 18)]       # corridor, north wall
 THINGS += [(c, 9, "pipe", 90, 0, -31) for c in range(17, 23)]       # corridor, south wall (door at 16)
 THINGS += [(c, 1, "pipe", 270, 0, 31) for c in range(28, 33)]       # storage, north wall
+# Corridor lights (SurvCeilingLight, args kind 0 panel, mode 0 steady / 1 flickering): shot up,
+# so most of them flicker. Optional 7th element = the thing's args.
+THINGS += [(c, 1, "ceilinglight", 0, 0, -32, (0, m)) for c, m in ((12, 1), (15, 0), (18, 1), (21, 1))]
+THINGS += [(10, r, "ceilinglight", 0, 32, 0, (0, m)) for r, m in ((4, 0), (7, 1))]
+THINGS += [(22, r, "ceilinglight", 0, 32, 0, (0, m)) for r, m in ((4, 1), (7, 0))]
+THINGS += [(c, 9, "ceilinglight", 0, 0, 0, (0, m)) for c, m in ((14, 1), (19, 0))]
 
 
 def build_grid():
@@ -315,7 +321,7 @@ def main():
         out.append("")
 
     SOLID = {"crate", "locker", "watertank", "desk", "computer", "barrel", "techlamp", "floorlamp", "exitswitch"}
-    for c, r, kind, ang, dx, dy in THINGS:
+    for c, r, kind, ang, dx, dy, *args in THINGS:
         assert g[r][c] not in "#D", "thing %s at (%d,%d) is inside a wall/door" % (kind, c, r)
         if kind in SOLID:
             for nc, nr in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):
@@ -326,6 +332,7 @@ def main():
             "type": T[kind], "angle": ang,
             "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
             "single": True, "coop": True, "dm": True,
+            **{"arg%d" % i: a for i, a in enumerate(args[0] if args else ()) if a},
         })
 
     sidedefs = []
@@ -371,8 +378,6 @@ def main():
                "textureceiling": ct, "lightlevel": light}
         if letter == "N":
             sec.update({"damageamount": 5, "damageinterval": 32, "damagetype": "Slime"})
-        if letter == "C":
-            sec["special"] = 65   # dLight_Flicker: the corridor lights were shot up
         block("sector", sec)
 
     textmap = "\n".join(out).encode("ascii")

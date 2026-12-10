@@ -211,7 +211,8 @@ class SurvGenerator : SurvMachine
 		p.Notify("The generator coughs, then catches. The lights come on.");
 	}
 
-	// The room's flickering light settles and brightens.
+	// The room's light brightens (its SurvCeilingLights stop flickering on their own when
+	// the power comes on); a sector light effect, if the map has one, stops.
 	void SteadyLights()
 	{
 		let sec = cursector;

@@ -48,6 +48,238 @@ object SurvMicrowave
 	frame SVMWH { light SURV_MICROWAVE }
 }
 
+// Exit switch: the repaired console's lamp (red, blinking) and the thrown one (green).
+pointlight SURV_EXITREADY
+{
+	color 0.5 0.06 0.04
+	size 24
+	offset 0 42 0
+}
+pointlight SURV_EXITTHROWN
+{
+	color 0.08 0.5 0.14
+	size 24
+	offset 0 42 0
+}
+object SurvExitSwitch
+{
+	frame SVXSC { light SURV_EXITREADY }
+	frame SVXSD { light SURV_EXITTHROWN }
+}
+// The working elevator's floor display, lit once the power is on and the doors open.
+pointlight SURV_ELEVDISPLAY
+{
+	color 0.3 0.2 0.05
+	size 20
+	offset 4 104 0
+}
+object SurvElevatorDoor
+{
+	frame SVELD { light SURV_ELEVDISPLAY }
+	frame SVELE { light SURV_ELEVDISPLAY }
+	frame SVELF { light SURV_ELEVDISPLAY }
+	frame SVELG { light SURV_ELEVDISPLAY }
+	frame SVELH { light SURV_ELEVDISPLAY }
+	frame SVELI { light SURV_ELEVDISPLAY }
+}
+// The car's floor buttons (lit display and buttons).
+pointlight SURV_ELEVBUTTONS
+{
+	color 0.18 0.13 0.08
+	size 16
+	offset 3 28 0
+}
+object SurvElevatorButtons
+{
+	frame SVEBA { light SURV_ELEVBUTTONS }
+}
+
+// --- Stand-in (Freedoom) lamps, monster attacks and effects -------------------
+// Defined here so the game lights them itself: it needs none of the engine's optional
+// add-on packages (see CLAUDE.md, "Standalone build").
+pointlight SURV_TECHLAMP
+{
+	color 0.7 0.8 1.0
+	size 72
+	offset 0 64 0
+}
+object TechLamp { frame TLMP { light SURV_TECHLAMP } }
+pointlight SURV_COLUMN
+{
+	color 0.9 0.85 0.65
+	size 56
+	offset 0 44 0
+}
+object Column { frame COLU { light SURV_COLUMN } }
+// gunfire from the zombie soldiers
+flickerlight SURV_ZOMBIEFIRE
+{
+	color 1.0 0.75 0.4
+	size 56
+	secondarySize 64
+	chance 0.6
+	offset 0 40 0
+}
+object ZombieMan { frame POSSF { light SURV_ZOMBIEFIRE } }
+object SurvZombieMan { frame POSSF { light SURV_ZOMBIEFIRE } }
+object ShotgunGuy { frame SPOSF { light SURV_ZOMBIEFIRE } }
+object SurvShotgunGuy { frame SPOSF { light SURV_ZOMBIEFIRE } }
+object ChaingunGuy
+{
+	frame CPOSE { light SURV_ZOMBIEFIRE }
+	frame CPOSF { light SURV_ZOMBIEFIRE }
+}
+object SurvChaingunGuy
+{
+	frame CPOSE { light SURV_ZOMBIEFIRE }
+	frame CPOSF { light SURV_ZOMBIEFIRE }
+}
+object WolfensteinSS { frame SSWVG { light SURV_ZOMBIEFIRE } }
+object SurvWolfensteinSS { frame SSWVG { light SURV_ZOMBIEFIRE } }
+// fireballs: a light in flight, a fading flash when they burst
+pointlight SURV_IMPBALL
+{
+	color 1.0 0.55 0.2
+	size 64
+}
+pointlight SURV_IMPBALL_X1
+{
+	color 0.9 0.45 0.15
+	size 80
+}
+pointlight SURV_IMPBALL_X2
+{
+	color 0.5 0.25 0.08
+	size 56
+}
+object DoomImpBall
+{
+	frame BAL1A { light SURV_IMPBALL }
+	frame BAL1B { light SURV_IMPBALL }
+	frame BAL1C { light SURV_IMPBALL_X1 }
+	frame BAL1D { light SURV_IMPBALL_X2 }
+	frame BAL1E { light SURV_IMPBALL_X2 }
+}
+pointlight SURV_CACOBALL
+{
+	color 0.9 0.3 0.75
+	size 64
+}
+pointlight SURV_CACOBALL_X1
+{
+	color 0.8 0.25 0.65
+	size 80
+}
+pointlight SURV_CACOBALL_X2
+{
+	color 0.4 0.12 0.32
+	size 56
+}
+object CacodemonBall
+{
+	frame BAL2A { light SURV_CACOBALL }
+	frame BAL2B { light SURV_CACOBALL }
+	frame BAL2C { light SURV_CACOBALL_X1 }
+	frame BAL2D { light SURV_CACOBALL_X2 }
+	frame BAL2E { light SURV_CACOBALL_X2 }
+}
+pointlight SURV_GREENBALL
+{
+	color 0.35 1.0 0.3
+	size 64
+}
+pointlight SURV_GREENBALL_X1
+{
+	color 0.3 0.9 0.25
+	size 80
+}
+pointlight SURV_GREENBALL_X2
+{
+	color 0.15 0.45 0.12
+	size 56
+}
+object BaronBall
+{
+	frame BAL7A { light SURV_GREENBALL }
+	frame BAL7B { light SURV_GREENBALL }
+	frame BAL7C { light SURV_GREENBALL_X1 }
+	frame BAL7D { light SURV_GREENBALL_X2 }
+	frame BAL7E { light SURV_GREENBALL_X2 }
+}
+pointlight SURV_TRACER
+{
+	color 1.0 0.6 0.3
+	size 48
+}
+pointlight SURV_TRACER_X1
+{
+	color 1.0 0.55 0.2
+	size 72
+}
+pointlight SURV_TRACER_X2
+{
+	color 0.5 0.25 0.1
+	size 48
+}
+object RevenantTracer
+{
+	frame FATBA { light SURV_TRACER }
+	frame FATBB { light SURV_TRACER }
+	frame FBXPA { light SURV_TRACER_X1 }
+	frame FBXPB { light SURV_TRACER_X2 }
+	frame FBXPC { light SURV_TRACER_X2 }
+}
+// a lost soul's flames
+flickerlight SURV_LOSTSOUL
+{
+	color 1.0 0.5 0.15
+	size 40
+	secondarySize 48
+	chance 0.3
+}
+object LostSoul { frame SKUL { light SURV_LOSTSOUL } }
+// a night wave teleporting in
+pointlight SURV_TELEFOG1
+{
+	color 0.4 1.0 0.5
+	size 64
+	offset 0 40 0
+}
+pointlight SURV_TELEFOG2
+{
+	color 0.2 0.5 0.25
+	size 48
+	offset 0 40 0
+}
+object TeleportFog
+{
+	frame TFOGA { light SURV_TELEFOG1 }
+	frame TFOGB { light SURV_TELEFOG1 }
+	frame TFOGC { light SURV_TELEFOG1 }
+	frame TFOGD { light SURV_TELEFOG2 }
+	frame TFOGE { light SURV_TELEFOG2 }
+	frame TFOGF { light SURV_TELEFOG2 }
+}
+// an exploding barrel
+pointlight SURV_BARREL_X1
+{
+	color 1.0 0.7 0.3
+	size 96
+	offset 0 24 0
+}
+pointlight SURV_BARREL_X2
+{
+	color 0.6 0.35 0.12
+	size 72
+	offset 0 24 0
+}
+object ExplosiveBarrel
+{
+	frame BEXPC { light SURV_BARREL_X1 }
+	frame BEXPD { light SURV_BARREL_X1 }
+	frame BEXPE { light SURV_BARREL_X2 }
+}
+
 // MAP01 skybox (tools/make_skybox.py): north, east, south, west, top, bottom.
 // SurvDayNight swaps SVSKYD -> SVSKYN at night.
 skybox SVSKYD

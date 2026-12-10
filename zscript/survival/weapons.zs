@@ -234,7 +234,8 @@ class SurvPistol : DoomWeapon
 		SVPR PQRSTUV 2;
 		Goto Ready;
 	Flash:
-		TNT1 A 3 A_Light1;
+		TNT1 A 3 A_MuzzleLight(true);		// a dynamic light at the muzzle (not A_Light1: that lights the whole level)
+		TNT1 A 0 A_MuzzleLight(false);
 		Goto LightDone;
 	Hand:
 		SVPH A -1;
@@ -374,6 +375,19 @@ class SurvPistol : DoomWeapon
 	}
 
 	// A_FirePistol with our own shot sound (the engine's plays weapons/pistol).
+	// The shot's flash: a short warm light just in front of the shooter at gun height.
+	action void A_MuzzleLight(bool on)
+	{
+		if (!on)
+		{
+			A_RemoveLight('SurvMuzzle');
+			return;
+		}
+		double h = player ? player.viewheight - 10 : 40;
+		A_AttachLight('SurvMuzzle', DynamicLight.PointLight, Color(255, 196, 120), 128, 0,
+			DynamicLight.LF_DONTLIGHTSELF, (24, 0, h));
+	}
+
 	action void A_FireSurvPistol()
 	{
 		let weap = player ? player.ReadyWeapon : null;
