@@ -8,13 +8,15 @@ files, adds standalone/ at the package root (IWADINFO, the marker lump), and emb
 Freedoom's assets: freedoom2.wad without its maps, demos and text patches, as
 freedoom-assets.wad in the package root (the engine mounts a wad there). Freedoom's
 licence and credits go in licenses/ (its BSD licence requires shipping the notice).
+KEYCONF.txt goes in without the dev-only test keys (make_standalone.DEV_COMMANDS), MAPINFO.txt
+with DisableCheats on every skill (no god / noclip / give / summon ... in the console).
 """
 import os
 import re
 import struct
 import zipfile
 
-from make_standalone import FREEDOOM_WAD, IWAD_FILE
+from make_standalone import FREEDOOM_WAD, IWAD_FILE, standalone_keyconf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, "dist")
@@ -86,6 +88,16 @@ def freedoom_assets(own):
     return struct.pack("<4sii", b"PWAD", len(keep), 12 + len(body)) + body + directory, n, len(keep)
 
 
+def standalone_mapinfo():
+    """MAPINFO.txt as the package ships it: every skill gets DisableCheats, so the engine's
+    cheat console commands (god, noclip, give, summon, ...) and cheat codes do nothing.
+    Dev runs load the folder's MAPINFO as it is and keep them."""
+    text = open(os.path.join(ROOT, "MAPINFO.txt"), encoding="utf-8").read()
+    out, n = re.subn(r"(?mi)^(\s*Skill\s+\w+\s*\n\s*\{[ \t]*\n)", r"\1\tDisableCheats\n", text)
+    assert n == text.lower().count("\nskill "), "a Skill block didn't get DisableCheats"
+    return out
+
+
 def main():
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, IWAD_FILE)
@@ -95,7 +107,12 @@ def main():
         for path, arc in files():
             assert arc.lower() not in seen, "two files at " + arc
             seen.add(arc.lower())
-            z.write(path, arc)
+            if arc.lower() == "keyconf.txt":
+                z.writestr(arc, standalone_keyconf())    # dev test keys left out
+            elif arc.lower() == "mapinfo.txt":
+                z.writestr(arc, standalone_mapinfo())    # cheats off
+            else:
+                z.write(path, arc)
             count += 1
         wad, total, kept = freedoom_assets(own_lump_names(seen))
         z.writestr("freedoom-assets.wad", wad)

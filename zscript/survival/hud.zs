@@ -7,6 +7,21 @@ class SurvStatusBar : BaseStatusBar
 	HUDFont mSmall;
 	HUDFont mBig;
 
+	// Pickup messages, taken from the notify area (ProcessNotify) and drawn big at the top
+	// centre of the screen instead: stored oldest first, each with its gametic and a repeat
+	// count; drawn newest on top, sliding down in and pushing the older ones down.
+	const PICKUP_MAX = 3;		// lines shown at once
+	const PICKUP_TICS = 70;		// how long one stays (2 s)
+	const PICKUP_FADE = 20;		// fading out over its last tics
+	const PICKUP_Y = 8;		// top line, from the top of the screen
+	const PICKUP_Y_CLOCK = 36;	// ... below the clock when it's shown
+	const PICKUP_SCALE = 0.64;	// of the big font
+	const PICKUP_SLIDE = 6;		// tics a new line takes to slide down into place
+	Array<String> pickupText;
+	Array<int> pickupTic;
+	Array<int> pickupCount;
+	Array<int> pickupAdded;		// gametic the line first appeared (its slide-in; repeats don't redo it)
+
 	override void Init()
 	{
 		Super.Init();
@@ -35,6 +50,74 @@ class SurvStatusBar : BaseStatusBar
 		if (p) DrawSupplies(p);
 		if (p && p.placingItem != 'None') DrawPlacingHint(p);
 		else if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
+		DrawPickups();
+	}
+
+	// "Picked up ..." messages (PRINT_LOW) skip the top-left notify lines and show in the
+	// middle of the screen (DrawPickups). Everything else prints as usual.
+	override bool ProcessNotify(EPrintLevel printlevel, String outline)
+	{
+		if ((printlevel & PRINT_TYPES) != PRINT_LOW) return false;
+		String s = outline;
+		s.StripRight();
+		if (s.Length() == 0) return true;
+		int last = pickupText.Size() - 1;
+		if (last >= 0 && pickupText[last] == s && gametic - pickupTic[last] < PICKUP_TICS)
+		{
+			pickupCount[last]++;		// the same pickup again: count it on one line
+			pickupTic[last] = gametic;
+			return true;
+		}
+		pickupText.Push(s);
+		pickupTic.Push(gametic);
+		pickupCount.Push(1);
+		pickupAdded.Push(gametic);
+		while (pickupText.Size() > PICKUP_MAX)
+		{
+			pickupText.Delete(0);
+			pickupTic.Delete(0);
+			pickupCount.Delete(0);
+			pickupAdded.Delete(0);
+		}
+		return true;
+	}
+
+	override void FlushNotify()
+	{
+		pickupText.Clear();
+		pickupTic.Clear();
+		pickupCount.Clear();
+		pickupAdded.Clear();
+	}
+
+	void DrawPickups()
+	{
+		while (pickupText.Size() && gametic - pickupTic[0] >= PICKUP_TICS)
+		{
+			pickupText.Delete(0);
+			pickupTic.Delete(0);
+			pickupCount.Delete(0);
+			pickupAdded.Delete(0);
+		}
+		int n = pickupText.Size();
+		if (n == 0) return;
+		let cv = CVar.GetCVar("surv_showclock", CPlayer);
+		double top = cv && cv.GetBool() ? PICKUP_Y_CLOCK : PICKUP_Y;
+		double lineH = mBig.mFont.GetHeight() * PICKUP_SCALE + 2;
+		// The newest line slides down from above; the rest ease down with it.
+		double slide = clamp((gametic - pickupAdded[n - 1]) / double(PICKUP_SLIDE), 0., 1.);
+		double shift = (1 - slide) * lineH;
+		for (int i = n - 1; i >= 0; i--)
+		{
+			int row = n - 1 - i;			// 0 = newest, at the top
+			int left = PICKUP_TICS - (gametic - pickupTic[i]);
+			double alpha = clamp(left / double(PICKUP_FADE), 0., 1.);
+			if (row == 0) alpha *= slide;		// fades in as it slides down
+			String s = pickupText[i];
+			if (pickupCount[i] > 1) s = String.Format("%s  x%d", s, pickupCount[i]);
+			DrawString(mBig, s, (0, top + row * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
+				alpha, scale: (PICKUP_SCALE, PICKUP_SCALE));
+		}
 	}
 
 	const VITALS_SCALE = 0.7;      // health / armor numbers, relative to the HUD number font
@@ -56,6 +139,7 @@ class SurvStatusBar : BaseStatusBar
 	// Debug: the player's map position and facing, top right (cvar surv_showpos).
 	void DrawPosition()
 	{
+		if (SurvBuild.IsStandalone()) return;	// dev readout: never in the package
 		let cv = CVar.GetCVar("surv_showpos", CPlayer);
 		if (!cv || !cv.GetBool() || !CPlayer.mo) return;
 		let mo = CPlayer.mo;

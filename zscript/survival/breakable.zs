@@ -124,13 +124,76 @@ mixin class SurvBreakable
 		}
 	}
 
-	// One pickup of 'amount', tossed out of the wreck.
+	// 'amount' of an item scattered out of the wreck like a stack the player drops
+	// (SurvivorPlayer.DropFromGrid): one-item pickups (picked up one by one), at most
+	// SurvivorPlayer.MAX_DROP_PILES of them (past that the amount is shared out), thrown
+	// all around at different distances. A pickup is wider than many props (radius 20):
+	// one spawned against a wall overlaps it and can't move, so each is thrown in a
+	// direction it has room in (TossSpot), away from the wall.
 	void SpawnDrop(class<Inventory> cls, int amount)
 	{
-		let it = Inventory(Spawn(cls, pos + (frandom[pbreak](-radius, radius) * 0.5, frandom[pbreak](-radius, radius) * 0.5, height * 0.5)));
-		if (!it) return;
-		it.Amount = amount;
-		it.bDropped = true;
-		it.Vel = (frandom[pbreak](-2.5, 2.5), frandom[pbreak](-2.5, 2.5), frandom[pbreak](2, 4));
+		int piles = min(amount, SurvivorPlayer.MAX_DROP_PILES);
+		Vector3 base = pos + (0, 0, height * 0.5);
+		for (int i = 0; i < piles; i++)
+		{
+			int share = amount / piles + (i < amount % piles ? 1 : 0);
+			let it = Inventory(Spawn(cls, base));
+			if (!it) return;
+			it.Amount = share;
+			it.bDropped = true;
+			// Like Inventory.CreateTossable: no pickup for 30 tics, or whoever broke it, right
+			// there (and in the throw: next to a wall it all flies out toward them), takes it all
+			// at once.
+			it.DropTime = 30;
+			it.bSpecial = it.bSolid = false;
+			Vector2 dir = TossSpot(it, base);
+			it.Vel.XY = dir * frandom[pbreak](2, 6);
+			it.Vel.Z = frandom[pbreak](1, 3);
+		}
+	}
+
+	const TOSS_TRIES = 12;		// random directions tried per pickup
+	const TOSS_REACH = 40;		// how far out from the middle a spot may be
+	const TOSS_STEP = 4;
+
+	// Room for the pickup at spot, at height z: no blocking line, and every floor it would
+	// touch below z, every ceiling above it. (TestMobjLocation isn't enough: it compares with
+	// the actor's old floor height, so a box overlapping a too-high step, e.g. a raised
+	// sector beside a prop, passes, and then every move out of it is refused.)
+	static bool Fits(Actor it, Vector2 spot, double z)
+	{
+		FCheckPosition tm;
+		if (!it.CheckPosition(spot, false, tm)) return false;
+		if (tm.floorz > z || tm.ceilingz < z + it.height) return false;
+		return level.IsPointInLevel((spot, z));
+	}
+
+	// Puts the pickup at the first spot that fits (clear of walls), going out from base
+	// in a random direction, and returns that direction to throw it in. None fits: it stays
+	// at base and the last direction is returned.
+	Vector2 TossSpot(Actor it, Vector3 base)
+	{
+		Vector2 dir = (1, 0);
+		for (int k = 0; k < TOSS_TRIES; k++)
+		{
+			double ang = frandom[pbreak](0, 360);
+			dir = Actor.AngleToVector(ang);
+			// Never past the first wall that way (a spot behind a thin wall would fit too).
+			FLineTraceData tr;
+			double wall = TOSS_REACH + it.radius + 1;
+			if (LineTrace(ang, wall, 0, TRF_THRUACTORS, height * 0.5, 0, 0, tr) && tr.HitType == TRACE_HitWall)
+				wall = tr.Distance;
+			for (double d = 0; d <= TOSS_REACH && d + it.radius < wall; d += TOSS_STEP)
+			{
+				Vector2 spot = base.xy + dir * d;
+				if (Fits(it, spot, base.z))
+				{
+					it.SetOrigin((spot, base.z), false);
+					return dir;
+				}
+			}
+		}
+		it.SetOrigin(base, false);
+		return dir;
 	}
 }

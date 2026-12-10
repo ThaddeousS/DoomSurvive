@@ -276,6 +276,7 @@ class SurvDayNight : EventHandler
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (!clock) return;
+		if (SurvBuild.IsStandalone()) return;	// dev tools only: none of these are in the package
 		if (e.Name ~== "surv_hourshift")
 		{
 			clock.ShiftHours(e.Args[0]);

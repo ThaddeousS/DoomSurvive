@@ -127,7 +127,6 @@ class SurvGridMenu : GenericMenu
 	virtual String ToggleCommand() { return ""; }	// key that closes this screen
 	virtual String OtherCommand() { return ""; }	// key that switches to OtherMenu
 	virtual Name OtherMenu() { return 'None'; }
-	virtual String Hints() { return ""; }
 	virtual bool StillValid() { return true; }
 	virtual class<Inventory> PlayerBlockClass(int g, int index) { return null; }	// item of a player-grid block
 
@@ -281,16 +280,6 @@ class SurvGridMenu : GenericMenu
 	{
 		if (ch == 9 || String.CharLower(ch) == 0x65) return true;		// Tab, e
 		return KeyMatches(ToggleCommand(), ch) || KeyMatches("surv_inventory", ch) || KeyMatches("+use", ch);
-	}
-
-	// The hint for the closing keys, as bound.
-	String CloseHint()
-	{
-		String inv = HintFor("surv_inventory", "Tab"), use = HintFor("+use", "E");
-		String s = "Esc";
-		if (!(inv ~== "Tab")) s = s .. " / " .. inv;
-		if (!(use ~== "E")) s = s .. " / " .. use;
-		return s .. " / Tab / E: close";
 	}
 
 	static bool KeyMatches(String command, int ch)
@@ -488,7 +477,6 @@ class SurvGridMenu : GenericMenu
 			let g = grids[focus];
 			if (g.Filled(g.sel)) DrawDetails(focus, g.sel, last.y + last.Height() + 12);
 		}
-		Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 12, Hints(), 1);
 
 		// The block being dragged follows the mouse.
 		if (dragging && dragIndex < grids[dragGrid].Size())
@@ -498,12 +486,6 @@ class SurvGridMenu : GenericMenu
 			Icon(g.icon[dragIndex], mouseX - SLOT / 2 + 4, mouseY - SLOT / 2 + 4, SLOT - 8);
 			if (g.count[dragIndex] > 1) Text(SmallFont, Font.CR_WHITE, mouseX + SLOT / 2 - 2, mouseY + SLOT / 2 - 9, String.Format("%d", g.count[dragIndex]), 2);
 		}
-	}
-
-	String HintFor(String command, String fallback)
-	{
-		String k = SurvInvUtil.KeyFor(command);
-		return k.Length() ? k : fallback;
 	}
 
 	// Name, amount and description of an item block.
@@ -534,10 +516,6 @@ class SurvInventoryMenu : SurvGridMenu
 	const HOTBAR_X = 80;		// centers the 9 hotbar slots
 	const HOTBAR_Y = 176;
 
-	override String Hints()
-	{
-		return String.Format("Enter: use    Drag / 1-9: hotbar    Right-click: split    %s: crafting    %s", HintFor("surv_crafting", "Crafting key"), CloseHint());
-	}
 
 	override void Setup()
 	{
@@ -658,14 +636,11 @@ class SurvInventoryMenu : SurvGridMenu
 		{
 			let sp = SurvivorPlayer(players[consoleplayer].mo);
 			let cls = sp ? sp.HotbarClass(index) : null;
-			if (cls) DrawItemDetails(cls, SurvInvUtil.HotbarAmount(sp, index), y, "Drag to another slot to swap, off the hotbar to put it back");
+			if (cls) DrawItemDetails(cls, SurvInvUtil.HotbarAmount(sp, index), y, "");
 			return;
 		}
 		let cls = itemClass[g.ref[index]];
-		let def = GetDefaultByType(cls);
-		String hint = def is "Weapon" ? "Enter: equip    1-9: put on hotbar"
-			: SurvInvUtil.IsUsable(def) ? "Enter: use    1-9: put on hotbar" : "";
-		DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, hint);
+		DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "");
 	}
 }
 
@@ -682,10 +657,6 @@ class SurvCraftMenu : SurvGridMenu
 	override String EmptyText(int g) { return "You don't know any recipes yet."; }
 	override String ToggleCommand() { return "surv_crafting"; }
 
-	override String Hints()
-	{
-		return String.Format("Enter / click twice: craft     %s", CloseHint());
-	}
 
 	override void Setup()
 	{
@@ -799,10 +770,6 @@ class SurvLootMenu : SurvGridMenu
 		return g == 0 ? "Nothing left. You can store items here." : "Your inventory is empty.";
 	}
 
-	override String Hints()
-	{
-		return String.Format("Drag between grids    Enter / click twice: move    R: take all    %s", CloseHint());
-	}
 
 	override void Setup()
 	{
@@ -889,7 +856,7 @@ class SurvLootMenu : SurvGridMenu
 		double by = BtnY();
 		Rect(bx, by, BTN_W, BTN_H, active ? Color(60, 110, 50) : Color(50, 50, 50), 0.95);
 		Frame(bx, by, BTN_W, BTN_H, active ? Color(140, 200, 110) : Color(90, 90, 90));
-		Text(SmallFont, active ? Font.CR_WHITE : Font.CR_DARKGRAY, bx + BTN_W / 2, by + 3, "TAKE ALL (R)", 1);
+		Text(SmallFont, active ? Font.CR_WHITE : Font.CR_DARKGRAY, bx + BTN_W / 2, by + 3, "TAKE ALL", 1);
 	}
 
 	override void DrawDetails(int gi, int index, double y)
@@ -902,12 +869,12 @@ class SurvLootMenu : SurvGridMenu
 			let cls = c.contentClass[g.ref[index]];
 			int room = SurvInvUtil.PlayerRoomFor(players[consoleplayer].mo, cls);
 			DrawItemDetails(cls, c.contentAmount[g.ref[index]], y,
-				room > 0 ? "Enter / drag down: take" : "\cgNo room in your inventory");
+				room > 0 ? "" : "\cgNo room in your inventory");
 		}
 		else
 		{
 			let cls = playerClass[g.ref[index]];
-			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter / drag up: store in the container");
+			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "");
 		}
 	}
 }
@@ -944,10 +911,6 @@ class SurvMachineMenu : SurvGridMenu
 	}
 	override String EmptyText(int g) { return g == 1 ? "Your inventory is empty." : ""; }
 
-	override String Hints()
-	{
-		return String.Format("Drag in / out    Enter / click twice: move one    %s", CloseHint());
-	}
 
 	override void Setup()
 	{
@@ -1059,14 +1022,14 @@ class SurvMachineMenu : SurvGridMenu
 		{
 			if (g.ref[index] >= m.contents.Size()) return;
 			let cls = m.contents[g.ref[index]];
-			DrawItemDetails(cls, 1, y, m.bLocksIn ? "Fitted in" : "Enter / drag down: take out");
+			DrawItemDetails(cls, 1, y, m.bLocksIn ? "Fitted in" : "");
 		}
 		else
 		{
 			let cls = playerClass[g.ref[index]];
 			String why = m.Refuses(cls);
 			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y,
-				why.Length() ? "\cg" .. why : "Enter / drag up: put one in the " .. m.GetTag());
+				why.Length() ? "\cg" .. why : "");
 		}
 	}
 }
@@ -1088,6 +1051,36 @@ class SurvTableMenu : SurvGridMenu
 
 	Array<class<Inventory> > playerClass;
 
+	// Browsing: while the result slot is empty (nothing on the table, or no known recipe),
+	// the arrows beside the slot (or Left / Right with the slot selected) cycle through a
+	// "?" blank (browse 0, the default: no recipe, just experiment) and ghosts of the known
+	// table-only recipes' items ("table" in recipes.txt; browse k = browseList[k - 1]).
+	// Pointing at a ghost shows its recipe, like a machine's ghosted part.
+	Array<int> browseList;		// recipe indices
+	int browse;			// 0 = "?", else 1 + position in browseList
+	const ARROW_GAP = 18;		// arrow centre distance from the slot's side
+
+	bool Browsing() { return !grids[1].Filled(0); }
+	int BrowseCount() { return browseList.Size() + 1; }
+
+	void CycleBrowse(int dir)
+	{
+		if (BrowseCount() < 2) return;
+		browse = (browse + dir + BrowseCount()) % BrowseCount();
+		MenuSound("menu/cursor");
+		Rebuild();
+	}
+
+	// The ghost is pointed at: the mouse over the result slot or its arrows, or the
+	// keyboard selection on it.
+	bool GhostPointed()
+	{
+		if (!Browsing() || browse == 0) return false;
+		let rg = grids[1];
+		if (mouseX >= rg.x - ARROW_GAP - 6 && mouseX <= rg.x + SLOT + ARROW_GAP + 6 && mouseY >= rg.y && mouseY <= rg.y + SLOT) return true;
+		return focus == 1;
+	}
+
 	SurvCraftingTable Table()
 	{
 		let p = SurvivorPlayer(players[consoleplayer].mo);
@@ -1100,10 +1093,6 @@ class SurvTableMenu : SurvGridMenu
 	override String Title() { return "CRAFTING TABLE"; }
 	override String EmptyText(int g) { return g == 2 ? "Your inventory is empty." : ""; }
 
-	override String Hints()
-	{
-		return String.Format("Drag: whole block    Enter / click twice: one item    Result: craft    %s", CloseHint());
-	}
 
 	override void Setup()
 	{
@@ -1136,11 +1125,19 @@ class SurvTableMenu : SurvGridMenu
 			int r, times;
 			[r, times] = t.Match();
 			let data = SurvData.Get();
+			browseList.Clear();
+			for (int i = 0; data && pmo && i < data.recipes.Size(); i++)
+			{
+				if (data.recipes[i].needsTable && pmo.KnowsRecipe(data.recipes[i])) browseList.Push(i);
+			}
+			if (browse >= BrowseCount()) browse = 0;
 			if (r >= 0 && data && pmo && pmo.KnowsRecipe(data.recipes[r]))
 			{
 				let rec = data.recipes[r];
 				rg.Add(SurvInvUtil.IconFor(rec.output), rec.outCount * times, r);
 			}
+			else if (browse > 0)		// ghost of a known table recipe (not filled: ref -1)
+				rg.Add(SurvInvUtil.IconFor(data.recipes[browseList[browse - 1]].output), 0, -1);
 			else rg.Add(none, 0, -1);
 		}
 		Array<Inventory> items;
@@ -1173,6 +1170,31 @@ class SurvTableMenu : SurvGridMenu
 
 	override void Activate(int gi, int index) { MoveBlock(gi, index, false); }
 
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (focus == 1 && Browsing() && (mkey == MKEY_Left || mkey == MKEY_Right))
+		{
+			CycleBrowse(mkey == MKEY_Left ? -1 : 1);
+			return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+
+	override bool ClickExtras(double x, double y)
+	{
+		if (!Browsing() || BrowseCount() < 2) return false;
+		let rg = grids[1];
+		if (y < rg.y || y > rg.y + SLOT) return false;
+		int dir = 0;
+		if (abs(x - (rg.x - ARROW_GAP)) <= 7) dir = -1;
+		else if (abs(x - (rg.x + SLOT + ARROW_GAP)) <= 7) dir = 1;
+		if (dir == 0) return false;
+		focus = 1;
+		grids[1].sel = 0;
+		CycleBrowse(dir);
+		return true;
+	}
+
 	override void Dropped(int fromGrid, int index, int toGrid, int toIndex)
 	{
 		if (fromGrid == 1 && toGrid != 2) return;			// the result only goes to your inventory
@@ -1186,21 +1208,41 @@ class SurvTableMenu : SurvGridMenu
 		let tg = grids[0];
 		// an arrow from the table down to the result
 		Text(SmallFont, Font.CR_GRAY, rg.x + SLOT / 2., tg.y + tg.Height() + 9, "v", 1);
-		if (!rg.Filled(0))
-		{
-			Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., rg.y + SLOT + 8, "Put materials on the table", 1);
-		}
-		else
+		if (rg.Filled(0))
 		{
 			Frame(rg.x - 3, rg.y - 3, SLOT + 6, SLOT + 6, Color(110, 200, 90), 1);
+			return;
 		}
+		// browsing: "?" or the known table recipes
+		double my = rg.y + SLOT / 2. - 4;
+		int arrowCol = BrowseCount() > 1 ? Font.CR_GOLD : Font.CR_DARKGRAY;	// no recipe known: nothing to cycle to
+		Text(BigFont, arrowCol, rg.x - ARROW_GAP, my - 3, "<", 1);
+		Text(BigFont, arrowCol, rg.x + SLOT + ARROW_GAP, my - 3, ">", 1);
+		if (browse == 0)
+		{
+			Text(BigFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., my - 3, "?", 1);
+			return;
+		}
+		Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., rg.y + SLOT + 8,
+			String.Format("%d / %d", browse, browseList.Size()), 1);
+		if (!GhostPointed()) return;
+		let data = SurvData.Get();
+		if (!data) return;
+		let rec = data.recipes[browseList[browse - 1]];
+		let def = GetDefaultByType(rec.output);
+		let last = grids[grids.Size() - 1];
+		double y = last.y + last.Height() + 12;
+		String name = rec.outCount > 1 ? String.Format("%s  x%d", def.GetTag(), rec.outCount) : def.GetTag();
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, name, 1);
+		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
+		Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Recipe: " .. rec.Describe(), 1);
 	}
 
 	override void DrawDetails(int gi, int index, double y)
 	{
 		let g = grids[gi];
 		let t = Table();
-		if (!t) return;
+		if (!t || GhostPointed()) return;		// the ghost's recipe is showing there
 		if (gi == 1)
 		{
 			let data = SurvData.Get();
@@ -1210,18 +1252,17 @@ class SurvTableMenu : SurvGridMenu
 			int times = max(1, g.count[index] / max(1, rec.outCount));
 			String uses = times > 1 ? String.Format("%d x (%s)", times, rec.Describe()) : rec.Describe();
 			Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, "Uses " .. uses .. ". The rest stays on the table.", 1);
-			Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Enter / click again / drag to your inventory: craft", 1);
 		}
 		else if (gi == 0)
 		{
 			if (g.ref[index] >= t.contentClass.Size()) return;
 			let cls = t.contentClass[g.ref[index]];
-			DrawItemDetails(cls, t.contentAmount[g.ref[index]], y, "Enter: take one back    Drag: take the block back");
+			DrawItemDetails(cls, t.contentAmount[g.ref[index]], y, "");
 		}
 		else
 		{
 			let cls = playerClass[g.ref[index]];
-			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter: put one on the table    Drag: put the block on it");
+			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "");
 		}
 	}
 }
@@ -1258,7 +1299,6 @@ class SurvElevatorMenu : SurvGridMenu
 	}
 	override String ToggleCommand() { return "+use"; }
 	override String Title() { return "ELEVATOR"; }
-	override String Hints() { return String.Format("Click / Enter: press a button    %s", CloseHint()); }
 
 	override void Setup()
 	{

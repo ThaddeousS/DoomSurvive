@@ -80,7 +80,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
                         DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
-                        spill as pickups, splinters, dust, sound, then the "Broken" state (TNT1 = gone). The wrench
+                        scatter like a player's drop (SpawnDrop: one-item pickups, at most SurvivorPlayer.MAX_DROP_PILES
+                        per item, thrown at 2-6 speed in a direction it has room in: TossSpot puts each at the first spot clear of
+                        walls going out from the middle, never past the nearest wall that way; a pickup's radius is 20, so one
+                        spawned at a prop against a wall overlapped it and couldn't move), splinters, dust, sound, then the "Broken" state (TNT1 = gone). The wrench
                         plays surv/knock on a container. Damage shows: cracked model copies at health <= 75 / 50 / 25 %
                         (meshes/<object>/ frames after the intact ones: the intact geometry with cracks drawn into
                         its skin, progressive: each stage keeps the last one's cracks, grows them and adds more.
@@ -266,9 +269,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
-                        the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen; CloseHint for the hint line)
-  hud.zs                SurvStatusBar
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
+                        the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details)
+  hud.zs                SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
+                        ProcessNotify keeps them and DrawPickups shows them (BigFont x PICKUP_SCALE 0.64, gold) at
+                        the top centre (PICKUP_Y, or PICKUP_Y_CLOCK below the clock when it's on), newest on top
+                        sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX lines, each
+                        PICKUP_TICS then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
@@ -276,7 +283,7 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
-                        player's X / Y / Z, facing angle and map name; on by default)
+                        player's X / Y / Z, facing angle and map name; on by default; never drawn in the standalone package)
 MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
@@ -441,6 +448,14 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   learned at once (`Discover`).
 - recipes.txt `table` = only made on a table: the C screen lists it red ("Made on a Crafting Table") and
   `SurvData.Craft` refuses it. Other known recipes can still be made anywhere from C.
+- Recipe browser: while the result slot is empty (nothing on the table, or no known match), `<` / `>` arrows
+  either side of it cycle through a "?" blank (`browse` 0, the default every time the table opens: no
+  recipe, put items on and experiment) and ghosts (faint icons) of the known `table` recipes' outputs, "n / N"
+  under them (`SurvTableMenu.browseList` = known table-only recipes, browse k = browseList[k - 1];
+  `BrowseCount`, `Browsing()`). Click an arrow, or Left / Right with the result slot focused (`CycleBrowse`,
+  wraps; arrows dim with no table recipe known). Pointing at a ghost (mouse, or keyboard focus on the slot:
+  `GhostPointed`) shows its name, description and green "Recipe: ..." line in place of the item details,
+  like a machine's ghosted part.
 
 ## Recipe learning
 - Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
@@ -744,6 +759,18 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   (Autoname "aftermath"), and what isn't filtered (cursor, back arrow, wislash, sounds, language) uzdoom.pk3 has
   too. Checked: dist/aftermath.ipk3 runs (title, MAP02, dynamic lights, no log errors) from an engine copy
   without them. Don't reference them, and define any light / brightmap we need in our own GLDEFS.
+- Dev tools stay out of the package: make_standalone.py `DEV_COMMANDS` lists the test-key aliases (= / - night /
+  day, ] / [ hour shift); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
+  and DEFBINDS binds none of them. In code, `SurvBuild.IsStandalone()` (data.zs: the SURVIWAD marker lump
+  standalone/surviwad.txt is present) makes SurvDayNight ignore the time netevents (surv_hourshift, surv_settime,
+  surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
+  gate its netevent the same way (`netevent surv_learnall` is gated too: every dev console command is off in the
+  package; the other netevents are what the game's own keys / menus send, and check the game state).
+  build_ipk3.py also writes MAPINFO.txt with `DisableCheats` on every skill (`standalone_mapinfo`): god, noclip,
+  give, summon and cheat codes answer "sv_cheats must be true". DEFBINDS ends with `unbind` for CONSOLE_KEYS
+  (the engine's ` -> toggleconsole; only an IWAD's DEFBINDS can unbind an engine default), so the package has no
+  console key (a new config / "Reset to defaults"; a key saved in [Aftermath.Bindings] still wins; Options >
+  Customize Controls can still bind one). Dev runs keep the console, cheats and dev commands.
 - Don't set GameInfo `ForceTextInMenus`: it swaps our MainMenu for the engine's MainMenuTextOnly.
 - `python tools/check_assets.py` lists every reference to an asset we don't have: map textures and
   thing types, music, sounds, sprites, fonts, MAPINFO graphics, game classes (as parents, names in

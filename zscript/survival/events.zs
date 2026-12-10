@@ -154,6 +154,7 @@ class SurvEvents : EventHandler
 		}
 		else if (e.Name ~== "surv_learnall")	// debug: console "netevent surv_learnall"
 		{
+			if (SurvBuild.IsStandalone()) return;	// dev only: not in the package
 			let data = SurvData.Get();
 			for (int i = 0; data && i < data.recipes.Size(); i++) p.LearnRecipe(data.recipes[i]);
 			p.Notify("You know every recipe.");

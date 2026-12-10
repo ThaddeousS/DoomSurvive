@@ -160,6 +160,17 @@ class SurvWaveMonster
 	}
 }
 
+// Which build is running: the standalone package (its IWAD has the SURVIWAD marker lump,
+// standalone/surviwad.txt, never loaded in dev runs) or the dev folder. The package hides
+// the dev tools: time-skip netevents, the position readout.
+class SurvBuild
+{
+	static clearscope bool IsStandalone()
+	{
+		return Wads.CheckNumForFullName("surviwad.txt") >= 0;
+	}
+}
+
 class SurvData : StaticEventHandler
 {
 	Array<SurvRecipe> recipes;

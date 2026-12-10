@@ -6,9 +6,6 @@ h surv_drinkkey
 f surv_healkey
 t surv_clockkey
 r +reload
-"=" surv_nightkey
-kp+ surv_nightkey
-- surv_daykey
-kp- surv_daykey
-"]" surv_hourfwd
-"[" surv_hourback
+// No console key (the engine binds ` to toggleconsole): players don't get the console.
+// Only an IWAD's DEFBINDS may unbind an engine default. Dev runs keep it.
+unbind "`"
