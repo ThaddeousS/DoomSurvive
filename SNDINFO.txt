@@ -13,6 +13,8 @@ surv/spark          svspk       // SurvGenerator's sparking panel
 surv/hum            svhum       // SurvGenerator's looping hum
 surv/mwhum          svmwhum     // SurvMicrowave cooking (loop)
 surv/mwding         svmwdng     // SurvMicrowave done
+surv/elevding       sveldng     // elevator chime (doors open, button pressed)
+surv/elevslide      svelsld     // elevator doors sliding apart
 surv/genstart       svgenst     // SurvGenerator starting up (metal cogs fitted)
 surv/genrun         svgenrun    // SurvGenerator running (loop)
 surv/creak          svcreak     // swing door opening

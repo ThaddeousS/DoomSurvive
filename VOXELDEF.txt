@@ -35,7 +35,14 @@ SVRSG = "voxels/sign/svrsg.kvx" {}	//   MECHANICAL
 SVELA = "voxels/elevator_door/svela.kvx" {}	// elevator doors, shut (no power)
 SVELB = "voxels/elevator_door/svelb.kvx" {}	//   a notice taped on
 SVELC = "voxels/elevator_door/svelc.kvx" {}	//   pried apart (dark shaft)
+SVELD = "voxels/elevator_door/sveld.kvx" {}	//   the working one sliding open
+SVELE = "voxels/elevator_door/svele.kvx" {}	//     ...
+SVELF = "voxels/elevator_door/svelf.kvx" {}	//     ...
+SVELG = "voxels/elevator_door/svelg.kvx" {}	//     ...
+SVELH = "voxels/elevator_door/svelh.kvx" {}	//     ...
+SVELI = "voxels/elevator_door/sveli.kvx" {}	//     open (car behind)
 SVEPA = "voxels/elevator_panel/svepa.kvx" {}	// elevator call buttons (unlit)
+SVEBA = "voxels/elevator_buttons/sveba.kvx" {}	// floor buttons inside the working car
 SVSTA = "voxels/toilet_stall/svsta.kvx" {}	// toilet stall, door shut
 SVSTB = "voxels/toilet_stall/svstb.kvx" {}	//   door swung in
 SVSTC = "voxels/toilet_stall/svstc.kvx" {}	//   door torn off
@@ -134,6 +141,11 @@ SVJSA = "voxels/janitor_shelf/svjsa.kvx" {}	// janitor's supply shelf
 SVJSB = "voxels/janitor_shelf/svjsb.kvx" {}	//   searched
 SVMPA = "voxels/mop_bucket/svmpa.kvx" {}	// mop bucket
 SVWFA = "voxels/wet_floor_sign/svwfa.kvx" {}	// wet floor sign
+SVVCA = "voxels/vent_cover/svvca.kvx" {}	// ventilation duct cover (MAP02)
+SVVCB = "voxels/vent_cover/svvcb.kvx" {}	//   dented
+SVVCC = "voxels/vent_cover/svvcc.kvx" {}	//   badly dented
+SVVCD = "voxels/vent_cover/svvcd.kvx" {}	//   about to give
+SVVCE = "voxels/vent_cover/svvce.kvx" {}	// SurvFallenVentCover: lying on the floor
 
 // Item pickups (tools/make_pickups.py): built at 2 voxels per map unit, so drawn at half
 // scale. They have no sprite images; their inventory icons are graphics/icons/<SPR>ICON.

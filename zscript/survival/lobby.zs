@@ -362,7 +362,7 @@ class SurvDeadFixture : SurvProp
 	property UseMessage: useMessage;
 	property Prompt: prompt;
 
-	clearscope String GetPrompt() const { return health > 0 ? prompt : ""; }
+	virtual clearscope String GetPrompt() const { return health > 0 ? prompt : ""; }
 
 	override bool Used(Actor user)
 	{
@@ -375,8 +375,17 @@ class SurvDeadFixture : SurvProp
 
 // Elevator doors at the back of an alcove (back of the model at its position, flush
 // with the wall). Shut, no power. arg0: 0 shut, 1 a notice taped on, 2 pried apart.
+// arg1 = the working one: the id of the line between its alcove and the car behind it
+// (blocking while shut). Once a generator runs (SurvGenerator.PowerOn) its doors slide
+// apart (SVEL D-I, OPEN_TICS) and stay open; the line is cleared and the car's light
+// comes on (CAR_LIGHT, the sector across the line).
 class SurvElevatorDoor : SurvDeadFixture
 {
+	const OPEN_TICS = 42;		// the slide, over the frames D..I
+	const CAR_LIGHT = 192;
+
+	int openTic;				// 0 = shut; level.maptime the slide started
+
 	Default
 	{
 		Tag "Elevator";
@@ -397,6 +406,11 @@ class SurvElevatorDoor : SurvDeadFixture
 	Pried:
 		SVEL C -1;
 		Stop;
+	Opening:
+		SVEL DEFGH 7;
+	Open:
+		SVEL I -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
@@ -404,9 +418,47 @@ class SurvElevatorDoor : SurvDeadFixture
 		if (v == 2) return ResolveState("Pried");
 		return null;
 	}
+
+	bool IsOpen() const { return openTic > 0; }
+
+	override String GetPrompt() const
+	{
+		if (openTic > 0) return "";
+		return Super.GetPrompt();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (args[1] && !openTic && level.maptime % 17 == 0 && SurvGenerator.PowerOn()) SlideOpen();
+	}
+
+	void SlideOpen()
+	{
+		openTic = max(1, level.maptime);
+		SetStateLabel("Opening");
+		A_ChangeLinkFlags(1);	// open, nothing to use: its box (half of it in the car) stops catching look / use traces
+		A_StartSound("surv/elevding", CHAN_VOICE);
+		A_StartSound("surv/elevslide", CHAN_BODY);
+		let it = level.CreateLineIdIterator(args[1]);
+		int n;
+		while ((n = it.Next()) >= 0)
+		{
+			let l = level.lines[n];
+			l.flags &= ~Line.ML_BLOCKING;
+			// the car is the sector on the far side from this door
+			for (int s = 0; s < 2; s++)
+			{
+				let sec = l.sidedef[s] ? l.sidedef[s].sector : null;
+				if (sec && sec != CurSector) sec.SetLightLevel(CAR_LIGHT);
+			}
+		}
+	}
+
 	override bool Used(Actor user)
 	{
 		let p = SurvivorPlayer(user);
+		if (openTic) return false;
 		if (p && args[0] == 2)
 		{
 			p.Notify("Someone forced these open. Nothing but a dark, empty shaft.");
@@ -439,6 +491,64 @@ class SurvElevatorPanel : SurvDeadFixture
 	Spawn:
 		SVEP A -1;
 		Stop;
+	}
+}
+
+// Floor buttons inside the working elevator's car (back at its position on the car's
+// wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, floor 1
+// (this one) lit. Only B1 and 2 answer, for now taking the player to DEST_MAP; the rest
+// are locked out (red).
+class SurvElevatorButtons : SurvDeadFixture
+{
+	const CURRENT_FLOOR = 1;
+	const DEST_MAP = "TEST_BED";
+
+	Default
+	{
+		Tag "Floor Buttons";
+		Radius 8;
+		Height 40;
+		-SOLID
+		+NOGRAVITY
+		SurvDeadFixture.Prompt "Choose a Floor";
+	}
+	States
+	{
+	Spawn:
+		SVEB A -1;
+		Stop;
+	}
+
+	// floor: 0 = B1, 1..10
+	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : String.Format("%d", floor); }
+	static clearscope bool FloorWorks(int floor) { return floor == 0 || floor == 2; }
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p) return false;
+		p.openButtons = self;
+		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvElevatorMenu');
+		return true;
+	}
+
+	// A button pressed (netevent surv_elevator).
+	void Press(SurvivorPlayer p, int floor)
+	{
+		if (floor == CURRENT_FLOOR)
+		{
+			p.Notify("You're on floor 1 already.");
+			return;
+		}
+		if (!FloorWorks(floor))
+		{
+			A_StartSound("surv/locked", CHAN_AUTO);
+			p.Notify(String.Format("The button for floor %s blinks red. That floor is locked out.", FloorName(floor)));
+			return;
+		}
+		A_StartSound("surv/elevding", CHAN_AUTO);
+		p.Notify(String.Format("The doors close. The car lurches %s.", floor == 0 ? "down" : "up"));
+		level.ChangeLevel(DEST_MAP);
 	}
 }
 

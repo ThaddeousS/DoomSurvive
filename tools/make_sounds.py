@@ -309,6 +309,25 @@ def generator_run(rng):
     return np.tanh(2.0 * x) * 0.8 + hum
 
 
+@sound("sveldng", "elevator arrival chime: two soft descending tones")
+def elevator_ding(rng):
+    dur = 1.8
+    hi = modes([1046, 1046 * 2.0, 1046 * 3.01], [0.7, 0.3, 0.15], [1.0, 0.25, 0.08], 1.0, rng)
+    lo = modes([830, 830 * 2.0, 830 * 3.01], [0.9, 0.35, 0.15], [1.0, 0.25, 0.08], 1.2, rng)
+    return mix(at(hi, 0.0, dur), at(lo, 0.45, dur))
+
+
+@sound("svelsld", "elevator doors sliding apart: motor whir, rumble, a soft thud at the end")
+def elevator_slide(rng):
+    dur = 1.5
+    t = t_axis(dur)
+    motor = signal.sawtooth(2 * np.pi * (90 + 30 * np.sin(np.pi * t / dur)) * t)
+    run = env_adsr(dur, 0.15, 0.1, 1.0, 0.35) * (t < 1.25)
+    rumble = lowpass(noise(rng, dur), 180) * run
+    thud = at(lowpass(noise(rng, 0.12), 200) * env_exp(0.12, 0.03), 1.22, dur)
+    return mix(0.25 * lowpass(motor * run, 700), 0.9 * rumble, 0.9 * thud)
+
+
 @sound("svcreak", "door hinge creak")
 def creak(rng):
     dur = 0.8

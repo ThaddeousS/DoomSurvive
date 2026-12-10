@@ -56,6 +56,15 @@ class SurvGrid ui
 		}
 	}
 
+	// A player's grid items: the stacks, then the singles split off them.
+	void AddPlayerStacks(Actor owner, class<Inventory> cls, int amount, int r)
+	{
+		int loose = SurvInvUtil.LooseIn(owner, cls, amount);
+		AddStacks(cls, amount - loose, r);
+		TextureID ic = SurvInvUtil.IconFor(cls);
+		for (int i = 0; i < loose; i++) Add(ic, 1, r);
+	}
+
 	int Size() { return icon.Size(); }
 	double Width() { return cols * SurvGridMenu.PITCH - SurvGridMenu.GAP; }
 	double Height() { return rows * SurvGridMenu.PITCH - SurvGridMenu.GAP; }
@@ -120,6 +129,31 @@ class SurvGridMenu : GenericMenu
 	virtual Name OtherMenu() { return 'None'; }
 	virtual String Hints() { return ""; }
 	virtual bool StillValid() { return true; }
+	virtual class<Inventory> PlayerBlockClass(int g, int index) { return null; }	// item of a player-grid block
+
+	// Right-click on a player's block: a stack gives up one item into a block of its
+	// own; a single block goes back onto its stack.
+	void RightClicked(int gi, int index)
+	{
+		if (gi < 0 || index < 0 || !grids[gi].Filled(index)) return;
+		let cls = PlayerBlockClass(gi, index);
+		let sp = SurvivorPlayer(players[consoleplayer].mo);
+		if (!cls || !sp || !SurvivorPlayer.CanSplit(cls))
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		focus = gi;
+		grids[gi].sel = index;
+		if (grids[gi].count[index] > 1) EventHandler.SendNetworkEvent("surv_split:" .. cls.GetClassName());
+		else if (sp.LooseCount(cls) > 0) EventHandler.SendNetworkEvent("surv_merge:" .. cls.GetClassName());
+		else
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		MenuSound("menu/cursor");
+	}
 
 	SurvGrid AddGrid(double x, double y, int cols, int rows)
 	{
@@ -229,6 +263,14 @@ class SurvGridMenu : GenericMenu
 				return true;
 			}
 			if (OnKey(String.CharLower(ev.KeyChar))) return true;
+		}
+		else if (ev.Type == UIEvent.Type_RButtonDown)
+		{
+			double x = ev.MouseX / scale - offX;
+			double y = ev.MouseY / scale - offY;
+			int g = GridAt(x, y);
+			RightClicked(g, g >= 0 ? SlotAt(g, x, y) : -1);
+			return true;
 		}
 		return Super.OnUIEvent(ev);
 	}
@@ -469,13 +511,14 @@ class SurvInventoryMenu : SurvGridMenu
 	override String ToggleCommand() { return "surv_inventory"; }
 	override String OtherCommand() { return "surv_crafting"; }
 	override Name OtherMenu() { return 'SurvCraftMenu'; }
+	override class<Inventory> PlayerBlockClass(int gi, int index) { return gi == 0 ? itemClass[grids[0].ref[index]] : null; }
 
 	const HOTBAR_X = 80;		// centers the 9 hotbar slots
 	const HOTBAR_Y = 176;
 
 	override String Hints()
 	{
-		return String.Format("Enter / click twice: use    Drag or 1-9: put on hotbar    %s: crafting    Esc: close", HintFor("surv_crafting", "Crafting key"));
+		return String.Format("Enter: use    Drag / 1-9: hotbar    Right-click: split    %s: crafting    Esc: close", HintFor("surv_crafting", "Crafting key"));
 	}
 
 	override void Setup()
@@ -517,8 +560,18 @@ class SurvInventoryMenu : SurvGridMenu
 		else if (fromGrid == 1) DroppedOutside(fromGrid, index);
 	}
 
+	// an inventory block dragged off both grids is dropped on the ground (the whole
+	// block); a hotbar slot dragged off goes back into the inventory
 	override void DroppedOutside(int fromGrid, int index)
 	{
+		if (fromGrid == 0)
+		{
+			let g = grids[0];
+			if (!g.Filled(index)) return;
+			EventHandler.SendNetworkEvent("surv_drop:" .. itemClass[g.ref[index]].GetClassName(), max(1, g.count[index]));
+			MenuSound("menu/choose");
+			return;
+		}
 		if (fromGrid != 1) return;
 		EventHandler.SendNetworkEvent("surv_hotbar_clear", index);
 		MenuSound("menu/clear");
@@ -543,7 +596,7 @@ class SurvInventoryMenu : SurvGridMenu
 		for (int i = 0; i < items.Size(); i++)
 		{
 			itemClass.Push((class<Inventory>)(items[i].GetClass()));
-			g.AddStacks(itemClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
+			g.AddPlayerStacks(pmo, itemClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
 		g.label = String.Format("Carrying: %d / %d blocks", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
 
@@ -721,6 +774,7 @@ class SurvLootMenu : SurvGridMenu
 	}
 
 	override bool StillValid() { return Container() != null; }
+	override class<Inventory> PlayerBlockClass(int gi, int index) { return gi == 1 ? playerClass[grids[1].ref[index]] : null; }
 	override String ToggleCommand() { return "+use"; }	// pressing Use again closes it
 	override String Title() { return "SEARCH"; }
 
@@ -759,7 +813,7 @@ class SurvLootMenu : SurvGridMenu
 		for (int i = 0; i < items.Size(); i++)
 		{
 			playerClass.Push((class<Inventory>)(items[i].GetClass()));
-			pg.AddStacks(playerClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
+			pg.AddPlayerStacks(pmo, playerClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
 		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
 	}
@@ -865,6 +919,7 @@ class SurvMachineMenu : SurvGridMenu
 	}
 
 	override bool StillValid() { return Machine() != null; }
+	override class<Inventory> PlayerBlockClass(int gi, int index) { return gi == 1 ? playerClass[grids[1].ref[index]] : null; }
 	override String ToggleCommand() { return "+use"; }
 	override String Title()
 	{
@@ -912,7 +967,7 @@ class SurvMachineMenu : SurvGridMenu
 		{
 			let cls = (class<Inventory>)(items[i].GetClass());
 			playerClass.Push(cls);
-			pg.AddStacks(cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
+			pg.AddPlayerStacks(pmo, cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
 		// what the machine won't take is red
 		for (int i = 0; i < pg.Size(); i++) pg.disabled[i] = m.Refuses(playerClass[pg.ref[i]]).Length() > 0;
@@ -1024,6 +1079,7 @@ class SurvTableMenu : SurvGridMenu
 	}
 
 	override bool StillValid() { return Table() != null; }
+	override class<Inventory> PlayerBlockClass(int gi, int index) { return gi == 2 ? playerClass[grids[2].ref[index]] : null; }
 	override String ToggleCommand() { return "+use"; }
 	override String Title() { return "CRAFTING TABLE"; }
 	override String EmptyText(int g) { return g == 2 ? "Your inventory is empty." : ""; }
@@ -1077,7 +1133,7 @@ class SurvTableMenu : SurvGridMenu
 		{
 			let cls = (class<Inventory>)(items[i].GetClass());
 			playerClass.Push(cls);
-			pg.AddStacks(cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
+			pg.AddPlayerStacks(pmo, cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
 		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
 	}
@@ -1135,7 +1191,9 @@ class SurvTableMenu : SurvGridMenu
 			if (!data) return;
 			let rec = data.recipes[g.ref[index]];
 			Text(SmallFont, Font.CR_GOLD, VW / 2, y, String.Format("%s  x%d", GetDefaultByType(rec.output).GetTag(), g.count[index]), 1);
-			Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, "Uses everything on the table.", 1);
+			int times = max(1, g.count[index] / max(1, rec.outCount));
+			String uses = times > 1 ? String.Format("%d x (%s)", times, rec.Describe()) : rec.Describe();
+			Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, "Uses " .. uses .. ". The rest stays on the table.", 1);
 			Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Enter / click again / drag to your inventory: craft", 1);
 		}
 		else if (gi == 0)
@@ -1149,5 +1207,111 @@ class SurvTableMenu : SurvGridMenu
 			let cls = playerClass[g.ref[index]];
 			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "Enter: put one on the table    Drag: put the block on it");
 		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Elevator floor buttons (lobby.zs SurvElevatorButtons): B1 and 1-10 in two columns,
+// the top floors at the top. The current floor is lit amber; floors that don't answer
+// are red. One click (or Enter) presses a button.
+// ---------------------------------------------------------------------------
+
+class SurvElevatorMenu : SurvGridMenu
+{
+	const TOP_Y = 44;
+
+	SurvElevatorButtons Buttons()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.ReachableButtons() : null;
+	}
+
+	override bool StillValid() { return Buttons() != null; }
+	override String ToggleCommand() { return "+use"; }
+	override String Title() { return "ELEVATOR"; }
+	override String Hints() { return String.Format("Click / Enter: press a button    Esc / %s: close", HintFor("+use", "Use")); }
+
+	override void Setup()
+	{
+		let g = AddGrid(VW / 2 - (2 * PITCH - GAP) / 2., TOP_Y, 2, 6);
+		g.fixedSlots = true;
+		g.label = "Floor";
+		Rebuild();
+		g.sel = g.ref.Find(SurvElevatorButtons.CURRENT_FLOOR);
+	}
+
+	override void Rebuild()
+	{
+		let g = grids[0];
+		g.Clear();
+		TextureID none;
+		// rows top to bottom: 9 10 / 7 8 / 5 6 / 3 4 / 1 2 / B1
+		for (int row = 0; row < 5; row++)
+		{
+			for (int c = 0; c < 2; c++)
+			{
+				int floor = 9 - row * 2 + c;
+				g.Add(none, 0, floor, !SurvElevatorButtons.FloorWorks(floor) && floor != SurvElevatorButtons.CURRENT_FLOOR);
+			}
+		}
+		g.Add(none, 0, 0);
+		g.Add(none, 0, -1);
+	}
+
+	// one click presses (no select-then-click, no dragging)
+	override bool MouseEvent(int type, int mx, int my)
+	{
+		mouseX = mx / scale - offX;
+		mouseY = my / scale - offY;
+		if (type == MOUSE_Click && GridAt(mouseX, mouseY) == 0)
+		{
+			int idx = SlotAt(0, mouseX, mouseY);
+			if (grids[0].Filled(idx))
+			{
+				grids[0].sel = idx;
+				Activate(0, idx);
+			}
+		}
+		return true;
+	}
+
+	override void Activate(int gi, int index)
+	{
+		let g = grids[gi];
+		if (!g.Filled(index)) return;
+		int floor = g.ref[index];
+		EventHandler.SendNetworkEvent("surv_elevator", floor);
+		if (floor != SurvElevatorButtons.CURRENT_FLOOR && SurvElevatorButtons.FloorWorks(floor))
+		{
+			MenuSound("menu/choose");
+			Close();
+		}
+		else MenuSound("menu/invalid");
+	}
+
+	override void DrawExtras()
+	{
+		let g = grids[0];
+		for (int i = 0; i < g.Size(); i++)
+		{
+			if (!g.Filled(i)) continue;
+			int floor = g.ref[i];
+			double x = g.x + (i % g.cols) * PITCH;
+			double y = g.y + (i / g.cols) * PITCH;
+			bool current = floor == SurvElevatorButtons.CURRENT_FLOOR;
+			if (current) Rect(x + 2, y + 2, SLOT - 4, SLOT - 4, Color(255, 176, 40), 0.55);
+			int col = current ? Font.CR_GOLD : g.disabled[i] ? Font.CR_RED : Font.CR_WHITE;
+			Text(BigFont, col, x + SLOT / 2., y + SLOT / 2. - BigFont.GetHeight() / 2., SurvElevatorButtons.FloorName(floor), 1);
+		}
+	}
+
+	override void DrawDetails(int gi, int index, double y)
+	{
+		int floor = grids[gi].ref[index];
+		String name = SurvElevatorButtons.FloorName(floor);
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 ? "Basement level B1" : "Floor " .. name, 1);
+		String s = floor == SurvElevatorButtons.CURRENT_FLOOR ? "\cdYou are here."
+			: SurvElevatorButtons.FloorWorks(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
+		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, s, 1);
 	}
 }

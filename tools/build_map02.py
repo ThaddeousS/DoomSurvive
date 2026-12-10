@@ -36,26 +36,29 @@ OUT = os.path.join(ROOT, "maps", "MAP02.wad")
 MAP_NAME = "MAP02"
 
 CELL = 16                     # grid cell; regions are mostly multiples of 32, the side hallways 80 wide
-X0, X1 = -896, 640            # grid extent (map units); west of -640 only the mechanical room
+X0, X1 = -976, 640            # grid extent (map units); west of -640 only the mechanical room and the duct
 Y0, Y1 = -416, 1408
 
 # region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
+# (SVLOBBY: cast concrete, 64-unit formwork panels: the 192-high lobby shows three rows; tools/import_lobby_wall.py)
 REGIONS = {
     "V": (0, 128, "FLOOR0_3", "CEIL3_5", 144, "SVCONP1", None, 0, True),      # vestibule
-    "L": (0, 192, "FLAT1", "CEIL3_5", 160, "STARTAN3", None, 0, False),       # lobby
-    "P": (0, 200, "FLAT1", "TLITE6_1", 200, "STARTAN3", None, 0, False),      # ceiling light panels
-    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "STARTAN3", None, 65, False),     # shot-up panels (flicker)
-    "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "STARTAN3", "STEP1", 0, False),  # staff platform
-    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 196, "STARTAN3", "STEP1", 0, False), # light panels over it
-    "K": (0, 112, "FLOOR0_3", "CEIL3_5", 144, "STARTAN3", None, 0, False),     # staff break room
+    "L": (0, 192, "FLAT1", "CEIL3_5", 160, "SVLOBBY", None, 0, False),       # lobby
+    "P": (0, 200, "FLAT1", "TLITE6_1", 200, "SVLOBBY", None, 0, False),      # ceiling light panels
+    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "SVLOBBY", None, 65, False),     # shot-up panels (flicker)
+    "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "SVLOBBY", "STEP1", 0, False),  # staff platform
+    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 196, "SVLOBBY", "STEP1", 0, False), # light panels over it
+    "K": (0, 112, "SVTILEF", "CEIL3_5", 144, "SVLOBBY", None, 0, False),     # staff break room
     "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 65, True),       # mechanical / janitor room
+    "X": (16, 48, "SVDUCTF", "SVDUCT", 72, "SVDUCT", None, 0, True),          # ventilation duct (32 high: crouch)
     "W": (0, 96, "FLOOR0_6", "CEIL3_5", 136, "DOORSTOP", None, 0, True),       # its doorway, lobby half
     "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
     "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
     "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
-    "E": (0, 128, "FLAT1", "CEIL3_5", 144, "STARTAN3", None, 0, False),        # elevator hallway + hall
+    "E": (0, 128, "FLAT1", "CEIL3_5", 144, "SVLOBBY", None, 0, False),        # elevator hallway + hall
     "A": (0, 112, "FLAT1", "CEIL3_5", 128, "DOORSTOP", None, 0, True),          # elevator door alcoves
-    "R": (0, 128, "FLAT1", "CEIL3_5", 136, "STARTAN3", None, 0, False),        # restroom hallway + hall
+    "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when powered)
+    "R": (0, 128, "FLAT1", "CEIL3_5", 136, "SVLOBBY", None, 0, False),        # restroom hallway + hall
     "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
     "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
     "M": (0, 128, "SVTILEF", "CEIL3_5", 144, "SVTILEW", None, 0, False),       # men's room
@@ -69,6 +72,8 @@ HALL_S = -416                 # the hall behind the blast door runs VEST_S..HALL
 LOBBY_N = 896                 # the lobby's north wall
 ELEV_ALCOVES = (-576, -480, -384)   # west x of each 64-wide elevator alcove (north and south walls)
 ELEV_S, ELEV_N = 1056, 1248   # the elevator hall
+ELEV_CAR_X = -384             # the working elevator (north side): its car is 64x64 behind the alcove
+ELEV_CAR_ID = 7               # line id between that alcove and the car: blocks until the doors open
 REST_HALL = (1088, 1152)      # the restroom hall (y), from x 192 to 608
 REST_S, REST_N = 1184, 1376   # the restrooms (y)
 MENS, WOMENS = (192, 384), (416, 608)
@@ -85,6 +90,15 @@ MECH_S, MECH_N = LOBBY_N + 32, 1008
 MECH_WEST = (-880, -656, 1200)  # ... and a bigger block at its west end, past the lobby's west wall, up to y 1200
 DOOR_IDS = {MENS_DOOR: 1, WOMENS_DOOR: 2, KITCHEN_DOOR: 3, MECH_DOOR: 4}   # line id of each door's blocking line (SurvSwingDoor arg0)
 SWING_LOCKED, SWING_STEEL = 1, 2  # SurvSwingDoor arg1 flags
+MECH_DOOR_LOCKED = True          # nothing unlocks it: the way in is the ventilation duct (False = open, for testing)
+# Ventilation duct, 48 wide, floor 16 / ceiling 48 (crouch): from the lobby's west wall (x -640,
+# y DUCT_LOBBY) west to the column DUCT_COL, north, then east through the mechanical room's
+# west wall (x -880, y DUCT_MECH). A breakable SurvVentCover in each opening.
+DUCT_LOBBY = (752, 800)
+DUCT_MECH = (992, 1040)
+DUCT_COL = (-960, -912)        # the north-south run, 32 units of solid from the room's wall
+VENT_IDS = {"U": 6}    # line id of each covered duct opening (X <-> room): blocks until its cover breaks
+# the lobby end (L) stands open: its cover lies on the floor in front, a corpse beside it
 ELEV_HALL_X = (-272, -192)    # the side hallways off the lobby: 80 wide
 REST_HALL_X = (192, 272)
 STALL_W, STALL_D = 64, 64
@@ -105,6 +119,12 @@ def region_at(x, y):
         return "U"
     if MECH_WEST[0] <= cx < MECH_WEST[1] and MECH_N <= cy < MECH_WEST[2]:
         return "U"
+    if DUCT_COL[0] <= cx < -640 and DUCT_LOBBY[0] <= cy < DUCT_LOBBY[1]:          # ventilation duct
+        return "X"
+    if DUCT_COL[0] <= cx < DUCT_COL[1] and DUCT_LOBBY[0] <= cy < DUCT_MECH[1]:
+        return "X"
+    if DUCT_COL[1] <= cx < MECH_X[0] and DUCT_MECH[0] <= cy < DUCT_MECH[1]:
+        return "X"
     if -64 <= cx < 64 and HALL_S + 32 <= cy < VEST_S:
         return "H"
     if -64 <= cx < 64 and HALL_S <= cy < HALL_S + 32:
@@ -116,6 +136,8 @@ def region_at(x, y):
     for ax in ELEV_ALCOVES:
         if ax <= cx < ax + 64 and (ELEV_N <= cy < ELEV_N + 32 or ELEV_S - 32 <= cy < ELEV_S):
             return "A"
+    if ELEV_CAR_X <= cx < ELEV_CAR_X + 64 and ELEV_N + 32 <= cy < ELEV_N + 96:
+        return "C"
     if REST_HALL_X[0] <= cx < REST_HALL_X[1] and LOBBY_N <= cy < REST_HALL[0]:      # hallway to the restrooms
         return "R"
     if 192 <= cx < 608 and REST_HALL[0] <= cy < REST_HALL[1]:
@@ -153,10 +175,14 @@ COUNTER, DRAWERS, OFFICE_CHAIR, LOBBY_CHAIR, COFFEE_TABLE, PLANT = 20060, 20061,
 MONITOR = 20097                                               # SurvDeskMonitor (on the desk)
 SIGN, ELEV_DOOR, ELEV_PANEL, STALL, TOILET, SINK, MIRROR = 20066, 20067, 20068, 20069, 20070, 20071, 20072
 SWING_DOOR = 20073
+ELEV_BUTTONS = 20106                                          # SurvElevatorButtons (inside the working car)
 BREAK_TABLE, KITCHEN_CHAIR, KITCHEN_COUNTER, KITCHEN_CABINET, MICROWAVE, FRIDGE = range(20074, 20080)
 SIGN_RECEPTION, SIGN_ELEVATORS, SIGN_RESTROOMS, SIGN_MEN, SIGN_WOMEN, SIGN_EMPLOYEES, SIGN_MECHANICAL = range(7)
 LOCKER = 20002
 GENERATOR, JANITOR_CART, JANITOR_SHELF, MOP_BUCKET, WET_FLOOR_SIGN = range(20090, 20095)
+VENT_COVER = 20104
+FALLEN_VENT_COVER = 20105
+CRAFTING_TABLE = 20025
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
 D_ZOMBIE, D_SHOTGUN, D_IMP, D_DEMON = 20030, 20031, 20033, 20034
@@ -228,11 +254,13 @@ def elevator_things():
     t = []
     variants = {(-576, "n"): 0, (-480, "n"): 1, (-384, "n"): 0, (-576, "s"): 2, (-480, "s"): 0, (-384, "s"): 0}
     for ax in ELEV_ALCOVES:
-        t.append((ax + 32, ELEV_N + 31, 270, ELEV_DOOR, variants[(ax, "n")]))   # back of the alcove
+        working = ax == ELEV_CAR_X                                               # opens once the generator runs
+        t.append((ax + 32, ELEV_N + 31, 270, ELEV_DOOR, variants[(ax, "n")], None, ELEV_CAR_ID if working else 0))
         t.append((ax + 32, ELEV_S - 31, 90, ELEV_DOOR, variants[(ax, "s")]))
         px = ax + 80                                                             # buttons right of each door
         t.append((px, ELEV_N - 1, 270, ELEV_PANEL, 0, 40))
         t.append((px - 96, ELEV_S + 1, 90, ELEV_PANEL, 0, 40))                   # (right as seen from the north)
+    t.append((ELEV_CAR_X + 63, ELEV_N + 48, 180, ELEV_BUTTONS, 0, 36))         # on the car's east wall, by the door
     t += [(-592, ELEV_N - 16, 315, PLANT, 1), (-592, ELEV_S + 16, 45, PLANT, 2), (-224, ELEV_N - 16, 270, TRASH_CAN, 0)]
     t += [(-548, ELEV_S + 44, 120, CORPSE, 0), (-530, ELEV_S + 70, 0, BLOOD_POOL, 0), (-300, 1150, 60, D_ZOMBIE, 0)]
     return t
@@ -288,10 +316,11 @@ STALL_LINES = []        # filled by restroom_things(): (a, b, region) blocking l
 def mech_things():
     """The mechanical / janitor room behind a locked steel swing door: the wrecked backup
     generator in the west block (control panel facing into the room, sparking), lockers at
-    the strip's east end, the janitor's shelf, cart, mop bucket and a wet floor sign."""
+    the strip's east end, the janitor's shelf, cart, mop bucket, a wet floor sign and a
+    crafting table someone set up by the generator."""
     t = []
     t.append((sum(MECH_DOOR) // 2, MECH_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[MECH_DOOR], None,
-              SWING_LOCKED | SWING_STEEL))
+              (SWING_LOCKED if MECH_DOOR_LOCKED else 0) | SWING_STEEL))
     t.append((sum(MECH_DOOR) // 2, LOBBY_N - 1, 270, SIGN, SIGN_MECHANICAL, 100))
     gx = (MECH_WEST[0] + MECH_WEST[1]) // 2 - 16
     t.append((gx, 1104, 90, GENERATOR, 0))                    # length north-south, panel on its east side
@@ -299,8 +328,14 @@ def mech_things():
     for x in (MECH_X[1] - 12, MECH_X[1] - 36, MECH_X[1] - 60):          # lockers on the north wall
         t.append((x, MECH_N - 13, 270, LOCKER, 0))
     t.append((-540, MECH_N - 1, 270, JANITOR_SHELF, 0))       # back against the north wall
-    t.append((-620, MECH_S + 30, 0, JANITOR_CART, 0))
-    t.append((-520, MECH_S + 24, 30, MOP_BUCKET, 0))
+    t.append((-704, 1156, 0, JANITOR_CART, 0))                # in the west block, clear of the strip
+    t.append((-787, 944, 90, CRAFTING_TABLE, 0))              # set up already: back to the south wall
+    # duct covers: 24 inside each opening, facing out (the grille is drawn at the wall)
+    # the lobby end is open: the pried-off cover on the floor, a dead marine slumped beside it
+    t += [(-612, sum(DUCT_LOBBY) / 2 + 10, 20, FALLEN_VENT_COVER, 0),
+          (-614, DUCT_LOBBY[0] - 30, 150, CORPSE, 0), (-600, DUCT_LOBBY[0] - 40, 0, BLOOD_POOL, 0)]
+    t.append((MECH_X[0] - 24, sum(DUCT_MECH) / 2, 0, VENT_COVER, VENT_IDS["U"]))
+    t.append((-700, 1120, 30, MOP_BUCKET, 0))                 # beside the cart (just south of it)
     t.append((-352, MECH_S + 18, 200, WET_FLOOR_SIGN, 0))
     return t
 
@@ -421,6 +456,15 @@ def main():
             sidedefs.append(two_sided(B, F, {"sector": sec_index[back], "offsetx": world_offset(b, a)}))
             if {front, back} in ({"D", "G"}, {"W", "Z"}):      # a swing door's line: blocks while it's shut
                 ld.update({"id": next(i for (x0, x1), i in DOOR_IDS.items() if x0 <= a[0] <= x1), "blocking": True})
+            if "X" in (front, back):                           # a duct opening
+                # the wall strips above and below the opening are drawn from the room's
+                # ceiling down like the solid wall around them, so they line up with it
+                ld.update({"dontpegtop": True, "dontpegbottom": True})
+                room = back if front == "X" else front
+                if room in VENT_IDS:                           # covered: blocks while the cover is on
+                    ld.update({"id": VENT_IDS[room], "blocking": True})
+            if {front, back} == {"A", "C"}:                    # the working elevator's doors: block while shut
+                ld.update({"id": ELEV_CAR_ID, "blocking": True})
             if {front, back} == {"H", "O"}:                    # Teleport_NewMap MAP01, start 1
                 ld.update({"special": 74, "arg0": 1, "arg1": 1, "playercross": True, "repeatspecial": True})
         linedefs.append(ld)

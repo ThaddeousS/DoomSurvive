@@ -25,11 +25,18 @@ class SurvivorPlayer : DoomPlayer
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
 	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
+	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
 	int nextFullMessage;
 	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
 	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
 	// one block of its item outside the inventory grid (see inventory.zs).
 	Array<Name> hotbar;
+	// Single items split off a stack (right-click in a grid): per class, how many of
+	// its grid items sit in blocks of one (see inventory.zs). looseSeen = the amount
+	// held last tic, so whatever is used up / moved away comes off the singles first.
+	Array<class<Inventory> > looseClass;
+	Array<int> looseNum;
+	Array<int> looseSeen;
 	// Placement mode (placement.zs): the item being placed ('None' = not placing),
 	// the rotation chosen with the mouse wheel, the ghost and whether it fits.
 	Name placingItem;
@@ -109,6 +116,117 @@ class SurvivorPlayer : DoomPlayer
 		}
 	}
 
+	// Throws up to `amount` of an inventory-grid item out in front (dragged off the
+	// inventory screen). Hotbar-stored items stay: only what's in the grid can go.
+	// A stack scatters as separate pickups of one item each (so they can be picked up
+	// one at a time), at most MAX_DROP_PILES of them: past that the amount is shared
+	// out between that many piles (a block of bullets).
+	const MAX_DROP_PILES = 20;
+
+	void DropFromGrid(class<Inventory> cls, int amount)
+	{
+		let item = FindInventory(cls);
+		if (!item || !SurvInvUtil.IsShown(item)) return;
+		int n = min(amount, SurvInvUtil.GridAmount(self, item));
+		if (n <= 0) return;
+		if (placingItem == cls.GetClassName() && item.Amount <= n) StopPlacing();
+		String tag = item.GetTag();
+		int piles = min(n, MAX_DROP_PILES);
+		int dropped = 0;
+		for (int i = 0; i < piles; i++)
+		{
+			item = FindInventory(cls);
+			if (!item) break;
+			int share = n / piles + (i < n % piles ? 1 : 0);
+			let drop = DropInventory(item, share);
+			if (!drop) break;
+			dropped += share;
+			if (piles > 1)
+			{
+				// spread out in a cone in front, at different distances
+				drop.Vel.XY = Vel.XY + Actor.AngleToVector(angle + frandom(-35, 35), frandom(2, 6));
+				drop.Vel.Z = frandom(1, 3);
+			}
+		}
+		if (dropped > 0) Notify(dropped > 1 ? String.Format("Dropped %d %s.", dropped, tag) : "Dropped " .. tag .. ".");
+	}
+
+	// --- split stacks ------------------------------------------------------------------
+
+	clearscope int LooseCount(class<Inventory> cls) const
+	{
+		int i = looseClass.Find(cls);
+		return i < looseClass.Size() ? looseNum[i] : 0;
+	}
+
+	static clearscope bool CanSplit(class<Inventory> cls)
+	{
+		if (!cls) return false;
+		let def = GetDefaultByType(cls);
+		return !(def is "Ammo") && !(def is "Weapon") && SurvInvUtil.StackSize(cls) > 1;
+	}
+
+	void SetLoose(class<Inventory> cls, int n)
+	{
+		int i = looseClass.Find(cls);
+		if (i == looseClass.Size())
+		{
+			if (n <= 0) return;
+			looseClass.Push(cls);
+			looseNum.Push(n);
+			looseSeen.Push(CountInv(cls));
+			return;
+		}
+		if (n <= 0)
+		{
+			looseClass.Delete(i);
+			looseNum.Delete(i);
+			looseSeen.Delete(i);
+		}
+		else looseNum[i] = n;
+	}
+
+	// Takes one item off a stack into a block of its own.
+	void SplitOne(class<Inventory> cls)
+	{
+		if (!CanSplit(cls)) return;
+		int grid = SurvInvUtil.GridAmount(self, FindInventory(cls));
+		int loose = min(LooseCount(cls), grid);
+		if (grid - loose < 2) return;		// no stack of two or more left to split
+		SetLoose(cls, loose + 1);
+		if (SurvInvUtil.BlocksUsed(self) > INV_BLOCKS)
+		{
+			SetLoose(cls, loose);
+			Notify("\cgNo room in your inventory to split that.");
+		}
+	}
+
+	// Puts a single item back onto its stack.
+	void MergeOne(class<Inventory> cls)
+	{
+		int grid = SurvInvUtil.GridAmount(self, FindInventory(cls));
+		SetLoose(cls, min(LooseCount(cls), grid) - 1);
+	}
+
+	// Items used up or moved away come off the singles first; none left = no entry.
+	void UpdateLoose()
+	{
+		for (int i = looseClass.Size() - 1; i >= 0; i--)
+		{
+			let cls = looseClass[i];
+			int have = CountInv(cls);
+			if (have < looseSeen[i]) looseNum[i] -= looseSeen[i] - have;
+			looseSeen[i] = have;
+			looseNum[i] = min(looseNum[i], SurvInvUtil.GridAmount(self, FindInventory(cls)));
+			if (looseNum[i] <= 0)
+			{
+				looseClass.Delete(i);
+				looseNum.Delete(i);
+				looseSeen.Delete(i);
+			}
+		}
+	}
+
 	void HotbarSwap(int a, int b)
 	{
 		if (a < 0 || b < 0 || a >= hotbar.Size() || b >= hotbar.Size()) return;
@@ -181,6 +299,14 @@ class SurvivorPlayer : DoomPlayer
 		return openTable;
 	}
 
+	// The elevator buttons whose screen is open, or null if out of reach.
+	clearscope SurvElevatorButtons ReachableButtons() const
+	{
+		if (!openButtons || health <= 0) return null;
+		if (Distance2D(openButtons) > openButtons.radius + radius + CONTAINER_REACH) return null;
+		return openButtons;
+	}
+
 	// The open machine, or null if it's gone, broken or out of reach.
 	clearscope SurvMachine ReachableMachine() const
 	{
@@ -222,6 +348,7 @@ class SurvivorPlayer : DoomPlayer
 		if (!player || player.mo != self || health <= 0) return;
 
 		ClearEmptyHotbarSlots();
+		UpdateLoose();
 		UpdatePlacement();
 		hunger = max(0., hunger - STAT_MAX / (HUNGER_DRAIN_SECONDS * TICRATE));
 		thirst = max(0., thirst - STAT_MAX / (THIRST_DRAIN_SECONDS * TICRATE));

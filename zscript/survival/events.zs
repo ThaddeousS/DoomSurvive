@@ -112,6 +112,26 @@ class SurvEvents : EventHandler
 			let def = cls ? GetDefaultByType(cls) : null;
 			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls);
 		}
+		else if (e.Name ~== "surv_elevator")			// arg = floor (0 = B1, 1..10)
+		{
+			let b = p.ReachableButtons();
+			if (b) b.Press(p, e.Args[0]);
+		}
+		else if (e.Name.Left(10) ~== "surv_drop:")	// drag off the inventory: "surv_drop:<class>", arg = amount
+		{
+			class<Inventory> cls = e.Name.Mid(10);
+			if (cls) p.DropFromGrid(cls, e.Args[0]);
+		}
+		else if (e.Name.Left(11) ~== "surv_split:")	// right-click a stack: "surv_split:<class>"
+		{
+			class<Inventory> cls = e.Name.Mid(11);
+			if (cls) p.SplitOne(cls);
+		}
+		else if (e.Name.Left(11) ~== "surv_merge:")	// right-click a single: "surv_merge:<class>"
+		{
+			class<Inventory> cls = e.Name.Mid(11);
+			if (cls) p.MergeOne(cls);
+		}
 		else if (e.Name ~== "surv_hotbar_swap")		// args = slot, slot (0-8)
 		{
 			p.HotbarSwap(e.Args[0], e.Args[1]);

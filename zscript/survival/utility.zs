@@ -93,3 +93,61 @@ class SurvWetFloorSign : SurvProp
 		Stop;
 	}
 }
+
+// A duct cover lying on the floor, already pried off (MAP02: in front of the lobby's open
+// vent, a hint that the duct can be entered). Drawing only.
+class SurvFallenVentCover : Actor
+{
+	Default
+	{
+		Radius 20;
+		Height 4;
+		+NOBLOCKMAP
+		+NOTONAUTOMAP
+	}
+	States
+	{
+	Spawn:
+		SVVC E -1;
+		Stop;
+	}
+}
+
+// Steel louvred cover over a ventilation duct opening (MAP02: the duct from the lobby's
+// west wall to the mechanical room). Breakable: a few wrench hits knock it in, and the
+// duct (32 high: crouch) is open. What blocks the way is the opening's line (arg0 = its
+// id, blocking until the cover breaks): the actor itself isn't solid, its box is only
+// the melee target. It stands 24 units inside the duct facing out of the opening, so the
+// box fills the duct's mouth; the model (VC_D deep, back at the actor) draws the grille
+// at the front, flush with the wall.
+class SurvVentCover : SurvProp
+{
+	Default
+	{
+		+SURVPROP.BREAKABLE
+		Health 60;
+		SurvProp.Drops "SurvScrapMetal 1-2";
+		SurvProp.DebrisColor "146 150 154";
+		SurvProp.BreakSound "surv/wrenchmetal";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
+		Tag "Vent Cover";
+		Radius 24;
+		Height 32;
+		-SOLID
+	}
+	States
+	{
+	Spawn:
+		SVVC A -1;
+		Stop;
+	}
+
+	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
+	{
+		let it = level.CreateLineIdIterator(args[0]);
+		int n;
+		while (args[0] && (n = it.Next()) >= 0) level.lines[n].flags &= ~Line.ML_BLOCKING;
+		Super.Die(source, inflictor, dmgflags, MeansOfDeath);
+	}
+}

@@ -44,6 +44,7 @@ CRACKED = {
     "svcfa": "b",                        # coffee table
     "svpla": "d", "svplb": "g", "svplc": "j",                 # potted plant alive / dead / fallen
     "svkna": "c", "svknb": "f",          # kitchen counter plain / sink
+    "svvca": "b",                        # vent cover (dents and splits)
     "svmwa": "c", "svmwb": "f",          # microwave off / running
     "svbta": "b",                        # break room table
     "svkca": "c", "svkcb": "f",          # kitchen chair upright / knocked over
@@ -1372,29 +1373,41 @@ def brushed(m, x0, x1, y, z0, z1, base, rng):
         m.box(x, y[0], z0, x, y[1], z1, shade(base, 0.9 + 0.12 * rng.random()))
 
 
-def elevator_door(kind, seed):
+def elevator_door(kind, seed, slide=0):
+    """kind closed / notice / pried; slide > 0 = the working elevator's leaves slid that
+    far apart into the wall pockets behind the jambs (28 = fully open, the car shows
+    through), its floor display lit."""
     m = Model(EL_W, EL_D, EL_H)
     rng = random.Random(seed)
-    m.box(4, 0, 0, EL_W - 5, 0, 95, (10, 10, 12))                        # the shaft, dark
     gap = (24, 39) if kind == "pried" else None
-    lx1, rx0 = (gap[0] - 1, gap[1] + 1) if gap else (31, 32)
-    brushed(m, 4, lx1, (1, 2), 0, 95, EL_STEEL, rng)                      # leaves
-    brushed(m, rx0, EL_W - 5, (1, 2), 0, 95, EL_STEEL, rng)
-    m.paint(lx1, 2, 0, lx1, 2, 95, shade(EL_STEEL, 0.6))                  # leaf edges
-    m.paint(rx0, 2, 0, rx0, 2, 95, shade(EL_STEEL, 0.6))
+    lx1, rx0 = (gap[0] - 1, gap[1] + 1) if gap else (31 - slide, 32 + slide)
+    if not slide:
+        m.box(4, 0, 0, EL_W - 5, 0, 95, (10, 10, 12))                    # the shaft, dark
+    if lx1 >= 4:
+        brushed(m, 4, lx1, (1, 2), 0, 95, EL_STEEL, rng)                  # leaves
+        m.paint(lx1, 2, 0, lx1, 2, 95, shade(EL_STEEL, 0.6))              # leaf edges
+    if rx0 <= EL_W - 5:
+        brushed(m, rx0, EL_W - 5, (1, 2), 0, 95, EL_STEEL, rng)
+        m.paint(rx0, 2, 0, rx0, 2, 95, shade(EL_STEEL, 0.6))
     for x0, x1 in ((0, 3), (EL_W - 4, EL_W - 1)):                         # jambs
         m.box(x0, 0, 0, x1, 3, EL_H - 1, shade(EL_STEEL, 0.8))
         m.paint(x0, 3, 0, x0, 3, EL_H - 1, shade(EL_STEEL, 1.1))
     m.box(4, 0, 96, EL_W - 5, 3, EL_H - 1, shade(EL_STEEL, 0.85))         # transom
     m.paint(4, 3, 96, EL_W - 5, 3, 96, shade(EL_STEEL, 0.55))
     m.paint(25, 3, 100, 38, 3, 108, (14, 14, 16))                          # floor display, dark
-    m.paint(27, 3, 102, 28, 3, 106, (30, 26, 26))                          # unlit segments
-    m.paint(31, 3, 102, 32, 3, 106, (30, 26, 26))
-    for ax, up in ((18, True), (44, False)):                               # arrows, unlit
+    if slide:
+        m.paint(31, 3, 101, 32, 3, 107, (255, 170, 40))                    # lit: floor "1"
+        m.paint(30, 3, 106, 30, 3, 106, (255, 170, 40))
+    else:
+        m.paint(27, 3, 102, 28, 3, 106, (30, 26, 26))                      # unlit segments
+        m.paint(31, 3, 102, 32, 3, 106, (30, 26, 26))
+    for ax, up in ((18, True), (44, False)):                               # arrows
         for r in range(3):
             z = 102 + (r if not up else 2 - r) + 1
-            m.paint(ax - r, 3, z, ax + r, 3, z, (64, 64, 62))
+            m.paint(ax - r, 3, z, ax + r, 3, z, (120, 220, 120) if slide and up else (64, 64, 62))
     m.box(4, 3, 0, EL_W - 5, 3, 0, (90, 90, 92))                           # sill
+    if slide:
+        m.box(4, 0, 0, EL_W - 5, 2, 0, (90, 90, 92))                       # the sill runs through to the car
     if kind == "notice":                                                   # a sheet of paper taped on
         m.box(10, 3, 58, 22, 3, 74, (222, 218, 200))
         for z in range(62, 72, 2):
@@ -1427,11 +1440,41 @@ def elevator_panel():
     return m
 
 
+# SurvElevatorButtons: the floor buttons inside the working car, two columns (9 10 at the
+# top ... 1 2, B1 at the bottom), floor 1 lit amber. Back (y 0) on the car wall.
+def elevator_buttons():
+    m = Model(14, 2, 40)
+    m.box(0, 0, 0, 13, 1, 39, shade(EL_STEEL, 0.95))
+    m.paint(0, 1, 39, 13, 1, 39, shade(EL_STEEL, 1.12))
+    m.paint(0, 1, 0, 0, 1, 39, shade(EL_STEEL, 1.05))
+    m.paint(3, 1, 34, 10, 1, 36, (24, 24, 26))                             # floor display, "1"
+    m.paint(7, 1, 34, 7, 1, 36, (255, 170, 40))
+    rows = [(9, 10), (7, 8), (5, 6), (3, 4), (1, 2), (0, None)]
+    for r, pair in enumerate(rows):
+        z = 28 - r * 5
+        for c, floor in enumerate(pair):
+            if floor is None:
+                continue
+            x = 3 + c * 5
+            m.paint(x, 1, z, x + 2, 1, z + 2, (44, 44, 46))                # ring
+            lit = (255, 176, 40) if floor == 1 else (190, 60, 52) if floor not in (0, 2) else (196, 196, 190)
+            m.paint(x + 1, 1, z + 1, x + 1, 1, z + 1, lit)
+    m.noise(2, 79)
+    return m
+
+
 def elevators():
     for frame, kind in (("a", "closed"), ("b", "notice"), ("c", "pried")):
         m = elevator_door(kind, 300 + ord(frame))
         m.save("svel" + frame, pivot_y=0)
         sprite_from(m, "SVEL" + frame.upper() + "0")
+    for frame, slide in zip("defghi", (5, 10, 16, 21, 25, 28)):           # the working one sliding open
+        m = elevator_door("closed", 300 + ord("a"), slide)
+        m.save("svel" + frame, pivot_y=0)
+        sprite_from(m, "SVEL" + frame.upper() + "0")
+    m = elevator_buttons()
+    m.save("sveba", pivot_y=0)
+    sprite_from(m, "SVEBA0")
     m = elevator_panel()
     m.save("svepa", pivot_y=0)
     sprite_from(m, "SVEPA0")
@@ -2042,6 +2085,64 @@ def wet_floor_sign():
     return m
 
 
+# Ventilation duct cover (MAP02, SurvVentCover): a 48x32 louvred steel grille. The actor
+# stands 24 units inside the duct (its collision box all in the duct), so the plate is
+# modelled at the front of a 26-deep model whose back (pivot_y 0) is the actor.
+VC_W, VC_D, VC_H = 48, 26, 32
+
+
+def vent_cover():
+    m = Model(VC_W, VC_D, VC_H)
+    steel = (146, 150, 154)
+    y0 = VC_D - 4                                                          # the plate: y0 .. VC_D - 1
+    for x in range(VC_W):
+        for z in range(VC_H):
+            border = x < 3 or x >= VC_W - 3 or z < 3 or z >= VC_H - 3
+            if border:
+                for y in range(y0 + 1, VC_D):
+                    m.v[(x, y, z)] = shade(steel, 1.08 if z >= VC_H - 3 else 1.0)
+            elif (z - 3) % 4 in (0, 1):                                    # louvre slats, angled down
+                y = y0 + (2 if (z - 3) % 4 == 0 else 3)
+                m.v[(x, y, z)] = shade(steel, 0.92 if (z - 3) % 4 == 0 else 1.05)
+                m.v[(x, y - 1, z)] = shade(steel, 0.8)
+    for x in (VC_W // 2 - 1, VC_W // 2):                                   # a centre stiffener
+        for z in range(3, VC_H - 3):
+            m.v[(x, VC_D - 2, z)] = shade(steel, 0.95)
+    for x, z in ((1, 1), (VC_W - 2, 1), (1, VC_H - 2), (VC_W - 2, VC_H - 2)):
+        m.v[(x, VC_D - 1, z)] = (70, 72, 76)                               # screws
+    rng = random.Random(911)
+    for (x, y, z), c in list(m.v.items()):                                 # dust on the slats, rust spots
+        r = rng.random()
+        if r < 0.05:
+            m.v[(x, y, z)] = (120, 84, 56)
+        elif r < 0.2:
+            m.v[(x, y, z)] = shade(c, 0.88)
+    return m
+
+
+def fallen_vent_cover(m):
+    """The cover lying face up on the floor (SurvFallenVentCover, SVVC E): the plate's
+    outer face turned to the top, one corner bent up where it was pried off."""
+    y0 = VC_D - 4
+    f = Model(VC_W, VC_H, 6)
+    for (x, y, z), c in m.v.items():
+        if y < y0 - 1:
+            continue
+        nz = y - (y0 - 1)                                                  # 0 .. 4, the front on top
+        lift = 1 if x >= VC_W - 10 and z >= VC_H - 10 and (x - (VC_W - 10)) + (z - (VC_H - 10)) >= 9 else 0
+        f.v[(x, z, nz + lift)] = c
+    return f
+
+
+def vent_covers():
+    m = vent_cover()
+    m.save("svvca", pivot_y=0)
+    sprite_from(m, "SVVCA0")
+    f = fallen_vent_cover(m)
+    f.save("svvce")
+    sprite_from(f, "SVVCE0")
+
+
 def utility_props():
     steel_door_leaf()
     m = generator()
@@ -2058,6 +2159,7 @@ def utility_props():
     w = wet_floor_sign()
     w.save("svwfa")
     sprite_from(w, "SVWFA0")
+    vent_covers()
 
 
 def reception_props():

@@ -83,9 +83,10 @@ class SurvCraftingTableGhost : SurvPlaceGhost
 
 // A workbench with BLOCKS item blocks on it. Using it opens SurvTableMenu (its blocks and
 // result slot beside the player's inventory). Whatever recipe the items on it match
-// exactly (SurvData.MatchRecipe: same items, each amount the same multiple) shows in the
-// result slot; a match the player doesn't know yet teaches it. Taking the result uses up
-// everything on the table. Recipes marked "table" in recipes.txt are only made here.
+// (SurvData.MatchRecipe: exactly the recipe's item types, each amount at least the
+// recipe's) shows in the result slot; a match the player doesn't know yet teaches it.
+// Taking the result makes as many as the items allow; what's left over stays on the
+// table. Recipes marked "table" in recipes.txt are only made here.
 class SurvCraftingTable : Actor
 {
 	const BLOCKS = 8;
@@ -120,6 +121,7 @@ class SurvCraftingTable : Actor
 	{
 		let p = SurvivorPlayer(user);
 		if (!p) return false;
+		LearnOwnKit(p);
 		p.openTable = self;
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTableMenu');
 		return true;
@@ -197,6 +199,21 @@ class SurvCraftingTable : Actor
 		return n;
 	}
 
+	// Using a table shows how it's put together: learn the recipe for the kit that builds
+	// one (a placeable item whose PlaceClass is this class).
+	void LearnOwnKit(SurvivorPlayer p)
+	{
+		let data = SurvData.Get();
+		for (int i = 0; data && i < data.recipes.Size(); i++)
+		{
+			let r = data.recipes[i];
+			let kit = SurvPlaceableItem(GetDefaultByType(r.output));
+			if (!kit || !(GetClass() is kit.placeClass) || p.KnowsRecipe(r)) continue;
+			p.LearnRecipe(r);
+			p.Notify(String.Format("\cdLooking it over, you work out how to build one: %s (%s).", r.OutputName(), r.Describe()));
+		}
+	}
+
 	// The right combination of an unknown recipe teaches it.
 	void Discover(SurvivorPlayer p)
 	{
@@ -210,7 +227,7 @@ class SurvCraftingTable : Actor
 		p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
 	}
 
-	// Makes what the table shows, using up everything on it.
+	// Makes what the table shows (as many as the items allow); leftovers stay on the table.
 	void CraftFor(SurvivorPlayer p)
 	{
 		int r, times;
@@ -225,8 +242,17 @@ class SurvCraftingTable : Actor
 			p.Notify("\cgNo room in your inventory for " .. n .. " " .. GetDefaultByType(rec.output).GetTag() .. ".");
 			return;
 		}
-		contentClass.Clear();
-		contentAmount.Clear();
+		for (int i = 0; i < rec.inItems.Size(); i++)
+		{
+			int idx = contentClass.Find(rec.inItems[i]);
+			if (idx == contentClass.Size()) continue;
+			contentAmount[idx] -= rec.inCounts[i] * times;
+			if (contentAmount[idx] <= 0)
+			{
+				contentClass.Delete(idx);
+				contentAmount.Delete(idx);
+			}
+		}
 		p.GiveInventory(rec.output, n);
 		A_StartSound("surv/craft", CHAN_ITEM);
 		p.Notify(String.Format("\cdCrafted %d %s.", n, GetDefaultByType(rec.output).GetTag()));

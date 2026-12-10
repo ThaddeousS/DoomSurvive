@@ -21,6 +21,16 @@ Restrooms (MAP02):
            dirtier toward the floor (bottom of the texture = floor, walls 128 high).
   SVTILEF  64x64 floor: small grey and white tiles, dirty grout.
 
+Ventilation duct (MAP02):
+  SVDUCT   64x64 galvanised sheet steel: panel seams every 32, rivets, grime.
+  SVDUCTF  64x64 its floor: the same steel under a layer of dust, scuffed.
+
+Elevator car (MAP02, the working elevator):
+  SVELCAR  64x112 wall (the car is 112 high, so one tile = floor to ceiling): brushed
+           stainless panels 32 wide, a steel handrail at waist height, dark kick plate.
+  SVELFLR  64x64 floor: black studded rubber.
+  SVELCEI  64x64 ceiling: a frosted light panel in a steel grid.
+
 Road (MAP01's blocked tunnel):
   SVPAVE   64x64 concrete paving slabs (32-unit), the walkway from the facility door.
   SVASPH   64x64 plain worn asphalt (MAP01 parking lot lane).
@@ -338,6 +348,102 @@ def paving(name):
     t.save(name)
 
 
+def sheet_steel(t, seed, dust):
+    """Galvanised duct steel: spangled grey, seams every 32 with rivets, grime streaks."""
+    rng = random.Random(seed)
+    for y in range(t.h):
+        for x in range(t.w):
+            r, g, b = t.get(x, y)
+            n = rng.randint(-6, 6) + (4 if ((x // 5) + (y // 7)) % 3 == 0 else 0)   # spangle
+            t.set(x, y, (r + n, g + n, b + n))
+    for k in range(64):
+        for j in (0, 32):
+            t.shade(j, k, j, k, 0.62)                                      # seam
+            t.shade(j + 1, k, j + 1, k, 1.15)                              # folded edge catches light
+            t.shade(k, j, k, j, 0.7)
+    for j in (0, 32):
+        for k in range(4, 64, 8):
+            t.rect(j + 3, k, j + 3, k, (90, 92, 96))                       # rivets
+            t.rect(k, j + 3, k, j + 3, (90, 92, 96))
+    for _ in range(5):                                                     # grime streaks
+        x = rng.randrange(64)
+        for y in range(rng.randrange(20), 64):
+            t.shade(x, y, x, y, 0.9)
+    if dust:
+        for y in range(t.h):
+            for x in range(t.w):
+                if rng.random() < dust:
+                    r, g, b = t.get(x, y)
+                    t.set(x, y, (r * 0.75 + 30, g * 0.75 + 26, b * 0.75 + 20))
+        for _ in range(3):                                                 # scuffs through the dust
+            x, y = rng.randrange(64), rng.randrange(64)
+            for k in range(rng.randint(8, 16)):
+                t.shade(x + k, y + k // 3, x + k, y + k // 3, 1.15)
+
+
+def duct_wall(name):
+    t = Tex(64, 64, (150, 154, 158))
+    sheet_steel(t, 701, 0)
+    t.save(name)
+
+
+def duct_floor(name):
+    t = Tex(64, 64, (132, 134, 136))
+    sheet_steel(t, 702, 0.55)
+    t.save(name)
+
+
+def elevator_wall(name):
+    t = Tex(64, 112, (168, 172, 176))
+    rng = random.Random(801)
+    for x in range(64):                                                    # vertical brushing
+        streak = rng.randint(-8, 8)
+        for y in range(112):
+            r, g, b = t.get(x, y)
+            n = streak + rng.randint(-3, 3)
+            t.set(x, y, (r + n, g + n, b + n))
+    for j in (0, 32):                                                      # panel joints
+        t.shade(j, 0, j, 111, 0.55)
+        t.shade(j + 1, 0, j + 1, 111, 1.12)
+    rail = 112 - 36                                                        # handrail, 36 above the floor
+    t.rect(0, rail - 2, 63, rail + 2, (196, 198, 200))
+    t.shade(0, rail - 2, 63, rail - 2, 1.15)
+    t.shade(0, rail + 2, 63, rail + 4, 0.7)                                # its shadow
+    for x in (12, 44):                                                     # brackets
+        t.rect(x, rail + 3, x + 3, rail + 6, (120, 122, 126))
+    t.rect(0, 104, 63, 111, (52, 52, 56))                                  # kick plate
+    t.shade(0, 104, 63, 104, 1.4)
+    t.shade(0, 0, 63, 1, 0.75)                                             # ceiling joint
+    for _ in range(6):                                                     # smudges
+        x, y = rng.randrange(64), rng.randrange(20, 100)
+        t.shade(x, y, x + rng.randint(1, 3), y + rng.randint(1, 4), 0.88)
+    t.save(name)
+
+
+def elevator_floor(name):
+    t = Tex(64, 64, (34, 34, 36))
+    t.concrete(802, amount=4, pits=0)
+    for y in range(4, 64, 8):                                              # studs
+        for x in range(4 if (y // 8) % 2 == 0 else 0, 64, 8):
+            t.rect(x - 1, y - 1, x + 1, y + 1, (52, 52, 54))
+            t.set(x - 1, y - 1, (64, 64, 66))
+    t.save(name)
+
+
+def elevator_ceiling(name):
+    t = Tex(64, 64, (230, 232, 226))
+    rng = random.Random(803)
+    for y in range(64):
+        for x in range(64):
+            r, g, b = t.get(x, y)
+            n = rng.randint(-5, 5)
+            t.set(x, y, (r + n, g + n, b + n))
+    for j in (0, 1, 2, 32, 33, 34):                                        # steel grid
+        t.rect(j, 0, j, 63, (120, 122, 126))
+        t.rect(0, j, 63, j, (120, 122, 126))
+    t.save(name)
+
+
 def main():
     facade("SVCONP1", (150, 148, 140), 101, [False], windows=False)
     facade("SVCONP2", (128, 126, 118), 102, [False, False], windows=False)
@@ -353,6 +459,11 @@ def main():
     plain_asphalt("SVASPH")
     parking("SVPARK")
     paving("SVPAVE")
+    duct_wall("SVDUCT")
+    duct_floor("SVDUCTF")
+    elevator_wall("SVELCAR")
+    elevator_floor("SVELFLR")
+    elevator_ceiling("SVELCEI")
 
 
 if __name__ == "__main__":

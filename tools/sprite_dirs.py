@@ -31,7 +31,7 @@ DIRS = {
     # MAP02 lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
-    "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVST": "toilet_stall",
+    "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
     # MAP02 break room
     "SVBT": "break_table", "SVKC": "kitchen_chair", "SVKN": "kitchen_counter",
@@ -39,6 +39,7 @@ DIRS = {
     # MAP02 mechanical room
     "SVGN": "generator", "SVJC": "janitor_cart", "SVJS": "janitor_shelf",
     "SVMP": "mop_bucket", "SVWF": "wet_floor_sign",
+    "SVVC": "vent_cover",                               # MAP02 ventilation duct cover
     # MAP01 outdoors
     "SVTK": "military_truck", "SVTH": "tunnel_headwall", "SVFN": "fence", "SVFG": "fence",
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",

@@ -109,7 +109,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         20064, SurvPottedPlant 20065 (1 wilted, 2 knocked over / not solid),
                         SurvSign 20066 (flat plate, back at its position: 0 RECEPTION, 1 ELEVATORS, 2 RESTROOMS,
                         3 MEN, 4 WOMEN, 5 EMPLOYEES ONLY, 6 MECHANICAL). Powered-down elevators: SurvElevatorDoor 20067 (at the back of an alcove;
-                        0 shut, 1 notice taped on, 2 pried apart), SurvElevatorPanel 20068 (call buttons).
+                        0 shut, 1 notice taped on, 2 pried apart; arg1 = the working one: id of the line to its car,
+                        blocking while shut. When SurvGenerator.PowerOn() its doors slide apart (Opening SVEL D-H, Open
+                        I: leaves gone, floor display lit), surv/elevding + surv/elevslide, the line is cleared, the car
+                        sector's light set to CAR_LIGHT and the door leaves the blockmap; stays open), SurvElevatorPanel
+                        20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
+                        SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber, FloorWorks = B1 / 2 (white),
+                        the rest red; one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says
+                        you're there, red ones refuse, B1 / 2 ChangeLevel(DEST_MAP = TEST_BED for now)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -130,7 +137,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (searchable, loot "fridge", searched = door swung open)
   utility.zs            MAP02 mechanical / janitor room, all voxel: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
-                        SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid)
+                        SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (MAP02 duct
+                        cover: breakable steel grille, 60 health, scrap 1-2; not solid: the opening's line (arg0 = its id,
+                        build_map02 VENT_IDS) blocks until Die clears ML_BLOCKING. Its box is only the melee target: 24
+                        inside the duct facing out, the model (make_voxels vent_cover, pivot at its back) draws the
+                        grille flush with the wall), SurvFallenVentCover 20105 (a pried-off cover lying on the floor,
+                        SVVC E; drawing only)
   machines.zs           SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
                         item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
                         RequiredItem = only that part, drawn ghosted in the empty slot: pointing at the ghost (mouse or
@@ -203,13 +215,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
-  events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft)
+  events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
   daynight.zs           SurvClock (game time) + SurvDayNight handler (advances clock, tints outdoor light)
   waves.zs              SurvWaves: night demon waves (teleport in at random spots, leave at dawn)
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table). All non-pausing.
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table), SurvElevatorMenu (floor buttons). All non-pausing.
   hud.zs                SurvStatusBar
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
@@ -225,7 +237,7 @@ graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELEC
                         (tools/make_standalone.py); icons/<SPR>ICON: item inventory icons rendered from the
                         pickup voxel models (tools/make_pickups.py)
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
-                        marker (tools/make_standalone.py)
+                        marker, defbinds.txt default keys (tools/make_standalone.py)
 dist/                   built packages (git-ignored)
 recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
@@ -245,7 +257,13 @@ textures/               generated wall textures by tools/make_textures.py: SVCON
                         tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
                         road (144 wide = one tile: dashed yellow centre line on x = 0, white edge lines),
                         SVASPH plain asphalt, SVPARK parking stalls (96x384 tile, symmetric),
-                        SVPAVE concrete paving slabs
+                        SVPAVE concrete paving slabs, SVDUCT / SVDUCTF ventilation duct sheet steel,
+                        SVELCAR / SVELFLR / SVELCEI elevator car wall (64x112: one tile floor to ceiling, handrail),
+                        rubber floor, light-panel ceiling
+                        SVLOBBY (MAP02 walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
+                        form-tie holes, not from make_textures: tools/import_lobby_wall.py builds it from PixelLab art
+                        (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
+                        references/walls/concrete_lobby.jpg), fixing the edge seam and warming the colour
 voxels/<object>/        voxel models (KVX) drawn in place of sprite frames, one folder per object like sprites/
   VOXELDEF.txt          (voxels/bandage/, voxels/locker/...; VOXELDEF names each by its full path).
                         make_voxels / make_pickups write through sprite_dirs.voxel_path() (DIRS, plus ITEM_DIRS
@@ -256,7 +274,7 @@ maps/MAP02.wad          the reception / lobby inside the entrance, generated by 
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_skybox.py, build_map.py, build_map01.py,
                         build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
-                        import_pistol.py, import_wrench.py, make_pickups.py, make_sounds.py, sprite_dirs.py (sprite folder map)
+                        import_pistol.py, import_wrench.py, import_lobby_wall.py, make_pickups.py, make_sounds.py, sprite_dirs.py (sprite folder map)
                         (pure-stdlib Python, except make_sounds.py: numpy + scipy; build_ipk3.py leaves them out)
 ```
 
@@ -268,6 +286,20 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - `SurvivorPlayer.CanReceive` refuses any item that doesn't fit (floor pickups, drops,
   transfers, GiveInventory), with a throttled "No room" message.
 - Weapon pickups add ammo without going through CanReceive, so ammo can overflow the limit.
+- Dropping: on the inventory screen, a grid block dragged off both grids (not onto the hotbar panel) is
+  thrown on the ground (netevent `surv_drop:<class>`, arg amount; `SurvivorPlayer.DropFromGrid` ->
+  `DropInventory`, capped at the grid amount: hotbar-stored items stay). A stack scatters in a cone in
+  front as separate one-item pickups (picked up one by one), at most MAX_DROP_PILES (20): past that the
+  amount is shared out between 20 piles (ammo blocks). A hotbar slot dragged off still just goes back into the grid.
+- Split stacks: right-clicking a player-grid block (any grid screen: `SurvGridMenu.RightClicked`, via
+  `UIEvent.Type_RButtonDown` in OnUIEvent; each menu's `PlayerBlockClass` names the item) splits one item
+  off into a block of its own (netevent `surv_split:<class>`, `SurvivorPlayer.SplitOne`, refused if it
+  needs a block there's no room for); right-clicking a single puts it back (`surv_merge:<class>`).
+  Not for ammo, weapons or stack size 1. Derived like the rest: the player keeps a count of singles per
+  class (`LooseCount`; looseClass / looseNum / looseSeen), `SurvInvUtil.LooseIn` / `GridBlocksFor` count
+  them in BlocksUsed, new items go onto the stacks (PlayerRoomFor), and the grids draw them after the
+  stacks (`SurvGrid.AddPlayerStacks`). Whatever leaves the inventory comes off the singles first
+  (`UpdateLoose`, every tic), so dragging a single away removes it.
 - Supplies (`SurvInvUtil.IsSupply`: only Clean Water) are not in the inventory grids and
   take no blocks and have no carry limit (MaxAmount 999999). Dirty
   Water is still a normal inventory item (crafting material).
@@ -310,7 +342,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (see `crafting_tables()` in make_voxels.py).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crates, desks, trash cans, a few TEST_BED floor pickups.
-  Crafting Table recipe (known from the start; no map places a table): 4 Scrap Metal + 2 Wood Planks.
+  Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 4 Scrap Metal + 2 Wood Planks.
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
@@ -319,17 +351,21 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   twice = one item. Netevents `surv_table_put:<class>` (arg amount), `surv_table_take` (entry, amount),
   `surv_table_craft`.
 - `SurvData.MatchRecipe` / `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are
-  exactly its item types, each amount the same multiple k of the recipe's (k crafts at once; one extra
-  item breaks the match). The result slot shows a known match; taking it (`CraftFor`) uses up everything
-  on the table. A match the player doesn't know is learned at once (`Discover`).
+  exactly its item types (no other type), each amount at least the recipe's; k = the smallest
+  amount / count, so k crafts at once. When several recipes match (Clip and Shell share item types), the
+  one with the most inputs per craft (`TotalInput`) wins. The result slot shows a known match; taking it
+  (`CraftFor`) uses k x each input and leaves the rest on the table. A match the player doesn't know is
+  learned at once (`Discover`).
 - recipes.txt `table` = only made on a table: the C screen lists it red ("Made on a Crafting Table") and
   `SurvData.Craft` refuses it. Other known recipes can still be made anywhere from C.
 
 ## Recipe learning
-- Players start knowing only recipes marked `known` in recipes.txt (Clean Water, Crafting Table).
+- Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
-- Learning: the right combination on a crafting table, or using a machine that needs a specific part
+- Learning: the right combination on a crafting table, using a crafting table (its own kit's recipe:
+  `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
+  using a machine that needs a specific part
   (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Picking items up teaches
   nothing.
 - Debug: console `netevent surv_learnall` teaches every recipe.
@@ -440,11 +476,19 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   (MECH_DOOR, line id 4, arg1 LOCKED | STEEL, doorway regions "W" / "Z") with a MECHANICAL sign leads to
   the mechanical / janitor room ("U", dark, flickering, `mech_things()`): a strip behind the lobby's north
   wall (MECH_X, MECH_S..MECH_N) plus a bigger block past the lobby's west wall (MECH_WEST; the grid's X0
-  is -896 for it) holding the sparking generator; lockers, janitor shelf, cart, mop bucket, wet floor
-  sign. Nothing unlocks the door yet. Things are (x, y, angle, type, arg0[, height or None[, arg1]]); `chair_row` gives the
+  is -896 for it) holding the sparking generator and a ready-placed crafting table (-787, 944, back to the south wall);
+  lockers, janitor shelf, cart (-704, 1156, clear of the strip) with the mop bucket beside it (-700, 1120), wet floor sign. The door is locked (MECH_DOOR_LOCKED; False opens it for testing): the way in is the ventilation duct
+  (region "X", floor 16 / ceiling 48 = crouch, SVDUCT / SVDUCTF): from the lobby's west wall (x -640, y
+  DUCT_LOBBY 752-800) west to the column DUCT_COL (x -960..-912), north, east through the room's west wall
+  (x -880, y DUCT_MECH 992-1040). The lobby end stands open (not in VENT_IDS: not blocking) with a SurvFallenVentCover on the floor
+  in front and a searchable dead marine + blood beside it (hints); the mechanical room's end has a breakable
+  SurvVentCover. The opening lines are dontpegtop + dontpegbottom so the
+  wall strips above / below line up with the room's wall; X0 is -976 for the duct. Things are (x, y, angle, type, arg0[, height or None[, arg1]]); `chair_row` gives the
   seat at the row's right end (seen from the front) arg0 1.
   Off the lobby's north wall, either side of the desk (signs above): left hallway -> elevator hall
-  ("E", red emergency light via SECTOR_EXTRA lightcolor) with six elevators in 64x32 alcoves ("A"),
+  ("E", red emergency light via SECTOR_EXTRA lightcolor) with six elevators in 64x32 alcoves ("A"); the
+  north one at ELEV_CAR_X (-384) works: its alcove opens (line ELEV_CAR_ID 7) onto a 64x64 car ("C", dark
+  until the doors open) with the floor buttons on its east wall,
   right hallway -> restroom hall ("R") -> men's ("M") and women's ("N", flickers) rooms through
   96-high doorways split in half ("D" hall side, "G" room side); the D/G line is the swing door's
   blocking line (UDMF `id` from DOOR_IDS, looked up by x). Every DOOR_IDS door needs its own
@@ -518,6 +562,11 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   `adding ...aftermath.ipk3`.
 - Working title "Aftermath": GAME_TITLE / IWAD_FILE in make_standalone.py (title art, logo,
   IWADINFO name, package name). The user hasn't chosen the product name yet.
+- Default keys: the engine binds its own defaults first (engine/commonbinds.txt: tab togglemap, t messagemode,
+  = / - view size), and a KEYCONF `defaultbind` never replaces a bound key. So make_standalone.py writes
+  standalone/defbinds.txt (DEFBINDS) from KEYCONF's defaultbind lines: an IWAD's DEFBINDS does override the
+  engine defaults (for a new config or "Reset to defaults"; keys already saved in the ini still win, in
+  `[Aftermath.Bindings]` / `[Aftermath.DoomSurvivalKeys.Bindings]`). Change keys in KEYCONF, then rerun it.
 - Don't set GameInfo `ForceTextInMenus`: it swaps our MainMenu for the engine's MainMenuTextOnly.
 - `python tools/check_assets.py` lists every reference to an asset we don't have: map textures and
   thing types, music, sounds, sprites, fonts, MAPINFO graphics, game classes (as parents, names in

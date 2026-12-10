@@ -9,6 +9,10 @@
 // block of it (StackSize; a weapon is one block). Slots fill first, in order, and
 // whatever is left is in the inventory grid. Nothing is stored twice: the slot
 // contents are worked out from the slot assignments and the item's amount.
+//
+// Right-clicking a stacked block in a grid splits one item off into a block of its
+// own: SurvivorPlayer keeps a count of such singles per class (LooseCount), and they
+// take a block each.
 
 class SurvInvUtil
 {
@@ -141,13 +145,28 @@ class SurvInvUtil
 		return (amount + stack - 1) / stack;
 	}
 
+	// Of a player's `gridAmount` grid items of this class, how many sit in single-item
+	// blocks split off a stack (SurvivorPlayer.SplitOne).
+	static clearscope int LooseIn(Actor owner, class<Inventory> cls, int gridAmount)
+	{
+		let sp = SurvivorPlayer(owner);
+		return sp ? clamp(sp.LooseCount(cls), 0, gridAmount) : 0;
+	}
+
+	// Blocks the grid items of a class fill: full stacks, the rest, and split-off singles.
+	static clearscope int GridBlocksFor(Actor owner, class<Inventory> cls, int gridAmount)
+	{
+		int loose = LooseIn(owner, cls, gridAmount);
+		return loose + BlocksFor(cls, gridAmount - loose);
+	}
+
 	static clearscope int BlocksUsed(Actor owner)
 	{
 		if (!owner) return 0;
 		int used = 0;
 		for (let it = owner.Inv; it; it = it.Inv)
 		{
-			if (IsShown(it)) used += BlocksFor((class<Inventory>)(it.GetClass()), GridAmount(owner, it));
+			if (IsShown(it)) used += GridBlocksFor(owner, (class<Inventory>)(it.GetClass()), GridAmount(owner, it));
 		}
 		return used;
 	}
@@ -172,8 +191,10 @@ class SurvInvUtil
 		if (!sp || !IsShown(GetDefaultByType(cls))) return max(0, maxAmount - have);
 		int stack = StackSize(cls);
 		int hotCap = HotbarSlotsFor(p, cls) * stack;
+		int grid = max(0, have - hotCap);
+		// new items go onto the stacks, not the split-off singles
 		int room = max(0, hotCap - have)
-			+ RoomIn(max(0, have - hotCap), stack, int.Max, SurvivorPlayer.INV_BLOCKS - BlocksUsed(p));
+			+ RoomIn(grid - LooseIn(p, cls, grid), stack, int.Max, SurvivorPlayer.INV_BLOCKS - BlocksUsed(p));
 		// a new weapon goes straight to a free hotbar slot (SurvivorPlayer.HasReceived)
 		if (have == 0 && GetDefaultByType(cls) is "Weapon" && sp.hotbar.Find('None') < sp.hotbar.Size()) room = max(room, 1);
 		return max(0, min(room, maxAmount - have));

@@ -101,6 +101,9 @@ DoomEdNums
 	20101 = SurvBrokenGlass
 	20102 = SurvMetalCogs
 	20103 = SurvCookedMeat
+	20104 = SurvVentCover
+	20105 = SurvFallenVentCover
+	20106 = SurvElevatorButtons
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).
