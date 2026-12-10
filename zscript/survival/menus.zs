@@ -250,7 +250,7 @@ class SurvGridMenu : GenericMenu
 	{
 		if (ev.Type == UIEvent.Type_KeyDown)
 		{
-			if (KeyMatches(ToggleCommand(), ev.KeyChar))
+			if (ClosesScreen(ev.KeyChar))
 			{
 				Close();
 				MenuSound("menu/clear");
@@ -273,6 +273,24 @@ class SurvGridMenu : GenericMenu
 			return true;
 		}
 		return Super.OnUIEvent(ev);
+	}
+
+	// Back to the game: this screen's own key, the inventory key (Tab) or Use (E), whatever
+	// they're bound to, and Tab / E themselves. Esc closes through the menu system.
+	bool ClosesScreen(int ch)
+	{
+		if (ch == 9 || String.CharLower(ch) == 0x65) return true;		// Tab, e
+		return KeyMatches(ToggleCommand(), ch) || KeyMatches("surv_inventory", ch) || KeyMatches("+use", ch);
+	}
+
+	// The hint for the closing keys, as bound.
+	String CloseHint()
+	{
+		String inv = HintFor("surv_inventory", "Tab"), use = HintFor("+use", "E");
+		String s = "Esc";
+		if (!(inv ~== "Tab")) s = s .. " / " .. inv;
+		if (!(use ~== "E")) s = s .. " / " .. use;
+		return s .. " / Tab / E: close";
 	}
 
 	static bool KeyMatches(String command, int ch)
@@ -518,7 +536,7 @@ class SurvInventoryMenu : SurvGridMenu
 
 	override String Hints()
 	{
-		return String.Format("Enter: use    Drag / 1-9: hotbar    Right-click: split    %s: crafting    Esc: close", HintFor("surv_crafting", "Crafting key"));
+		return String.Format("Enter: use    Drag / 1-9: hotbar    Right-click: split    %s: crafting    %s", HintFor("surv_crafting", "Crafting key"), CloseHint());
 	}
 
 	override void Setup()
@@ -663,12 +681,10 @@ class SurvCraftMenu : SurvGridMenu
 	override String Title() { return "CRAFTING"; }
 	override String EmptyText(int g) { return "You don't know any recipes yet."; }
 	override String ToggleCommand() { return "surv_crafting"; }
-	override String OtherCommand() { return "surv_inventory"; }
-	override Name OtherMenu() { return 'SurvInventoryMenu'; }
 
 	override String Hints()
 	{
-		return String.Format("Enter / click twice: craft     %s: inventory     Esc: close", HintFor("surv_inventory", "Inventory key"));
+		return String.Format("Enter / click twice: craft     %s", CloseHint());
 	}
 
 	override void Setup()
@@ -785,7 +801,7 @@ class SurvLootMenu : SurvGridMenu
 
 	override String Hints()
 	{
-		return String.Format("Drag between grids    Enter / click twice: move    R: take all    Esc / %s: close", HintFor("+use", "Use"));
+		return String.Format("Drag between grids    Enter / click twice: move    R: take all    %s", CloseHint());
 	}
 
 	override void Setup()
@@ -930,7 +946,7 @@ class SurvMachineMenu : SurvGridMenu
 
 	override String Hints()
 	{
-		return String.Format("Drag in / out    Enter / click twice: move one    Esc / %s: close", HintFor("+use", "Use"));
+		return String.Format("Drag in / out    Enter / click twice: move one    %s", CloseHint());
 	}
 
 	override void Setup()
@@ -1086,7 +1102,7 @@ class SurvTableMenu : SurvGridMenu
 
 	override String Hints()
 	{
-		return String.Format("Drag: whole block    Enter / click twice: one item    Result: craft    Esc / %s: close", HintFor("+use", "Use"));
+		return String.Format("Drag: whole block    Enter / click twice: one item    Result: craft    %s", CloseHint());
 	}
 
 	override void Setup()
@@ -1242,7 +1258,7 @@ class SurvElevatorMenu : SurvGridMenu
 	}
 	override String ToggleCommand() { return "+use"; }
 	override String Title() { return "ELEVATOR"; }
-	override String Hints() { return String.Format("Click / Enter: press a button    Esc / %s: close", HintFor("+use", "Use")); }
+	override String Hints() { return String.Format("Click / Enter: press a button    %s", CloseHint()); }
 
 	override void Setup()
 	{

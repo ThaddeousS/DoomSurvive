@@ -254,7 +254,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table), SurvElevatorMenu (floor buttons). All non-pausing.
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
+                        the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen; CloseHint for the hint line)
   hud.zs                SurvStatusBar
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
