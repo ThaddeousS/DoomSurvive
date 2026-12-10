@@ -330,8 +330,8 @@ class SurvTrashCan : SurvContainer
 	}
 }
 
-// A dead marine (the IWAD's dead player sprite). Breakable: hacking it apart leaves gibs
-// and some raw meat.
+// A searchable dead marine: SurvDeadMarine's images (arg0 = its variant 0-8, see there).
+// Breakable: hacking it apart leaves gibs (the IWAD's gibbed body) and some raw meat.
 class SurvCorpse : SurvContainer
 {
 	Default
@@ -351,11 +351,34 @@ class SurvCorpse : SurvContainer
 	{
 	Spawn:
 	Searched:
-		PLAY N -1;
+		SVDM A -1;
 		Stop;
-	Broken:		// hacked apart: the gibbed body stays
-		PLAY W -1;
+	Broken:		// hacked apart: a pile of organs and blood stays (SVDG, frame from arg0)
+		SVDG A -1;
 		Stop;
+	}
+
+	const GIBS = 3;			// SVDG A-C (tools/make_gibbed_marine.py)
+	const GIB_SCALE = 0.5;	// drawn at 2 pixels per map unit
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (sprite == GetSpriteIndex('SVDM'))
+		{
+			int v = clamp(args[0], 0, SurvDeadMarine.VARIANTS - 1);
+			if (frame != v || scale.x != SurvDeadMarine.ScaleOf(v))
+				SurvDeadMarine.Show(self, v);
+		}
+		else if (sprite == GetSpriteIndex('SVDG'))
+		{
+			int g = abs(args[0]) % GIBS;
+			if (frame != g || scale.x != GIB_SCALE)
+			{
+				frame = g;
+				scale = (GIB_SCALE, GIB_SCALE);
+			}
+		}
 	}
 }
 

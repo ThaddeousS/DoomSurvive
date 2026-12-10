@@ -184,8 +184,7 @@ LAMP_STEADY, LAMP_FLICKER, LAMP_POWERED, LAMP_FLICKER_UNTIL_POWER = 0, 1, 2, 3
 CRAFTING_TABLE = 20025
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
-D_ZOMBIE, D_SHOTGUN, D_IMP, D_DEMON = 20030, 20031, 20033, 20034
-GIBBED_MARINE, GIBS, BLOOD_POOL = 10, 24, 80
+GIBBED_MARINE, GIBS, BLOOD_POOL = 20110, 20111, 20112   # SurvGibbedMarine (organ pile), SurvBloodFlesh, SurvBloodPool
 
 
 def chair_row(x0, y0, dx, dy, n, angle):
@@ -235,10 +234,9 @@ def build_things():
           (-96, 860, 0, PLANT, 0), (96, 860, 0, PLANT, 1)]
     t += [(-400, 16, 90, TRASH_CAN, 0), (400, 16, 90, TRASH_CAN, 0), (ELEV_HALL_X[0] - 18, LOBBY_N - 16, 270, TRASH_CAN, 0)]   # last: against the wall, left of the elevator hallway
     # the battle came through here
-    t += [(100, 470, 200, D_ZOMBIE, 0), (-260, 380, 30, D_IMP, 0), (380, 690, 120, D_SHOTGUN, 0),
-          (90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 0),
-          (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 0),
-          (-180, 120, 0, BLOOD_POOL, 0)]
+    t += [(90, 440, 0, BLOOD_POOL, 0), (-40, 650, 0, BLOOD_POOL, 1),
+          (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 6),
+          (-180, 120, 0, BLOOD_POOL, 2)]
     # a few pickups
     t += [(520, 700, 0, PLANKS, 0), (-150, 660, 0, WIRING, 0), (560, 340, 0, FOOD, 0)]
     # signs over the two hallways (on the lobby's north wall, above the 128-high openings)
@@ -278,7 +276,7 @@ def elevator_things():
         t.append((px - 96, ELEV_S + 1, 90, ELEV_PANEL, 0, 40))                   # (right as seen from the north)
     t.append((ELEV_CAR_X + 63, ELEV_N + 48, 180, ELEV_BUTTONS, 0, 36))         # on the car's east wall, by the door
     t += [(-592, ELEV_N - 16, 315, PLANT, 1), (-592, ELEV_S + 16, 45, PLANT, 2), (-224, ELEV_N - 16, 270, TRASH_CAN, 0)]
-    t += [(-548, ELEV_S + 44, 120, CORPSE, 0), (-530, ELEV_S + 70, 0, BLOOD_POOL, 0), (-300, 1150, 60, D_ZOMBIE, 0)]
+    t += [(-548, ELEV_S + 44, 120, CORPSE, 1), (-530, ELEV_S + 70, 0, BLOOD_POOL, 0)]
     return t
 
 
@@ -321,7 +319,7 @@ def restroom_things():
     t += [(360, REST_S + 16, 90, TRASH_CAN, 0), (440, REST_S + 16, 90, TRASH_CAN, 0)]
     for door in (MENS_DOOR, WOMENS_DOOR):                                    # swing doors, push side = hall
         t.append((sum(door) // 2, DOOR_LINE_Y, 270, SWING_DOOR, DOOR_IDS[door]))
-    t += [(300, 1250, 0, BLOOD_POOL, 0), (420, 1120, 200, D_ZOMBIE, 0), (560, 1260, 0, GIBS, 0)]
+    t += [(300, 1250, 0, BLOOD_POOL, 1), (560, 1260, 0, GIBS, 1)]
     STALL_LINES[:] = lines
     return t
 
@@ -349,7 +347,7 @@ def mech_things():
     # duct covers: 24 inside each opening, facing out (the grille is drawn at the wall)
     # the lobby end is open: the pried-off cover on the floor, a dead marine slumped beside it
     t += [(-612, sum(DUCT_LOBBY) / 2 + 10, 20, FALLEN_VENT_COVER, 0),
-          (-614, DUCT_LOBBY[0] - 30, 150, CORPSE, 0), (-600, DUCT_LOBBY[0] - 40, 0, BLOOD_POOL, 0)]
+          (-614, DUCT_LOBBY[0] - 30, 150, CORPSE, 5), (-600, DUCT_LOBBY[0] - 40, 0, BLOOD_POOL, 2)]
     t.append((MECH_X[0] - 24, sum(DUCT_MECH) / 2, 0, VENT_COVER, VENT_IDS["U"]))
     t.append((-700, 1120, 30, MOP_BUCKET, 0))                 # beside the cart (just south of it)
     t.append((-352, MECH_S + 18, 200, WET_FLOOR_SIGN, 0))
@@ -375,7 +373,7 @@ def kitchen_things():
           (tx - 30, ty + 2, 10, KITCHEN_CHAIR, 0), (tx + 14, ty + 50, 250, KITCHEN_CHAIR, 1)]
     t.append((KITCHEN_X[0] + 18, KITCHEN_S + 18, 0, TRASH_CAN, 0))
     # the fighting reached in here too
-    t += [(60, 1130, 200, D_DEMON, 0), (40, 1110, 0, BLOOD_POOL, 0), (-120, 1000, 0, GIBS, 0),
+    t += [(40, 1110, 0, BLOOD_POOL, 0), (-120, 1000, 0, GIBS, 2),
           (100, 980, 0, FOOD, 0)]
     # the door: push side = the lobby; EMPLOYEES ONLY over it on the lobby side
     t.append((0, KITCHEN_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[KITCHEN_DOOR]))

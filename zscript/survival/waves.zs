@@ -1,6 +1,6 @@
 // Night demon waves. Demons only come at night: after dusk, waves teleport in at
-// random valid spots away from the players. At dawn every surviving wave demon
-// teleports out again. Each night brings more and tougher demons; the numbers
+// random valid spots away from the players. At dawn every wave demon teleports
+// out again, and the bodies of those killed in the night go with them. Each night brings more and tougher demons; the numbers
 // and the demon pool are in waves.txt (parsed by SurvData).
 
 // Marks a demon that came with a night wave, so dawn knows what to send away.
@@ -175,7 +175,9 @@ class SurvWaves : EventHandler
 		if (mo.SeeState) mo.SetState(mo.SeeState);
 	}
 
-	// Dawn: every living wave demon teleports out. Returns how many left.
+	// Dawn: every wave demon teleports out, living or dead (a killed one keeps its
+	// SurvNightSpawn tag, so its body goes too: no monster corpses by day).
+	// Returns how many living ones left.
 	int SendHome()
 	{
 		Array<Actor> leaving;
@@ -183,16 +185,18 @@ class SurvWaves : EventHandler
 		Actor a;
 		while ((a = Actor(it.Next())) != null)
 		{
-			if (a.health > 0 && a.FindInventory("SurvNightSpawn")) leaving.Push(a);
+			if (a.FindInventory("SurvNightSpawn")) leaving.Push(a);
 		}
+		int alive = 0;
 		for (int i = 0; i < leaving.Size(); i++)
 		{
 			a = leaving[i];
+			if (a.health > 0) alive++;
 			Actor.Spawn("TeleportFog", a.pos, ALLOW_REPLACE);
 			a.ClearCounters();
 			a.Destroy();
 		}
-		return leaving.Size();
+		return alive;
 	}
 
 	static bool NearPlayer(Vector3 pos, double dist)

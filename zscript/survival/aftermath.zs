@@ -188,3 +188,124 @@ class SurvDeadBaron : SurvDeadBody { Default { SurvDeadBody.Monster "BaronOfHell
 class SurvDeadRevenant : SurvDeadBody { Default { SurvDeadBody.Monster "Revenant"; } }
 class SurvDeadMancubus : SurvDeadBody { Default { SurvDeadBody.Monster "Fatso"; } }
 class SurvDeadArachnotron : SurvDeadBody { Default { SurvDeadBody.Monster "Arachnotron"; } }
+
+// A dead marine (ednum 20109), Doom-corpse style: one image that always faces the camera
+// (SVDM, tools/import_dead_marine.py, from PixelLab art drawn from ground level, the
+// wounds and pool added by the script). arg0 = variant 0-8 = position * 3 + skin tone:
+// positions 0 head toward the camera, 1 feet toward it, 2 side; tones 0 fair, 1 olive,
+// 2 dark. Each image has its own scale (SCALES) so the bodies are the same size in the
+// world. Drawing only, like the SurvDead* bodies. SurvCorpse uses the same images.
+class SurvDeadMarine : Actor
+{
+	const VARIANTS = 9;
+
+	Default
+	{
+		Radius 20;
+		Height 16;
+		+NOBLOCKMAP
+		+MOVEWITHSECTOR
+		+NOTONAUTOMAP
+		+DONTSPLASH
+	}
+	States
+	{
+	Spawn:
+		SVDM A -1;
+		Stop;
+	}
+
+	// SVDM A-I: import_dead_marine.py's SCALES (its image's width -> the body's width in map units)
+	static double ScaleOf(int variant)
+	{
+		static const double SCALES[] = { 0.526, 0.550, 0.545, 0.456, 0.468, 0.486, 0.549, 0.530, 0.559 };
+		return SCALES[clamp(variant, 0, VARIANTS - 1)];
+	}
+
+	// Shows variant v on any actor whose state uses SVDM.
+	static void Show(Actor a, int v)
+	{
+		v = clamp(v, 0, VARIANTS - 1);
+		a.frame = v;
+		double s = ScaleOf(v);
+		a.scale = (s, s);
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		Show(self, args[0]);
+	}
+}
+
+// A marine hacked apart: a pile of organs and blood (the same images a broken SurvCorpse
+// leaves: SVDG A-C, tools/make_gibbed_marine.py). arg0 picks the pile (% GIBS). Drawing only;
+// replaces the Freedoom gibbed-marine things (Doom 10 / 12) in our maps.
+class SurvGibbedMarine : Actor
+{
+	Default
+	{
+		Radius 16;
+		Height 8;
+		+NOBLOCKMAP
+		+MOVEWITHSECTOR
+		+NOTONAUTOMAP
+		+DONTSPLASH
+	}
+	States
+	{
+	Spawn:
+		SVDG A -1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		frame = abs(args[0]) % SurvCorpse.GIBS;
+		scale = (SurvCorpse.GIB_SCALE, SurvCorpse.GIB_SCALE);
+	}
+}
+
+// A pool of blood and flesh: torn scraps of meat and gut lying in blood (SVBF A-C,
+// tools/make_gibbed_marine.py, same look and scale as the organ piles). arg0 picks one (% 3).
+// Drawing only; replaces Freedoom's pool of blood and flesh (Doom 24) in our maps.
+class SurvBloodFlesh : SurvGibbedMarine
+{
+	States
+	{
+	Spawn:
+		SVBF A -1;
+		Stop;
+	}
+}
+
+// A pool of blood (SVBP A-C): seen from the floor, a wet ragged sliver. Replaces Freedoom's
+// pools of blood (Doom 79 / 80) in our maps. arg0 picks one (% 3).
+class SurvBloodPool : SurvGibbedMarine
+{
+	States
+	{
+	Spawn:
+		SVBP A -1;
+		Stop;
+	}
+}
+
+// A pool of brains (SVBN A-B): a burst lump of brain, bits and a skull chip in blood.
+// Replaces Freedoom's pool of brains (Doom 81). arg0 picks one (% 2).
+class SurvBrains : SurvGibbedMarine
+{
+	States
+	{
+	Spawn:
+		SVBN A -1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		frame = abs(args[0]) % 2;
+	}
+}

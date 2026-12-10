@@ -53,11 +53,8 @@ T = {
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
     "exitswitch": 20006, "ceilinglight": 20107, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
-    # aftermath: dead monsters (SurvDead*), Doom gore decorations
-    "d_zombie": 20030, "d_shotgun": 20031, "d_chaingun": 20032, "d_imp": 20033, "d_demon": 20034,
-    "d_caco": 20035, "d_knight": 20036, "d_baron": 20037, "d_revenant": 20038, "d_mancubus": 20039,
-    "d_arachno": 20040,
-    "gibbedmarine": 10, "gibs": 24, "colongibs": 79, "bloodpool": 80, "brainstem": 81,
+    # aftermath: our gore decorations (aftermath.zs; no monster bodies: monsters, alive or dead, leave at dawn)
+    "gibbedmarine": 20110, "gibs": 20111, "colongibs": 20112, "bloodpool": 20112, "brainstem": 20113,
 }
 
 # angle: 0 = east, 90 = north, 180 = west, 270 = south
@@ -103,31 +100,21 @@ THINGS = [
     (36, 16, "desk", 90, 0, -8), (38, 12, "computer", 270, 0, 10),     # exit room
     # --- Aftermath of the battle -------------------------------------------
     # Barracks: he started here
-    (6, 3, "d_zombie", 0, 0, 0), (2, 6, "d_imp", 0, 0, 0), (6, 4, "bloodpool", 0, 10, -6),
+    (6, 4, "bloodpool", 0, 10, -6),
     (7, 5, "corpse", 0, 0, 0),
     # Corridors
-    (14, 1, "d_zombie", 0, 0, 0), (20, 2, "d_shotgun", 0, 0, 0), (11, 5, "d_imp", 0, 0, 0),
-    (22, 7, "d_zombie", 0, 0, 0), (17, 9, "gibs", 0, 0, 0), (13, 2, "bloodpool", 0, 0, 0),
+    (17, 9, "gibs", 0, 0, 0), (13, 2, "bloodpool", 0, 0, 0),
     (23, 3, "gibbedmarine", 0, 0, 0), (10, 2, "brainstem", 0, 8, 8),
     # Medbay
-    (14, 6, "d_imp", 0, 0, 0), (18, 6, "d_shotgun", 0, 0, 0), (15, 5, "bloodpool", 0, 0, 0),
+    (15, 5, "bloodpool", 0, 0, 0),
     (20, 5, "gibbedmarine", 0, 0, 0),
     # Storage
-    (28, 3, "d_demon", 0, 0, 0), (31, 3, "d_chaingun", 0, 0, 0), (26, 4, "d_imp", 0, 0, 0),
     (30, 3, "colongibs", 0, 0, 0), (33, 4, "bloodpool", 0, 0, 0),
     # Courtyard: the big fight
-    (12, 14, "d_caco", 0, 0, 0), (20, 13, "d_knight", 0, 0, 0), (6, 14, "d_demon", 0, 0, 0),
-    (17, 16, "d_zombie", 0, 0, 0), (26, 15, "d_zombie", 0, 0, 0), (9, 16, "d_shotgun", 0, 0, 0),
-    (29, 13, "d_imp", 0, 0, 0), (4, 15, "d_imp", 0, 0, 0), (23, 16, "d_revenant", 0, 0, 0),
-    (32, 14, "d_chaingun", 0, 0, 0),
     (14, 12, "corpse", 0, 0, 0), (27, 12, "corpse", 0, 0, 0),
     (21, 14, "gibs", 0, 0, 0), (7, 12, "bloodpool", 0, 0, 0), (25, 14, "bloodpool", 0, 0, 0),
     (16, 13, "colongibs", 0, 0, 0), (11, 15, "gibbedmarine", 0, 0, 0), (28, 16, "brainstem", 0, 0, 0),
     # Breach zone: where the worst of it came through
-    (17, 22, "d_baron", 0, 0, 0), (25, 23, "d_mancubus", 0, 0, 0), (7, 20, "d_arachno", 0, 0, 0),
-    (13, 23, "d_caco", 0, 0, 0), (20, 20, "d_imp", 0, 0, 0), (9, 24, "d_imp", 0, 0, 0),
-    (27, 19, "d_zombie", 0, 0, 0), (4, 22, "d_zombie", 0, 0, 0), (22, 24, "d_knight", 0, 0, 0),
-    (14, 19, "d_revenant", 0, 0, 0), (29, 21, "d_shotgun", 0, 0, 0),
     (15, 20, "gibbedmarine", 0, 0, 0), (18, 23, "gibs", 0, 0, 0), (24, 19, "bloodpool", 0, 0, 0),
     (11, 23, "colongibs", 0, 0, 0), (3, 22, "corpse", 0, 0, 0),
     # Exit room: a marine who died trying to get the switch working
@@ -321,7 +308,15 @@ def main():
         out.append("")
 
     SOLID = {"crate", "locker", "watertank", "desk", "computer", "barrel", "techlamp", "floorlamp", "exitswitch"}
+    corpse_n = 0                             # SurvCorpse arg0: dead marine variant 0-8, stepping by 4
+    gib_n = {"gibbedmarine": 0, "gibs": 0, "colongibs": 0, "bloodpool": 0, "brainstem": 0}  # our gore: arg0 = which image
     for c, r, kind, ang, dx, dy, *args in THINGS:
+        if kind == "corpse" and not args:
+            args = [((corpse_n * 4) % 9,)]
+            corpse_n += 1
+        elif kind in gib_n and not args:
+            args = [(gib_n[kind] % (2 if kind == "brainstem" else 3),)]
+            gib_n[kind] += 1
         assert g[r][c] not in "#D", "thing %s at (%d,%d) is inside a wall/door" % (kind, c, r)
         if kind in SOLID:
             for nc, nr in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):

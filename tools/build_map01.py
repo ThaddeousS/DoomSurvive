@@ -403,9 +403,12 @@ def world_offset(a, b):
 
 
 # --- the convoy that didn't make it ----------------------------------------------
-TRUCK, CORPSE, DEAD_MARINE, GIBBED_MARINE, GIBS = 20080, 20003, 15, 10, 12
+TRUCK, CORPSE, DEAD_MARINE, GIBBED_MARINE = 20080, 20003, 20109, 20110
+GIBS = GIBBED_MARINE       # was Freedoom's second gibbed marine (12): both are SurvGibbedMarine piles
+GIB_VARIANTS = 3
+MARINE_VARIANTS = 9                      # SurvDeadMarine / SurvCorpse arg0: position * 3 + skin tone
 TUNNEL_HEADWALL = 20082
-BLOOD_POOL, BLOOD_FLESH = 80, 79
+BLOOD_POOL = BLOOD_FLESH = 20112   # SurvBloodPool (was Freedoom's pools of blood 80 / 79)
 SCRAP, CLOTH, CHEMICALS, WIRING, PLANKS = 20010, 20011, 20012, 20019, 20024
 TRUCK_BURNT, TRUCK_STRIPPED, TRUCK_ON_SIDE = 0, 1, 2
 # (x, y, angle, variant): on the canyon floor, clear of the path from the start to the door
@@ -602,6 +605,25 @@ def tunnel_things(portal_y):
     ]
 
 
+def marine_variants(things, start=0):
+    """Give each dead marine (SurvDeadMarine, searchable SurvCorpse) a variant, stepping
+    by 4 of 9 so neighbours differ in both position and skin tone; each gibbed marine
+    (SurvGibbedMarine) / pool of blood (SurvBloodPool) the next of its 3 images."""
+    out, k, g, b = [], start, start, start
+    for th in things:
+        if th[3] in (DEAD_MARINE, CORPSE) and len(th) == 4:
+            th = tuple(th) + ((k * 4) % MARINE_VARIANTS,)
+            k += 1
+        elif th[3] == GIBBED_MARINE and len(th) == 4:
+            th = tuple(th) + (g % GIB_VARIANTS,)
+            g += 1
+        elif th[3] == BLOOD_POOL and len(th) == 4:
+            th = tuple(th) + (b % GIB_VARIANTS,)
+            b += 1
+        out.append(th)
+    return out
+
+
 def convoy_things():
     """Burning military trucks with the marines who came in on them strewn around."""
     t = [(x, y, ang, TRUCK, v) for x, y, ang, v in TRUCKS]
@@ -710,13 +732,12 @@ def main():
         (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
         (1100, 260, 0, 43), (-1150, 120, 0, 43),   # burnt trees (none on or by the parking lot)
-        (-90, Y0 - 190, 300, 20030), (150, Y0 - 330, 30, 20033),   # dead zombie, imp near the door
         (60, Y0 - 140, 0, 20003),              # searchable marine corpse by the entrance
-        (-30, Y0 - 230, 0, 80),                # blood pool
+        (-30, Y0 - 230, 0, BLOOD_POOL, 2),        # blood pool
         (-124, Y0 - 16, 270, 20022), (128, Y0 - 18, 270, 20022),   # trash cans either side of the entrance
     ]
-    things += convoy_things()
-    things += tunnel_things(PORTAL_Y[0])
+    things += marine_variants(convoy_things())
+    things += marine_variants(tunnel_things(PORTAL_Y[0]), start=5)
     things += fence_things(MOUTH_Y[0])
     things += ledge_barrier(MOUTH_Y[0], PORTAL_Y[0])
     things += scatter_things(things)
