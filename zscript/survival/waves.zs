@@ -1,6 +1,6 @@
-// Night demon waves. Demons only come at night: after dusk, waves teleport in at
-// random valid spots away from the players. At dawn every wave demon teleports
-// out again, and the bodies of those killed in the night go with them. Each night brings more and tougher demons; the numbers
+// Night demon waves. Demons only come at night: after dusk, waves come through
+// portals (SurvPortal, portal.zs) at random valid spots away from the players. At dawn
+// portals open under every wave demon and take it away again, and the bodies of those killed in the night go with them. Each night brings more and tougher demons; the numbers
 // and the demon pool are in waves.txt (parsed by SurvData).
 
 // Marks a demon that came with a night wave, so dawn knows what to send away.
@@ -17,6 +17,9 @@ class SurvNightSpawn : Inventory
 class SurvWaves : EventHandler
 {
 	const SPOT_TRIES = 64;		// random points tried per demon before giving up
+	const WALL_CHANCE = 0.35;	// share of arrivals that try a wall portal
+	const WALL_REACH = 160;		// how far from the spot a wall may be
+	const CEILING_PORTAL_MAX = 320;	// floaters come out of ceilings no higher than this
 
 	SurvClock clock;
 	bool wasNight;
@@ -155,8 +158,7 @@ class SurvWaves : EventHandler
 			}
 			mo.angle = FRandom[SurvWave](0, 360);
 			mo.GiveInventory("SurvNightSpawn", 1);
-			Actor.Spawn("TeleportFog", mo.pos, ALLOW_REPLACE);
-			Awaken(mo);
+			ArriveByPortal(mo);	// held till the portal is open, then awakened
 			return mo;
 		}
 		return null;
@@ -175,7 +177,7 @@ class SurvWaves : EventHandler
 		if (mo.SeeState) mo.SetState(mo.SeeState);
 	}
 
-	// Dawn: every wave demon teleports out, living or dead (a killed one keeps its
+	// Dawn: every wave demon leaves through a portal, living or dead (a killed one keeps its
 	// SurvNightSpawn tag, so its body goes too: no monster corpses by day).
 	// Returns how many living ones left.
 	int SendHome()
@@ -192,11 +194,81 @@ class SurvWaves : EventHandler
 		{
 			a = leaving[i];
 			if (a.health > 0) alive++;
-			Actor.Spawn("TeleportFog", a.pos, ALLOW_REPLACE);
-			a.ClearCounters();
-			a.Destroy();
+			a.TakeInventory("SurvNightSpawn", 1);	// the portal has it now: not sent twice
+			LeaveByPortal(a);
 		}
 		return alive;
+	}
+
+	// A wave creature comes through a portal (SurvPortal.Bring): floaters out of a
+	// low enough ceiling, some out of a wall close by, the rest out of the floor.
+	static void ArriveByPortal(Actor mo)
+	{
+		if (mo.bFloat && mo.ceilingz - mo.floorz <= CEILING_PORTAL_MAX)
+		{
+			mo.SetZ(mo.ceilingz - mo.height - 2);
+			SurvPortal.Bring(mo, SurvPortal.SURF_CEILING, (mo.pos.xy, mo.ceilingz));
+			return;
+		}
+		if (FRandom[SurvWave](0, 1) < WALL_CHANCE && WallPortal(mo)) return;
+		SurvPortal.Bring(mo, SurvPortal.SURF_FLOOR, (mo.pos.xy, mo.floorz));
+	}
+
+	// Looks for a solid wall within WALL_REACH in a random direction with room in front
+	// of it for mo and a portal its size. Moves mo there (facing out) and opens the
+	// portal flat on the wall. False (mo where it was) if there's none.
+	static bool WallPortal(Actor mo)
+	{
+		FLineTraceData tr;
+		double ang = FRandom[SurvWave](0, 360);
+		if (!mo.LineTrace(ang, WALL_REACH, 0, TRF_THRUACTORS | TRF_BLOCKSELF, mo.height * 0.5, 0, 0, tr)) return false;
+		if (tr.HitType != TRACE_HitWall || !tr.HitLine || (tr.HitLine.flags & Line.ML_TWOSIDED)) return false;
+
+		Vector2 d = tr.HitLine.delta;
+		Vector2 n = (d.y, -d.x).Unit();		// toward the line's front
+		if (tr.LineSide == Line.back) n = -n;
+		Vector2 spot = tr.HitLocation.xy + n * (mo.radius + 2);
+		Sector sec = level.PointInSector(spot);
+		if (!sec || sec.GetUDMFInt("user_nospawn")) return false;
+		double floorZ = sec.floorplane.ZatPoint(spot);
+		double ceilZ = sec.ceilingplane.ZatPoint(spot);
+		double s = SurvPortal.ScaleFor(SurvPortal.SURF_WALL, mo);
+		if (ceilZ - floorZ < SurvPortal.UprightHeight(s) + 2) return false;	// rift taller than the room
+		if (abs(floorZ - mo.floorz) > 2) return false;
+
+		Vector3 old = mo.pos;
+		mo.SetOrigin((spot, floorZ), false);
+		if (!level.IsPointInLevel(mo.pos) || !mo.TestMobjLocation())
+		{
+			mo.SetOrigin(old, false);
+			return false;
+		}
+		mo.angle = VectorAngle(n.x, n.y);
+		SurvPortal.Bring(mo, SurvPortal.SURF_WALL, (tr.HitLocation.xy + n * 1.5, floorZ), mo.angle);
+		return true;
+	}
+
+	// Dawn: a portal opens where the creature is now (under it, or above a floater) and
+	// takes it, living or dead. One still inside its arrival portal (dawn came while it
+	// was opening) never comes out: that portal takes it back instead.
+	static void LeaveByPortal(Actor a)
+	{
+		let it = ThinkerIterator.Create("SurvPortal");
+		SurvPortal p;
+		while ((p = SurvPortal(it.Next())) != null)
+		{
+			if (p.cargo == a && !p.taking)
+			{
+				p.taking = true;
+				return;
+			}
+		}
+		if (a.health > 0 && a.bFloat && a.pos.z - a.floorz > 24 && a.ceilingz - a.floorz <= CEILING_PORTAL_MAX)
+		{
+			SurvPortal.Take(a, SurvPortal.SURF_CEILING, (a.pos.xy, a.ceilingz));
+			return;
+		}
+		SurvPortal.Take(a, SurvPortal.SURF_FLOOR, (a.pos.xy, a.floorz));
 	}
 
 	static bool NearPlayer(Vector3 pos, double dist)

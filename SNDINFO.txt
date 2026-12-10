@@ -26,3 +26,5 @@ surv/pickup         svpkup      // picking up an item; using one with no sound o
 surv/craft          svcraft     // crafting something
 surv/eat            sveat       // eating
 surv/drink          svdrink     // drinking
+surv/portalopen     svptlop     // SurvPortal opening (night creatures arriving / leaving)
+surv/portalclose    svptlcl     // SurvPortal closing

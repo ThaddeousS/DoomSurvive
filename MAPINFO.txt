@@ -111,6 +111,7 @@ DoomEdNums
 	20111 = SurvBloodFlesh
 	20112 = SurvBloodPool
 	20113 = SurvBrains
+	20114 = SurvPortal
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).

@@ -32,6 +32,9 @@ DIRS = {
     # MAP02 lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
     "SVLL": "lobby_light",
+    "SVPV": "portal",                                   # monster portal, upright (standing / on a wall)
+    "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)
+    "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
     "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/make_gibbed_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/make_gibbed_marine.py)

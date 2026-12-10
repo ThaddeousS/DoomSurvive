@@ -441,6 +441,55 @@ def drink(rng):
     return x
 
 
+# --- monster portal ----------------------------------------------------------
+
+def portal_core(rng, dur):
+    """The rift itself, opening over dur: a roaring flame whoosh whose band sweeps up,
+    a sub-bass swell, crackling embers and a low, uneasy detuned drone rising in pitch."""
+    t = t_axis(dur)
+    u = t / dur                                             # 0 -> 1 over the opening
+    roar = np.zeros(len(t))
+    bands = [(80, 300), (200, 700), (500, 1600), (1200, 3600)]
+    for k, (lo, hi) in enumerate(bands):                    # the whoosh: brighter bands fade in as it widens
+        w = np.clip(u * len(bands) - k * 0.8, 0, 1)
+        roar += bandpass(noise(rng, dur), lo, hi, order=2) * w * (0.9 - 0.15 * k)
+    flutter = 1 + 0.35 * np.sin(2 * np.pi * (6 + 9 * u) * t + rng.uniform(0, 6.3))
+    roar *= flutter
+    sub = np.sin(2 * np.pi * np.cumsum(38 + 30 * u) / RATE) * u ** 1.5
+    drone = np.zeros(len(t))
+    for f, a in ((55, 0.5), (58.3, 0.45), (82.4, 0.3), (110.6, 0.2)):   # beating, slightly off-key
+        drone += a * signal.sawtooth(2 * np.pi * np.cumsum(f * (1 + 0.6 * u)) / RATE)
+    drone = lowpass(drone, 700) * u
+    crackle = np.zeros(len(t))
+    for _ in range(int(60 * dur)):                          # embers popping, thicker once it's open
+        o = dur * rng.uniform(0, 1) ** 0.6
+        c = highpass(noise(rng, 0.012), 1800) * env_exp(0.012, 0.003) * rng.uniform(0.3, 1)
+        crackle += at(c, o, dur)
+    return mix(0.9 * roar, 0.8 * sub, 0.35 * drone, 0.5 * crackle)
+
+
+@sound("svptlop", "monster portal opening: flame whoosh swelling from a point, rising drone, a burst as it opens")
+def portal_open(rng):
+    dur = 1.1
+    core = portal_core(rng, 0.9) * env_adsr(0.9, 0.05, 0.0, 1.0, 0.0)
+    burst = lowpass(noise(rng, 0.5), 900) * env_exp(0.5, 0.12)         # the whump of it tearing fully open
+    thud = np.sin(2 * np.pi * np.cumsum(np.linspace(70, 35, int(0.5 * RATE))) / RATE) * env_exp(0.5, 0.15)
+    tail = portal_core(rng, 0.3)[::-1] * np.linspace(1, 0, int(0.3 * RATE))
+    x = mix(at(core, 0, dur), at(0.9 * burst + 0.8 * thud, 0.82, dur), at(0.6 * tail, 0.88, dur))
+    return reverb(x, room=0.5, wet=0.3, rng=rng)[:int((dur + 0.2) * RATE)]
+
+
+@sound("svptlcl", "monster portal closing: the whoosh sucked back in, falling drone, a dull implosion")
+def portal_close(rng):
+    dur = 1.0
+    core = portal_core(rng, 0.85)[::-1]                     # the opening run backwards: shrinking to a point
+    core *= env_adsr(0.85, 0.02, 0.0, 1.0, 0.08)
+    suck = bandpass(noise(rng, 0.85), 300, 2500) * np.linspace(0.2, 1, int(0.85 * RATE)) ** 2
+    pop = np.sin(2 * np.pi * np.cumsum(np.linspace(90, 30, int(0.25 * RATE))) / RATE) * env_exp(0.25, 0.06)
+    x = mix(at(core + 0.4 * suck, 0, dur), at(1.2 * pop, 0.82, dur))
+    return reverb(x, room=0.5, wet=0.3, rng=rng)[:int((dur + 0.2) * RATE)]
+
+
 # --- writing -----------------------------------------------------------------
 
 def finish(x, loop=False):
