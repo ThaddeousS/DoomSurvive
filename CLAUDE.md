@@ -98,7 +98,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Breakable (breakable.zs): breaking also spills the contents (rolled first if never searched).
                         Corpse (SurvCorpse): SurvDeadMarine's images, arg0 = its variant (Tick shows it, with its scale);
                         breaks into raw meat + its loot, leaves a pile of organs and blood (SVDG A-C, frame = arg0 % GIBS,
-                        GIB_SCALE 0.5), misc/gibbed.
+                        GIB_SCALE 0.25), misc/gibbed.
   fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
   placement.zs          SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
@@ -602,7 +602,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   and warms yellow-green olive skin. Head- / feet-first views need a flat canvas and "camera lens resting flat on the
   floor" (on a square canvas PixelLab drew them from ~45 degrees above; 128x64 was still too high: all six use a
   128x48 try, the "*flat_*" stems, where only head, shoulders, arms and boot tips / boot soles and legs
-  show). grAb y = the image's bottom (the body's lowest row): a sprite
+  show). The sprites now come from the hires_* candidates: create_image_pro 256x96 redraws of
+  those chosen images (each old body as the reference for pose / camera / colours, same prompt; ask for the body
+  to fill the canvas width or some come out at the old size). The script keeps only source pixels with alpha >=
+  ALPHA_MIN (fainter ones made ragged edges), fills pinholes, and sizes the scratches / bites by body width / 112. grAb y = the image's bottom (the body's lowest row): a sprite
   reaching below the floor gets lifted and floats. Map builders give each one a variant
   (MAP01 marine_variants(): stepping by 4 of 9; TEST_BED corpses the same; MAP02 set by hand). Gibbed marines are
   SurvGibbedMarine (20110, the organ piles below; no map places Doom 10 / 12 any more; MAP01 marine_variants() and
@@ -613,7 +616,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   gore): tools/make_gibbed_marine.py builds three piles (fixed seeds) of shaded pieces in a depth buffer (lumps:
   liver, lung, stomach, heart; gut tubes; rib ends; scraps of fatigue / vest / beret) with the corpses' near-black
   outline, light from the upper left, Freedoom blood smeared on and running down, and a thin blood sliver on the
-  floor line (same floor-level view). 2 px per map unit (G scales the pile), grAb at the bottom. It also draws
+  floor line (same floor-level view). 4 px per map unit like the dead marines (RES 2; G scales the pile), grAb at the bottom. It also draws
   SVBF A-C (build_pool: a few meat / gut scraps and a rib in a wider blood sliver), SVBP A-C (a plain blood
   sliver with wet shine) and SVBN A-B (build_brains: a brain lump with grooved folds, bits, a skull chip).
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor

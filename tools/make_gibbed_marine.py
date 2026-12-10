@@ -17,7 +17,7 @@ Writes sprites/dead_marine/SVDG{A,B,C}0.png (three piles, fixed seeds) and SVBF{
 pools of blood and flesh: a few scraps of meat and gut in a wider sliver of blood), SVBP{A,B,C}0
 (plain pools of blood) and SVBN{A,B}0 (pools of brains), cropped, grAb at
 the bottom centre (the floor line: nothing hangs below it). The actor scale is
-SurvCorpse.GIB_SCALE (0.5: 2 pixels per map unit, about the dead marines' pixel size); a pile is
+SurvCorpse.GIB_SCALE (0.25: 4 pixels per map unit, the dead marines' pixel size); a pile is
 ~38 map units across, its height kept low since the engine draws sprites 1.2x tall.
 """
 import math
@@ -29,8 +29,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pngio import write_png  # noqa: E402
 from sprite_dirs import sprite_path  # noqa: E402
 
-W, H = 150, 48            # working canvas (cropped on save)
-G = 1.3                   # pile size: every piece's position and size is scaled by it
+RES = 2                   # pixels per pile unit: 2 matches the 256-wide dead marine sprites (GIB_SCALE 0.25)
+W, H = 150 * RES, 48 * RES   # working canvas (cropped on save)
+G = 1.3 * RES             # every piece's position and size is scaled by it
 CX = W // 2
 
 OUTLINE = (6, 2, 2)
@@ -72,7 +73,7 @@ class Canvas:
 
     def plot(self, x, y, front, colour, pid):
         """x from the canvas centre, y up from the floor line (pixels)."""
-        sx, sy = int(round(CX + x)), int(round(H - 1 - y))
+        sx, sy = math.floor(CX + x + 0.5), math.floor(H - 1 - y + 0.5)   # not round(): halves to even skip rows
         if 0 <= sx < W and 0 <= sy < H and front > self.front[sy][sx]:
             self.front[sy][sx] = front
             self.col[sy][sx] = colour
@@ -94,7 +95,7 @@ def shade(kind, nx, ny, nz, rng):
 def lump(cv, kind, x, y, rx, ry, depth, rng, rot=0.0, rz=None, squash=1.0):
     """An ellipsoid lump centred x, y (pixels above the floor), rx / ry half sizes."""
     pid = cv.new_piece(kind)
-    x, y, rx, ry = x * G, y * G, rx * G, ry * G
+    x, y, rx, ry, depth = x * G, y * G, rx * G, ry * G, depth * G
     rz = rz if rz is not None else min(rx, ry) * 1.2
     ca, sa = math.cos(rot), math.sin(rot)
     ext = int(max(rx, ry)) + 2
@@ -122,7 +123,7 @@ def lump(cv, kind, x, y, rx, ry, depth, rng, rot=0.0, rz=None, squash=1.0):
 def tube(cv, kind, pts, radius, rng):
     """A tube (intestine) through pts = [(x, y, depth)], drawn as overlapping spheres."""
     pid = cv.new_piece(kind)
-    pts = [(x * G, y * G, d) for x, y, d in pts]
+    pts = [(x * G, y * G, d * G) for x, y, d in pts]
     radius *= G
     seg = 0.0
     for i in range(len(pts) - 1):
@@ -132,7 +133,7 @@ def tube(cv, kind, pts, radius, rng):
             t = k / n
             x, y, d = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, d0 + (d1 - d0) * t
             seg += 1.0 / (2 * n) * math.hypot(x1 - x0, y1 - y0)
-            crease = (seg % 3.6) < 0.7         # the gut's rings
+            crease = (seg % (3.6 * RES)) < 0.7 * RES         # the gut's rings
             r = radius * (0.93 + 0.07 * math.sin(seg * 1.4))
             e = int(r) + 1
             for py in range(-e, e + 1):
@@ -149,29 +150,36 @@ def tube(cv, kind, pts, radius, rng):
 
 
 def bone(cv, x0, y0, x1, y1, depth, rng, r=1.5):
-    """A rib / bone end sticking out of the pile: a thin shaded rod with a knob."""
+    """A rib / bone end sticking out of the pile: a smooth shaded rod, thicker at its knob end."""
     pid = cv.new_piece("bone")
-    x0, y0, x1, y1, r = x0 * G, y0 * G, x1 * G, y1 * G, r * G
-    n = int(math.hypot(x1 - x0, y1 - y0) * 2) + 1
-    for k in range(n + 1):
-        t = k / n
-        x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-        rr = r * (1.35 if t > 0.9 else 1.0)
-        e = int(rr) + 1
-        for py in range(-e, e + 1):
-            for px in range(-e, e + 1):
-                q = (px * px + py * py) / (rr * rr)
-                if q > 1 or y + py < 0:
-                    continue
-                nz = math.sqrt(1 - q)
-                cv.plot(x + px, y + py, depth + t * 2 + nz * rr, shade("bone", px / rr, py / rr, nz, rng), pid)
+    x0, y0, x1, y1, r, depth = x0 * G, y0 * G, x1 * G, y1 * G, r * G, depth * G
+    dx, dy = x1 - x0, y1 - y0
+    ln2 = dx * dx + dy * dy or 1.0
+    ln = math.sqrt(ln2)
+    ax, ay = -dy / ln, dx / ln                 # across the rod
+    e = int(r * 1.4) + 2
+    for py in range(int(min(y0, y1)) - e, int(max(y0, y1)) + e + 1):
+        for px in range(int(min(x0, x1)) - e, int(max(x0, x1)) + e + 1):
+            if py < 0:
+                continue
+            t = max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / ln2))
+            cx, cy = x0 + dx * t, y0 + dy * t
+            rr = r * (1 + 0.4 * max(0.0, (t - 0.85) / 0.15))      # the knob
+            ox, oy = px - cx, py - cy
+            d = math.hypot(ox, oy)
+            if d > rr:
+                continue
+            nz = math.sqrt(1 - (d / rr) ** 2)
+            side = (ox * ax + oy * ay) / rr                       # -1..1 across the rod
+            nx, ny = ax * side, ay * side
+            cv.plot(px, py, depth + t * 2 * G + nz * rr, shade("bone", nx, ny, nz, rng), pid)
     return pid
 
 
 def scrap(cv, kind, x, y, w, h, depth, rng):
     """A torn flat scrap of cloth draped over the pile: low, wide, ragged, a fold or two."""
     pid = cv.new_piece(kind)
-    x, y, w, h = x * G, y * G, w * G, h * G
+    x, y, w, h, depth = x * G, y * G, w * G, h * G, depth * G
     edge = [rng.uniform(0.75, 1.1) for _ in range(9)]
     folds = [rng.uniform(-w, w) for _ in range(2)]
     for py in range(-int(h) - 1, int(h) + 2):
@@ -186,7 +194,7 @@ def scrap(cv, kind, x, y, w, h, depth, rng):
             nz = math.sqrt(max(0.0, 1 - q / lim))
             ny = py / h * 0.6
             nx = px / w * 0.4 + sum(0.5 * math.exp(-((px - fx) / 1.5) ** 2) for fx in folds) * (1 if px < 0 else -1)
-            cv.plot(x + px, y + py, depth + nz * 2, shade(kind, nx, ny, max(0.2, nz), rng), pid)
+            cv.plot(x + px, y + py, depth + nz * 2 * G, shade(kind, nx, ny, max(0.2, nz), rng), pid)
     return pid
 
 
@@ -269,20 +277,26 @@ def build_brains(seed):
 
 
 def finish(cv, rng, sliver=2.6, spread=(5, 9), width=0, shine=0):
+    """sliver / spread / width are in pile units (pixels at RES 1)."""
+    sliver, spread, width = sliver * RES, (spread[0] * RES, spread[1] * RES), int(width * RES)
     img = [[(0, 0, 0, 0)] * W for _ in range(H)]
     for y in range(H):
         for x in range(W):
             if cv.col[y][x] is not None:
                 img[y][x] = cv.col[y][x] + (255,)
     # blood over the pieces: smears in patches
-    blobs = [(rng.uniform(0, W), rng.uniform(H * 0.4, H), rng.uniform(2, 5)) for _ in range(24)]
+    blobs = [(rng.uniform(0, W), rng.uniform(H * 0.4, H), rng.uniform(2, 5) * RES) for _ in range(24)]
+    smear = {}
     for y in range(H):
         for x in range(W):
             if not img[y][x][3]:
                 continue
             kind = cv.kind[cv.pid[y][x]]
             near = any((x - bx) ** 2 + (y - by) ** 2 < br * br for bx, by, br in blobs)
-            if near and rng.random() < BLOODY[kind] * 2.0:
+            block = (x // RES, y // RES, cv.pid[y][x])     # one choice per RES x RES block: no speckle
+            if block not in smear:
+                smear[block] = rng.random()
+            if near and smear[block] < BLOODY[kind] * 2.0:
                 c = img[y][x]
                 b = BLOOD[min(6, int(sum(c[:3]) / 765 * 9))]
                 img[y][x] = tuple(int(c[k] * 0.25 + b[k] * 0.75) for k in range(3)) + (255,)
@@ -298,22 +312,23 @@ def finish(cv, rng, sliver=2.6, spread=(5, 9), width=0, shine=0):
                     if dy != 1 or qy < H:      # not along the floor line
                         out[y][x] = OUTLINE + (255,)
                     break
-                if cv.pid[qy][qx] != cv.pid[y][x] and cv.front[qy][qx] < cv.front[y][x] - 2.5:
+                if cv.pid[qy][qx] != cv.pid[y][x] and cv.front[qy][qx] < cv.front[y][x] - 2.5 * RES:
                     c = img[y][x]
                     out[y][x] = tuple(int(c[k] * 0.35 + OUTLINE[k] * 0.65) for k in range(3)) + (255,)
                     break
     img = out
     # blood running down the front of the pile
     for _ in range(14):
-        x = rng.randrange(W)
+        x = rng.randrange(W - RES)
         ys = [y for y in range(H) if img[y][x][3]]
-        if len(ys) < 4:
+        if len(ys) < 4 * RES:
             continue
-        y = ys[0] + rng.randint(1, 3)
-        run = rng.randint(2, 6)
+        y = ys[0] + rng.randint(1, 3) * RES
+        run = rng.randint(2, 6) * RES
         for k in range(run):
-            if y + k < H and img[y + k][x][3] and img[y + k][x][:3] != OUTLINE:
-                img[y + k][x] = BLOOD[max(0, 4 - k)] + (255,)
+            for xx in range(x, x + RES):          # RES pixels wide
+                if y + k < H and img[y + k][xx][3] and img[y + k][xx][:3] != OUTLINE:
+                    img[y + k][xx] = BLOOD[max(0, 4 - k // RES)] + (255,)
     # the blood on the floor: seen from the floor, a thin ragged sliver along the bottom
     xs = [x for x in range(W) if img[H - 1][x][3]] or ([CX - width // 2, CX + width // 2] if width else [])
     if xs:
@@ -338,7 +353,7 @@ def finish(cv, rng, sliver=2.6, spread=(5, 9), width=0, shine=0):
             x = int(cx + rx * rng.uniform(-0.6, 0.6))
             ys = [y for y in range(H) if img[y][x][3]]
             if len(ys) > 2:
-                for dx in range(rng.randint(2, 5)):
+                for dx in range(rng.randint(2, 5) * RES):
                     if 0 <= x + dx < W and img[ys[0] + 1][x + dx][3]:
                         img[ys[0] + 1][x + dx] = BLOOD[6] + (255,)
     return img

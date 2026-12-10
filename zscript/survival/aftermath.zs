@@ -218,7 +218,7 @@ class SurvDeadMarine : Actor
 	// SVDM A-I: import_dead_marine.py's SCALES (its image's width -> the body's width in map units)
 	static double ScaleOf(int variant)
 	{
-		static const double SCALES[] = { 0.526, 0.550, 0.545, 0.456, 0.468, 0.486, 0.549, 0.530, 0.559 };
+		static const double SCALES[] = { 0.274, 0.234, 0.261, 0.203, 0.260, 0.210, 0.292, 0.304, 0.256 };
 		return SCALES[clamp(variant, 0, VARIANTS - 1)];
 	}
 
