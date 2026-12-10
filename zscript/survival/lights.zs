@@ -45,7 +45,7 @@ class SurvCeilingLight : Actor
 		Stop;
 	}
 
-	Color LightColor() const
+	virtual Color LightColor() const
 	{
 		switch (args[0])
 		{
@@ -59,7 +59,7 @@ class SurvCeilingLight : Actor
 	int LightSize() const
 	{
 		if (args[2] > 0) return min(args[2], MAX_SIZE);
-		double h = pos.z - floorz;
+		double h = pos.z - LightDrop() - floorz;
 		switch (args[0])
 		{
 		case KIND_EMERGENCY:	return int(min(h + 24, MAX_SIZE));
@@ -81,16 +81,29 @@ class SurvCeilingLight : Actor
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
-		SetOrigin((pos.xy, min(ceilingz - DROP, floorz + MAX_HANG)), false);
+		Place();
 		powered = SurvGenerator.PowerOn();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
 	}
 
+	// Where it hangs: DROP under the ceiling, at most MAX_HANG above the floor.
+	virtual void Place()
+	{
+		SetOrigin((pos.xy, min(ceilingz - DROP, floorz + MAX_HANG)), false);
+	}
+
+	// How far below the actor the light sits (a visible fixture hangs at the ceiling).
+	virtual double LightDrop() const { return 0; }
+
+	// The light went on or off (a visible fixture shows it).
+	virtual void LightChanged(bool on) {}
+
 	// strength 0..1 of the full light
 	void SetLit(bool on, double strength = 1.0)
 	{
 		lit = on;
+		LightChanged(on && strength >= 0.5);
 		if (!on)
 		{
 			A_RemoveLight('SurvLamp');
@@ -99,7 +112,7 @@ class SurvCeilingLight : Actor
 		Color c = LightColor();
 		A_AttachLight('SurvLamp', DynamicLight.PointLight,
 			Color(int(c.r * strength), int(c.g * strength), int(c.b * strength)),
-			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF);
+			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF, (0, 0, -LightDrop()));
 	}
 
 	override void Tick()
@@ -128,5 +141,58 @@ class SurvCeilingLight : Actor
 			SetLit(true, FRandom[SurvLight](0.75, 1.0));
 			nextFlick = t + (Random[SurvLight](0, 2) ? Random[SurvLight](3, 6) : Random[SurvLight](20, 90));
 		}
+	}
+}
+
+
+// SurvLobbyLight (ednum 20108): the MAP02 lobby's ceiling lights, a visible fixture: a
+// square LED flush mount (mesh SVLL, tools/make_models.py lobby_light: two nested rings
+// of glowing acrylic, 56 units across) hanging under the ceiling, its warm light where
+// SurvCeilingLight would hang it. Same args (arg0 is ignored: always this fixture);
+// arg1 MODE_FLICKER = shot up (holes, dead LEDs, the inner ring askew). The model
+// shows the light: lit A / C (brightmap: its glowing surfaces), off B / D.
+class SurvLobbyLight : SurvCeilingLight
+{
+	const MODEL_H = 9.6;	// 8 units of model, drawn 1.2 times as tall
+
+	Default
+	{
+		Radius 28;
+		Height 10;
+		RenderStyle "Normal";
+	}
+	States
+	{
+	Spawn:
+		SVLL A -1;
+		Stop;
+	Off:
+		SVLL B -1;
+		Stop;
+	ShotLit:
+		SVLL C -1;
+		Stop;
+	ShotOff:
+		SVLL D -1;
+		Stop;
+	}
+
+	override Color LightColor() const { return Color(255, 226, 184); }
+
+	override void Place()
+	{
+		SetOrigin((pos.xy, ceilingz - MODEL_H), false);
+	}
+
+	override double LightDrop() const
+	{
+		return pos.z - min(ceilingz - MODEL_H - 4, floorz + MAX_HANG);
+	}
+
+	override void LightChanged(bool on)
+	{
+		bool shot = args[1] == MODE_FLICKER;
+		if (shot) SetState(on ? FindState('ShotLit') : FindState('ShotOff'));
+		else SetState(on ? FindState('Spawn') : FindState('Off'));
 	}
 }

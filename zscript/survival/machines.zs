@@ -262,7 +262,7 @@ class SurvGenerator : SurvMachine
 				dir.x * s + FRandom[SurvSpark](-1, 1), dir.y * s + FRandom[SurvSpark](-1, 1), FRandom[SurvSpark](0.5, 2.5),
 				0, 0, -0.25);
 		}
-		// a brief flash on the walls and floor (not on itself: a voxel is lit as a whole)
+		// a brief flash on the walls and floor (not on itself: a model takes the light as a whole)
 		A_AttachLight('SurvSpark', DynamicLight.PointLight, Color(255, 200, 90), Random[SurvSpark](48, 80), 0,
 			DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS, (PANEL_Y - LENGTH / 2, 0, PANEL_Z));
 		if (Random[SurvSpark](0, 2) == 0) A_StartSound("surv/spark", CHAN_AUTO, volume: 0.6, attenuation: ATTN_STATIC);

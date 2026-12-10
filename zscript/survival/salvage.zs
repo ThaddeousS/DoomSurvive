@@ -1,8 +1,8 @@
 // Salvageable fixtures: world props the player breaks down with the use key
 // for materials.
 
-// Metal piping along a wall: one 64-unit segment (voxel models SVPP, built by
-// tools/make_voxels.py). Segments placed side by side join into long runs.
+// Metal piping along a wall: one 64-unit segment (3D models SVPP,
+// meshes/wall_pipe/). Segments placed side by side join into long runs.
 // Using one breaks it down into scrap metal; the brackets and sheared stubs stay
 // on the wall. Nothing breaks if the scrap won't fit in the inventory.
 class SurvWallPipe : Actor

@@ -10,7 +10,7 @@
 // As it takes damage it shows cracked models: health <= 75 % slight cracks, <= 50 %
 // more and bigger ones, <= 25 % lots of big cracks and holes. CrackFrames lists the
 // sprite frames that have cracked copies; each gets three consecutive frames, the
-// first at CrackStart (tools/make_voxels.py CRACKED). Empty CrackStart = no cracks.
+// first at CrackStart (meshes/<object>/; make_models.py Mesh.save cracks). Empty CrackStart = no cracks.
 //   SurvContainer.CrackFrames "AB"; SurvContainer.CrackStart "C";  // A -> C D E, B -> F G H
 // The class needs a "Broken" state (what's left once it breaks; TNT1 = nothing).
 

@@ -1,5 +1,5 @@
-// Reception / lobby furniture (MAP02). All voxel props (models from
-// tools/make_voxels.py, reception_props()). Variants are picked with the map
+// Reception / lobby furniture (MAP02). All 3D model props (meshes/,
+// tools/make_models.py). Variants are picked with the map
 // thing's first argument (arg0); each variant is its own state so GLDEFS lights
 // can attach to it.
 
@@ -303,7 +303,7 @@ class SurvPottedPlant : SurvProp
 	}
 }
 
-// Flat nameplate sign (voxel, 2 units thick, back at its position). Placed against
+// Flat nameplate sign (model, 2 units thick, back at its position). Placed against
 // a wall or the front of the desk, raised with the map thing's height (it doesn't
 // fall). Not solid. arg0: 0 RECEPTION, 1 ELEVATORS, 2 RESTROOMS, 3 MEN, 4 WOMEN.
 class SurvSign : SurvProp
@@ -677,7 +677,7 @@ class SurvMirror : SurvProp
 // Restroom door: a push door that swings away from whoever opens it and swings shut
 // behind them. The thing sits in the middle of the doorway, angle = the push side
 // (front of the leaf). arg0 = id of the blocking line across the doorway (the door's
-// collision: blocking while shut). The leaf is a separate voxel actor turned about
+// collision: blocking while shut). The leaf is a separate model actor turned about
 // the hinge (left jamb seen from the front). Opens on use, when a player walks into
 // it, or when a monster bumps it; closes once nobody has been near for a second.
 class SurvSwingDoor : Actor
@@ -818,7 +818,7 @@ class SurvSwingDoor : Actor
 	}
 }
 
-// The visible door leaf (voxel SVSD, pivot on the hinge edge). Turned by SurvSwingDoor.
+// The visible door leaf (model SVSD, pivot on the hinge edge). Turned by SurvSwingDoor.
 class SurvSwingDoorLeaf : Actor
 {
 	Default

@@ -1,4 +1,4 @@
-// A blast door drawn as a voxel model. Using it slides it up out of the way
+// A blast door drawn as a 3D model. Using it slides it up out of the way
 // (into the roof above it) and it stays open. Used for doorways in outdoor
 // facades: a sector door there would grow walls up to the sky.
 
@@ -13,7 +13,7 @@ class SurvBlastDoor : Actor
 	Default
 	{
 		Tag "Blast Door";
-		Radius 64;		// the model sits at the front edge of this box (see make_voxels.py)
+		Radius 64;		// the model sits at the front edge of this box
 		Height 128;
 		+SOLID
 		+NOGRAVITY

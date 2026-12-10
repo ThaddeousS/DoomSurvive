@@ -72,17 +72,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
                         SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
                         microwave). Their pickups
-                        (and the barricade / crafting table kits) are voxel models only: no sprite images,
-                        VOXELDEF defines the sprite names; Inventory.Icon = graphics/icons/<SPR>ICON
+                        (and the barricade / crafting table kits) are 3D models; their sprite images are front views
+                        rendered from the meshes (make_models.py ensure_sprites); Inventory.Icon = graphics/icons/<SPR>ICON
   inventory.zs          SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
   breakable.zs          mixin SurvBreakable, used by SurvContainer and SurvProp: Health, `Drops` ("Class
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
                         DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
                         spill as pickups, splinters, dust, sound, then the "Broken" state (TNT1 = gone). The wrench
-                        plays surv/knock on a container. Damage shows: cracked voxel copies at health <= 75 / 50 / 25 %
-                        (make_voxels.py CRACKED: model -> first cracked frame letter; Model.save writes them via
-                        cracked()); CrackFrames ("AB": frames with copies) / CrackStart ("C"; empty = none) pick them
+                        plays surv/knock on a container. Damage shows: cracked model copies at health <= 75 / 50 / 25 %
+                        (meshes/<object>/ frames after the intact ones: the intact geometry with cracks drawn into
+                        its skin, progressive: each stage keeps the last one's cracks, grows them and adds more.
+                        make_models.py progressive_cracks, tuned by its CRACK_* constants; Mesh.save(cracks="cde") for a new model, `make_models.py
+                        cracks` rebuilds the older props' copies from LEGACY_CRACKS); CrackFrames ("AB": frames with copies) / CrackStart ("C"; empty = none) pick them
                         each tic (UpdateCracks keeps whatever frame the state / variant shows as the intact one).
                         Breakable: crate, locker, desk, computer, trash can, military supply box, janitor cart,
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
@@ -98,8 +100,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
   placement.zs          SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
-                        voxel workbench; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
-  lobby.zs              MAP02 furniture, all voxel (SurvProp base: solid, arg0 -> variant state):
+                        workbench model; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
+  lobby.zs              MAP02 furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
                         mouse, its own breakable prop: not solid, NOGRAVITY, placed 8.5 behind its segment's centre
@@ -122,25 +124,25 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
                         only prints a message (elevator doors / buttons, dry sinks); its prompt shows on look.
                         SurvSwingDoor 20073 (restroom push door: thing mid-doorway, angle = push side, arg0 =
-                        id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, voxel
+                        id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, model
                         SVSD pivoted on the hinge, and turns it +-90 away from whoever opens it: use, a player
                         walking into it, or a monster bumping it; swings shut after CLOSE_DELAY with nobody
                         within NEAR). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  kitchen.zs            MAP02 staff break room, all voxel: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
+  kitchen.zs            MAP02 staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
                         (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
                         (searchable, loot "fridge", searched = door swung open)
-  utility.zs            MAP02 mechanical / janitor room, all voxel: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
+  utility.zs            MAP02 mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
                         SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (MAP02 duct
                         cover: breakable steel grille, 60 health, scrap 1-2; not solid: the opening's line (arg0 = its id,
                         build_map02 VENT_IDS) blocks until Die clears ML_BLOCKING. Its box is only the melee target: 24
-                        inside the duct facing out, the model (make_voxels vent_cover, pivot at its back) draws the
+                        inside the duct facing out, the model (meshes/vent_cover, pivot at its back) draws the
                         grille flush with the wall), SurvFallenVentCover 20105 (a pried-off cover lying on the floor,
                         SVVC E; drawing only)
   machines.zs           SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
@@ -157,7 +159,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvMicrowave 20078 (breakable): takes one food that isn't +METAL; powered, it cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
-  salvage.zs            SurvWallPipe (ednum 20023): 64-unit voxel pipe segment along a wall (Radius 31,
+  salvage.zs            SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
   weapons.zs            SurvTool (melee weapon base for tools that get more uses later) and
@@ -191,31 +193,39 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (24 / 255, ~9%; a subclass's DropItem replaces the inherited list). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
   exit.zs               SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
-  door.zs               SurvBlastDoor (ednum 20009, voxel SVDO): an actor door that slides up when used.
+  door.zs               SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   aftermath.zs          SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
   lights.zs             SurvCeilingLight (ednum 20107): invisible, hangs under the ceiling (DROP 6, at most MAX_HANG 120
                         above the floor) with one dynamic point light (radius from its height, max 255). arg0 kind 0
                         fluorescent / 1 red emergency / 2 elevator car; arg1 mode 0 steady / 1 flickering (shot up) /
                         2 off until SurvGenerator.PowerOn() / 3 flickering until then. Point lights shine through walls
-                        (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light
+                        (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light.
+                        Hooks for visible fixtures: Place() (where it hangs), LightDrop() (light below the actor),
+                        LightChanged(on), virtual LightColor(). SurvLobbyLight (ednum 20108, a SurvCeilingLight):
+                        the MAP02 lobby fixture, a square LED flush mount (two nested glowing acrylic rings, 56 units,
+                        after references/lobby_light/overhead.jpg) hung MODEL_H under the ceiling, warm light where a
+                        SurvCeilingLight would hang. Mesh SVLL (make_models.py lobby_light, the first model built
+                        directly as OBJ geometry; colours sampled from PixelLab renders in references/lobby_light/pixellab/): A lit,
+                        B off, C / D shot up (arg1 MODE_FLICKER: bullet holes, dead LEDs on one side, inner ring askew off two rods) lit / off;
+                        the flicker swaps the frames. Not breakable
   effects.zs            SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks.
                         SurvFire (20051, arg0 size 0-2): additive flame particles (SVFLA0), embers, dark smoke,
-                        a flickering light (LF_DONTLIGHTACTORS: a voxel is lit as a whole, so a fire on a truck
+                        a flickering light (LF_DONTLIGHTACTORS: a model takes the light as a whole, so a fire on a truck
                         would light the entire truck), crackle loop (vile/firecrkl) unless `quiet`
-  vehicles.zs           SurvMilitaryTruck (20080): 224-long voxel cargo truck (SVTK; arg0 0 burnt, 1 canvas
+  vehicles.zs           SurvMilitaryTruck (20080): 224-long cargo truck model (SVTK; arg0 0 burnt, 1 canvas
                         burnt away, 2 on its side; arg1 1 = not burning). Not solid: spawns 3 SurvTruckBlockers
                         (solid, shootable, invulnerable, invisible) along its length, and its own SurvFires
                         at model-space points (ModelPoint). Upright trucks: tailgate down, rear canvas rolled
-                        up, a SurvMilitarySupplyBox (20081, voxel SVMB, loot military_water + ExtraLoot
+                        up, a SurvMilitarySupplyBox (20081, model SVMB, loot military_water + ExtraLoot
                         military_rations = always water and food) on the bed; the rear blocker's `proxy`
-                        forwards use and the look prompt to it. SurvTunnelHeadwall (20082, voxel SVTH): the
+                        forwards use and the look prompt to it. SurvTunnelHeadwall (20082, model SVTH): the
                         concrete face over MAP01's road tunnel mouth (not solid, NOGRAVITY, UDMF height).
-                        SurvFence (20083, voxel SVFN; arg0 = frame: per length in FENCE_LENGTHS 64/60/63
+                        SurvFence (20083, model SVFN; arg0 = frame: per length in FENCE_LENGTHS 64/60/63
                         intact / damaged / RESTRICTED sign, 9 = end post; post on the actor, fence runs to
                         its right seen from the front) and SurvFenceGate (20084, SVFG: the rammed road gate).
                         Drawing only (NOBLOCKMAP); the map lines under them block
-  nature.zs             MAP01 canyon-floor scatter, voxel, arg0 = model (frame), angle varies it:
+  nature.zs             MAP01 canyon-floor scatter, 3D models, arg0 = model (frame), angle varies it:
                         SurvBoulder 20085 (SVBO, 6 variants, solid; radius/height per variant in RADII/HEIGHTS;
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
@@ -240,14 +250,14 @@ fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfo
                         survhudnum (HUD numbers)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
                         (tools/make_standalone.py); icons/<SPR>ICON: item inventory icons rendered from the
-                        pickup voxel models (tools/make_pickups.py)
+                        pickup models (make_models.py Mesh.save(icon=True))
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
                         marker, defbinds.txt default keys (tools/make_standalone.py)
 dist/                   built packages (git-ignored)
 recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
-                        to its folder; make_sprites / make_voxels / import_pistol write through sprite_path(), which
+                        to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
                         refuses a prefix not in its DIRS: add new prefixes there
 sounds/                 generated sound effects (tools/make_sounds.py, 22050 Hz 16-bit mono .wav, SV* lump
                         names <= 8 chars, fixed seed per name; --list shows them)
@@ -256,7 +266,12 @@ SNDINFO.txt             logical names surv/* -> those lumps; code plays the logi
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
                         swing door creak / locked rattle, generator sparks + looping hum, wall-pipe salvage.
                         New sound: add it to make_sounds.py, run it, add a line here
-textures/               generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
+textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
+                        facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
+                        restroom_tiles, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
+                        finds them by file name anywhere under textures/. Generators write through
+                        sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
+                        (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
                         concrete, SVCONC1-3 the same with windows (MAP01: FRONT_WINDOW_TIERS / SIDE_WINDOW_TIERS in build_map01.py,
                         front all the way across, side walls all the way up); SVTILEW / SVTILEF restroom wall
                         tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
@@ -265,19 +280,38 @@ textures/               generated wall textures by tools/make_textures.py: SVCON
                         SVPAVE concrete paving slabs, SVDUCT / SVDUCTF ventilation duct sheet steel,
                         SVELCAR / SVELFLR / SVELCEI elevator car wall (64x112: one tile floor to ceiling, handrail),
                         rubber floor, light-panel ceiling
+                        SVDESERT (MAP01 canyon floor, build_map01 SAND): 1024x1024 cracked desert earth, not from
+                        make_textures: tools/import_desert_floor.py composes it from four PixelLab tiles
+                        (references/desert/pixellab/floor_*.png, git-ignored, made from references/desert/floor.jpg;
+                        SOURCES picks the four that match): edge outlines stripped, cracks softened, colours matched,
+                        each made seamless, then an 8x8 board of 128 cells (random variant, random mirroring) with
+                        noise-warped borders, so the floor repeats only every 1024 units and shows no grid
+                        SVCARPET (MAP02 lobby floor: regions L / P / F, the side hallways Y / J, elevator hall E + alcoves A, restroom hall R; restrooms and break room keep SVTILEF): 512x512 grey loop-pile carpet planks, not from
+                        make_textures: tools/import_lobby_floor.py builds it from four PixelLab carpet tiles
+                        (references/lobby_floor/pixellab/carpet_0..3.png, git-ignored, made from
+                        references/lobby_floor/carpet.jpg): outlines stripped, speckle calmed (CONTRAST, blur along the
+                        stripes), each design its own grey (TONES), laid as staggered 128x32 planks with dark joints
                         SVLOBBY (MAP02 walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
                         form-tie holes, not from make_textures: tools/import_lobby_wall.py builds it from PixelLab art
                         (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
-                        references/walls/concrete_lobby.jpg), fixing the edge seam and warming the colour
-voxels/<object>/        voxel models (KVX) drawn in place of sprite frames, one folder per object like sprites/
-  VOXELDEF.txt          (voxels/bandage/, voxels/locker/...; VOXELDEF names each by its full path).
-                        make_voxels / make_pickups write through sprite_dirs.voxel_path() (DIRS, plus ITEM_DIRS
-                        for the voxel-only item pickups)
-meshes/<object>/        OBJ meshes made from the voxel models by tools/make_meshes.py (vengi-voxconvert, "greedy
-                        texture" mesher): <name>.obj + <name>.png (texture atlas, the skin) + _n (normal) / _s
-                        (specular) / _b (brightmap) maps. meshes/gldefs.txt = their materials (GLDEFS includes it)
-MODELDEF.txt            generated by make_meshes.py: every VOXELDEF frame drawn as its mesh (the engine prefers a
-                        model over the voxel), for every class whose states use the sprite. Don't edit by hand
+                        references/walls/concrete_lobby.jpg), fixing the edge seam, warming the colour and deepening the
+                        seams between the panels (SEAM_PROFILE: dark 2-texel groove, shadowed lip, lit edge)
+materials/<object>/     material maps for every textures/ texture except the skybox faces, by tools/make_materials.py,
+                        in the same folder names as textures/<object>/ (materials/lobby_wall/svlobby_n.png; the texture
+                        itself stays in textures/, where the engine finds wall textures; maps no texture writes any more
+                        are deleted on each run): <name>_n (normal), _s (specular), _m (metallic),
+                        _r (roughness), _ao (ambient occlusion), derived
+                        from the texture (height = brightness, wrapping: they tile; PROFILES per texture prefix: metal,
+                        roughness, bump / AO strength; glass, grout and rust texels detected). materials/gldefs.txt (GLDEFS
+                        #includes it) names one workflow's maps: the engine uses specular OR metallic/roughness/ao, not
+                        both. Default --workflow pbr (darker than the plain look: PBR conserves energy); --workflow specular
+                        switches. Rerun it after changing or adding a texture (~2 s; new prefix -> add a PROFILES entry)
+meshes/<object>/        every 3D model, one folder per object like sprites/: <spr><frame>.obj (e.g. locker/svlka.obj =
+                        sprite SVLK frame A) + <name>.png (texture atlas, the skin) + _n (normal) / _s (specular) / _b
+                        (brightmap) maps. meshes/gldefs.txt = their materials (GLDEFS includes it). tools/make_models.py
+                        writes them through sprite_dirs.mesh_path() (DIRS, plus ITEM_DIRS for the item pickups)
+MODELDEF.txt            generated by make_models.py from the meshes on disk: every <spr><frame>.obj for every class
+                        whose states use that sprite. Don't edit by hand
 GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, elevator display / buttons, and the
                         Freedoom stand-ins (TechLamp, Column, zombie gunfire, fireballs, lost soul, teleport fog,
                         barrel blast: the game lights them itself, no engine add-on package needed);
@@ -285,9 +319,10 @@ GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, el
 maps/MAP01.wad          the canyon outside the facility (start of the game), generated by tools/build_map01.py
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
-tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_skybox.py, build_map.py, build_map01.py,
+tools/                  make_sprites.py, make_textures.py, make_models.py, make_skybox.py, build_map.py, build_map01.py,
                         build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
-                        import_pistol.py, import_wrench.py, import_lobby_wall.py, make_meshes.py, make_pickups.py, make_sounds.py, sprite_dirs.py (sprite folder map)
+                        import_pistol.py, import_wrench.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, make_materials.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
+                        pngio.py (PNG read / write shared by the tools)
                         (pure-stdlib Python, except make_sounds.py: numpy + scipy; build_ipk3.py leaves them out)
 ```
 
@@ -344,7 +379,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 
 ## Placing props (placement.zs)
 - A `SurvPlaceableItem` (usable, StackSize 1, goes on the hotbar) starts placement mode when used:
-  `SurvivorPlayer.StartPlacing` spawns its ghost (tinted voxel model with a floor arrow showing
+  `SurvivorPlayer.StartPlacing` spawns its ghost (tinted model with a floor arrow showing
   the front). `UpdatePlacement` (every tic) puts it where the crosshair meets the floor (in
   front of walls, within PLACE_RANGE 128), facing the player + `placeYaw`, and tests the spot
   (floor step <= 24, headroom, no wall in between, `TestMobjLocation` with the ghost briefly
@@ -353,7 +388,8 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   attack (`surv_place_confirm`) and alt attack (`surv_place_cancel`) while placing. Using the same
   hotbar slot again, another slot, dying or changing maps cancels. Placing uses up one item.
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
-  Spawn state is the ghost frames, and models (see `crafting_tables()` in make_voxels.py).
+  Spawn state is the ghost frames, and models (Mesh.save(ghost=(r, g, b)) in make_models.py writes a tinted, all-lit ghost copy;
+  the crafting table's are meshes/crafting_table/svcga / svcgb).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crates, desks, trash cans, a few TEST_BED floor pickups.
   Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 4 Scrap Metal + 2 Wood Planks.
 
@@ -431,11 +467,11 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   an open-air cutting (SVROAD floor, concrete retaining walls, light TUNNEL_LIGHT[0]); ring 2 by a thin
   "portal" strip (PORTAL_D) + "tunnel2", both sky-ceilinged with 3D-floor roofs from TUNNEL_H up to the
   terrace (ctl4 / ctl6). The tunnel ends in rock at ring 3. The tunnel1 / portal line is blocking.
-  GZDoom draws the portal slab's canyon-facing side unlit (black whatever the light), so a voxel
+  GZDoom draws the portal slab's canyon-facing side unlit (black whatever the light), so a model
   SurvTunnelHeadwall stands 1 unit in front of it (inside the slab its light would be the control
   sector's, untinted at night). `tunnel_things()`: the overturned burning truck straddling the portal,
   cab toward the player (its blockers close the road), dead marines, blood, scrap.
-  Voxel actors don't take the fires' light (LF_DONTLIGHTACTORS), so keep the cutting's sector light high.
+  Model actors don't take the fires' light (LF_DONTLIGHTACTORS), so keep the cutting's sector light high.
 - The road comes out of the cutting north ("road" sector) into a parking lot (LOT_X, LOT_Y): a plain
   asphalt "lane" up the middle (LANE_HW) and two "lot" sectors with SVPARK stalls. All are notched into
   the arena polygon's south side (floor 0, sky). LOT_X / LOT_Y must stay multiples of 96 / 384 so the
@@ -443,7 +479,7 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   or near the lot.
 - Chain-link fence (`fence_things()`): two runs from the cutting's mouth (MOUTH_Y) up the road sides,
   along the lot's south, outer and north edges to the lane, which stays open to the walkway. Each side
-  uses the FENCE_LENGTHS model that divides it evenly (make_voxels.py builds the same lengths); fronts
+  uses the FENCE_LENGTHS model that divides it evenly (meshes/fence/ has the same lengths); fronts
   face out. The lot / road / lane-south lines against "arena" are `blocking`. The gate stands at the
   mouth, both leaves knocked flat onto the road in front of the wreck.
 - Canyon floor scatter (`scatter_things()`, SCATTER counts, fixed seed): boulders in the outer ring
@@ -478,9 +514,8 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   "O". Teleport_NewMap only fires when crossed from the line's front side, so the generator
   makes H the front.
 - Map-change lines in hub maps must be `repeatspecial`: a walk-over line clears its special after
-  firing once, and the hub keeps that, so going back the way you came would do nothing. Vestibule -> 1280x896 lobby (pillars, recessed
-  TLITE6_1 light panels, two shot-up / flickering; the panels' ceilings are lightceiling 255 absolute,
-  the light under them is their SurvCeilingLights) with seating groups, coffee tables, plants ->
+  firing once, and the hub keeps that, so going back the way you came would do nothing. Vestibule -> 1280x896 lobby (pillars, flat
+  CEIL3_5 ceiling with SurvLobbyLight fixtures at PANELS, two shot-up / flickering) with seating groups, coffee tables, plants ->
   14-segment front desk on an 8-unit staff platform. Behind the desk, in the lobby's north wall, an
   EMPLOYEES ONLY swing door (KITCHEN_DOOR, the restroom door again, line id 3; its doorway is D/G too)
   opens on the staff break room ("K", KITCHEN_X / KITCHEN_S..KITCHEN_N, `kitchen_things()`): counter run
@@ -497,16 +532,18 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
   (x -880, y DUCT_MECH 992-1040). The lobby end stands open (not in VENT_IDS: not blocking) with a SurvFallenVentCover on the floor
   in front and a searchable dead marine + blood beside it (hints); the mechanical room's end has a breakable
   SurvVentCover. The opening lines are dontpegtop + dontpegbottom so the
-  wall strips above / below line up with the room's wall; X0 is -976 for the duct. Things are (x, y, angle, type, arg0[, height or None[, arg1]]); `chair_row` gives the
+  wall strips above / below line up with the room's wall; every two-sided line between different ceiling
+  heights (doorways, hallway openings) is dontpegtop too, so the SVLOBBY panels above it continue the wall's
+  (walls draw from the ceiling down; an upper texture would otherwise start at the opening's top). X0 is -976 for the duct. Things are (x, y, angle, type, arg0[, height or None[, arg1]]); `chair_row` gives the
   seat at the row's right end (seen from the front) arg0 1.
-  Off the lobby's north wall, either side of the desk (signs above): left hallway -> elevator hall
+  Off the lobby's north wall, either side of the desk (signs above): left hallway ("Y") -> elevator hall
   ("E", red emergency light via SECTOR_EXTRA lightcolor) with six elevators in 64x32 alcoves ("A"); the
   north one at ELEV_CAR_X (-384) works: its alcove opens (line ELEV_CAR_ID 7) onto a 64x64 car ("C", dark
   until the doors open) with the floor buttons on its east wall,
-  right hallway -> restroom hall ("R") -> men's ("M") and women's ("N", its light flickers) rooms through
+  right hallway ("J") -> restroom hall ("R") -> men's ("M") and women's ("N", its light flickers) rooms through
   96-high doorways split in half ("D" hall side, "G" room side); the D/G line is the swing door's
   blocking line (UDMF `id` from DOOR_IDS, looked up by x). Every DOOR_IDS door needs its own
-  SurvSwingDoor thing, placed once (restroom_things places only the restroom ones). Both side hallways are 80 wide (ELEV_HALL_X / REST_HALL_X). Each restroom: three stalls on the north wall (`stalls()`; toilets only in
+  SurvSwingDoor thing, placed once (restroom_things places only the restroom ones). Both side hallways are 80 wide (ELEV_HALL_X / REST_HALL_X), regions of their own lit like the lobby (160, no tint) so the carpet runs on without a seam. Each restroom: three stalls on the north wall (`stalls()`; toilets only in
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).
@@ -530,43 +567,54 @@ tools/                  make_sprites.py, make_textures.py, make_voxels.py, make_
 - `SurvDead*` (ednums 20030-20040) spawn the real monster frozen on its last death/gib frame:
   no kill count, not solid or shootable, not raisable by Arch-viles (`bCorpse` cleared).
 - Also used: SurvCorpse (searchable marine) and Doom gore things (10, 24, 79, 80, 81).
-  Corpses/gore use Doom sprites (not voxels).
+  Corpses/gore use Doom sprites (not 3D models).
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
-  `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby panel, the elevator hall's red
+  `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on with the power), both restrooms, the mechanical room. Sectors keep a dimmer base
   light (no special 65 flicker any more); with dynamic lights off (r_dynlights 0; gl_lights is not the toggle) the
   rooms are darker but playable. A new map: put a SurvCeilingLight under each fixture.
 
-## Voxel props
-- **Every placeable world object gets voxel models** (one per visual state), not just a sprite.
-  Keep the SV sprite as fallback and editor preview, except for the item pickups.
-- **Item pickups** (materials, food, water, medical, kits) are voxels too: tools/make_pickups.py builds
-  them at 2 voxels per map unit (VOXELDEF `Scale = 0.5`) with no sprite images (a sprite name can
-  exist only in VOXELDEF; check_assets.py counts those), and renders each model into its 32x32
-  inventory icon (graphics/icons/<SPR>ICON, ray-cast from above the front-right). New item: add a
-  builder to PICKUPS, a VOXELDEF line, Inventory.Icon "<SPR>ICON". The crafting table kit (SVCI)
-  is the placed table's model (svcta.kvx) at half scale. Weapon pickups stay sprites.
-- VOXELDEF maps a sprite frame to a KVX model; the actor (and looting) is unchanged, only drawing.
-  The mapping is by sprite name, so **every actor needs its own sprite name**: two classes sharing
-  one (the bandage and blast door both used SVBD) makes the other draw as that model. The blast door is SVDO.
-  tools/make_voxels.py builds them in model space x = left->right from the front, y = back->front,
-  z = up; the front faces the actor's angle (map angle). One voxel = one map unit.
+## 3D models (props and item pickups)
+- **Every placeable world object and item pickup is a 3D model** (OBJ in meshes/, one per visual state),
+  made by **tools/make_models.py**, which writes the geometry straight to OBJ: no voxels, no converter.
+  For a new prop or item, generate the OBJ, its skin texture and its maps (_n normal, _s specular, _b
+  brightmap) and the material (meshes/gldefs.txt) with it; MODELDEF is regenerated from the meshes on disk.
+  `python tools/make_models.py` builds every entry in MODELS (`make_models.py lobby_light` one, `--list`,
+  `--defs-only` only MODELDEF / materials / missing sprites). Pure stdlib.
+- **Every mesh frame needs a sprite image too**: the engine replaces a map thing whose sprite has no frames
+  with its red "!" Unknown actor ("X at (x, y) has no frames" in the log) and never looks up the model; a
+  thing spawned from code isn't checked, so a code-spawned test can miss it. Each run, `ensure_sprites`
+  renders a front view (1 pixel per map unit) into sprites/<object>/ for every mesh frame that has no image
+  (item pickups, damaged copies, new models saved without sprite=True); these are also the editor previews.
+- Writing a model: a builder function makes a `Mesh` (model space: x left -> right seen from the front,
+  y back -> front, z up, map units, the actor's position at the origin, z 0 = bottom; the front faces the
+  actor's angle) from `quad`, `box`, `cylinder`, `square_ring` (mitred frame, strips on its bottom),
+  `move` / `rotate` (parts from an index on) and `mark` (round decals: bullet holes, scorch), each face with
+  a `Surface` (colour or fn(fu, fv, p) texture function, noise, spec, glow, height). `Mesh.save(name, ...)`
+  bakes each face into its own atlas patch (DENSITY texels per unit) and writes the files; options:
+  `sprite=True` (front-view fallback / editor sprite in sprites/<object>/), `icon=True` (32x32 inventory icon
+  graphics/icons/<SPR>ICON, from above the front-right), `cracks="cde"` (three damaged copies for
+  SurvBreakable, progressive: every crack is planned once and each stage shows more of it, so cracks grow
+  instead of jumping around), `ghost=(r, g, b)` (placement ghost). Register the builder in MODELS; add the sprite prefix
+  to sprite_dirs.py DIRS (ITEM_DIRS for an item pickup).
+- Brightmaps come from `Surface(glow=True)`, specular from `Surface.spec` (default guessed from the colour),
+  normals from `Surface.height` (default the texel brightness).
+- **The 1.2 stretch stays**: every MODELDEF block is `Scale 1 1 1.2` (+ AngleOffset 90). Sprites draw 1.2x
+  tall in the engine, OBJ models don't; the older models (first built as voxel models, then converted and
+  baked into map units) were made to match their voxel / sprite look, so every model, new ones too, gets the
+  same stretch, and props placed on each other at UDMF heights line up. Design heights in map units as
+  before: an 8-unit model draws 9.6 tall (SurvLobbyLight MODEL_H).
+- Those older models (everything except meshes/lobby_light) have no builder any more: their OBJ / skin / maps
+  are the source, except their damage frames, which `make_models.py cracks` rebuilds from the intact mesh
+  (LEGACY_CRACKS: intact -> first cracked frame letter). Change one by rebuilding it in make_models.py (or edit the files). The crafting table kit
+  (SVCI) is the placed table (svcta) at half size. Weapon pickups stay sprites.
+- MODELDEF maps by sprite name, so **every actor needs its own sprite name**: two classes sharing one
+  (the bandage and blast door both used SVBD) makes the other draw as that model. The blast door is SVDO.
 - The model's collision is still the actor's Radius/Height box (the open locker's door isn't solid).
-- Animated props: one model per frame (the trash can flap: `trash_can(name, angle)` rotates the flap
-  about its hinge). `sprite_from()` in make_voxels.py writes a front-projected fallback sprite per model.
-- Don't use `Bright` on a voxel state (the whole model goes fullbright); use a GLDEFS light instead.
-- **Meshes** (tools/make_meshes.py): the voxels are also converted to OBJ meshes in meshes/, and MODELDEF.txt makes
-  the engine draw those instead (VOXELDEF stays as the fallback). After changing voxels (make_voxels.py /
-  make_pickups.py), rerun `python tools/make_meshes.py` (~40 s; `--only svcra ...` for a few models,
-  `--defs-only` to rewrite MODELDEF / materials). Needs vengi-voxconvert: D:/vengi/voxconvert-install/voxconvert/
-  (v0.7.1, github.com/vengi-voxel/vengi win-voxconvert.zip), or --vengi / VENGI. Mesh axes: x right, y up,
-  z = the model's front; MODELDEF AngleOffset 90 (MESH_ANGLE_OFFSET), Scale z x1.2 (PIXEL_STRETCH: OBJ models skip the 1.2
-  pixel stretch voxels and sprites get, so unscaled they draw short and props placed on them float) and ZOffset -1.2 (vengi lifts the base to
-  y = 1) line them up with the voxels (checked against voxel screenshots: desk / counter runs, elevator buttons
-  not mirrored). Brightmaps only for the models in EMISSIVE (by folder + frame, matched on the colours
-  make_voxels.py paints lit parts with: screens, LEDs, the elevator display / buttons, the running microwave,
-  the placement ghost); a new lit model needs an entry there. Specular comes from colour (grey steel shiny,
-  wood / cloth / rust dull), normals from the atlas brightness. Startup is slower (272 OBJs are parsed).
+- Animated props: one model per frame.
+- Don't use `Bright` on a model state (the whole model goes fullbright); use glow surfaces (brightmap) or a
+  GLDEFS light.
+- Startup is slower (281 OBJs are parsed).
 
 ## Conventions
 - Class prefix `Surv`, sprite prefix `SV`, editor numbers 20000+.

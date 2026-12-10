@@ -1,4 +1,4 @@
-"""Turn the PixelLab lobby wall into the game texture textures/SVLOBBY.png.
+"""Turn the PixelLab lobby wall into the game texture textures/lobby_wall/svlobby.png.
 
 Run from anywhere:  python tools/import_lobby_wall.py
 Pure standard library. Source: references/walls/pixellab/concrete_lobby_0.png
@@ -13,18 +13,28 @@ Fixes made here:
     (column / row 63), so every seam looks the same and the tile repeats cleanly;
   - the colour moves from PixelLab's cool blue-grey to the reference's warm grey
     (TARGET), and the contrast is softened (CONTRAST) so it reads as concrete
-    rather than steel plate.
+    rather than steel plate;
+  - the seams between the formwork panels are deepened (SEAM_PROFILE): a dark groove
+    two texels wide with a shadowed lip on one side and a lit edge on the other, so
+    the cracks between the panels read from across the lobby.
 """
 import os
 import struct
+import sys
 import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sprite_dirs import texture_path  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "references", "walls", "pixellab", "concrete_lobby_0.png")
-OUT = os.path.join(ROOT, "textures", "SVLOBBY.png")
+OUT = texture_path("SVLOBBY")
 
 TARGET = (148, 146, 141)    # mean colour of the result: warm light concrete
 CONTRAST = 0.8              # deviations from the mean are scaled by this
+SEAMS = (63, 127)           # the dark line of each seam (column and row): the panel edges
+# brightness factor by offset from a seam's dark line: shadowed lip, groove, lit edge
+SEAM_PROFILE = {-1: 0.8, 0: 0.32, 1: 0.5, 2: 1.18}
 
 
 def read_png(path):
@@ -78,6 +88,29 @@ def write_png(path, px):
         f.write(png)
 
 
+def deepen_seams(px):
+    """Darken the seams' grooves (SEAM_PROFILE). Where a column and a row seam cross,
+    the darker factor wins (a lit edge only shows away from the other seam's groove)."""
+    h, w = len(px), len(px[0])
+
+    def factor(i, n):
+        for s in SEAMS:
+            d = (i - s + n // 2) % n - n // 2        # offset from this seam, wrapping the tile
+            if d in SEAM_PROFILE:
+                return SEAM_PROFILE[d]
+        return 1.0
+    out = []
+    for y in range(h):
+        fy = factor(y, h)
+        row = []
+        for x in range(w):
+            fx = factor(x, w)
+            f = min(fx, fy) if min(fx, fy) < 1 else max(fx, fy)
+            row.append(tuple(max(0, min(255, round(v * f))) for v in px[y][x]))
+        out.append(row)
+    return out
+
+
 def main():
     w, h, px = read_png(SRC)
     assert (w, h) == (128, 128), (w, h)
@@ -91,7 +124,7 @@ def main():
 
     mean = [sum(p[i] for r in px for p in r) / (w * h) for i in range(3)]
     out = [[tuple(max(0, min(255, round(TARGET[i] + (p[i] - mean[i]) * CONTRAST))) for i in range(3)) for p in r] for r in px]
-    write_png(OUT, out)
+    write_png(OUT, deepen_seams(out))
     print("wrote", OUT)
 
 

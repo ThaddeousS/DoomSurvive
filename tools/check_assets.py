@@ -12,7 +12,7 @@ Run:  python tools/check_assets.py [--strict] [--summary]
 Exit code 1 while anything is left, 0 when clean.
 
 "Ours" = files in this folder (textures/, flats/, graphics/, sprites/, sounds/, music/,
-fonts/, voxels/), our SNDINFO / TEXTURES / GLDEFS / MAPINFO definitions and our ZScript
+fonts/, meshes/), our SNDINFO / TEXTURES / GLDEFS / MAPINFO definitions and our ZScript
 classes. Also allowed: generic engine content from uzdoom.pk3 (its own textures,
 graphics, sprites, fonts, base classes). Not allowed: Doom / Heretic / Hexen / Strife /
 Chex game classes, their editor numbers, and texture / sound / music / sprite / font
@@ -24,7 +24,7 @@ Checked:
   zscript/**.zs      sounds (calls and *Sound properties), state sprites, inventory icons,
                      fonts, textures drawn by name, game classes (inherited or named)
   recipes.txt, loot.txt, waves.txt   item / monster classes
-  GLDEFS, VOXELDEF, MENUDEF          classes, sprites, graphics they name
+  GLDEFS, MODELDEF, MENUDEF          classes, sprites, meshes, graphics they name
 """
 import argparse
 import os
@@ -111,9 +111,9 @@ def gather_ours():
     if os.path.exists(tx):
         o["textures"] |= {m.upper() for m in re.findall(r'(?im)^\s*(?:wall|flat|texture|graphic|sprite)\s+"?(\w+)', read(tx))}
     o["sprites"] = {n[:4] for n in our_files("sprites")}
-    vd = os.path.join(ROOT, "VOXELDEF.txt")
-    if os.path.exists(vd):  # a sprite may exist only as voxel models (the item pickups)
-        o["sprites"] |= {m[:4].upper() for m in re.findall(r'(?m)^\s*(\w{5,6})\s*=', read(vd))}
+    md = os.path.join(ROOT, "MODELDEF.txt")
+    if os.path.exists(md):  # a sprite may exist only as 3D models (the item pickups)
+        o["sprites"] |= {m.upper() for m in re.findall(r'(?im)^\s*FrameIndex\s+(\w{4})\s', read(md))}
     o["fonts"] = {d.upper() for d in os.listdir(os.path.join(ROOT, "fonts"))} if os.path.isdir(os.path.join(ROOT, "fonts")) else set()
     o["music"] = our_files("music")
     o["sounds"] = set()
@@ -352,12 +352,15 @@ def check_defs(ours, eng):
         text = strip_comments(read(gl))
         for m in re.finditer(r"(?im)^\s*object\s+(\w+)", text):
             check_class(m.group(1), "GLDEFS.txt:%d" % line_of(text, m.start(1)), ours, eng)
-    vx = os.path.join(ROOT, "VOXELDEF.txt")
-    if os.path.exists(vx):
-        text = strip_comments(read(vx))
-        for m in re.finditer(r"(?m)^\s*(\w{4})\w*\s*=", text):
-            if m.group(1).upper() not in ours["sprites"]:
-                flag("sprite", m.group(1).upper(), "VOXELDEF.txt:%d" % line_of(text, m.start(1)))
+    mdl = os.path.join(ROOT, "MODELDEF.txt")
+    if os.path.exists(mdl):
+        text = strip_comments(read(mdl))
+        for m in re.finditer(r"(?im)^\s*Model\s+(\w+)\s*\{(.*?)\}", text, re.S):
+            check_class(m.group(1), "MODELDEF.txt:%d" % line_of(text, m.start(1)), ours, eng)
+            path = re.search(r'(?i)\bPath\s+"([^"]+)"', m.group(2))
+            for f in re.findall(r'(?i)\b(?:Model|Skin)\s+\d+\s+"([^"]+)"', m.group(2)):
+                if path and not os.path.isfile(os.path.join(ROOT, path.group(1), f)):
+                    flag("mesh", path.group(1) + "/" + f, "MODELDEF.txt:%d" % line_of(text, m.start(1)))
     md = os.path.join(ROOT, "MENUDEF.txt")
     if os.path.exists(md):
         text = strip_comments(read(md))

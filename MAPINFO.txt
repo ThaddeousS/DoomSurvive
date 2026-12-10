@@ -105,6 +105,7 @@ DoomEdNums
 	20105 = SurvFallenVentCover
 	20106 = SurvElevatorButtons
 	20107 = SurvCeilingLight
+	20108 = SurvLobbyLight
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).

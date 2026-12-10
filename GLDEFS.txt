@@ -291,5 +291,8 @@ skybox SVSKYN
 	SVKNN SVKNE SVKNS SVKNW SVKNT SVKNB
 }
 
-// mesh materials (tools/make_meshes.py)
+// mesh materials (tools/make_models.py)
 #include "meshes/gldefs.txt"
+
+// texture materials (tools/make_materials.py)
+#include "materials/gldefs.txt"

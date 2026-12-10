@@ -1,6 +1,6 @@
 // MAP02's mechanical / janitor room (behind a locked steel swing door off the lobby):
 // a wrecked backup generator that still spits sparks, lockers, janitorial gear.
-// All voxel props (models from tools/make_voxels.py, utility_props()).
+// All 3D model props (meshes/, tools/make_models.py).
 
 // Janitor's cart: grey plastic frame, a yellow trash bag at one end, spray bottles and
 // rolls on the shelves. Searchable; searched = the bottles and rolls gone.

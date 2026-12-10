@@ -4,7 +4,7 @@ Run:  python tools/build_map02.py
 
 The player comes in from MAP01's blast door into a vestibule and steps into a big reception room: a lobby with rows of waiting
 chairs, coffee tables and potted plants, and to the north the front desk (a long
-counter of voxel segments) on a raised staff platform. Behind the desk an
+counter of model segments) on a raised staff platform. Behind the desk an
 EMPLOYEES ONLY swing door (the restrooms' SurvSwingDoor) opens on the staff break room:
 a kitchen counter along the back wall (sink, searchable cupboards, a microwave, the
 fridge) and a table with chairs (kitchen.zs).
@@ -15,10 +15,10 @@ Two hallways lead off the lobby's north wall either side of the desk: left to a 
 of six elevators (powered down: shut doors in alcoves, dark call buttons, red
 emergency light, one pair pried apart), right to the men's and women's restrooms
 (toilet stalls, toilets whose tanks can be searched, dry sinks, broken mirrors).
-Stall partitions are voxel models; blocking lines inside the room (both sides the
+Stall partitions are 3D models; blocking lines inside the room (both sides the
 same sector, no textures) give them collision.
 
-All furniture is voxel props (zscript/survival/lobby.zs, ednums 20060-20065;
+All furniture is 3D model props (zscript/survival/lobby.zs, ednums 20060-20065;
 arg0 picks a variant). The battle came through here: dead monsters, blood, a dead
 marine behind the desk, shot-out ceiling lights. Wall decals come from SurvAftermath.
 
@@ -43,11 +43,8 @@ Y0, Y1 = -416, 1408
 # (SVLOBBY: cast concrete, 64-unit formwork panels: the 192-high lobby shows three rows; tools/import_lobby_wall.py)
 REGIONS = {
     "V": (0, 128, "FLOOR0_3", "CEIL3_5", 144, "SVCONP1", None, 0, True),      # vestibule
-    "L": (0, 192, "FLAT1", "CEIL3_5", 160, "SVLOBBY", None, 0, False),       # lobby
-    "P": (0, 200, "FLAT1", "TLITE6_1", 160, "SVLOBBY", None, 0, False),      # ceiling light panels (SurvCeilingLight each)
-    "F": (0, 200, "FLAT1", "TLITE6_1", 150, "SVLOBBY", None, 0, False),      # shot-up panels (their lights flicker)
+    "L": (0, 192, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),    # lobby (carpet planks: tools/import_lobby_floor.py)
     "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "SVLOBBY", "STEP1", 0, False),  # staff platform
-    "Q": (8, 200, "FLOOR0_1", "TLITE6_1", 160, "SVLOBBY", "STEP1", 0, False), # light panels over it
     "K": (0, 112, "SVTILEF", "CEIL3_5", 144, "SVLOBBY", None, 0, False),     # staff break room
     "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (lights flicker until the power is on)
     "X": (16, 48, "SVDUCTF", "SVDUCT", 72, "SVDUCT", None, 0, True),          # ventilation duct (32 high: crouch)
@@ -55,21 +52,21 @@ REGIONS = {
     "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
     "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
     "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
-    "E": (0, 128, "FLAT1", "CEIL3_5", 128, "SVLOBBY", None, 0, False),        # elevator hallway + hall
-    "A": (0, 112, "FLAT1", "CEIL3_5", 128, "DOORSTOP", None, 0, True),          # elevator door alcoves
+    # the side hallways off the lobby: its carpet and its light (no emergency tint), so
+    # the floor runs on from the lobby with no visible line; the halls past them keep theirs
+    "Y": (0, 128, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),     # hallway to the elevators
+    "J": (0, 128, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),     # hallway to the restrooms
+    "E": (0, 128, "SVCARPET", "CEIL3_5", 128, "SVLOBBY", None, 0, False),     # elevator hall
+    "A": (0, 112, "SVCARPET", "CEIL3_5", 128, "DOORSTOP", None, 0, True),       # elevator door alcoves
     "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when powered)
-    "R": (0, 128, "FLAT1", "CEIL3_5", 136, "SVLOBBY", None, 0, False),        # restroom hallway + hall
+    "R": (0, 128, "SVCARPET", "CEIL3_5", 136, "SVLOBBY", None, 0, False),     # restroom hall
     "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
     "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
     "M": (0, 128, "SVTILEF", "CEIL3_5", 120, "SVTILEW", None, 0, False),       # men's room
     "N": (0, 128, "SVTILEF", "CEIL3_5", 112, "SVTILEW", None, 0, False),       # women's room (its light flickers)
 }
 # extra sector properties: the elevators run on emergency lighting
-SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494},
-                # lit panels glow (the floor under them is lit by their SurvCeilingLight)
-                "P": {"lightceiling": 255, "lightceilingabsolute": True},
-                "Q": {"lightceiling": 255, "lightceilingabsolute": True}}
-PANEL_TRIM = "SHAWN2"         # the 8-unit lip around a recessed light panel
+SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494}}
 VEST_S = -160
 HALL_S = -416                 # the hall behind the blast door runs VEST_S..HALL_S (x -64..64)
 LOBBY_N = 896                 # the lobby's north wall
@@ -133,7 +130,7 @@ def region_at(x, y):
     if -64 <= cx < 64 and HALL_S <= cy < HALL_S + 32:
         return "O"
     if ELEV_HALL_X[0] <= cx < ELEV_HALL_X[1] and LOBBY_N <= cy < ELEV_S:           # hallway to the elevators
-        return "E"
+        return "Y"
     if -608 <= cx < -192 and ELEV_S <= cy < ELEV_N:
         return "E"
     for ax in ELEV_ALCOVES:
@@ -142,7 +139,7 @@ def region_at(x, y):
     if ELEV_CAR_X <= cx < ELEV_CAR_X + 64 and ELEV_N + 32 <= cy < ELEV_N + 96:
         return "C"
     if REST_HALL_X[0] <= cx < REST_HALL_X[1] and LOBBY_N <= cy < REST_HALL[0]:      # hallway to the restrooms
-        return "R"
+        return "J"
     if 192 <= cx < 608 and REST_HALL[0] <= cy < REST_HALL[1]:
         return "R"
     if REST_HALL[1] <= cy < REST_S and (MENS_DOOR[0] <= cx < MENS_DOOR[1] or WOMENS_DOOR[0] <= cx < WOMENS_DOOR[1]):
@@ -158,15 +155,10 @@ def region_at(x, y):
         if px - 32 <= cx < px + 32 and 256 <= cy < 320:
             return "#"
     staff = -288 <= cx < 288 and 576 <= cy < 800
-    for lx, ly, broken in PANELS:
-        if lx - 32 <= cx < lx + 32 and ly - 32 <= cy < ly + 32:
-            if staff:
-                return "Q"
-            return "F" if broken else "P"
     return "S" if staff else "L"
 
 
-# recessed ceiling light panels (centre x, y, shot up?)
+# lobby ceiling lights, SurvLobbyLight fixtures under the flat ceiling (centre x, y, shot up?)
 PANELS = [(x, y, (x, y) in ((224, 160), (-448, 384))) for x in (-448, -224, 0, 224, 448) for y in (160, 384)]
 PANELS += [(x, 704, False) for x in (-192, 0, 192)]
 
@@ -186,6 +178,7 @@ GENERATOR, JANITOR_CART, JANITOR_SHELF, MOP_BUCKET, WET_FLOOR_SIGN = range(20090
 VENT_COVER = 20104
 FALLEN_VENT_COVER = 20105
 CEILING_LIGHT = 20107                                         # SurvCeilingLight: arg0 kind, arg1 mode
+LOBBY_LIGHT = 20108                                           # SurvLobbyLight: the visible lobby fixture, arg1 mode
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_POWERED, LAMP_FLICKER_UNTIL_POWER = 0, 1, 2, 3
 CRAFTING_TABLE = 20025
@@ -261,7 +254,7 @@ def lamp(x, y, kind, mode):
 
 def light_things():
     """Dynamic lights under the light fixtures (SurvCeilingLight hangs itself under the ceiling)."""
-    t = [lamp(x, y, LAMP_PANEL, LAMP_FLICKER if broken else LAMP_STEADY) for x, y, broken in PANELS]
+    t = [(x, y, 0, LOBBY_LIGHT, 0, None, LAMP_FLICKER if broken else LAMP_STEADY) for x, y, broken in PANELS]
     # elevators: emergency lighting (none in the hallway: it would shine through into the
     # mechanical room; the hall's lamps hang on its north side, away from that room)
     t += [lamp(-512, 1200, LAMP_EMERGENCY, LAMP_STEADY), lamp(-336, 1200, LAMP_EMERGENCY, LAMP_STEADY)]
@@ -470,11 +463,15 @@ def main():
                 if O[0] > S[0]:
                     side["texturebottom"] = O[6] or S[5]
                 if O[1] < S[1]:
-                    side["texturetop"] = PANEL_TRIM if S[3] == "TLITE6_1" else S[5]
+                    side["texturetop"] = S[5]
                 return side
 
             sidedefs.append(two_sided(F, B, sd))
             ld["twosided"] = True
+            if F[1] != B[1]:
+                # the wall strip above an opening (upper texture) is drawn from the higher
+                # ceiling down, like the solid walls around it, so the panels line up
+                ld["dontpegtop"] = True
             ld["sideback"] = len(sidedefs)
             sidedefs.append(two_sided(B, F, {"sector": sec_index[back], "offsetx": world_offset(b, a)}))
             if {front, back} in ({"D", "G"}, {"W", "Z"}):      # a swing door's line: blocks while it's shut

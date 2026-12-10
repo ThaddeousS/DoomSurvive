@@ -1,5 +1,5 @@
-// Wrecked vehicles (MAP01's canyon). Voxel models from tools/make_voxels.py
-// (military_trucks()).
+// Wrecked vehicles (MAP01's canyon). 3D models in meshes/
+// (military_truck, supply_box, tunnel_headwall, fence).
 
 // Abandoned military cargo truck, burnt out and still burning. Not solid itself: a
 // square box can't cover a long truck at an angle, so it spawns SurvTruckBlockers
@@ -129,7 +129,7 @@ class SurvTruckBlocker : Actor
 	}
 }
 
-// Olive-drab military supply box (voxel SVMB; searched = lid flipped open). Found on
+// Olive-drab military supply box (model SVMB; searched = lid flipped open). Found on
 // the back of the convoy's trucks; always holds water and rations.
 class SurvMilitarySupplyBox : SurvContainer
 {
@@ -158,7 +158,7 @@ class SurvMilitarySupplyBox : SurvContainer
 	}
 }
 
-// The concrete face over MAP01's blocked road tunnel (voxel SVTH, 148 wide, 160 high).
+// The concrete face over MAP01's blocked road tunnel (model SVTH, 148 wide, 160 high).
 // Drawn geometry, not a wall: it stands in front of the mouth's 3D-floor roof, whose
 // side the renderer draws unlit. Placed at the portal line, facing the canyon, with
 // UDMF height = the tunnel roof.
@@ -180,9 +180,9 @@ class SurvTunnelHeadwall : Actor
 	}
 }
 
-// MAP01 perimeter chain-link fence (voxel SVFN). One length per actor, its post on the
+// MAP01 perimeter chain-link fence (model SVFN). One length per actor, its post on the
 // actor's position, the fence running to its right as seen from the front. arg0 = frame:
-// for each length in make_voxels.py FENCE_LENGTHS (64, 60, 63) intact / damaged / with a
+// for each length in FENCE_LENGTHS (64, 60, 63) intact / damaged / with a
 // RESTRICTED sign, then 9 = a lone end post. Drawing only: the map's lines block.
 class SurvFence : Actor
 {
@@ -208,7 +208,7 @@ class SurvFence : Actor
 }
 
 // The road gate at the tunnel cutting's mouth, rammed open: posts standing, both leaves
-// lying on the road (voxel SVFG). Drawing only.
+// lying on the road (model SVFG). Drawing only.
 class SurvFenceGate : Actor
 {
 	Default

@@ -1,11 +1,11 @@
-"""Where each sprite and voxel model lives, one folder per object:
-sprites/<object>/<NAME>.png and voxels/<object>/<name>.kvx.
+"""Where each sprite and 3D model lives, one folder per object:
+sprites/<object>/<NAME>.png and meshes/<object>/<name>.obj (+ its skin and maps).
 
 The engine finds sprites in any subfolder of sprites/ by file name (the lump name),
-so those folders are only for us; VOXELDEF names each model by its full path.
-Tools that write sprites call sprite_path(name), models voxel_path(name).
-A new prefix must be added to DIRS (or ITEM_DIRS for a voxel-only item pickup);
-both refuse unknown ones.
+so those folders are only for us; MODELDEF names each mesh by its full path.
+Tools that write sprites call sprite_path(name), meshes mesh_path(name).
+A new prefix must be added to DIRS (or ITEM_DIRS for an item pickup that is a mesh
+only, no sprite images); both refuse unknown ones.
 """
 import os
 
@@ -19,10 +19,11 @@ DIRS = {
     "SVPS": "pistol", "SVPG": "pistol",                 # first person, pickup
     "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol",  # reload: gun frames, left hand, casing
     # (item pickups - materials, food, water, medical, kits - have no sprite images:
-    #  voxel models + graphics/icons/, tools/make_pickups.py)
+    #  see ITEM_DIRS)
     # fortifying / placing
     "SVBR": "barricade",                                # placed barricade
     "SVCT": "crafting_table", "SVCG": "crafting_table", # table, ghost
+    "SVCI": "crafting_table",                           # crafting table kit (the table at half size)
     # containers
     "SVCR": "crate", "SVLK": "locker", "SVDK": "desk", "SVPC": "computer",
     "SVTC": "trash_can", "SVWT": "water_tank", "SVMB": "supply_box",
@@ -30,6 +31,7 @@ DIRS = {
     "SVDO": "blast_door", "SVXS": "exit_switch", "SVPP": "wall_pipe",
     # MAP02 lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
+    "SVLL": "lobby_light",
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
     "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
@@ -47,7 +49,8 @@ DIRS = {
     "SVSM": "smoke", "SVFL": "fire",
 }
 
-# item pickups: voxel models only (tools/make_pickups.py), no sprite images
+# item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are
+# front views rendered from the meshes (make_models.py ensure_sprites), the engine needs them
 ITEM_DIRS = {
     "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
     "SVWR": "wiring", "SVSP": "switch_part",
@@ -57,25 +60,27 @@ ITEM_DIRS = {
     "SVCO": "metal_cogs", "SVKM": "cooked_meat",
 }
 
-VOXELS = os.path.join(ROOT, "voxels")
+MESHES = os.path.join(ROOT, "meshes")
 
 
-def voxel_path(name):
-    """Full path for voxel model `name` (e.g. 'svlka'); creates its folder."""
+def mesh_path(name):
+    """Full path for mesh `name` (sprite + frame, e.g. 'svlka' -> meshes/locker/svlka.obj);
+    creates its folder."""
     prefix = name[:4].upper()
     folder = DIRS.get(prefix) or ITEM_DIRS.get(prefix)
     if not folder:
-        raise KeyError("voxel %s: add its prefix %s to DIRS or ITEM_DIRS in tools/sprite_dirs.py" % (name, prefix))
-    d = os.path.join(VOXELS, folder)
+        raise KeyError("mesh %s: add its prefix %s to DIRS or ITEM_DIRS in tools/sprite_dirs.py" % (name, prefix))
+    d = os.path.join(MESHES, folder)
     os.makedirs(d, exist_ok=True)
-    return os.path.join(d, name.lower() + ".kvx")
+    return os.path.join(d, name.lower() + ".obj")
 
 
 def sprite_dir(name):
     prefix = name[:4].upper()
-    if prefix not in DIRS:
-        raise KeyError("sprite %s: add its prefix %s to DIRS in tools/sprite_dirs.py" % (name, prefix))
-    return os.path.join(SPRITES, DIRS[prefix])
+    folder = DIRS.get(prefix) or ITEM_DIRS.get(prefix)
+    if not folder:
+        raise KeyError("sprite %s: add its prefix %s to DIRS or ITEM_DIRS in tools/sprite_dirs.py" % (name, prefix))
+    return os.path.join(SPRITES, folder)
 
 
 def sprite_path(name):
@@ -83,3 +88,57 @@ def sprite_path(name):
     d = sprite_dir(name)
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, name + ".png")
+
+
+TEXTURES = os.path.join(ROOT, "textures")
+# texture name prefix -> textures/<folder>/: named after what the textures are for (like
+# sprites/<object>/); a texture whose prefix isn't here is refused: add it.
+TEXTURE_DIRS = {
+    "SVCONC": "facility_wall",   # MAP01 facade with windows (SVCONC1-3)
+    "SVCONP": "facility_wall",   # plain facility concrete (SVCONP1-3)
+    "SVROAD": "road",            # road with painted lines
+    "SVASPH": "road",            # plain asphalt (the lot's lane)
+    "SVPARK": "parking_lot",     # parking stalls
+    "SVPAVE": "walkway",         # paving slabs from the front door
+    "SVSTACK": "smoke_stack",    # stack rim
+    "SVSOOT": "smoke_stack",     # sooty flue
+    "SVDUCTF": "vent_duct",      # duct floor
+    "SVDUCT": "vent_duct",       # duct walls / ceiling
+    "SVELCAR": "elevator_car",   # car walls
+    "SVELFLR": "elevator_car",   # car floor
+    "SVELCEI": "elevator_car",   # car ceiling
+    "SVLOBBY": "lobby_wall",     # MAP02 cast concrete
+    "SVTILEW": "restroom_tiles", # wall tiles
+    "SVTILEF": "restroom_tiles", # floor tiles (restrooms, break room)
+    "SVDESERT": "desert_floor",  # MAP01 canyon floor (tools/import_desert_floor.py)
+    "SVCARPET": "lobby_floor",   # MAP02 lobby carpet (tools/import_lobby_floor.py)
+    "SVKD": "skybox",            # MAP01 skybox faces, day
+    "SVKN": "skybox",            # ... night
+}
+
+
+def texture_dir(name):
+    """textures/<object>/ for texture `name` (TEXTURE_DIRS, longest matching prefix)."""
+    n = name.upper()
+    for prefix in sorted(TEXTURE_DIRS, key=len, reverse=True):
+        if n.startswith(prefix):
+            return os.path.join(TEXTURES, TEXTURE_DIRS[prefix])
+    raise KeyError("texture %s: add its prefix to TEXTURE_DIRS in tools/sprite_dirs.py" % name)
+
+
+def texture_path(name):
+    """Full path for wall / flat texture `name` (e.g. 'SVLOBBY' -> textures/lobby_wall/svlobby.png);
+    creates its folder. The engine finds a texture by file name anywhere under textures/."""
+    d = texture_dir(name)
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, name.lower() + ".png")
+
+
+def texture_files():
+    """{NAME: path} of every texture under textures/ (any folder)."""
+    out = {}
+    for d, _, fs in os.walk(TEXTURES):
+        for f in fs:
+            if f.lower().endswith(".png"):
+                out[os.path.splitext(f)[0].upper()] = os.path.join(d, f)
+    return out

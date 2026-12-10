@@ -101,7 +101,7 @@ class SurvFire : Actor
 		puff = TexMan.CheckForTexture("SVSMA0", TexMan.Type_Any);
 		size = clamp(size, 0, 2);
 		scale = size == 0 ? 0.6 : size == 1 ? 1.0 : 1.5;
-		// Lights the ground and walls around it, not actors: a voxel model is lit as a
+		// Lights the ground and walls around it, not actors: models take the light as a
 		// whole, so a fire on a truck would light the entire truck up.
 		A_AttachLight('fire', DynamicLight.RandomFlickerLight, Color(255, 128, 48),
 			int(48 * scale), int(72 * scale), DynamicLight.LF_DONTLIGHTACTORS, (0, 0, 12 * scale), 0.1);

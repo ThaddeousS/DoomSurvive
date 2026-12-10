@@ -16,7 +16,7 @@ high sky ceiling, so the tiers and cliffs read as raised floors against the sky
 Anything with a real (non-sky) ceiling next to the outdoors grows walls up to the
 sky, so the entrance keeps the sky ceiling too: the door recess and the hall are
 roofed by solid 3D floors (Sector_Set3DFloor) that end at the first tier's roof,
-and the door is an actor (SurvBlastDoor, a voxel) that slides up into that roof.
+and the door is an actor (SurvBlastDoor, a 3D model) that slides up into that roof.
 The 3D floors' control sectors sit north of the facility. They, the recess and the
 hall are marked user_nospawn so night waves never teleport in there.
 
@@ -39,7 +39,7 @@ RING_R = [1700, 1900, 2140, 2420]     # terraced cliffs: outer radius of each ri
 RING_FLOOR = [48, 320, 704, 1216]
 RING_NOISE = 56               # how ragged the cliff edges are
 SEGMENTS = 72                 # vertices per ring
-SAND, SAND_LIGHT = "RROCK09", 232
+SAND, SAND_LIGHT = "SVDESERT", 232   # canyon floor: cracked desert earth (tools/import_desert_floor.py)
 CLIFF_FLOOR, CLIFF_WALL = "RROCK16", "TANROCK5"
 
 # --- road tunnel (behind the player start) ------------------------------------------
@@ -63,7 +63,7 @@ LOT_TEX, LANE_TEX = "SVPARK", "SVASPH"
 PATH_HW = 64                  # walkway from the front door to the lot (as wide as the door recess)
 PATH_TEX = "SVPAVE"
 PORTAL_D = 16                 # the portal: a thin roofed strip at the mouth. The renderer draws its
-                              # slab's side facing the canyon unlit (black), so a voxel headwall
+                              # slab's side facing the canyon unlit (black), so a model headwall
                               # (SurvTunnelHeadwall, tunnel_things) stands in front of it
 
 # --- facility ----------------------------------------------------------------
@@ -421,7 +421,7 @@ MOUTH_Y = [0]           # set by build(): y where the cutting opens onto the can
 # edges to the lane, which stays open to the walkway. The lines under them block (the
 # models are drawing only). At the mouth stands the road gate, rammed open (SurvFenceGate).
 FENCE, FENCE_GATE = 20083, 20084
-FENCE_LENGTHS = (64, 60, 63)     # the lengths make_voxels.py builds (frames 0-2, 3-5, 6-8)
+FENCE_LENGTHS = (64, 60, 63)     # the fence lengths meshes/fence/ has (frames 0-2, 3-5, 6-8)
 FENCE_END_POST = 9
 
 

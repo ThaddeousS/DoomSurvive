@@ -1,4 +1,5 @@
-"""Generate the mod's wall textures as PNGs into <mod>/textures/.
+"""Generate the mod's wall textures as PNGs into <mod>/textures/<object>/<name>.png
+(sprite_dirs.texture_path: folders named after what the textures are for, TEXTURE_DIRS).
 
 Run from anywhere:  python tools/make_textures.py
 Pure standard library. PNGs in textures/ are usable as wall textures by file
@@ -42,10 +43,13 @@ Road (MAP01's blocked tunnel):
 import os
 import random
 import struct
+import sys
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sprite_dirs import texture_path  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "textures")
 
 
 def clamp(v):
@@ -104,10 +108,10 @@ class Tex:
                + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
                + chunk(b"IDAT", zlib.compress(raw, 9))
                + chunk(b"IEND", b""))
-        os.makedirs(OUT, exist_ok=True)
-        with open(os.path.join(OUT, name + ".png"), "wb") as f:
+        path = texture_path(name)
+        with open(path, "wb") as f:
             f.write(png)
-        print("wrote textures/%s.png  %dx%d" % (name, self.w, self.h))
+        print("wrote %s  %dx%d" % (os.path.relpath(path, ROOT).replace(os.sep, "/"), self.w, self.h))
 
 
 def window(t, x0, y0, w, h, rng, broken=False):

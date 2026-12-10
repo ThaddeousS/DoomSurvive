@@ -1,4 +1,5 @@
-"""Render MAP01's skybox (day and night) into <mod>/textures/.
+"""Render MAP01's skybox (day and night) into <mod>/textures/skybox/
+(sprite_dirs.texture_path).
 
 Run from anywhere:  python tools/make_skybox.py
 Pure standard library (a small ray caster, faces rendered in parallel).
@@ -24,9 +25,9 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_map01 as M
+from sprite_dirs import texture_path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "textures")
 FACE = 512
 TILE = 16
 CAM = (0.0, -300.0, 48.0)          # canyon centre, eye height
@@ -360,13 +361,13 @@ def save(name, img):
 
     png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", FACE, FACE, 8, 2, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
-    with open(os.path.join(OUT, name + ".png"), "wb") as fh:
+    path = texture_path(name)
+    with open(path, "wb") as fh:
         fh.write(png)
-    print("wrote textures/%s.png" % name)
+    print("wrote %s" % os.path.relpath(path, ROOT).replace(os.sep, "/"))
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
     jobs = [(n, night) for night in (False, True) for n in FACES]
     with Pool() as pool:
         for name, night, img in pool.imap_unordered(render, jobs):

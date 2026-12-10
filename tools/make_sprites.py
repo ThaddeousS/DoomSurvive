@@ -246,7 +246,7 @@ def computer(searched):
 
 
 def blast_door():
-    """Fallback / editor preview for SurvBlastDoor (drawn as a voxel in game)."""
+    """Fallback / editor preview for SurvBlastDoor (drawn as a 3D model in game)."""
     c = Canvas(128, 128)
     c.rect(0, 0, 127, 127, (118, 122, 128))
     c.rect(63, 0, 64, 127, (30, 30, 32))
@@ -302,7 +302,7 @@ def barricade():
 
 
 # --------------------------------------------------------------------------
-# Exit switch console (the item pickups are voxels: tools/make_pickups.py)
+# Exit switch console (the item pickups are 3D models only: meshes/, tools/make_models.py)
 # --------------------------------------------------------------------------
 def exit_console(frame):
     """A: broken, B: repaired (light off), C: repaired (red light on), D: thrown (green)."""

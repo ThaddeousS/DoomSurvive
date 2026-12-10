@@ -1,4 +1,4 @@
-// Canyon-floor scatter for MAP01 (voxel models from make_voxels.py canyon_scatter()).
+// Canyon-floor scatter for MAP01 (3D models in meshes/boulder, rocks, scrub_grass, bush).
 // arg0 picks the model (the sprite frame); angle turns it, so a few models go a long way.
 
 // Base: show frame arg0 (clamped to the model count).
