@@ -5,8 +5,9 @@
 // looking at the ghost tells you what it is and teaches its recipe.
 // Breakable machines (+SURVPROP.BREAKABLE: the microwave) spill what's inside.
 //
-// Power: a running SurvGenerator powers the map (SurvGenerator.PowerOn), which
-// the microwave needs to cook.
+// The facility's power is on (the microwave just works). MAP02's SurvGenerator asset is
+// the elevators' emergency brake unit: repairing it releases the brake
+// (SurvGenerator.BrakeReleased), which the elevator's floor buttons wait for.
 
 class SurvMachine : SurvProp
 {
@@ -130,11 +131,12 @@ class SurvMachine : SurvProp
 }
 
 // ---------------------------------------------------------------------------
-// MAP02 mechanical room: diesel backup generator on a skid, 48 wide x 96 long (front =
-// the actor's angle). Its drive gear's teeth are stripped and its control panel spits
-// sparks; fitting Metal Cogs starts it, powering the map. Not solid itself: two
-// SurvTruckBlockers along its length give it a long footprint and forward use / the
-// look prompt to it. Not breakable.
+// MAP02 mechanical room: the elevators' emergency brake unit (the generator-on-a-skid
+// model), 48 wide x 96 long (front = the actor's angle). The brake is engaged: the unit's
+// drive gear's teeth are stripped and its control panel spits sparks, so the elevator's
+// floor buttons are locked out. Fitting Metal Cogs gets it running and releases the brake
+// (BrakeReleased). Not solid itself: two SurvTruckBlockers along its length give it a long
+// footprint and forward use / the look prompt to it. Not breakable.
 // ---------------------------------------------------------------------------
 class SurvGenerator : SurvMachine
 {
@@ -142,20 +144,19 @@ class SurvGenerator : SurvMachine
 	const PANEL_Y = 76;		// model space: the open control panel (sparks come out of it)
 	const PANEL_Z = 40;
 	const RUN_DELAY = 70;	// tics of the start-up sound before the running loop
-	const LIT_LIGHT = 160;	// the room's light once the power is on
 
 	bool running;
 	int runLoopAt;
 
 	Default
 	{
-		Tag "Generator";
+		Tag "Elevator Emergency Brake";
 		Radius 24;
 		Height 60;
 		-SOLID
 		+SURVMACHINE.LOCKSIN
 		SurvMachine.RequiredItem "SurvMetalCogs";
-		SurvMachine.Prompt "Repair Generator";
+		SurvMachine.Prompt "Repair Emergency Brake";
 	}
 	States
 	{
@@ -164,8 +165,8 @@ class SurvGenerator : SurvMachine
 		Stop;
 	}
 
-	// Is any generator in this map running?
-	static bool PowerOn()
+	// Is the elevator brake released (a brake unit in this map repaired and running)?
+	static bool BrakeReleased()
 	{
 		let it = ThinkerIterator.Create("SurvGenerator");
 		SurvGenerator g;
@@ -176,13 +177,13 @@ class SurvGenerator : SurvMachine
 		return false;
 	}
 
-	override String GetPrompt() const { return running ? "Generator (running)" : prompt; }
+	override String GetPrompt() const { return running ? "Emergency Brake (released)" : prompt; }
 	override double ReachRadius() const { return LENGTH / 2; }
 
 	override String Status() const
 	{
-		if (running) return "\cdRunning. The backup power is on.";
-		return "Wrecked. Its drive gear's teeth are stripped: it needs new Metal Cogs.";
+		if (running) return "\cdRunning. The elevator brake is released.";
+		return "Brake engaged: the elevators are locked. Its drive gear's teeth are stripped: it needs new Metal Cogs.";
 	}
 
 	override void PostBeginPlay()
@@ -207,22 +208,7 @@ class SurvGenerator : SurvMachine
 		A_StartSound("surv/genstart", CHAN_6, 0, 1.0, ATTN_STATIC);
 		runLoopAt = level.maptime + RUN_DELAY;
 		A_RemoveLight('SurvSpark');
-		SteadyLights();
-		p.Notify("The generator coughs, then catches. The lights come on.");
-	}
-
-	// The room's light brightens (its SurvCeilingLights stop flickering on their own when
-	// the power comes on); a sector light effect, if the map has one, stops.
-	void SteadyLights()
-	{
-		let sec = cursector;
-		let it = ThinkerIterator.Create("Lighting", Thinker.STAT_LIGHT);
-		Lighting l;
-		while (l = Lighting(it.Next()))
-		{
-			if (l.GetSector() == sec) l.Destroy();
-		}
-		sec.SetLightLevel(max(sec.lightlevel, LIT_LIGHT));
+		p.Notify("The brake unit grinds, then hums. Somewhere in the shaft, the elevator brake releases with a heavy clunk.");
 	}
 
 	override void Tick()
@@ -271,8 +257,7 @@ class SurvGenerator : SurvMachine
 
 // ---------------------------------------------------------------------------
 // MAP02 break room: microwave on the counter (NOGRAVITY: its height comes from the map
-// thing). Takes one food item that isn't in a metal can; with power (a running
-// generator) it cooks it (SurvConsumable.CooksInto: raw meat -> cooked meat) in
+// thing). Takes one food item that isn't in a metal can and cooks it (SurvConsumable.CooksInto: raw meat -> cooked meat) in
 // COOK_TICS. Breakable: steel casing, circuit boards, wiring, the door's glass window,
 // plastic keypad; spills what's inside.
 // ---------------------------------------------------------------------------
@@ -280,7 +265,6 @@ class SurvMicrowave : SurvMachine
 {
 	const COOK_TICS = 6 * TICRATE;
 
-	bool powered;
 	int cookTics;
 
 	Default
@@ -327,7 +311,6 @@ class SurvMicrowave : SurvMachine
 
 	override String Status() const
 	{
-		if (!powered) return "\cgNo power. The display is dark.";
 		if (contents.Size() == 0) return "Put in food to cook it (nothing in a metal can).";
 		if (CookResult()) return String.Format("\cfCooking... %d s", int(ceil((COOK_TICS - cookTics) / double(TICRATE))));
 		return "\cdDone. Take it out.";
@@ -337,8 +320,7 @@ class SurvMicrowave : SurvMachine
 	{
 		Super.Tick();
 		if (IsFrozen() || health <= 0) return;
-		if (GetAge() % 8 == 0) powered = SurvGenerator.PowerOn();
-		let result = powered ? CookResult() : null;
+		let result = CookResult();
 		if (result)
 		{
 			if (cookTics == 0)

@@ -189,8 +189,8 @@ class SurvBrokenGlass : SurvResource
 	}
 }
 
-// Metal Cogs: cut from scrap at a crafting table. A machine part: the generator needs
-// one to run (SurvGenerator, machines.zs).
+// Metal Cogs: cut from scrap at a crafting table. A machine part: the elevator brake unit needs
+// them to run (SurvGenerator, machines.zs).
 class SurvMetalCogs : SurvResource
 {
 	Default
@@ -199,7 +199,7 @@ class SurvMetalCogs : SurvResource
 		Inventory.Icon "SVCOICON";
 		Inventory.PickupMessage "Picked up metal cogs.";
 		SurvResource.StackSize 5;
-		SurvResource.Desc "Machine part. A generator needs these to run.";
+		SurvResource.Desc "Machine part. Drive gears for heavy machinery, like an elevator brake unit.";
 	}
 	States
 	{

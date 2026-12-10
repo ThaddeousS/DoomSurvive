@@ -12,8 +12,9 @@ The vestibule's south wall holds the same blast door as MAP01's entrance
 (SurvBlastDoor, 128x128, facing in); behind it a short hall ends in a walk-over
 Teleport_NewMap line back to MAP01, player start 1 (outside the facility door).
 Two hallways lead off the lobby's north wall either side of the desk: left to a bank
-of six elevators (powered down: shut doors in alcoves, dark call buttons, red
-emergency light, one pair pried apart), right to the men's and women's restrooms
+of six elevators (out of service: shut doors in alcoves, dark call buttons, red
+emergency light, one pair pried apart; one opens, its car's buttons locked by the
+emergency brake), right to the men's and women's restrooms
 (toilet stalls, toilets whose tanks can be searched, dry sinks, broken mirrors).
 Stall partitions are 3D models; blocking lines inside the room (both sides the
 same sector, no textures) give them collision.
@@ -46,7 +47,7 @@ REGIONS = {
     "L": (0, 192, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),    # lobby (carpet planks: tools/import_lobby_floor.py)
     "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "SVLOBBY", "STEP1", 0, False),  # staff platform
     "K": (0, 112, "SVTILEF", "CEIL3_5", 144, "SVLOBBY", None, 0, False),     # staff break room
-    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (lights flicker until the power is on)
+    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (dark, shot-up lights flicker)
     "X": (16, 48, "SVDUCTF", "SVDUCT", 72, "SVDUCT", None, 0, True),          # ventilation duct (32 high: crouch)
     "W": (0, 96, "FLOOR0_6", "CEIL3_5", 136, "DOORSTOP", None, 0, True),       # its doorway, lobby half
     "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
@@ -58,7 +59,7 @@ REGIONS = {
     "J": (0, 128, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),     # hallway to the restrooms
     "E": (0, 128, "SVCARPET", "CEIL3_5", 128, "SVLOBBY", None, 0, False),     # elevator hall
     "A": (0, 112, "SVCARPET", "CEIL3_5", 128, "DOORSTOP", None, 0, True),       # elevator door alcoves
-    "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when powered)
+    "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when its doors open)
     "R": (0, 128, "SVCARPET", "CEIL3_5", 136, "SVLOBBY", None, 0, False),     # restroom hall
     "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
     "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
@@ -180,7 +181,7 @@ FALLEN_VENT_COVER = 20105
 CEILING_LIGHT = 20107                                         # SurvCeilingLight: arg0 kind, arg1 mode
 LOBBY_LIGHT = 20108                                           # SurvLobbyLight: the visible lobby fixture, arg1 mode
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
-LAMP_STEADY, LAMP_FLICKER, LAMP_POWERED, LAMP_FLICKER_UNTIL_POWER = 0, 1, 2, 3
+LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2     # SurvCeilingLight arg1 (LAMP_OFF: until switched on)
 CRAFTING_TABLE = 20025
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
@@ -256,10 +257,10 @@ def light_things():
     # elevators: emergency lighting (none in the hallway: it would shine through into the
     # mechanical room; the hall's lamps hang on its north side, away from that room)
     t += [lamp(-512, 1200, LAMP_EMERGENCY, LAMP_STEADY), lamp(-336, 1200, LAMP_EMERGENCY, LAMP_STEADY)]
-    t.append(lamp(ELEV_CAR_X + 32, ELEV_N + 64, LAMP_CAR, LAMP_POWERED))        # the car: on with the power
+    t.append(lamp(ELEV_CAR_X + 32, ELEV_N + 64, LAMP_CAR, LAMP_OFF))            # the car: on as its doors open
     t.append(lamp(sum(MENS) // 2, 1264, LAMP_PANEL, LAMP_STEADY))
     t.append(lamp(sum(WOMENS) // 2, 1264, LAMP_PANEL, LAMP_FLICKER))
-    t += [lamp(-480, 968, LAMP_PANEL, LAMP_FLICKER_UNTIL_POWER), lamp(-768, 1104, LAMP_PANEL, LAMP_FLICKER_UNTIL_POWER)]
+    t += [lamp(-480, 968, LAMP_PANEL, LAMP_FLICKER), lamp(-768, 1104, LAMP_PANEL, LAMP_FLICKER)]   # mechanical room, shot up
     return t
 
 
@@ -268,7 +269,7 @@ def elevator_things():
     t = []
     variants = {(-576, "n"): 0, (-480, "n"): 1, (-384, "n"): 0, (-576, "s"): 2, (-480, "s"): 0, (-384, "s"): 0}
     for ax in ELEV_ALCOVES:
-        working = ax == ELEV_CAR_X                                               # opens once the generator runs
+        working = ax == ELEV_CAR_X                                               # the player can open it (its buttons wait for the brake)
         t.append((ax + 32, ELEV_N + 31, 270, ELEV_DOOR, variants[(ax, "n")], None, ELEV_CAR_ID if working else 0))
         t.append((ax + 32, ELEV_S - 31, 90, ELEV_DOOR, variants[(ax, "s")]))
         px = ax + 80                                                             # buttons right of each door
@@ -328,10 +329,11 @@ STALL_LINES = []        # filled by restroom_things(): (a, b, region) blocking l
 
 
 def mech_things():
-    """The mechanical / janitor room behind a locked steel swing door: the wrecked backup
-    generator in the west block (control panel facing into the room, sparking), lockers at
-    the strip's east end, the janitor's shelf, cart, mop bucket, a wet floor sign and a
-    crafting table someone set up by the generator."""
+    """The mechanical / janitor room behind a locked steel swing door: the elevators'
+    wrecked emergency brake unit (SurvGenerator, the generator model) in the west block
+    (control panel facing into the room, sparking), lockers at the strip's east end, the
+    janitor's shelf, cart, mop bucket, a wet floor sign and a crafting table someone set up
+    by the brake unit."""
     t = []
     t.append((sum(MECH_DOOR) // 2, MECH_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[MECH_DOOR], None,
               (SWING_LOCKED if MECH_DOOR_LOCKED else 0) | SWING_STEEL))

@@ -66,7 +66,7 @@ object SurvExitSwitch
 	frame SVXSC { light SURV_EXITREADY }
 	frame SVXSD { light SURV_EXITTHROWN }
 }
-// The working elevator's floor display, lit once the power is on and the doors open.
+// The working elevator's floor display, lit once its doors open.
 pointlight SURV_ELEVDISPLAY
 {
 	color 0.3 0.2 0.05

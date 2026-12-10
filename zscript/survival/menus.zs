@@ -1227,6 +1227,19 @@ class SurvElevatorMenu : SurvGridMenu
 	}
 
 	override bool StillValid() { return Buttons() != null; }
+
+	// Does this floor's button answer now (false for all while the emergency brake is on)?
+	bool Works(int floor)
+	{
+		let b = Buttons();
+		return b && b.Works(floor);
+	}
+
+	bool Braked()
+	{
+		let b = Buttons();
+		return b && b.braked;
+	}
 	override String ToggleCommand() { return "+use"; }
 	override String Title() { return "ELEVATOR"; }
 	override String Hints() { return String.Format("Click / Enter: press a button    Esc / %s: close", HintFor("+use", "Use")); }
@@ -1251,10 +1264,10 @@ class SurvElevatorMenu : SurvGridMenu
 			for (int c = 0; c < 2; c++)
 			{
 				int floor = 9 - row * 2 + c;
-				g.Add(none, 0, floor, !SurvElevatorButtons.FloorWorks(floor) && floor != SurvElevatorButtons.CURRENT_FLOOR);
+				g.Add(none, 0, floor, !Works(floor) && floor != SurvElevatorButtons.CURRENT_FLOOR);
 			}
 		}
-		g.Add(none, 0, 0);
+		g.Add(none, 0, 0, !Works(0));
 		g.Add(none, 0, -1);
 	}
 
@@ -1281,7 +1294,7 @@ class SurvElevatorMenu : SurvGridMenu
 		if (!g.Filled(index)) return;
 		int floor = g.ref[index];
 		EventHandler.SendNetworkEvent("surv_elevator", floor);
-		if (floor != SurvElevatorButtons.CURRENT_FLOOR && SurvElevatorButtons.FloorWorks(floor))
+		if (floor != SurvElevatorButtons.CURRENT_FLOOR && Works(floor))
 		{
 			MenuSound("menu/choose");
 			Close();
@@ -1311,7 +1324,8 @@ class SurvElevatorMenu : SurvGridMenu
 		String name = SurvElevatorButtons.FloorName(floor);
 		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 ? "Basement level B1" : "Floor " .. name, 1);
 		String s = floor == SurvElevatorButtons.CURRENT_FLOOR ? "\cdYou are here."
-			: SurvElevatorButtons.FloorWorks(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
+			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
+			: Works(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
 		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, s, 1);
 	}
 }

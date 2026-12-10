@@ -5,13 +5,12 @@
 // no height), and carries one point light (radius at most 255: the engine's limit). Map args:
 //   arg0 kind:  0 fluorescent panel (cool white), 1 emergency lamp (red), 2 elevator car
 //               (warm white)
-//   arg1 mode:  0 steady, 1 flickering (shot up), 2 off until the power is on, then
-//               steady, 3 flickering until the power is on, then steady
+//   arg1 mode:  0 steady, 1 flickering (shot up), 2 off until something switches it on
+//               (SwitchOn / SwitchOnIn: the elevator car's lamp when its doors open)
 //   arg2 size:  light radius; 0 = the kind's default, from the room's height
 // The rooms keep a dim sector light as their base; the fixtures make the light pools.
 // Point lights shine through walls onto floors and onto walls facing them (without
 // shadowmaps), so keep fixtures a radius away from rooms they mustn't light.
-// Power = SurvGenerator.PowerOn() (any generator in the map running).
 // At night the facility is on emergency lighting: every fixture's light blends to a dim
 // red (EMERGENCY_COLOR at EMERGENCY_DIM) as SurvDayNight.IndoorNight() goes 0 -> 1 over
 // dusk, and back at dawn; visible fixtures show their unlit model past halfway.
@@ -21,16 +20,15 @@ class SurvCeilingLight : Actor
 	const DROP = 6;			// below the ceiling
 	const MAX_HANG = 120;	// ... but no higher than this above the floor (tall rooms)
 	const MAX_SIZE = 255;	// the engine's largest light radius
-	const POWER_CHECK = 17;	// tics between power checks
 	const NIGHT_CHECK = 8;	// tics between day / night checks
 	const EMERGENCY_DIM = 0.5;
 	static const int EMERGENCY_COLOR[] = { 255, 36, 26 };
 
 	enum EKind { KIND_PANEL, KIND_EMERGENCY, KIND_CAR }
-	enum EMode { MODE_STEADY, MODE_FLICKER, MODE_POWERED, MODE_FLICKER_UNTIL_POWER }
+	enum EMode { MODE_STEADY, MODE_FLICKER, MODE_OFF }
 
 	bool lit;			// the light is showing now
-	bool powered;		// power came on (modes 2 / 3)
+	bool switchedOn;	// MODE_OFF: switched on since
 	int nextFlick;		// maptime of the next flicker change
 	double night;		// the emergency blend the light shows (SurvDayNight.IndoorNight)
 	double strength;	// the light's last strength (flicker)
@@ -78,19 +76,37 @@ class SurvCeilingLight : Actor
 
 	bool Flickers() const
 	{
-		return args[1] == MODE_FLICKER || (args[1] == MODE_FLICKER_UNTIL_POWER && !powered);
+		return args[1] == MODE_FLICKER;
 	}
 
 	bool Shows() const
 	{
-		return args[1] != MODE_POWERED || powered;
+		return args[1] != MODE_OFF || switchedOn;
+	}
+
+	// A MODE_OFF light comes on (and stays on).
+	void SwitchOn()
+	{
+		if (switchedOn) return;
+		switchedOn = true;
+		SetLit(true);
+	}
+
+	// Switches on every light hanging in sector sec.
+	static void SwitchOnIn(Sector sec)
+	{
+		let it = ThinkerIterator.Create("SurvCeilingLight");
+		SurvCeilingLight l;
+		while (l = SurvCeilingLight(it.Next()))
+		{
+			if (l.CurSector == sec) l.SwitchOn();
+		}
 	}
 
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
 		Place();
-		powered = SurvGenerator.PowerOn();
 		night = SurvDayNight.IndoorNight();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
@@ -141,13 +157,6 @@ class SurvCeilingLight : Actor
 				night = n;
 				if (lit) SetLit(true, strength);
 			}
-		}
-		if ((args[1] == MODE_POWERED || args[1] == MODE_FLICKER_UNTIL_POWER) && !powered
-			&& t % POWER_CHECK == 0 && SurvGenerator.PowerOn())
-		{
-			powered = true;
-			SetLit(true);
-			return;
 		}
 		if (!Flickers() || !Shows() || t < nextFlick) return;
 		// a shot-up tube: mostly on, dropping out for a moment, now and then

@@ -68,7 +68,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
                         20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
                         rain tank), SurvBrokenGlass 20101
-                        (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part,
+                        (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
                         SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
                         microwave). Their pickups
@@ -112,15 +112,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         1 = row end with both armrests; torn cushion picked from position), SurvCoffeeTable
                         20064, SurvPottedPlant 20065 (1 wilted, 2 knocked over / not solid),
                         SurvSign 20066 (flat plate, back at its position: 0 RECEPTION, 1 ELEVATORS, 2 RESTROOMS,
-                        3 MEN, 4 WOMEN, 5 EMPLOYEES ONLY, 6 MECHANICAL). Powered-down elevators: SurvElevatorDoor 20067 (at the back of an alcove;
+                        3 MEN, 4 WOMEN, 5 EMPLOYEES ONLY, 6 MECHANICAL). Out-of-service elevators: SurvElevatorDoor 20067 (at the back of an alcove;
                         0 shut, 1 notice taped on, 2 pried apart; arg1 = the working one: id of the line to its car,
-                        blocking while shut. When SurvGenerator.PowerOn() its doors slide apart (Opening SVEL D-H, Open
-                        I: leaves gone, floor display lit), surv/elevding + surv/elevslide, the line is cleared, the car
-                        sector's light set to CAR_LIGHT and the door leaves the blockmap; stays open), SurvElevatorPanel
+                        blocking while shut. The player opens it by using it ("Open Elevator"): its doors slide apart
+                        (Opening SVEL D-H, Open I: leaves gone, floor display lit), surv/elevding + surv/elevslide, the
+                        line is cleared, the car sector's light set to CAR_LIGHT, its SurvCeilingLight switched on
+                        (SwitchOnIn) and the door leaves the blockmap; stays open. The others only give a message), SurvElevatorPanel
                         20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber, FloorWorks = B1 / 2 (white),
-                        the rest red; one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says
-                        you're there, red ones refuse, B1 / 2 ChangeLevel(DEST_MAP = TEST_BED for now)).
+                        SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber; `braked` (= the emergency
+                        brake is on, !SurvGenerator.BrakeReleased(), checked every BRAKE_CHECK tics): every button red and
+                        refused ("EMERGENCY BRAKE ENGAGED"). Released: Works() = FloorWorks = B1 / 2 (white), the rest red;
+                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, red
+                        ones refuse, B1 / 2 ChangeLevel(DEST_MAP = TEST_BED for now)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -153,12 +156,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         keyboard) shows it and its recipe; using the machine (or pointing at the ghost, netevent
                         surv_machine_learn) teaches that recipe (LearnRequired).
                         +SURVMACHINE.LOCKSIN = what goes in can't come out. OnInserted / OnRemoved hooks; breakable ones
-                        spill their contents. SurvGenerator 20090 (MAP02 mechanical room, 48x96, not solid, not
-                        breakable; two SurvTruckBlockers along its length proxy use / prompt to it; ReachRadius = half its
-                        length): wrecked, sparks + surv/hum until Metal Cogs are fitted (RequiredItem, LOCKSIN), then
-                        runs: surv/genstart, surv/genrun loop, its sector's light effect (Lighting thinker) is destroyed
-                        and the light raised to LIT_LIGHT. SurvGenerator.PowerOn() = any generator in the map running.
-                        SurvMicrowave 20078 (breakable): takes one food that isn't +METAL; powered, it cooks CooksInto
+                        spill their contents. SurvGenerator 20090 = the elevators' EMERGENCY BRAKE unit (story: the
+                        facility's power is on; the generator model is reused, Tag "Elevator Emergency Brake"; MAP02
+                        mechanical room, 48x96, not solid, not breakable; two SurvTruckBlockers along its length proxy
+                        use / prompt to it; ReachRadius = half its length): brake engaged, sparks + surv/hum until Metal
+                        Cogs are fitted (RequiredItem, LOCKSIN), then runs (surv/genstart, surv/genrun loop) and the brake
+                        is released: SurvGenerator.BrakeReleased() = any brake unit in the map running (the elevator's
+                        floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
   salvage.zs            SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
@@ -211,7 +215,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   lights.zs             SurvCeilingLight (ednum 20107): invisible, hangs under the ceiling (DROP 6, at most MAX_HANG 120
                         above the floor) with one dynamic point light (radius from its height, max 255). arg0 kind 0
                         fluorescent / 1 red emergency / 2 elevator car; arg1 mode 0 steady / 1 flickering (shot up) /
-                        2 off until SurvGenerator.PowerOn() / 3 flickering until then. Point lights shine through walls
+                        2 off until switched on (SwitchOn(); static SwitchOnIn(sector): the elevator car's lamp when
+                        its doors open). Point lights shine through walls
                         (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light.
                         Hooks for visible fixtures: Place() (where it hangs), LightDrop() (light below the actor),
                         LightChanged(on), virtual LightColor(). SurvLobbyLight (ednum 20108, a SurvCeilingLight):
@@ -548,9 +553,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   north-east corner, a table with four chairs. MAP02 has no exit forward any more (the old back
   corridor and its Exit_Normal line are gone). West of the elevator hallway, a locked steel swing door
   (MECH_DOOR, line id 4, arg1 LOCKED | STEEL, doorway regions "W" / "Z") with a MECHANICAL sign leads to
-  the mechanical / janitor room ("U", dark, its lights flicker until the power is on, `mech_things()`): a strip behind the lobby's north
+  the mechanical / janitor room ("U", dark, shot-up flickering lights, `mech_things()`): a strip behind the lobby's north
   wall (MECH_X, MECH_S..MECH_N) plus a bigger block past the lobby's west wall (MECH_WEST; the grid's X0
-  is -896 for it) holding the sparking generator and a ready-placed crafting table (-787, 944, back to the south wall);
+  is -896 for it) holding the sparking elevator brake unit (SurvGenerator) and a ready-placed crafting table (-787, 944, back to the south wall);
   lockers, janitor shelf, cart (-704, 1156, clear of the strip) with the mop bucket beside it (-700, 1120), wet floor sign. The door is locked (MECH_DOOR_LOCKED; False opens it for testing): the way in is the ventilation duct
   (region "X", floor 16 / ceiling 48 = crouch, SVDUCT / SVDUCTF): from the lobby's west wall (x -640, y
   DUCT_LOBBY 752-800) west to the column DUCT_COL (x -960..-912), north, east through the room's west wall
@@ -621,7 +626,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   sliver with wet shine) and SVBN A-B (build_brains: a brain lump with grooved folds, bits, a skull chip).
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
-  emergency lamps, the car (on with the power), both restrooms, the mechanical room. Sectors keep a dimmer base
+  emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
   light (no special 65 flicker any more); with dynamic lights off (r_dynlights 0; gl_lights is not the toggle) the
   rooms are darker but playable. A new map: put a SurvCeilingLight under each fixture.
 

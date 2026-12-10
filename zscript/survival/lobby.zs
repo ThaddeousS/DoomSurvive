@@ -353,9 +353,9 @@ class SurvSign : SurvProp
 	}
 }
 
-// --- elevator bank (powered down) ---------------------------------------------
+// --- elevator bank (out of service; the working one's brake is engaged) ---------
 
-// Props the player can use for a message only (no power, no water...).
+// Props the player can use for a message only (out of service, no water...).
 class SurvDeadFixture : SurvProp
 {
 	String useMessage, prompt;
@@ -374,15 +374,16 @@ class SurvDeadFixture : SurvProp
 }
 
 // Elevator doors at the back of an alcove (back of the model at its position, flush
-// with the wall). Shut, no power. arg0: 0 shut, 1 a notice taped on, 2 pried apart.
-// arg1 = the working one: the id of the line between its alcove and the car behind it
-// (blocking while shut). Once a generator runs (SurvGenerator.PowerOn) its doors slide
-// apart (SVEL D-I, OPEN_TICS) and stay open; the line is cleared and the car's light
-// comes on (CAR_LIGHT, the sector across the line).
+// with the wall). Out of service: using one only gives a message. arg0: 0 shut, 1 a
+// notice taped on, 2 pried apart. arg1 = the working one: the id of the line between its
+// alcove and the car behind it (blocking while shut). Using it slides its doors apart
+// (SVEL D-I, OPEN_TICS) and they stay open; the line is cleared and the car lights up
+// (CAR_LIGHT, the sector across the line, and its SurvCeilingLight: SwitchOnIn). Its
+// floor buttons stay locked until the emergency brake is released (SurvElevatorButtons).
 class SurvElevatorDoor : SurvDeadFixture
 {
 	const OPEN_TICS = 42;		// the slide, over the frames D..I
-	const CAR_LIGHT = 144;	// plus its SurvCeilingLight, which comes on with the power
+	const CAR_LIGHT = 144;	// plus its SurvCeilingLight, switched on as the doors open
 
 	int openTic;				// 0 = shut; level.maptime the slide started
 
@@ -393,7 +394,7 @@ class SurvElevatorDoor : SurvDeadFixture
 		Height 112;
 		-SOLID			// the alcove's back wall blocks
 		SurvDeadFixture.Prompt "Call Elevator";
-		SurvDeadFixture.UseMessage "Nothing happens. The elevators have no power.";
+		SurvDeadFixture.UseMessage "Nothing happens. This elevator is out of service.";
 	}
 	States
 	{
@@ -424,13 +425,8 @@ class SurvElevatorDoor : SurvDeadFixture
 	override String GetPrompt() const
 	{
 		if (openTic > 0) return "";
+		if (args[1]) return "Open Elevator";
 		return Super.GetPrompt();
-	}
-
-	override void Tick()
-	{
-		Super.Tick();
-		if (args[1] && !openTic && level.maptime % 17 == 0 && SurvGenerator.PowerOn()) SlideOpen();
 	}
 
 	void SlideOpen()
@@ -450,7 +446,11 @@ class SurvElevatorDoor : SurvDeadFixture
 			for (int s = 0; s < 2; s++)
 			{
 				let sec = l.sidedef[s] ? l.sidedef[s].sector : null;
-				if (sec && sec != CurSector) sec.SetLightLevel(CAR_LIGHT);
+				if (sec && sec != CurSector)
+				{
+					sec.SetLightLevel(CAR_LIGHT);
+					SurvCeilingLight.SwitchOnIn(sec);
+				}
 			}
 		}
 	}
@@ -459,6 +459,11 @@ class SurvElevatorDoor : SurvDeadFixture
 	{
 		let p = SurvivorPlayer(user);
 		if (openTic) return false;
+		if (p && args[1])			// the working one: its doors slide apart for you
+		{
+			SlideOpen();
+			return true;
+		}
 		if (p && args[0] == 2)
 		{
 			p.Notify("Someone forced these open. Nothing but a dark, empty shaft.");
@@ -466,7 +471,7 @@ class SurvElevatorDoor : SurvDeadFixture
 		}
 		if (p && args[0] == 1)
 		{
-			p.Notify("A note taped to the doors: \"OUT OF SERVICE - main power down. Use the stairs.\"");
+			p.Notify("A note taped to the doors: \"OUT OF SERVICE. Use the stairs.\"");
 			return true;
 		}
 		return Super.Used(user);
@@ -484,7 +489,7 @@ class SurvElevatorPanel : SurvDeadFixture
 		-SOLID
 		+NOGRAVITY
 		SurvDeadFixture.Prompt "Press Call Button";
-		SurvDeadFixture.UseMessage "You press the button. It stays dark.";
+		SurvDeadFixture.UseMessage "You press the button. It stays dark: these elevators are out of service.";
 	}
 	States
 	{
@@ -496,12 +501,17 @@ class SurvElevatorPanel : SurvDeadFixture
 
 // Floor buttons inside the working elevator's car (back at its position on the car's
 // wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, floor 1
-// (this one) lit. Only B1 and 2 answer, for now taking the player to DEST_MAP; the rest
-// are locked out (red).
+// (this one) lit. While the emergency brake is engaged (SurvGenerator.BrakeReleased: the
+// brake unit in the mechanical room not yet repaired) every button is locked (red). Once
+// it's released, B1 and 2 answer, for now taking the player to DEST_MAP; the rest stay
+// locked out.
 class SurvElevatorButtons : SurvDeadFixture
 {
 	const CURRENT_FLOOR = 1;
 	const DEST_MAP = "TEST_BED";
+	const BRAKE_CHECK = 17;		// tics between brake checks
+
+	bool braked;				// the emergency brake is on: every button locked
 
 	Default
 	{
@@ -522,6 +532,20 @@ class SurvElevatorButtons : SurvDeadFixture
 	// floor: 0 = B1, 1..10
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : String.Format("%d", floor); }
 	static clearscope bool FloorWorks(int floor) { return floor == 0 || floor == 2; }
+	// Does this floor's button answer now?
+	clearscope bool Works(int floor) const { return !braked && FloorWorks(floor); }
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		braked = !SurvGenerator.BrakeReleased();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (braked && level.maptime % BRAKE_CHECK == 0) braked = !SurvGenerator.BrakeReleased();
+	}
 
 	override bool Used(Actor user)
 	{
@@ -538,6 +562,12 @@ class SurvElevatorButtons : SurvDeadFixture
 		if (floor == CURRENT_FLOOR)
 		{
 			p.Notify("You're on floor 1 already.");
+			return;
+		}
+		if (braked)
+		{
+			A_StartSound("surv/locked", CHAN_AUTO);
+			p.Notify("The button blinks red. A panel above it reads: EMERGENCY BRAKE ENGAGED.");
 			return;
 		}
 		if (!FloorWorks(floor))

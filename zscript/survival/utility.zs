@@ -1,5 +1,5 @@
 // MAP02's mechanical / janitor room (behind a locked steel swing door off the lobby):
-// a wrecked backup generator that still spits sparks, lockers, janitorial gear.
+// the elevators' wrecked emergency brake unit (spits sparks), lockers, janitorial gear.
 // All 3D model props (meshes/, tools/make_models.py).
 
 // Janitor's cart: grey plastic frame, a yellow trash bag at one end, spray bottles and
