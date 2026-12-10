@@ -1,44 +1,61 @@
-// Night demon waves, read at startup.
+// Night monster waves, read at startup.
 //
-// Demons only come at night (6 PM - 6 AM, 10 real minutes). Waves teleport in at
-// random spots in the map, away from the player. At dawn the survivors teleport out.
-// "Night 1" is the first night (day 1, 6 PM); every setting can scale per night.
+// Monsters only come at night (6 PM - 6 AM, 10 real minutes). Waves come through
+// portals at random spots in the map, away from the player. At dawn the survivors
+// leave through portals again.
 //
-// Settings that scale:   <setting> <night 1 value> <change per night> <limit>
-//   The value moves by <change> each night and stops at <limit>.
+// Difficulty: every map has a rating; the skill chosen in the main menu multiplies it.
+//   difficulty = map rating x skill multiplier
+// The wave size, the cap on monsters alive and the time between waves scale with it,
+// and so does the chance of bigger, harder monsters (see "Monsters" below).
 //
-//   first_wave     seconds after dusk before the first wave
-//   wave_interval  seconds between waves
-//   wave_size      demons per wave
-//   max_alive      no new demons while this many are alive
+//   map_difficulty <map> <rating>     a map's rating (decimals allowed)
+//   default_difficulty <rating>       for maps not listed
+//   skill_multiplier <recruit> <marine> <veteran>
+//
+// Settings that scale with the difficulty:
+//   wave_size     <monsters at difficulty 1> <most>      x difficulty
+//   max_alive     <monsters at difficulty 1> <most>      x difficulty (no new ones past this)
+//   wave_interval <seconds at difficulty 1> <fewest>     / difficulty (seconds between waves)
 //
 // Fixed settings:
-//   min_distance   demons never appear closer than this (map units) to a player
-//   no_waves       maps where demons never spawn (any number of map names)
+//   first_wave     seconds after dusk before the first wave (entering a map at night: at once)
+//   min_distance   monsters never appear closer than this (map units) to a player
+//   no_waves       maps where monsters never spawn (any number of map names)
 //
-// Demons:   monster <class> <first night> <weight> [change per night] [limit]
-//   From <first night> on, each demon in a wave is picked by weight. Weight
-//   changes each night by <change> and stops at <limit>, so early demons can
-//   fade out (negative change) while newer ones become common (positive).
+// Monsters:   monster <class> <tier> <weight>
+//   Tier 1 = weakest. Each monster in a wave is picked by weight, adjusted by how its
+//   tier compares with the difficulty: a tier above it is multiplied by tier_up once per
+//   tier above (rarer the bigger it is), a tier at or below it by tier_down once per tier
+//   below (the small fry thin out slowly as the difficulty climbs). So at difficulty 1
+//   almost everything is tier 1-2, and the higher the difficulty, the likelier the big ones.
 
-first_wave     20   0    20
-wave_interval  80  -6    40
-wave_size       1   1     8
-max_alive       6   2    24
+map_difficulty  MAP02     1           // the reception / lobby
+map_difficulty  TEST_BED  3
+default_difficulty        1
+skill_multiplier          1  2  3     // Recruit, Marine, Veteran
+
+first_wave     20
+wave_size       1   12
+max_alive       6   30
+wave_interval  80   15
 min_distance  640
 no_waves      MAP01          // the canyon outside the facility: safe, day and night
 
-monster ZombieMan     1  60  -8  10
-monster DoomImp       1  25   5  40
-monster ShotgunGuy    2  25   5  35
-monster Demon         3  20   3  30
-monster LostSoul      3  10   0  10
-monster ChaingunGuy   4  15   3  25
-monster Spectre       5  12   2  20
-monster Cacodemon     5  10   3  25
-monster HellKnight    6   8   3  20
-monster Revenant      7   6   2  15
-monster Arachnotron   8   5   2  12
-monster Fatso         8   5   2  12
-monster BaronOfHell   9   4   2  10
-monster Archvile     12   2   1   5
+tier_up    0.25
+tier_down  0.8
+
+monster ZombieMan     1  60
+monster DoomImp       1  40
+monster ShotgunGuy    2  30
+monster LostSoul      2  10
+monster Demon         3  25
+monster ChaingunGuy   3  20
+monster Spectre       4  15
+monster Cacodemon     4  20
+monster HellKnight    5  15
+monster Revenant      5  12
+monster Arachnotron   6  10
+monster Fatso         6  10
+monster BaronOfHell   7   8
+monster Archvile      8   4

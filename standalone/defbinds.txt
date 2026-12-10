@@ -10,3 +10,5 @@ r +reload
 kp+ surv_nightkey
 - surv_daykey
 kp- surv_daykey
+"]" surv_hourfwd
+"[" surv_hourback

@@ -117,42 +117,46 @@ class SurvLootTable
 	Array<SurvLootEntry> entries;
 }
 
-// A number that changes each night: base on night 1, +perNight each night after,
-// never past limit.
+// A wave setting that scales with the difficulty (map rating x skill multiplier):
+// value = base * difficulty (or base / difficulty when divide), rounded, never past limit.
 class SurvScaled
 {
-	int base, perNight, limit;
+	double base, limit;
+	bool divide;		// shrinks as the difficulty grows (wave interval)
 
-	static SurvScaled Make(int base, int perNight, int limit)
+	static SurvScaled Make(double base, double limit, bool divide = false)
 	{
 		let s = new("SurvScaled");
 		s.base = base;
-		s.perNight = perNight;
 		s.limit = limit;
+		s.divide = divide;
 		return s;
 	}
 
-	clearscope int OnNight(int night) const
+	clearscope int At(double difficulty) const
 	{
-		int v = base + perNight * max(night - 1, 0);
-		if (perNight < 0) v = max(v, limit);
-		else if (perNight > 0) v = min(v, limit);
-		return v;
+		double d = max(difficulty, 0.1);
+		double v = divide ? base / d : base * d;
+		v = divide ? max(v, limit) : min(v, limit);
+		return int(round(v));
 	}
 }
 
+// A wave monster: its tier (1 = weakest) and base weight. How often it is picked
+// depends on the difficulty (WeightAt): tiers at or below it keep most of their weight,
+// tiers above it get a shrinking chance, so harder maps / skills bring bigger monsters
+// more often.
 class SurvWaveMonster
 {
 	class<Actor> cls;
-	int firstNight, weight, perNight, limit;
+	int tier;
+	double weight;
 
-	clearscope int WeightOn(int night) const
+	clearscope double WeightAt(double difficulty, double tierUp, double tierDown) const
 	{
-		if (night < firstNight) return 0;
-		int w = weight + perNight * (night - firstNight);
-		if (perNight < 0) w = max(w, limit);
-		else if (perNight > 0) w = min(w, limit);
-		return max(w, 0);
+		double gap = tier - difficulty;
+		if (gap > 0) return weight * tierUp ** gap;	// harder than the difficulty: rarer per tier above
+		return weight * tierDown ** (-gap);		// easier: fades slowly as the difficulty climbs
 	}
 }
 
@@ -162,8 +166,35 @@ class SurvData : StaticEventHandler
 	Array<SurvLootTable> lootTables;
 
 	// waves.txt
-	SurvScaled firstWave, waveInterval, waveSize, maxAlive;	// seconds / seconds / demons / demons
+	int firstWave;			// seconds after dusk before the first wave
+	SurvScaled waveInterval, waveSize, maxAlive;	// seconds / demons / demons, by difficulty
 	int minDistance;
+	double tierUp, tierDown;	// monster weight factor per tier above / below the difficulty
+	Array<double> skillMultipliers;	// per skill (0 Recruit, 1 Marine, 2 Veteran)
+	Array<String> ratedMaps;	// map_difficulty: maps (lower case) and their ratings
+	Array<double> mapRatings;
+	double defaultRating;		// maps not listed
+
+	// The map's difficulty rating (waves.txt map_difficulty, else default_difficulty).
+	clearscope double MapRating(String mapName) const
+	{
+		int i = ratedMaps.Find(mapName.MakeLower());
+		return i != ratedMaps.Size() ? mapRatings[i] : defaultRating;
+	}
+
+	// The chosen skill's multiplier (waves.txt skill_multiplier; skill index + 1 if missing).
+	clearscope double SkillMultiplier() const
+	{
+		int s = max(skill, 0);
+		if (s < skillMultipliers.Size()) return skillMultipliers[s];
+		return s + 1;
+	}
+
+	// What the waves on this map scale by: its rating x the skill multiplier.
+	clearscope double Difficulty(String mapName) const
+	{
+		return MapRating(mapName) * SkillMultiplier();
+	}
 	Array<String> noWaveMaps;	// maps (lower case) where no demons ever spawn
 
 	clearscope bool WavesOff(String mapName) const
@@ -191,11 +222,14 @@ class SurvData : StaticEventHandler
 			ParseLoot(Wads.ReadLump(lump));
 		}
 
-		firstWave = SurvScaled.Make(20, 0, 20);
-		waveInterval = SurvScaled.Make(80, -6, 40);
-		waveSize = SurvScaled.Make(1, 1, 8);
-		maxAlive = SurvScaled.Make(6, 2, 24);
+		firstWave = 20;
+		waveInterval = SurvScaled.Make(80, 15, true);
+		waveSize = SurvScaled.Make(1, 12);
+		maxAlive = SurvScaled.Make(6, 30);
 		minDistance = 640;
+		tierUp = 0.25;
+		tierDown = 0.8;
+		defaultRating = 1;
 		lump = -1;
 		while ((lump = Wads.FindLump("WAVES", lump + 1)) != -1)
 		{
@@ -205,7 +239,7 @@ class SurvData : StaticEventHandler
 		{
 			let m = new("SurvWaveMonster");
 			m.cls = "ZombieMan";
-			m.firstNight = 1;
+			m.tier = 1;
 			m.weight = 1;
 			waveMonsters.Push(m);
 		}
@@ -351,17 +385,21 @@ class SurvData : StaticEventHandler
 
 	// ---------------------------------------------------------------------
 	// waves.txt:
-	//   <first_wave|wave_interval|wave_size|max_alive> <night 1> <per night> <limit>
+	//   first_wave <seconds>
+	//   <wave_size|max_alive> <at difficulty 1> <most>
+	//   wave_interval <seconds at difficulty 1> <fewest>
+	//   map_difficulty <map> <rating>        default_difficulty <rating>
+	//   skill_multiplier <recruit> <marine> <veteran>
+	//   tier_up <factor>   tier_down <factor>
 	//   min_distance <units>
 	//   no_waves <map> [<map> ...]
-	//   monster <class> <first night> <weight> [per night] [limit]
+	//   monster <class> <tier> <weight>
 	// ---------------------------------------------------------------------
 
 	void ParseWaves(String text)
 	{
 		Array<String> lines;
-		text.Split(lines, "
-");
+		text.Split(lines, "\n");
 		for (int ln = 0; ln < lines.Size(); ln++)
 		{
 			Array<String> tok;
@@ -372,15 +410,13 @@ class SurvData : StaticEventHandler
 
 			if (key == "monster")
 			{
-				if (tok.Size() < 4) { Console.Printf("\cgwaves.txt line %d: monster needs class, first night, weight", ln + 1); continue; }
+				if (tok.Size() < 4) { Console.Printf("\cgwaves.txt line %d: monster needs class, tier, weight", ln + 1); continue; }
 				class<Actor> cls = tok[1];
 				if (!cls) { Console.Printf("\cgwaves.txt line %d: '%s' is not an actor class", ln + 1, tok[1]); continue; }
 				let m = new("SurvWaveMonster");
 				m.cls = cls;
-				m.firstNight = max(1, tok[2].ToInt());
-				m.weight = max(0, tok[3].ToInt());
-				m.perNight = tok.Size() > 4 ? tok[4].ToInt() : 0;
-				m.limit = tok.Size() > 5 ? tok[5].ToInt() : m.weight;
+				m.tier = max(1, tok[2].ToInt());
+				m.weight = max(0, tok[3].ToDouble());
 				waveMonsters.Push(m);
 				continue;
 			}
@@ -389,37 +425,49 @@ class SurvData : StaticEventHandler
 				for (int i = 1; i < tok.Size(); i++) noWaveMaps.Push(tok[i].MakeLower());
 				continue;
 			}
-			if (key == "min_distance")
+			if (key == "map_difficulty")
 			{
-				if (tok.Size() > 1) minDistance = max(0, tok[1].ToInt());
+				if (tok.Size() < 3) { Console.Printf("\cgwaves.txt line %d: map_difficulty needs a map and a rating", ln + 1); continue; }
+				String m = tok[1].MakeLower();
+				int i = ratedMaps.Find(m);
+				if (i == ratedMaps.Size()) { ratedMaps.Push(m); mapRatings.Push(tok[2].ToDouble()); }
+				else mapRatings[i] = tok[2].ToDouble();
 				continue;
 			}
-
-			int base = tok.Size() > 1 ? tok[1].ToInt() : 0;
-			int perNight = tok.Size() > 2 ? tok[2].ToInt() : 0;
-			int limit = tok.Size() > 3 ? tok[3].ToInt() : base;
-			let v = SurvScaled.Make(base, perNight, limit);
-			if (key == "first_wave") firstWave = v;
-			else if (key == "wave_interval") waveInterval = v;
-			else if (key == "wave_size") waveSize = v;
-			else if (key == "max_alive") maxAlive = v;
+			if (key == "skill_multiplier")
+			{
+				skillMultipliers.Clear();
+				for (int i = 1; i < tok.Size(); i++) skillMultipliers.Push(tok[i].ToDouble());
+				continue;
+			}
+			if (tok.Size() < 2) { Console.Printf("\cgwaves.txt line %d: '%s' needs a value", ln + 1, tok[0]); continue; }
+			double v = tok[1].ToDouble();
+			double lim = tok.Size() > 2 ? tok[2].ToDouble() : v;
+			if (key == "min_distance") minDistance = max(0, int(v));
+			else if (key == "first_wave") firstWave = max(0, int(v));
+			else if (key == "default_difficulty") defaultRating = v;
+			else if (key == "tier_up") tierUp = v;
+			else if (key == "tier_down") tierDown = v;
+			else if (key == "wave_interval") waveInterval = SurvScaled.Make(v, lim, true);
+			else if (key == "wave_size") waveSize = SurvScaled.Make(v, lim);
+			else if (key == "max_alive") maxAlive = SurvScaled.Make(v, lim);
 			else Console.Printf("\cgwaves.txt line %d: unknown setting '%s'", ln + 1, tok[0]);
 		}
 	}
 
-	// Picks a demon for a wave on the given night, by weight. Null if none is allowed yet.
-	class<Actor> PickWaveMonster(int night)
+	// Picks a monster for a wave at this difficulty, by weight (SurvWaveMonster.WeightAt).
+	class<Actor> PickWaveMonster(double difficulty)
 	{
-		int total = 0;
-		for (int i = 0; i < waveMonsters.Size(); i++) total += waveMonsters[i].WeightOn(night);
+		double total = 0;
+		for (int i = 0; i < waveMonsters.Size(); i++) total += waveMonsters[i].WeightAt(difficulty, tierUp, tierDown);
 		if (total <= 0) return null;
-		int pick = Random[SurvWave](1, total);
+		double pick = FRandom[SurvWave](0, total);
 		for (int i = 0; i < waveMonsters.Size(); i++)
 		{
-			pick -= waveMonsters[i].WeightOn(night);
+			pick -= waveMonsters[i].WeightAt(difficulty, tierUp, tierDown);
 			if (pick <= 0) return waveMonsters[i].cls;
 		}
-		return null;
+		return waveMonsters[waveMonsters.Size() - 1].cls;
 	}
 
 	clearscope SurvLootTable FindTable(Name n) const

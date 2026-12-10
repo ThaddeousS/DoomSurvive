@@ -15,7 +15,7 @@ class SurvClock : Thinker
 {
 	const DAY_LENGTH_TICS = 20 * 60 * TICRATE;	// real time for one 24h game day
 	const SECONDS_PER_DAY = 86400;
-	const START_HOUR = 8;		// a new game starts at 8:00 AM, day 1
+	const START_HOUR = 12;		// a new game starts at noon, day 1: halfway through the day, so night (6 PM, 5 real minutes on) falls about when the player reaches the lobby
 	const DAWN_HOUR = 6;
 	const DUSK_HOUR = 18;
 	const TWILIGHT_HOURS = 1.0;	// light fades over +/- this around dawn and dusk
@@ -105,6 +105,14 @@ class SurvClock : Thinker
 		int h12 = hour % 12;
 		if (h12 == 0) h12 = 12;
 		return String.Format("%d:%02d %s", h12, minute, ampm);
+	}
+
+	// Moves the clock by this many hours, either way (testing), never back before the
+	// start of the game. The waves and lights follow on their next tick (dusk / dawn
+	// crossed both ways).
+	void ShiftHours(double hours)
+	{
+		elapsedTics = max(0, elapsedTics + int(round(hours * 3600 * DAY_LENGTH_TICS / SECONDS_PER_DAY)));
 	}
 
 	// Jumps forward to the next time the clock shows this hour (for testing).
@@ -264,9 +272,17 @@ class SurvDayNight : EventHandler
 	//   "netevent surv_settime <hour 0-23>" skips ahead to that hour.
 	//   "netevent surv_night" (+ key) skips ahead to 9 PM, "netevent surv_day" (- key) to 8 AM,
 	//   unless it is already night / day.
+	//   "netevent surv_hourshift <n>" (] key +1, [ key -1) moves the clock n hours.
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (!clock) return;
+		if (e.Name ~== "surv_hourshift")
+		{
+			clock.ShiftHours(e.Args[0]);
+			ApplyLight();
+			Console.Printf("Time is now %s, day %d.", clock.Format12h(), clock.Day());
+			return;
+		}
 		double hour = -1;
 		if (e.Name ~== "surv_settime") hour = clamp(e.Args[0], 0, 23);
 		else if (e.Name ~== "surv_night")

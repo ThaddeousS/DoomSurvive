@@ -5,6 +5,8 @@ alias surv_healkey "netevent surv_heal"
 alias surv_clockkey "toggle surv_showclock"
 alias surv_nightkey "netevent surv_night"
 alias surv_daykey "netevent surv_day"
+alias surv_hourfwd "netevent surv_hourshift 1"
+alias surv_hourback "netevent surv_hourshift -1"
 
 addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory
@@ -14,6 +16,8 @@ addmenukey "Bandage / medkit" surv_healkey
 addmenukey "Show / hide clock" surv_clockkey
 addmenukey "Test: skip to night" surv_nightkey
 addmenukey "Test: skip to day" surv_daykey
+addmenukey "Test: time +1 hour" surv_hourfwd
+addmenukey "Test: time -1 hour" surv_hourback
 
 defaultbind tab surv_inventory
 defaultbind c surv_crafting
@@ -25,3 +29,5 @@ defaultbind "=" surv_nightkey
 defaultbind kp+ surv_nightkey
 defaultbind - surv_daykey
 defaultbind kp- surv_daykey
+defaultbind "]" surv_hourfwd
+defaultbind "[" surv_hourback

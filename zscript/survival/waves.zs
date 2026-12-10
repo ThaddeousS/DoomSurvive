@@ -1,6 +1,8 @@
 // Night demon waves. Demons only come at night: after dusk, waves come through
 // portals (SurvPortal, portal.zs) at random valid spots away from the players. At dawn
-// portals open under every wave demon and take it away again, and the bodies of those killed in the night go with them. Each night brings more and tougher demons; the numbers
+// portals open under every wave demon and take it away again, and the bodies of those killed in the night go with them.
+// How many come, how often and how big they are scale with the map's difficulty
+// (SurvData.Difficulty: its waves.txt rating x the skill's multiplier); the numbers
 // and the demon pool are in waves.txt (parsed by SurvData).
 
 // Marks a demon that came with a night wave, so dawn knows what to send away.
@@ -37,8 +39,10 @@ class SurvWaves : EventHandler
 		if (e.IsSaveGame) return;	// fields come from the save
 
 		// New map, or back to a hub map: start fresh for the current time of day.
+		// Walking in at night, the first wave comes at once (on the first tick, once the
+		// player is in place); dusk falling inside a map gives first_wave seconds' grace.
 		wasNight = clock.IsNight();
-		if (wasNight) ScheduleFirstWave();
+		if (wasNight) nextWave = level.time;
 		else SendHome();
 	}
 
@@ -56,9 +60,9 @@ class SurvWaves : EventHandler
 
 		let data = SurvData.Get();
 		if (!data) return;
-		int n = clock.NightNumber();
-		nextWave = level.time + max(data.waveInterval.OnNight(n), 1) * TICRATE;
-		SpawnWave(data, n);
+		double d = data.Difficulty(level.MapName);
+		nextWave = level.time + max(data.waveInterval.At(d), 1) * TICRATE;
+		SpawnWave(data, d);
 	}
 
 	// Test keys (SurvDayNight's surv_night / surv_day): act at once instead of
@@ -69,10 +73,11 @@ class SurvWaves : EventHandler
 		if (off) { Console.Printf("Test: no demon waves on this map (waves.txt no_waves)."); return; }
 		let data = SurvData.Get();
 		if (!data) return;
-		int n = clock.NightNumber();
-		nextWave = level.time + max(data.waveInterval.OnNight(n), 1) * TICRATE;
-		int came = SpawnWave(data, n);
-		Console.Printf("Test: night %d, %d demon%s teleported in.", n, came, came == 1 ? "" : "s");
+		double d = data.Difficulty(level.MapName);
+		nextWave = level.time + max(data.waveInterval.At(d), 1) * TICRATE;
+		int came = SpawnWave(data, d);
+		Console.Printf("Test: difficulty %.2f (map %.2f x skill %.2f), %d demon%s came, next wave in %d s.", d,
+			data.MapRating(level.MapName), data.SkillMultiplier(), came, came == 1 ? "" : "s", data.waveInterval.At(d));
 	}
 
 	void ForceDay()
@@ -85,7 +90,7 @@ class SurvWaves : EventHandler
 	void ScheduleFirstWave()
 	{
 		let data = SurvData.Get();
-		int secs = data ? data.firstWave.OnNight(clock.NightNumber()) : 20;
+		int secs = data ? data.firstWave : 20;
 		nextWave = level.time + max(secs, 1) * TICRATE;
 	}
 
@@ -104,7 +109,7 @@ class SurvWaves : EventHandler
 	}
 
 	// Returns how many demons came.
-	int SpawnWave(SurvData data, int night)
+	int SpawnWave(SurvData data, double difficulty)
 	{
 		int alive = 0;
 		let it = ThinkerIterator.Create("Actor", Thinker.STAT_DEFAULT);
@@ -113,15 +118,16 @@ class SurvWaves : EventHandler
 		{
 			if (a.bIsMonster && a.health > 0 && !a.bFriendly) alive++;
 		}
-		int count = min(data.waveSize.OnNight(night), data.maxAlive.OnNight(night) - alive);
+		int count = min(data.waveSize.At(difficulty), data.maxAlive.At(difficulty) - alive);
 
 		int spawned = 0;
 		for (int i = 0; i < count; i++)
 		{
-			class<Actor> cls = data.PickWaveMonster(night);
+			class<Actor> cls = data.PickWaveMonster(difficulty);
 			if (cls && TeleportIn(cls, data.minDistance)) spawned++;
 		}
 
+		int night = clock.NightNumber();
 		if (spawned > 0 && announcedNight != night)
 		{
 			announcedNight = night;

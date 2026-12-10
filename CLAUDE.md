@@ -59,7 +59,8 @@ zscript.zs              entry point, #includes zscript/survival/*
 zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path the
                         engine also uses (e.g. zscript/events.zs) is a fatal "overriding
                         core lump" error.
-  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt, Craft(), MatchRecipe() (crafting table), RollLoot()
+  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
+                        Difficulty(map) = MapRating x SkillMultiplier, PickWaveMonster(difficulty)
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water
@@ -272,7 +273,8 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
                         hub cluster 1 (map state persists going back and forth)
-KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, R reload (+reload), = night / - day (test). Nothing is on the engine inventory bar (no INVBAR items), so [ ] / Enter do nothing
+KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
+                        unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle and map name; on by default)
 MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
@@ -453,7 +455,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Day/night cycle
 - One game day = 20 real minutes (`SurvClock.DAY_LENGTH_TICS`): day 6 AM–6 PM, night 6 PM–6 AM,
-  10 real minutes each. A new game starts at 8:00 AM on day 1.
+  10 real minutes each. A new game starts at noon on day 1 (START_HOUR 12: halfway to night, so dusk comes
+  5 real minutes in, about when the player reaches the MAP02 lobby).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
 - Lighting (`SurvDayNight.ApplyLight`, every 4 tics):
@@ -477,13 +480,25 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   (and on entering a hub map by day) a portal opens under every tagged demon and takes it, and the
   bodies of those killed in the night too (`SendHome` -> `LeaveByPortal`, at its current position; one still held by its arrival portal is taken back by
   that portal instead: the tag stays on a dead monster
-  until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either. Wave size, interval, alive cap and the demon pool scale per night
-  (`SurvClock.NightNumber()`, 1 = first night) and are tuned in waves.txt.
+  until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either.
+- Wave difficulty is per map, not per night: `SurvData.Difficulty(map)` = the map's rating (waves.txt
+  `map_difficulty`, else `default_difficulty`) x the skill's multiplier (`skill_multiplier`: Recruit 1, Marine 2,
+  Veteran 3; `skill` = the MAPINFO skill index). `SurvScaled.At(d)`: wave_size and max_alive = base x d (capped),
+  wave_interval = base / d (floored). Monsters have a tier (1 = weakest) and weight; `SurvWaveMonster.WeightAt`
+  multiplies the weight by tier_up per tier above d and tier_down per tier below, so the chance of bigger ones
+  grows with d (d 1: ~87% tier 1; d 3: about a third tier 3+; d 6: tiers 4-6 ~15% each). The night number no
+  longer scales anything (only the "Night n begins" message and the once-a-night arrival message use it).
+  ForceNight (= key) prints the difficulty. Ratings now: MAP02 1, TEST_BED 3 (MAP01 has no waves).
+- Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
+  falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (MAP01: the canyon is safe).
 - HUD clock: T toggles `surv_showclock`; the HUD draws a 12-hour LCD clock + "DAY n DAY/NIGHT".
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 9 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`). They replaced the screen-size keys in the user ini.
+  `]` / `[` move the clock 1 hour forward / back (`netevent surv_hourshift <n>`, `SurvClock.ShiftHours`; never
+  before the game's start). Waves and lights just follow the clock (crossing dusk schedules the first wave,
+  crossing dawn sends the creatures home). They replaced invnext / invprev in the user ini.
 
 ## Maps
 - MAP01 "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility's
