@@ -231,7 +231,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
   events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
-  daynight.zs           SurvClock (game time) + SurvDayNight handler (advances clock, tints outdoor light)
+  daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light,
+                        indoor night emergency red) + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (teleport in at random spots, leave at dawn)
   menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
@@ -424,8 +425,17 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   10 real minutes each. A new game starts at 8:00 AM on day 1.
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
-- Lighting: only sectors with a sky ceiling ("outdoor") get their light color lerped
-  day → dusk → night, with a 1-hour twilight ramp. Indoor sectors are untouched.
+- Lighting (`SurvDayNight.ApplyLight`, every 4 tics):
+  - Outdoor (sky-ceiling) sectors: colour = tint (white → dusk orange → night blue, by `Daylight`, 1-hour
+    twilight ramp) × `SurvClock.SunLight()`: brightness follows the sun's height (`SunHeight`), DAY_LOW just
+    after dawn / before dusk up to 1 at noon, NIGHT_LIGHT after dusk down to NIGHT_DARK at midnight.
+  - Indoor (non-sky) sectors: blended from their own colour to dim red emergency lighting (NIGHT_R/G/B) by
+    `IndoorNight()` (= 1 - Daylight) and back at dawn. Their own colours are recorded once per map in a
+    `SurvLightBase` thinker (saved with the map, so the hub keeps them; a revisit at night must not take
+    the red for the base).
+  - `SurvCeilingLight` fixtures: their dynamic lights blend to EMERGENCY_COLOR at EMERGENCY_DIM the same way
+    (checked every NIGHT_CHECK tics); visible fixtures (SurvLobbyLight) show their unlit model past halfway.
+    Other lights (screens, microwave, sparks, fires) keep their own.
 - Demons only exist at night. Maps place no monsters; `SurvWaves` teleports waves in at random
   points (inside the map, room for the monster, no damage floor, >= min_distance from players)
   and tags them with `SurvNightSpawn`. They arrive awake (`SurvWaves.Awaken`: target = closest
@@ -672,7 +682,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Simulated input: SendKeys doesn't reach the game (raw input); SendInput / keybd_event with
   scan codes (KEYEVENTF_SCANCODE) and mouse_event do. A console `wait` in an +exec script runs
   out before the map loads, so it can't time key presses.
-- ZScript identifiers are case-insensitive (a field `vw` clashes with a const `VW`).
+- ZScript identifiers are case-insensitive (a field `vw` clashes with a const `VW`; a field
+  `indoorNight` with a function `IndoorNight`). That error reads "Attempt to redefine", with no
+  "error" in it: grep the -norun output for "zscript/" too.
 - Menu drawing with DTA_VirtualWidthF needs DTA_KeepRatio, or positions stretch on widescreen.
 - User config: `C:\Users\freak\OneDrive\Documents\my games\UZDoom\uzdoom.ini`. A KEYCONF
   `defaultbind` never overrides a key already saved there, so changed default keys must be

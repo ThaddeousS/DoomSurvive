@@ -12,6 +12,9 @@
 // Point lights shine through walls onto floors and onto walls facing them (without
 // shadowmaps), so keep fixtures a radius away from rooms they mustn't light.
 // Power = SurvGenerator.PowerOn() (any generator in the map running).
+// At night the facility is on emergency lighting: every fixture's light blends to a dim
+// red (EMERGENCY_COLOR at EMERGENCY_DIM) as SurvDayNight.IndoorNight() goes 0 -> 1 over
+// dusk, and back at dawn; visible fixtures show their unlit model past halfway.
 
 class SurvCeilingLight : Actor
 {
@@ -19,6 +22,9 @@ class SurvCeilingLight : Actor
 	const MAX_HANG = 120;	// ... but no higher than this above the floor (tall rooms)
 	const MAX_SIZE = 255;	// the engine's largest light radius
 	const POWER_CHECK = 17;	// tics between power checks
+	const NIGHT_CHECK = 8;	// tics between day / night checks
+	const EMERGENCY_DIM = 0.5;
+	static const int EMERGENCY_COLOR[] = { 255, 36, 26 };
 
 	enum EKind { KIND_PANEL, KIND_EMERGENCY, KIND_CAR }
 	enum EMode { MODE_STEADY, MODE_FLICKER, MODE_POWERED, MODE_FLICKER_UNTIL_POWER }
@@ -26,6 +32,8 @@ class SurvCeilingLight : Actor
 	bool lit;			// the light is showing now
 	bool powered;		// power came on (modes 2 / 3)
 	int nextFlick;		// maptime of the next flicker change
+	double night;		// the emergency blend the light shows (SurvDayNight.IndoorNight)
+	double strength;	// the light's last strength (flicker)
 
 	Default
 	{
@@ -83,6 +91,7 @@ class SurvCeilingLight : Actor
 		Super.PostBeginPlay();
 		Place();
 		powered = SurvGenerator.PowerOn();
+		night = SurvDayNight.IndoorNight();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
 	}
@@ -99,19 +108,23 @@ class SurvCeilingLight : Actor
 	// The light went on or off (a visible fixture shows it).
 	virtual void LightChanged(bool on) {}
 
-	// strength 0..1 of the full light
-	void SetLit(bool on, double strength = 1.0)
+	// str = strength 0..1 of the full light
+	void SetLit(bool on, double str = 1.0)
 	{
 		lit = on;
-		LightChanged(on && strength >= 0.5);
+		strength = str;
+		LightChanged(on && str >= 0.5 && night < 0.5);
 		if (!on)
 		{
 			A_RemoveLight('SurvLamp');
 			return;
 		}
 		Color c = LightColor();
-		A_AttachLight('SurvLamp', DynamicLight.PointLight,
-			Color(int(c.r * strength), int(c.g * strength), int(c.b * strength)),
+		double f = str * (1 - (1 - EMERGENCY_DIM) * night);
+		double r = c.r + (EMERGENCY_COLOR[0] - c.r) * night;
+		double g = c.g + (EMERGENCY_COLOR[1] - c.g) * night;
+		double b = c.b + (EMERGENCY_COLOR[2] - c.b) * night;
+		A_AttachLight('SurvLamp', DynamicLight.PointLight, Color(int(r * f), int(g * f), int(b * f)),
 			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF, (0, 0, -LightDrop()));
 	}
 
@@ -120,6 +133,15 @@ class SurvCeilingLight : Actor
 		Super.Tick();		// updates the attached light
 		if (IsFrozen()) return;
 		int t = level.maptime;
+		if (t % NIGHT_CHECK == 0)
+		{
+			double n = SurvDayNight.IndoorNight();
+			if (abs(n - night) > 0.01 || (n != night && (n == 0 || n == 1)))
+			{
+				night = n;
+				if (lit) SetLit(true, strength);
+			}
+		}
 		if ((args[1] == MODE_POWERED || args[1] == MODE_FLICKER_UNTIL_POWER) && !powered
 			&& t % POWER_CHECK == 0 && SurvGenerator.PowerOn())
 		{

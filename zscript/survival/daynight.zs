@@ -3,8 +3,13 @@
 //
 // SurvClock holds the time. It is a STAT_STATIC thinker, so it survives map
 // changes (the hub) and is saved with the game. Static thinkers don't tick by
-// themselves; SurvDayNight advances it every tic and tints outdoor (sky-ceiling)
-// sectors: white by day, orange at dawn/dusk, dark blue at night.
+// themselves; SurvDayNight advances it every tic and sets the light:
+//   outdoor (sky-ceiling) sectors follow the sun: a tint (white by day, orange at
+//   dawn / dusk, blue at night) times a brightness that rises through the morning,
+//   peaks at noon, falls toward dusk and is darkest at midnight (SunLight);
+//   indoor sectors go over to dim red emergency lighting at night and back at dawn
+//   (their own colours are kept in SurvLightBase), and so do the ceiling fixtures'
+//   dynamic lights (SurvCeilingLight, IndoorNight).
 
 class SurvClock : Thinker
 {
@@ -62,6 +67,27 @@ class SurvClock : Thinker
 		return min(dawn, dusk);
 	}
 
+	// The sun's height: sine of its angle over the horizon (0 at 6 AM / 6 PM,
+	// 1 at noon, -1 at midnight).
+	clearscope double SunHeight() const
+	{
+		return sin((HourOfDay() - DAWN_HOUR) * 15);
+	}
+
+	// Outdoor brightness, 0..1: NIGHT_DARK at midnight, NIGHT_LIGHT at the end of
+	// dusk, DAY_LOW just after dawn / before dusk, 1 at noon; Daylight blends
+	// between night and day over the twilight.
+	const NIGHT_DARK = 0.34;
+	const NIGHT_LIGHT = 0.45;
+	const DAY_LOW = 0.72;
+	clearscope double SunLight() const
+	{
+		double sh = SunHeight();
+		double day = DAY_LOW + (1 - DAY_LOW) * max(sh, 0);
+		double night = NIGHT_LIGHT - (NIGHT_LIGHT - NIGHT_DARK) * max(-sh, 0);
+		return night + (day - night) * Daylight();
+	}
+
 	// Which night it is (1 = the night that starts at 6 PM on day 1), or 0 by day.
 	clearscope int NightNumber() const
 	{
@@ -91,12 +117,46 @@ class SurvClock : Thinker
 	}
 }
 
+// The indoor (non-sky) sectors' own light colours, recorded the first time a map is
+// entered, before the night's red is blended in. A plain thinker, so it is saved with
+// the map and the hub keeps it: on coming back the sectors' current colour may be the
+// night's, not their own.
+class SurvLightBase : Thinker
+{
+	Array<int> sectors;
+	Array<int> colors;
+
+	static SurvLightBase Get()
+	{
+		let it = ThinkerIterator.Create("SurvLightBase");
+		let b = SurvLightBase(it.Next());
+		if (b) return b;
+		b = new("SurvLightBase");
+		for (int i = 0; i < level.Sectors.Size(); i++)
+		{
+			let sec = level.Sectors[i];
+			if (sec.GetTexture(Sector.ceiling) == skyflatnum) continue;
+			b.sectors.Push(i);
+			b.colors.Push(int(sec.ColorMap.LightColor));
+		}
+		return b;
+	}
+}
+
 class SurvDayNight : EventHandler
 {
 	const UPDATE_TICS = 4;
 
+	// Indoors at night: dim red emergency lighting (sector colour; the fixtures'
+	// lights in SurvCeilingLight.EMERGENCY_*).
+	const NIGHT_R = 165;
+	const NIGHT_G = 34;
+	const NIGHT_B = 28;
+
 	SurvClock clock;
 	Array<int> outdoorSectors;
+	SurvLightBase indoor;
+	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
 	// Maps whose sky is the day skybox get the night one swapped in after dusk.
 	TextureID daySky, nightSky;
@@ -123,6 +183,8 @@ class SurvDayNight : EventHandler
 		{
 			if (level.Sectors[i].GetTexture(Sector.ceiling) == skyflatnum) outdoorSectors.Push(i);
 		}
+		indoor = SurvLightBase.Get();
+		appliedNight = -1;
 		daySky = TexMan.CheckForTexture("SVSKYD", TexMan.Type_Any);
 		nightSky = TexMan.CheckForTexture("SVSKYN", TexMan.Type_Any);
 		swapSky = daySky.IsValid() && nightSky.IsValid() && level.skytexture1 == daySky;
@@ -144,23 +206,50 @@ class SurvDayNight : EventHandler
 		}
 	}
 
-	// Outdoor light color: day white -> dusk orange -> night blue.
+	// 0 = day, 1 = night indoors (emergency lighting), in between over the twilight.
+	static clearscope double IndoorNight()
+	{
+		let dn = Get();
+		if (!dn || !dn.clock) return 0;
+		return 1 - dn.clock.Daylight();
+	}
+
 	void ApplyLight()
 	{
+		// outdoors: the tint (day white -> dusk orange -> night blue) at the sun's brightness
 		double d = clock.Daylight();
 		Color dayCol = Color(255, 255, 255);
-		Color duskCol = Color(235, 150, 105);
-		Color nightCol = Color(55, 65, 115);
+		Color duskCol = Color(255, 165, 115);
+		Color nightCol = Color(122, 144, 255);
 		Color c;
 		if (d >= 0.5) c = Lerp(duskCol, dayCol, (d - 0.5) * 2);
 		else c = Lerp(nightCol, duskCol, d * 2);
+		c = Scale(c, clock.SunLight());
 		for (int i = 0; i < outdoorSectors.Size(); i++) level.Sectors[outdoorSectors[i]].SetColor(c);
+
+		// indoors: each sector's own colour -> dim red
+		double n = 1 - d;
+		if (indoor && abs(n - appliedNight) > 0.004)
+		{
+			appliedNight = n;
+			Color red = Color(NIGHT_R, NIGHT_G, NIGHT_B);
+			for (int i = 0; i < indoor.sectors.Size(); i++)
+			{
+				Color own = indoor.colors[i];
+				level.Sectors[indoor.sectors[i]].SetColor(Lerp(own, red, n));
+			}
+		}
 
 		if (swapSky)
 		{
 			TextureID want = d < 0.35 ? nightSky : daySky;
 			if (level.skytexture1 != want) level.ChangeSky(want, want);
 		}
+	}
+
+	static Color Scale(Color a, double f)
+	{
+		return Color(int(a.r * f), int(a.g * f), int(a.b * f));
 	}
 
 	static Color Lerp(Color a, Color b, double t)
