@@ -58,3 +58,6 @@ skybox SVSKYN
 {
 	SVKNN SVKNE SVKNS SVKNW SVKNT SVKNB
 }
+
+// mesh materials (tools/make_meshes.py)
+#include "meshes/gldefs.txt"
