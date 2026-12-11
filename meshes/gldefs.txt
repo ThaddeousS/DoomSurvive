@@ -1804,6 +1804,15 @@ material texture "meshes/scrub_grass/svgrd.png"
 	specularlevel 0.6
 }
 
+material texture "meshes/search_hint/svhaa.png"
+{
+	normal "meshes/search_hint/svhaa_n.png"
+	specular "meshes/search_hint/svhaa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/search_hint/svhaa_b.png"
+}
+
 material texture "meshes/sign/svrsa.png"
 {
 	normal "meshes/sign/svrsa_n.png"

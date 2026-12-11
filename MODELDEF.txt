@@ -2353,6 +2353,16 @@ Model SurvScrubGrass
 	FrameIndex SVGR D 0 0
 }
 
+Model SurvSearchHint
+{
+	Path "meshes/search_hint"
+	Model 0 "svhaa.obj"
+	Skin 0 "svhaa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHA A 0 0
+}
+
 Model SurvSign
 {
 	Path "meshes/sign"

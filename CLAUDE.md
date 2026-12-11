@@ -65,7 +65,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
-                        Difficulty(map) = MapRating x SkillMultiplier, PickWaveMonster(difficulty)
+                        EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult)
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water
@@ -76,6 +76,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         rain tank), SurvBrokenGlass 20101
                         (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
+                        Food heals too (HealAmount): canned food +35 food / +10 health, raw meat +25 / +5, cooked meat +50 / +15.
                         SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
                         microwave). Their pickups
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
@@ -162,8 +163,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/machines.zs    SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
                         item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
                         RequiredItem = only that part, drawn ghosted in the empty slot: pointing at the ghost (mouse or
-                        keyboard) shows it and its recipe; using the machine (or pointing at the ghost, netevent
-                        surv_machine_learn) teaches that recipe (LearnRequired).
+                        keyboard) shows it and its recipe (such a machine's screen opens with its slot selected, so it shows at once; others open on the player's grid); using the machine (or pointing at the ghost, netevent
+                        surv_machine_learn) teaches that recipe (LearnRequired), announced when its screen closes (SurvMachineMenu.OnDestroy ->
+                        netevent surv_machine_closed: "Learned recipe: X" as a pickup message, Inventory.PrintPickupMessage;
+                        SurvivorPlayer.LearnAtScreen / learnedPending hold them meanwhile, AnnounceLearned prints them).
                         +SURVMACHINE.LOCKSIN = what goes in can't come out. OnInserted / OnRemoved hooks; breakable ones
                         spill their contents. SurvGenerator 20090 = the elevators' EMERGENCY BRAKE unit (story: the
                         facility's power is on; the generator model is reused, Tag "Elevator Emergency Brake"; MAP02
@@ -304,7 +307,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
-  events.zs             SurvEvents: netevents (eat/drink/heal/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
+  events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
   daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light,
                         indoor night emergency red) + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
@@ -319,11 +322,26 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         freezes it and removes it (ClearCounters) once open. Both close at once after (idleLeft 0:
                         no hands idle, the opening backwards) and the portal destroys itself. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
+  actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: MAP01's first load, not a save /
+                        hub return; dev runs only with +surv_forcehint 1) spawns SurvSearchHint: a yellow glowing 3D arrow
+                        (SVHA, make_models.py search_hint, all lit) turning (SPIN) and bouncing (abs-sine, BOUNCE), tip ABOVE
+                        its target, with SurvSearchHintLabel above it (sprites built from fonts/bigfont glyphs, recoloured
+                        yellow; Bright, billboard). Stages: over the nearest wrench lying on the ground, "PICK UP" (SVHT B);
+                        once it's picked up (owner set), over the unsearched SurvMilitarySupplyBox nearest the player's start,
+                        "SEARCH" (SVHT A; tip at least BOX_CLEAR 128 over the floor: the boxes sit under truck canvas). No
+                        wrench at the start: straight to the box. Once the box is searched (rolled) or broken, over the
+                        SurvTrashCan on the left of the SurvBlastDoor as seen walking up to it (within DOOR_REACH 256),
+                        "BREAK" (SVHT C). Arrow and label go once that can is broken. The three targets are picked
+                        once (FIND_TICS after spawn); a stage whose target is already done (wrench taken, box searched or
+                        broken, can broken) is skipped (Advance), never swapped for another box / can; nothing left = no arrow
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
                         player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
-                        the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details)
+                        the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
+                        Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
+                        ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
+                        above the inventory grid)
   hud/hud.zs            SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
                         ProcessNotify keeps them and DrawPickups shows them (BigFont x PICKUP_SCALE 0.64, gold) at
                         the top centre (PICKUP_Y, or PICKUP_Y_CLOCK below the clock when it's on), newest on top
@@ -333,10 +351,12 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
                         (text names), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
                         hub cluster 1 (map state persists going back and forth)
-KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink, F heal (no eat key: food goes on the hotbar), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
+KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
-CVARINFO.txt            surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
-                        player's X / Y / Z, facing angle and map name; on by default; never drawn in the standalone package)
+CVARINFO.txt            surv_forcehint (debug: the first-search hint in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
+                        player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
+                        (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
+                        (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
 MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
@@ -502,7 +522,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   amount / count, so k crafts at once. When several recipes match (Clip and Shell share item types), the
   one with the most inputs per craft (`TotalInput`) wins. The result slot shows a known match; taking it
   (`CraftFor`) uses k x each input and leaves the rest on the table. A match the player doesn't know is
-  learned at once (`Discover`).
+  learned at once (`Discover`): the result slot
+  shows NEW RECIPE in gold under it (`SurvivorPlayer.LearnedJustNow`; also under that recipe's browse ghost,
+  until the arrows move off it: `SurvTableMenu.newSeen` / `ShowsNew`) and "Learned recipe: X" shows as a pickup message
+  when the table's screen closes (SurvTableMenu.OnDestroy -> netevent surv_table_closed -> AnnounceLearned). The table's
+  own kit recipe (LearnOwnKit) is announced the same way.
 - recipes.txt `table` = only made on a table: the C screen lists it red ("Made on a Crafting Table") and
   `SurvData.Craft` refuses it. Other known recipes can still be made anywhere from C.
 - Recipe browser: while the result slot is empty (nothing on the table, or no known match), `<` / `>` arrows
@@ -527,8 +551,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Day/night cycle
 - One game day = 20 real minutes (`SurvClock.DAY_LENGTH_TICS`): day 6 AM–6 PM, night 6 PM–6 AM,
-  10 real minutes each. A new game starts at noon on day 1 (START_HOUR 12: halfway to night, so dusk comes
-  5 real minutes in, about when the player reaches the MAP02 lobby).
+  10 real minutes each. A new game starts at 4 PM on day 1 (START_HOUR 16: dusk comes
+  100 real seconds in).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
 - Lighting (`SurvDayNight.ApplyLight`, every 4 tics):
@@ -559,14 +583,17 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   bodies of those killed in the night too (`SendHome` -> `LeaveByPortal`, at its current position; one still held by its arrival portal is taken back by
   that portal instead: the tag stays on a dead monster
   until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either.
-- Wave difficulty is per map, not per night: `SurvData.Difficulty(map)` = the map's rating (waves.txt
-  `map_difficulty`, else `default_difficulty`) x the skill's multiplier (`skill_multiplier`: Recruit 1, Marine 2,
-  Veteran 3; `skill` = the MAPINFO skill index). `SurvScaled.At(d)`: wave_size and max_alive = base x d (capped),
-  wave_interval = base / d (floored). Monsters have a tier (1 = weakest) and weight; `SurvWaveMonster.WeightAt`
-  multiplies the weight by tier_up per tier above d and tier_down per tier below, so the chance of bigger ones
-  grows with d (d 1: ~87% tier 1; d 3: about a third tier 3+; d 6: tiers 4-6 ~15% each). The night number no
-  longer scales anything (only the "Night n begins" message and the once-a-night arrival message use it).
-  ForceNight (= key) prints the difficulty. Ratings now: MAP02 1, TEST_BED 3 (MAP01 has no waves).
+- Waves are set per map, not per night (no "difficulty" any more): waves.txt `enemies_per_wave`, `enemy_type_mult`,
+  `enemy_wave_inter` `<map|default> <value>` (`SurvMapSetting`: per-map base values, "default" for the rest).
+  The skill raises all three (`SurvData.SkillFactor()` = skill / 4, `skill` = the MAPINFO skill index: Recruit 0,
+  Marine 1, Veteran 2): `EnemiesPerWave(map)` = v + v x f (rounded, at least 1), `EnemyTypeMult(map)` = v + v x f,
+  `WaveInterval(map)` = v - v x f seconds (at least MIN_INTERVAL 5). `max_alive` is one fixed cap (30).
+  Monsters have a tier (1 = weakest) and weight; `SurvWaveMonster.WeightAt(typeMult)` multiplies the weight by
+  tier_up per tier above the type mult and tier_down per tier below, so the chance of bigger ones grows with it;
+  tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
+  6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
+  "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
+  bonus, per-wave count, type mult and interval. Now: MAP02 3 / 0 / 15 s, TEST_BED 3 / 3 / 27 s (MAP01 has no waves).
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
   falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (MAP01: the canyon is safe).
@@ -601,7 +628,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   side) on the canyon floor, clear of the straight path from the start to the door, with dead marines
   (SurvDeadMarine, SurvGibbedMarine organ piles, a few searchable SurvCorpse), blood and scattered resource pickups around
   them. Keep pickups / corpses out of the trucks' blocker boxes (unreachable). The wrench (20021)
-  lies just ahead-right of player start 0.
+  lies where the road meets the lot (0, -1120), up the road from player start 0, under the hint arrow.
 - The blocked road tunnel, straight behind player start 0 (south): `straighten()` flattens every ring
   boundary's south stretch to |x| < TUNNEL_HW so the road runs straight. Ring 1 is split by "tunnel1",
   an open-air cutting (SVROAD floor, concrete retaining walls, light TUNNEL_LIGHT[0]); ring 2 by a thin
@@ -615,7 +642,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - The road comes out of the cutting north ("road" sector) into a parking lot (LOT_X, LOT_Y): a plain
   asphalt "lane" up the middle (LANE_HW) and two "lot" sectors with SVPARK stalls. All are notched into
   the arena polygon's south side (floor 0, sky). LOT_X / LOT_Y must stay multiples of 96 / 384 so the
-  painted stalls line up with the edges. Player start 0 is where the road meets the lot. No trees on
+  painted stalls line up with the edges. Player start 0 is in the cutting just in front of the overturned truck
+  blocking the tunnel (PORTAL_Y + 184), facing north up the road. No trees on
   or near the lot.
 - Chain-link fence (`fence_things()`): two runs from the cutting's mouth (MOUTH_Y) up the road sides,
   along the lot's south, outer and north edges to the lane, which stays open to the walkway. Each side
@@ -868,5 +896,6 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
 - `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level (MAP01)", "Run Reception Level (MAP02)"
-  (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad), "Build + Run Standalone",
+  (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Recruit: `-skill 1`, the command
+  line counts skills from 1; without it `+map` uses the skill cvar, Marine by default), "Build + Run Standalone",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

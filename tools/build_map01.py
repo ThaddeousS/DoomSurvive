@@ -727,8 +727,9 @@ def main():
         linedefs.append(ld)
 
     things = [
-        (0, -1150, 90, 1),                     # player 1 start, facing the facility
-        (40, -1100, 30, 20021),                # the wrench, on the ground ahead and to the right
+        (0, PORTAL_Y[0] + 184, 90, 1),         # player 1 start: in the cutting, just in front of the overturned
+                                               # truck blocking the tunnel (its cab ends at +152), facing the facility
+        (0, -1120, 30, 20021),                 # the wrench, on the road where it meets the lot (hint.zs points at it)
         (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
         (1100, 260, 0, 43), (-1150, 120, 0, 43),   # burnt trees (none on or by the parking lot)

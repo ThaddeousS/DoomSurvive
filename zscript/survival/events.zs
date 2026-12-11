@@ -2,6 +2,19 @@
 
 class SurvEvents : EventHandler
 {
+	// A fresh game (the first map's first load, not a save or a hub return): the first-search
+	// hint over the supply box nearest the start (hint.zs). Standalone only; dev runs with
+	// surv_forcehint 1.
+	override void WorldLoaded(WorldEvent e)
+	{
+		if (e.IsSaveGame || e.IsReopen || level.MapName != "MAP01") return;
+		if (!SurvBuild.IsStandalone() && !surv_forcehint) return;
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (playeringame[i] && players[i].mo) { SurvSearchHint.Show(players[i].mo.pos); return; }
+		}
+	}
+
 	// Placement mode (placement.zs): the mouse wheel rotates the ghost instead of
 	// switching weapons, attack places it, alt attack cancels.
 	override bool InputProcess(InputEvent e)
@@ -99,6 +112,11 @@ class SurvEvents : EventHandler
 			let m = p.ReachableMachine();
 			if (m) m.TakeOut(p, e.Args[0]);
 		}
+		else if (e.Name ~== "surv_machine_closed" || e.Name ~== "surv_table_closed")	// its screen closed:
+		{										// announce what was learned there
+			if (e.Name ~== "surv_machine_closed") p.openMachine = null;
+			p.AnnounceLearned();
+		}
 		else if (e.Name ~== "surv_machine_learn")	// looking at a machine's ghosted part
 		{
 			let m = p.ReachableMachine();
@@ -173,14 +191,6 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_drink")
 		{
 			if (!UseFirst(p, "SurvCleanWater", "SurvDirtyWater")) p.Notify("You have nothing to drink.");
-		}
-		else if (e.Name ~== "surv_heal")
-		{
-			int missing = p.GetMaxHealth(true) - p.health;
-			bool used = missing > 25
-				? UseFirst(p, "SurvMedkit", "SurvBandage")
-				: UseFirst(p, "SurvBandage", "SurvMedkit");
-			if (!used) p.Notify("You have nothing to heal with.");
 		}
 	}
 

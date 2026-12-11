@@ -120,6 +120,8 @@ class SurvGridMenu : GenericMenu
 	// Layout in a 480x300 virtual screen, scaled uniformly and centered.
 	const VW = 480;
 	const VH = 300;
+	const DETAIL_W = 320;		// item details / hints wrap past this width (virtual pixels)
+	const DETAIL_LINE = 11;		// their line height
 	const SLOT = 32;
 	const GAP = 4;
 	const PITCH = 36;		// SLOT + GAP
@@ -443,6 +445,25 @@ class SurvGridMenu : GenericMenu
 		screen.DrawText(f, color, offX + x, offY + y, s, DTA_VirtualWidthF, virtW, DTA_VirtualHeightF, virtH, DTA_KeepRatio, true);
 	}
 
+	// Text wrapped to lines no wider than maxW (DETAIL_W: the item details under the
+	// grids); returns the y under the last line.
+	double TextWrapped(Font f, int color, double x, double y, String s, int align = 1, double maxW = DETAIL_W)
+	{
+		let lines = f.BreakLines(s, int(maxW));
+		int n = lines.Count();
+		for (int i = 0; i < n; i++) Text(f, color, x, y + i * DETAIL_LINE, lines.StringAt(i), align);
+		return y + max(n, 1) * DETAIL_LINE;
+	}
+
+	// The details under the grids: name (gold), description (white) and an extra line
+	// (green: an action, a recipe), the last two wrapped at DETAIL_W.
+	void DetailLines(double y, String head, String desc, String extra = "")
+	{
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, head, 1);
+		y = TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, desc);
+		if (extra.Length()) TextWrapped(SmallFont, Font.CR_GREEN, VW / 2, y, extra);
+	}
+
 	// A breakable tool's durability: a thin bar, green -> yellow -> red as it wears.
 	void WearBar(double x, double y, double w, double frac)
 	{
@@ -535,9 +556,7 @@ class SurvGridMenu : GenericMenu
 		let def = GetDefaultByType(cls);
 		// a weapon is one per block: no count (several of a kind are blocks of their own)
 		String head = def is "Weapon" ? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
-		Text(SmallFont, Font.CR_GOLD, VW / 2, y, head, 1);
-		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
-		if (actionText.Length()) Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, actionText, 1);
+		DetailLines(y, head, SurvInvUtil.Describe(def), actionText);
 	}
 }
 
@@ -767,20 +786,20 @@ class SurvCraftMenu : SurvGridMenu
 			if (i > 0) needs = needs .. ",  ";
 			needs = needs .. String.Format("%d %s (have %d)", r.inCounts[i], GetDefaultByType(r.inItems[i]).GetTag(), pmo.CountInv(r.inItems[i]));
 		}
-		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, needs, 1);
+		y = TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, needs);
 
 		if (r.needsTable)
 		{
-			Text(SmallFont, Font.CR_RED, VW / 2, y + 22, "Made on a Crafting Table: use one and put the materials on it.", 1);
+			TextWrapped(SmallFont, Font.CR_RED, VW / 2, y, "Made on a Crafting Table: use one and put the materials on it.");
 		}
 		else if (g.disabled[index])
 		{
-			Text(SmallFont, Font.CR_RED, VW / 2, y + 22, "Missing: " .. r.Missing(pmo), 1);
+			TextWrapped(SmallFont, Font.CR_RED, VW / 2, y, "Missing: " .. r.Missing(pmo));
 		}
 		else
 		{
 			int times = r.TimesCraftable(pmo);
-			Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, times == 1 ? "You can make this once." : String.Format("You can make this %d times.", times), 1);
+			TextWrapped(SmallFont, Font.CR_GREEN, VW / 2, y, times == 1 ? "You can make this once." : String.Format("You can make this %d times.", times));
 		}
 	}
 }
@@ -942,6 +961,13 @@ class SurvMachineMenu : SurvGridMenu
 	Array<class<Inventory> > playerClass;
 	bool learnSent;
 
+	// Closed (any way): what was learned here is announced now, like a pickup.
+	override void OnDestroy()
+	{
+		EventHandler.SendNetworkEvent("surv_machine_closed");
+		Super.OnDestroy();
+	}
+
 	SurvMachine Machine()
 	{
 		let p = SurvivorPlayer(players[consoleplayer].mo);
@@ -966,7 +992,9 @@ class SurvMachineMenu : SurvGridMenu
 		let mg = AddGrid(VW / 2 - (n * PITCH - GAP) / 2., MACHINE_Y, n, 1);
 		mg.fixedSlots = true;
 		AddGrid(GRID_X, PLAYER_Y, 8, SurvivorPlayer.INV_BLOCKS / 8);
-		focus = 1;
+		// a machine that needs a specific part opens on its slot (the ghost and its recipe
+		// show); others on the player's inventory
+		focus = m && m.requiredItem ? 0 : 1;
 	}
 
 	override void Rebuild()
@@ -986,7 +1014,6 @@ class SurvMachineMenu : SurvGridMenu
 			if (i < m.contents.Size()) mg.Add(SurvInvUtil.IconFor(m.contents[i]), 1, i);
 			else mg.Add(ghost, 0, -1);
 		}
-		mg.label = m.GetTag();
 		Array<Inventory> items;
 		SurvInvUtil.Collect(pmo, items);
 		for (int i = 0; i < items.Size(); i++)
@@ -1038,7 +1065,7 @@ class SurvMachineMenu : SurvGridMenu
 		let m = Machine();
 		if (!m) return;
 		let mg = grids[0];
-		Text(SmallFont, Font.CR_WHITE, VW / 2, mg.y + mg.Height() + 10, m.Status(), 1);
+		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, mg.y + mg.Height() + 10, m.Status());
 
 		if (GhostSlot() < 0 || !m.requiredItem) return;
 		if (!learnSent)
@@ -1048,7 +1075,6 @@ class SurvMachineMenu : SurvGridMenu
 		}
 		let def = GetDefaultByType(m.requiredItem);
 		double y = grids[1].y + grids[1].Height() + 12;
-		Text(SmallFont, Font.CR_GOLD, VW / 2, y, def.GetTag() .. "  (needed here)", 1);
 		let data = SurvData.Get();
 		let pmo = SurvivorPlayer(players[consoleplayer].mo);
 		String how = "";
@@ -1056,8 +1082,7 @@ class SurvMachineMenu : SurvGridMenu
 		{
 			if (data.recipes[i].output == m.requiredItem) { how = data.recipes[i].Describe(); break; }
 		}
-		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
-		if (how.Length()) Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Recipe: " .. how, 1);
+		DetailLines(y, def.GetTag() .. "  (needed here)", SurvInvUtil.Describe(def), how.Length() ? "Recipe: " .. how : "");
 	}
 
 	override void DrawDetails(int gi, int index, double y)
@@ -1098,6 +1123,13 @@ class SurvTableMenu : SurvGridMenu
 
 	Array<class<Inventory> > playerClass;
 
+	// Closed (any way): recipes worked out here are announced now, like a pickup.
+	override void OnDestroy()
+	{
+		EventHandler.SendNetworkEvent("surv_table_closed");
+		Super.OnDestroy();
+	}
+
 	// Browsing: while the result slot is empty (nothing on the table, or no known recipe),
 	// the arrows beside the slot (or Left / Right with the slot selected) cycle through a
 	// "?" blank (browse 0, the default: no recipe, just experiment) and ghosts of the known
@@ -1110,9 +1142,25 @@ class SurvTableMenu : SurvGridMenu
 	bool Browsing() { return !grids[1].Filled(0); }
 	int BrowseCount() { return browseList.Size() + 1; }
 
+	// New recipes the player has scrolled off with the arrows: no NEW RECIPE on them any more.
+	Array<class<Inventory> > newSeen;
+
+	// NEW RECIPE under the result: learned on this table just now, not scrolled off yet.
+	bool ShowsNew(class<Inventory> output)
+	{
+		let pmo = SurvivorPlayer(players[consoleplayer].mo);
+		return pmo && pmo.LearnedJustNow(output) && newSeen.Find(output) == newSeen.Size();
+	}
+
 	void CycleBrowse(int dir)
 	{
 		if (BrowseCount() < 2) return;
+		let data = SurvData.Get();
+		if (browse > 0 && data)	// leaving a recipe: its NEW RECIPE goes
+		{
+			let leaving = data.recipes[browseList[browse - 1]].output;
+			if (newSeen.Find(leaving) == newSeen.Size()) newSeen.Push(leaving);
+		}
 		browse = (browse + dir + BrowseCount()) % BrowseCount();
 		MenuSound("menu/cursor");
 		Rebuild();
@@ -1259,6 +1307,11 @@ class SurvTableMenu : SurvGridMenu
 		if (rg.Filled(0))
 		{
 			Frame(rg.x - 3, rg.y - 3, SLOT + 6, SLOT + 6, Color(110, 200, 90), 1);
+			// a recipe just worked out on this table
+			let data = SurvData.Get();
+			int r = rg.ref[0];
+			if (data && r >= 0 && r < data.recipes.Size() && ShowsNew(data.recipes[r].output))
+				Text(SmallFont, Font.CR_GOLD, rg.x + SLOT / 2., rg.y + SLOT + 8, "NEW RECIPE", 1);
 			return;
 		}
 		// browsing: "?" or the known table recipes
@@ -1273,17 +1326,17 @@ class SurvTableMenu : SurvGridMenu
 		}
 		Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., rg.y + SLOT + 8,
 			String.Format("%d / %d", browse, browseList.Size()), 1);
-		if (!GhostPointed()) return;
 		let data = SurvData.Get();
 		if (!data) return;
+		if (ShowsNew(data.recipes[browseList[browse - 1]].output))		// browsing onto a new one
+			Text(SmallFont, Font.CR_GOLD, rg.x + SLOT / 2., rg.y + SLOT + 19, "NEW RECIPE", 1);
+		if (!GhostPointed()) return;
 		let rec = data.recipes[browseList[browse - 1]];
 		let def = GetDefaultByType(rec.output);
 		let last = grids[grids.Size() - 1];
 		double y = last.y + last.Height() + 12;
 		String name = rec.outCount > 1 ? String.Format("%s  x%d", def.GetTag(), rec.outCount) : def.GetTag();
-		Text(SmallFont, Font.CR_GOLD, VW / 2, y, name, 1);
-		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
-		Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, "Recipe: " .. rec.Describe(), 1);
+		DetailLines(y, name, SurvInvUtil.Describe(def), "Recipe: " .. rec.Describe());
 	}
 
 	override void DrawDetails(int gi, int index, double y)
@@ -1299,7 +1352,7 @@ class SurvTableMenu : SurvGridMenu
 			Text(SmallFont, Font.CR_GOLD, VW / 2, y, String.Format("%s  x%d", GetDefaultByType(rec.output).GetTag(), g.count[index]), 1);
 			int times = max(1, g.count[index] / max(1, rec.outCount));
 			String uses = times > 1 ? String.Format("%d x (%s)", times, rec.Describe()) : rec.Describe();
-			Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, "Uses " .. uses .. ". The rest stays on the table.", 1);
+			TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, "Uses " .. uses .. ". The rest stays on the table.");
 		}
 		else if (gi == 0)
 		{
@@ -1430,6 +1483,6 @@ class SurvElevatorMenu : SurvGridMenu
 		String s = floor == SurvElevatorButtons.CURRENT_FLOOR ? "\cdYou are here."
 			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
 			: Works(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
-		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, s, 1);
+		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, s);
 	}
 }

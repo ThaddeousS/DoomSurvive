@@ -15,7 +15,7 @@ class SurvClock : Thinker
 {
 	const DAY_LENGTH_TICS = 20 * 60 * TICRATE;	// real time for one 24h game day
 	const SECONDS_PER_DAY = 86400;
-	const START_HOUR = 12;		// a new game starts at noon, day 1: halfway through the day, so night (6 PM, 5 real minutes on) falls about when the player reaches the lobby
+	const START_HOUR = 16;		// a new game starts at 4 PM, day 1: night (6 PM) falls 100 real seconds in
 	const DAWN_HOUR = 6;
 	const DUSK_HOUR = 18;
 	const TWILIGHT_HOURS = 1.0;	// light fades over +/- this around dawn and dusk

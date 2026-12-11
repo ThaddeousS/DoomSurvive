@@ -24,6 +24,8 @@ class SurvivorPlayer : DoomPlayer
 	Array<Name> knownRecipes;	// SurvRecipe.key of every recipe this survivor can craft
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
+	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
+	Array<class<Inventory> > learnedNew;	// ... their outputs (the table marks them NEW RECIPE meanwhile)
 	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
 	int nextFullMessage;
@@ -78,6 +80,28 @@ class SurvivorPlayer : DoomPlayer
 	void LearnRecipe(SurvRecipe r)
 	{
 		if (r && !KnowsRecipe(r)) knownRecipes.Push(r.key);
+	}
+
+	// Learned at a machine or crafting table: "Learned recipe: X" shows like a pickup
+	// message once that screen closes (AnnounceLearned).
+	void LearnAtScreen(SurvRecipe r)
+	{
+		if (!r || KnowsRecipe(r)) return;
+		LearnRecipe(r);
+		learnedPending.Push("Learned recipe: " .. r.OutputName());
+		learnedNew.Push(r.output);
+	}
+
+	clearscope bool LearnedJustNow(class<Inventory> output) const
+	{
+		return learnedNew.Find(output) != learnedNew.Size();
+	}
+
+	void AnnounceLearned()
+	{
+		for (int i = 0; i < learnedPending.Size(); i++) Inventory.PrintPickupMessage(CheckLocalView(), learnedPending[i]);
+		learnedPending.Clear();
+		learnedNew.Clear();
 	}
 
 	// --- hotbar ---------------------------------------------------------------------

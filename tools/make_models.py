@@ -847,6 +847,68 @@ def lobby_lights():
         lobby_light(lit, shot).save("svll" + frame, sprite=True)
 
 
+# --- First-search hint (hint.zs) --------------------------------------------------
+# A yellow arrow pointing down, bouncing and turning over MAP01's first supply box, all
+# lit so it reads at night: an extruded arrow, tip at z 0. The labels above it ("SEARCH"
+# SVHTA0, "PICK UP" SVHTB0, "BREAK" SVHTC0) are sprites put together from our big font's glyphs, recoloured yellow.
+HA_FACE = (255, 214, 48)
+HA_EDGE = (226, 150, 22)
+HA_HALF = 3.5            # half thickness
+HA_HEAD = (15, 18)       # head half width, height
+HA_SHAFT = (6, 42)       # shaft half width, top
+
+
+def search_arrow():
+    m = Mesh(density=4)
+    flat = lambda fu, fv, p: 0.5
+    face = Surface(HA_FACE, noise=2, spec=0.4, glow=True, height=flat)
+    edge = Surface(HA_EDGE, noise=2, spec=0.4, glow=True, height=flat)
+    hw, hh = HA_HEAD
+    sw, top = HA_SHAFT
+    t = HA_HALF
+    for y in (t, -t):                                        # front and back faces
+        m.quad((-hw, y, hh), (hw, y, hh), (0, y, 0), (0, y, 0), face, (0, y, 0))     # head
+        m.quad((-sw, y, hh), (sw, y, hh), (sw, y, top), (-sw, y, top), face, (0, y, 0))  # shaft
+    m.box(-sw, -t, hh, sw, t, top, edge, faces="lrt")        # shaft sides, top
+    for sx in (-1, 1):
+        m.quad((sx * sw, -t, hh), (sx * hw, -t, hh), (sx * hw, t, hh), (sx * sw, t, hh), edge, (0, 0, 1))  # ledge
+        m.quad((sx * hw, -t, hh), (0, -t, 0), (0, t, 0), (sx * hw, t, hh), edge, (sx, 0, -0.8))       # slant
+    m.save("svhaa", sprite=True)
+    search_labels()
+
+
+SPACE_W = 7              # the big font has no space glyph
+
+
+def search_labels():
+    search_label("SEARCH", "A")
+    search_label("PICK UP", "B")
+    search_label("BREAK", "C")
+
+
+def search_label(text, frame):
+    font = os.path.join(ROOT, "fonts", "bigfont")
+    glyphs = [(SPACE_W, 1, None) if c == " " else read_png(os.path.join(font, "%04X.png" % ord(c))) for c in text]
+    w = sum(g[0] for g in glyphs) - (len(glyphs) - 1)          # the outlines overlap a pixel
+    h = max(g[1] for g in glyphs)
+    img = [[None] * w for _ in range(h)]
+    x = 0
+    for gw, gh, px in glyphs:
+        for r in range(gh if px else 0):
+            for c in range(gw):
+                p = px[r][c]
+                if len(p) > 3 and p[3] < 128:
+                    continue
+                v = p[0]                                       # 255 face, 169 shade, 24 outline
+                col = (255, 232, 64) if v > 200 else (232, 168, 28) if v > 100 else (36, 24, 6)
+                if img[r][x + c] is None or v > 100:
+                    img[r][x + c] = col + (255,)
+        x += gw - 1
+    write_png(sprite_path("SVHT%s0" % frame), [[p if p else (0, 0, 0, 0) for p in row] for row in img], alpha=True,
+              grab=(w // 2, h))
+    print("wrote sprite SVHT%s0 %r (%dx%d)" % (frame, text, w, h))
+
+
 # --- Damaged copies of the older breakable props ----------------------------------
 # The models first built as voxels have no builder, but their damage frames are made
 # here from the intact mesh: the same geometry with progressive_cracks drawn into its
@@ -932,6 +994,7 @@ def legacy_cracks():
 
 MODELS = {
     "lobby_light": lobby_lights,
+    "search_hint": search_arrow,         # first-search hint arrow + its "SEARCH" label sprite
     "cracks": legacy_cracks,             # damage frames of the older breakable props
 }
 

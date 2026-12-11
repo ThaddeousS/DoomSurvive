@@ -4,22 +4,19 @@
 // portals at random spots in the map, away from the player. At dawn the survivors
 // leave through portals again.
 //
-// Difficulty: every map has a rating; the skill chosen in the main menu multiplies it.
-//   difficulty = map rating x skill multiplier
-// The wave size, the cap on monsters alive and the time between waves scale with it,
-// and so does the chance of bigger, harder monsters (see "Monsters" below).
+// Per-map settings (a map name, or "default" for maps not listed; decimals allowed):
+//   enemies_per_wave <map> <monsters>     how many come in each wave
+//   enemy_type_mult  <map> <multiplier>   the chance of stronger monsters (see "Monsters" below)
+//   enemy_wave_inter <map> <seconds>      time between waves
 //
-//   map_difficulty <map> <rating>     a map's rating (decimals allowed)
-//   default_difficulty <rating>       for maps not listed
-//   skill_multiplier <recruit> <marine> <veteran>
-//
-// Settings that scale with the difficulty:
-//   wave_size     <monsters at difficulty 1> <most>      x difficulty
-//   max_alive     <monsters at difficulty 1> <most>      x difficulty (no new ones past this)
-//   wave_interval <seconds at difficulty 1> <fewest>     / difficulty (seconds between waves)
+// Skill: the skill chosen in the main menu raises all three, skill = 0 Recruit, 1 Marine,
+// 2 Veteran:
+//   enemies_per_wave, enemy_type_mult:  value + value x (skill / 4)   (+0 / +25 / +50 %)
+//   enemy_wave_inter:                   value - value x (skill / 4)   (waves come sooner; 5 s at least)
 //
 // Fixed settings:
 //   first_wave     seconds after dusk before the first wave (entering a map at night: at once)
+//   max_alive      no new monsters come while this many are alive
 //   min_distance   monsters never appear closer than this (map units) to a player
 //   max_distance   they come in within this of a player, where they can be seen if possible
 //                  (in front of the player first, then anywhere in view, then out of sight;
@@ -31,20 +28,26 @@
 //
 // Monsters:   monster <class> <tier> <weight>
 //   Tier 1 = weakest. Each monster in a wave is picked by weight, adjusted by how its
-//   tier compares with the difficulty: a tier above it is multiplied by tier_up once per
-//   tier above (rarer the bigger it is), a tier at or below it by tier_down once per tier
-//   below (the small fry thin out slowly as the difficulty climbs). So at difficulty 1
-//   almost everything is tier 1-2, and the higher the difficulty, the likelier the big ones.
+//   tier compares with the map's enemy_type_mult: a tier above it is multiplied by tier_up
+//   once per tier above (rarer the bigger it is), a tier at or below it by tier_down once per
+//   tier below (the small fry thin out slowly as the multiplier climbs). Nothing more than
+//   one tier above the multiplier ever comes: 0 = tier 1 only, 1 = tiers 1-2, 2.5 = tiers 1-3.
+//   So the higher the multiplier, the bigger the monsters that can come, and the likelier.
 
-map_difficulty  MAP02     1           // the reception / lobby
-map_difficulty  TEST_BED  3
-default_difficulty        1
-skill_multiplier          1  2  3     // Recruit, Marine, Veteran
+enemies_per_wave  default   1
+enemy_type_mult   default   1
+enemy_wave_inter  default  80
+
+enemies_per_wave  MAP02     3     // the reception / lobby
+enemy_type_mult   MAP02     0     // tier 1 only: the weakest monsters
+enemy_wave_inter  MAP02    15
+
+enemies_per_wave  TEST_BED  3
+enemy_type_mult   TEST_BED  3
+enemy_wave_inter  TEST_BED 27
 
 first_wave     20
-wave_size       1   12
-max_alive       6   30
-wave_interval  80   15
+max_alive      30
 min_distance  256
 max_distance  768
 distance_step  32  96

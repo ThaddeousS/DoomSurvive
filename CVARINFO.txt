@@ -2,3 +2,6 @@
 user bool surv_showclock = false;
 // Debug: show the player's map position (x, y, z, facing) in the HUD's top right corner.
 user bool surv_showpos = true;
+// Debug: show the first-search hint (arrow over MAP01's nearest supply box) in dev runs too;
+// the standalone package always shows it on a fresh game.
+server noarchive bool surv_forcehint = false;

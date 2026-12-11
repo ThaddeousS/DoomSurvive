@@ -146,8 +146,26 @@ class SurvStatusBar : BaseStatusBar
 		int flags = DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT;
 		DrawString(mSmall, String.Format("X %d  Y %d  Z %d", int(mo.pos.x), int(mo.pos.y), int(mo.pos.z)),
 			(-6, 4), flags, Font.CR_WHITE);
-		DrawString(mSmall, String.Format("ANGLE %d  %s", (int(mo.angle) % 360 + 360) % 360, level.MapName),
+		DrawString(mSmall, String.Format("ANGLE %d  %s  %s", (int(mo.angle) % 360 + 360) % 360, level.MapName,
+			StringTable.Localize(G_SkillName()).MakeUpper()),
 			(-6, 13), flags, Font.CR_GRAY);
+
+		// this map's waves (waves.txt, with the skill bonus)
+		let data = SurvData.Get();
+		if (!data) return;
+		String m = level.MapName;
+		if (data.WavesOff(m))
+		{
+			DrawString(mSmall, "WAVES OFF", (-6, 22), flags, Font.CR_DARKGRAY);
+			return;
+		}
+		double typeMult = data.EnemyTypeMult(m);
+		int maxTier;
+		double higher = data.HigherTierChance(typeMult, maxTier);
+		DrawString(mSmall, String.Format("PER WAVE %d  TYPE MULT %.2f  EVERY %d S", data.EnemiesPerWave(m), typeMult,
+			data.WaveInterval(m)), (-6, 22), flags, Font.CR_ORANGE);
+		DrawString(mSmall, String.Format("TIER 2+ %.1f%%  MAX TIER %d", higher * 100, maxTier),
+			(-6, 31), flags, Font.CR_ORANGE);
 	}
 
 	// Digital 12-hour clock, top center. Toggled with the clock key (surv_showclock).

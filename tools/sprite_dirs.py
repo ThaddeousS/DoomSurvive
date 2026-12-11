@@ -56,6 +56,8 @@ DIRS = {
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",
     # effects
     "SVSM": "smoke", "SVFL": "fire",
+    # hints
+    "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
 }
 
 # item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are

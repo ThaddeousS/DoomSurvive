@@ -199,7 +199,7 @@ class SurvMetalCogs : SurvResource
 		Inventory.Icon "SVCOICON";
 		Inventory.PickupMessage "Picked up metal cogs.";
 		SurvResource.StackSize 5;
-		SurvResource.Desc "Machine part. Drive gears for heavy machinery, like an elevator brake unit.";
+		SurvResource.Desc "Machine part. Drive gears for machinery.";
 	}
 	States
 	{
@@ -210,8 +210,8 @@ class SurvMetalCogs : SurvResource
 }
 
 // ---------------------------------------------------------------------------
-// Consumables: used from the inventory screen, the hotbar and the
-// quick keys (H drink / F heal).
+// Consumables: used from the inventory screen and the hotbar (water also
+// with the drink key, H).
 // ---------------------------------------------------------------------------
 
 class SurvConsumable : Inventory
@@ -283,6 +283,7 @@ class SurvCannedFood : SurvConsumable
 		Inventory.Icon "SVFDICON";
 		Inventory.PickupMessage "Picked up a can of food.";
 		SurvConsumable.HungerGain 35;
+		SurvConsumable.HealAmount 10;
 		Inventory.UseSound "surv/eat";
 		SurvConsumable.UseMessage "You eat the cold beans. Better than nothing.";
 	}
@@ -303,6 +304,7 @@ class SurvRawMeat : SurvConsumable
 		Inventory.Icon "SVRMICON";
 		Inventory.PickupMessage "Picked up some raw meat.";
 		SurvConsumable.HungerGain 25;
+		SurvConsumable.HealAmount 5;
 		Inventory.UseSound "surv/eat";
 		SurvConsumable.UseMessage "You choke down the raw meat.";
 		SurvConsumable.CooksInto "SurvCookedMeat";
@@ -324,6 +326,7 @@ class SurvCookedMeat : SurvConsumable
 		Inventory.Icon "SVKMICON";
 		Inventory.PickupMessage "Picked up some cooked meat.";
 		SurvConsumable.HungerGain 50;
+		SurvConsumable.HealAmount 15;
 		Inventory.UseSound "surv/eat";
 		SurvConsumable.UseMessage "You eat the cooked meat. Hot, and actually good.";
 	}

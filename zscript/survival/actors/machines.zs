@@ -109,8 +109,7 @@ class SurvMachine : SurvProp
 		{
 			let r = data.recipes[i];
 			if (r.output != requiredItem || p.KnowsRecipe(r)) continue;
-			p.LearnRecipe(r);
-			p.Notify(String.Format("\cdYou work out how to make %s: %s.", r.OutputName(), r.Describe()));
+			p.LearnAtScreen(r);	// announced when its screen closes
 		}
 	}
 

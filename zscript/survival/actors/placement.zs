@@ -213,8 +213,7 @@ class SurvCraftingTable : Actor
 			let r = data.recipes[i];
 			let kit = SurvPlaceableItem(GetDefaultByType(r.output));
 			if (!kit || !(GetClass() is kit.placeClass) || p.KnowsRecipe(r)) continue;
-			p.LearnRecipe(r);
-			p.Notify(String.Format("\cdLooking it over, you work out how to build one: %s (%s).", r.OutputName(), r.Describe()));
+			p.LearnAtScreen(r);	// announced when the table's screen closes
 		}
 	}
 
@@ -225,9 +224,7 @@ class SurvCraftingTable : Actor
 		[r, times] = Match();
 		let data = SurvData.Get();
 		if (r < 0 || !data || p.KnowsRecipe(data.recipes[r])) return;
-		let rec = data.recipes[r];
-		p.LearnRecipe(rec);
-		p.Notify(String.Format("\cdYou worked out a recipe: %s (%s).", GetDefaultByType(rec.output).GetTag(), rec.Describe()));
+		p.LearnAtScreen(data.recipes[r]);	// NEW RECIPE under the result; announced when the screen closes
 		p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
 	}
 
