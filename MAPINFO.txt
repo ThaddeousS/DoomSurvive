@@ -112,6 +112,7 @@ DoomEdNums
 	20112 = SurvBloodPool
 	20113 = SurvBrains
 	20114 = SurvPortal
+	20115 = SurvNailBoard
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).

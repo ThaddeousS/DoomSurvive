@@ -57,10 +57,12 @@ def extend_arm(px, rows):
         px[y] = [src[x - dx] if 0 <= x - dx < w else CLEAR for x in range(w)]
 
 
-def float_hand(px):
-    """Cut the forearm off square, ARM_LEN past the cuff (the skin's end nearest the glove)."""
+def float_hand(px, skin_test=is_skin, top=0):
+    """Cut the forearm off square, ARM_LEN past the cuff (the skin's end nearest the glove).
+    skin_test tells skin from the rest, and only rows from `top` down count (the nail
+    board's wood needs a stricter test, and has a few skin-coloured texels up top)."""
     d = ARM_DIR
-    skin = [(x, y) for y, row in enumerate(px) for x, p in enumerate(row) if is_skin(p)]
+    skin = [(x, y) for y, row in enumerate(px) for x, p in enumerate(row) if y >= top and skin_test(p)]
     along = lambda x, y: x * d[0] + y * d[1]
     across = lambda x, y: -x * d[1] + y * d[0]
     cut = min(along(x, y) for x, y in skin) + ARM_LEN

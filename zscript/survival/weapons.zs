@@ -15,12 +15,17 @@ class SurvTool : Weapon
 	}
 }
 
-// The survivor's starting weapon: a heavy adjustable wrench. Melee only.
-class SurvWrench : SurvTool
+// A two-handed-style chop tool held in the floating glove: the wrench and the nail board.
+// Its subclass gives the three poses (Ready / Chop / ChopEnd use its sprite: frames A ready,
+// B mid-chop, C strike, all on the same 160x224 canvas with the glove in the same place),
+// its damage and reach (properties) and the hit sounds; the swing itself is the same for
+// every one.
+class SurvChopTool : SurvTool
 {
-	const DMG_MIN = 12;
-	const DMG_MAX = 24;
-	const REACH = 80;			// a bit longer than a fist (64)
+	int damage;		// every hit does exactly this, no random roll
+	double reach;		// how far it hits, in map units
+	property Damage: damage;
+	property Reach: reach;
 
 	// Swing timeline: per key the tic it's reached, the frame (0 A ready, 1 B mid,
 	// 2 C strike), offset x / y (WEAPONTOP 32 = rest), rotation (degrees, + = counter-
@@ -41,43 +46,15 @@ class SurvWrench : SurvTool
 
 	Default
 	{
-		Tag "Wrench";
-		Inventory.Icon "SVWPA0";
 		Weapon.WeaponScaleX 0.8;		// drawn like the pistol (same gloved hand, same size)
 		Weapon.WeaponScaleY 0.96;
 		Weapon.SlotNumber 1;
-		Weapon.SelectionOrder 3600;	// picked over the fist, after every gun
-		Inventory.PickupMessage "You picked up a wrench.";
-		Obituary "%o was bludgeoned by %k's wrench.";
+		SurvChopTool.Damage 12;		// the wrench's: the defaults for a melee weapon
+		SurvChopTool.Reach 80;		// a bit longer than a fist (64)
 	}
 
-	States
-	{
-	Ready:
-		SVWN A 1 A_WeaponReady;
-		Loop;
-	Deselect:
-		SVWN A 1 A_Lower;
-		Loop;
-	Select:
-		SVWN A 1 A_Raise;
-		Loop;
-	// An axe-style chop, driven by A_ChopTick (CHOP keys): the floating hand lifts the
-	// wrench and takes it back over the shoulder, out of view behind the player, then
-	// brings it over the top, big and close, and chops down to the crosshair (C, the hit).
-	// It drops away and the ready hand comes back up from below.
-	Fire:
-		SVWN A 0 A_StartChop;
-	Chop:
-		SVWN A 1 A_ChopTick;
-		Loop;
-	ChopEnd:
-		SVWN A 1 A_ReFire;
-		Goto Ready;
-	Spawn:
-		SVWP A -1;
-		Stop;
-	}
+	virtual Sound HitSound() { return "surv/wrenchhit"; }	// a creature (or anything not a wall)
+	virtual Sound WallSound() { return "surv/wrenchmetal"; }	// a wall, floor or ceiling
 
 	action void A_StartChop()
 	{
@@ -86,6 +63,10 @@ class SurvWrench : SurvTool
 		if (psp) psp.bPivotPercent = true;
 	}
 
+	// An axe-style chop (CHOP keys): the floating hand lifts the tool and takes it back
+	// over the shoulder, out of view behind the player, then brings it over the top, big
+	// and close, and chops down to the crosshair (C, the hit). It drops away and the
+	// ready hand comes back up from below.
 	action void A_ChopTick()
 	{
 		let psp = player.FindPSprite(PSP_WEAPON);
@@ -93,7 +74,7 @@ class SurvWrench : SurvTool
 		int t = invoker.chopTic++;
 		int last = invoker.CHOP_TIC.Size() - 1;
 		if (t == invoker.SWING_TIC) A_StartSound("surv/swing", CHAN_WEAPON);
-		if (t == invoker.HIT_TIC) A_WrenchHit();
+		if (t == invoker.HIT_TIC) A_ChopHit();
 		if (t >= invoker.CHOP_TIC[last])
 		{
 			psp.x = 0; psp.y = WEAPONTOP; psp.rotation = 0; psp.scale = (1, 1);
@@ -113,19 +94,100 @@ class SurvWrench : SurvTool
 		psp.scale = (sc, sc);
 	}
 
-	action void A_WrenchHit()
+	action void A_ChopHit()
 	{
-		// berserk triples the hit, like the fist
-		int dmg = random[wrench](invoker.DMG_MIN, invoker.DMG_MAX);
-		if (FindInventory("PowerStrength")) dmg *= 3;
-		// A_CustomPunch only knows creature hit / not; trace first so a wall or floor clangs.
+		int dmg = invoker.damage;
+		// A_CustomPunch only knows creature hit / not; trace first so a wall or floor sounds.
 		FLineTraceData tr;
-		LineTrace(angle, invoker.REACH, pitch, TRF_THRUHITSCAN, player.viewz - pos.z, data: tr);
+		LineTrace(angle, invoker.reach, pitch, TRF_THRUHITSCAN, player.viewz - pos.z, data: tr);
 		if (tr.HitType == TRACE_HitWall || tr.HitType == TRACE_HitFloor || tr.HitType == TRACE_HitCeiling)
-			A_StartSound("surv/wrenchmetal", CHAN_WEAPON, CHANF_OVERLAP, 0.8);
+			A_StartSound(invoker.WallSound(), CHAN_WEAPON, CHANF_OVERLAP, 0.8);
 		// a crate or other breakable container knocks hollow instead of thudding
-		Sound hit = (tr.HitType == TRACE_HitActor && tr.HitActor is "SurvContainer") ? "surv/knock" : "surv/wrenchhit";
-		A_CustomPunch(dmg, true, CPF_NOTURN, "BulletPuff", invoker.REACH, 0, 0, null, hit, "");
+		Sound hit = (tr.HitType == TRACE_HitActor && tr.HitActor is "SurvContainer") ? Sound("surv/knock") : invoker.HitSound();
+		A_CustomPunch(dmg, true, CPF_NOTURN, "BulletPuff", invoker.reach, 0, 0, null, hit, "");
+	}
+}
+
+// The survivor's starting weapon: a heavy adjustable wrench. Melee only.
+// Sprites (tools/import_wrench.py): SVWN A-C the poses, SVWP the pickup.
+class SurvWrench : SurvChopTool
+{
+	Default
+	{
+		Tag "Wrench";
+		Inventory.Icon "SVWPA0";
+		Weapon.SelectionOrder 3600;	// picked over the fist, after every gun
+		Inventory.PickupMessage "You picked up a wrench.";
+		Obituary "%o was bludgeoned by %k's wrench.";
+	}
+
+	States
+	{
+	Ready:
+		SVWN A 1 A_WeaponReady;
+		Loop;
+	Deselect:
+		SVWN A 1 A_Lower;
+		Loop;
+	Select:
+		SVWN A 1 A_Raise;
+		Loop;
+	Fire:
+		SVWN A 0 A_StartChop;
+	Chop:
+		SVWN A 1 A_ChopTick;
+		Loop;
+	ChopEnd:
+		SVWN A 1 A_ReFire;
+		Goto Ready;
+	Spawn:
+		SVWP A -1;
+		Stop;
+	}
+}
+
+// A wooden plank with rusty nails hammered through its end: crafted (1 Scrap Metal + 1
+// Wood Plank, learned by putting those on a crafting table, then made anywhere). Swings
+// like the wrench; twice its damage and reach, sounds of wood.
+// Sprites (tools/import_nailboard.py): SVNB A-C the poses, SVNP the pickup.
+class SurvNailBoard : SurvChopTool
+{
+	Default
+	{
+		Tag "Nail Board";
+		Inventory.Icon "SVNPA0";
+		Weapon.SelectionOrder 3500;	// over the wrench
+		Inventory.PickupMessage "You picked up a nail board.";
+		Obituary "%o was torn open by %k's nail board.";
+		SurvChopTool.Damage 24;		// double the wrench's
+		SurvChopTool.Reach 160;		// double the wrench's
+	}
+
+	override Sound HitSound() { return "surv/nailboardhit"; }
+	override Sound WallSound() { return "surv/nailboardwall"; }
+
+	States
+	{
+	Ready:
+		SVNB A 1 A_WeaponReady;
+		Loop;
+	Deselect:
+		SVNB A 1 A_Lower;
+		Loop;
+	Select:
+		SVNB A 1 A_Raise;
+		Loop;
+	Fire:
+		SVNB A 0 A_StartChop;
+	Chop:
+		SVNB A 1 A_ChopTick;
+		Loop;
+	ChopEnd:
+		SVNB A 1 A_ReFire;
+		Goto Ready;
+	Spawn:
+		SVNP A -1;
+		Stop;
 	}
 }
 

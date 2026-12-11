@@ -225,6 +225,25 @@ def wrench_metal(rng):
     return mix(0.8 * hitn, ring)
 
 
+@sound("svnbhit", "nail board hitting flesh: dull wooden thwack with a wet edge")
+def nailboard_hit(rng):
+    dur = 0.4
+    thud = lowpass(noise(rng, dur), 500) * env_exp(dur, 0.035)
+    knock = sweep(180, 60, dur) * env_exp(dur, 0.05)
+    wood = modes([310, 720, 1180], [0.04, 0.03, 0.02], [0.35, 0.22, 0.12], dur, rng)   # short, dead: wood
+    tear = bandpass(noise(rng, 0.12), 900, 3500, 2) * env_exp(0.12, 0.03)             # the nails
+    return np.tanh(1.6 * mix(1.3 * thud, 0.9 * knock, wood, at(0.4 * tear, 0.01, dur)))
+
+
+@sound("svnbwal", "nail board hitting a wall / floor: hard wooden clack, nails scraping")
+def nailboard_wall(rng):
+    dur = 0.5
+    clack = bandpass(noise(rng, dur), 600, 4000, 2) * env_exp(dur, 0.008)
+    wood = modes([420, 960, 1610, 2300], [0.05, 0.035, 0.025, 0.015], [0.5, 0.3, 0.2, 0.1], dur, rng)
+    scrape = highpass(noise(rng, 0.15), 3000) * env_exp(0.15, 0.05) * 0.35
+    return np.tanh(1.4 * mix(clack, wood, at(scrape, 0.02, dur)))
+
+
 # --- world -------------------------------------------------------------------
 
 @sound("svspk", "electrical spark: crackling zap")

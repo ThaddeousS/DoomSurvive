@@ -9,6 +9,8 @@ surv/cylclose       svcylcl     // SurvPistol reload: cylinder snapped shut
 surv/swing          svwswg      // wrench swing
 surv/wrenchhit      svwhit      // wrench hits a creature
 surv/wrenchmetal    svwmtl      // wrench hits a wall / floor; breaking down a wall pipe
+surv/nailboardhit   svnbhit     // nail board hits a creature
+surv/nailboardwall  svnbwal     // nail board hits a wall / floor
 surv/spark          svspk       // SurvGenerator's sparking panel
 surv/hum            svhum       // SurvGenerator's looping hum
 surv/mwhum          svmwhum     // SurvMicrowave cooking (loop)

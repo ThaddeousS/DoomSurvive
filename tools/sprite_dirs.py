@@ -16,6 +16,7 @@ SPRITES = os.path.join(ROOT, "sprites")
 DIRS = {
     # weapons
     "SVWN": "wrench", "SVWP": "wrench",                 # first person, pickup
+    "SVNB": "nailboard", "SVNP": "nailboard",           # first person, pickup
     "SVPS": "pistol", "SVPG": "pistol",                 # first person, pickup
     "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol",  # reload: gun frames, left hand, casing
     # (item pickups - materials, food, water, medical, kits - have no sprite images:
