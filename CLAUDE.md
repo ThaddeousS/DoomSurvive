@@ -65,7 +65,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
-                        EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult)
+                        EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult).
+                        SurvWorldConfig: the World Settings a game started with (dayMinutes, hungerMinutes, thirstMinutes,
+                        stackSize), a STAT_STATIC thinker (saved, kept through the hub) made from the surv_world_* CVars
+                        by the first map load that finds none (SurvData.WorldLoaded -> GetOrCreate; SurvData.config).
+                        Read anywhere (clearscope) through SurvWorldConfig.DayLengthTics / HungerSeconds / ThirstSeconds /
+                        ItemsPerBlock, which fall back to its defaults before the first load
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water
@@ -354,6 +359,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         "BREAK" (SVHT C). Arrow and label go once that can is broken. The three targets are picked
                         once (FIND_TICS after spawn); a stage whose target is already done (wrench taken, box searched or
                         broken, can broken) is skipped (Advance), never swapped for another box / can; nothing left = no arrow
+  hud/worldsettings.zs  New Game's "World Settings" screen (MENUDEF OptionMenu "WorldSettings", Class
+                        SurvWorldSettingsMenu: the engine's option menu laid out below the title art's subtitle, ArtY(TOP),
+                        on a dark panel sized to its widest line). One Slider per setting, each on a CVar; room for more
+                        above Start Game (OptionMenuItemSurvStartGame, MENUDEF keyword SurvStartGame: Menu.SetMenu
+                        ('StartGame', skill), the engine's own new-game start, so no skill menu). Skill 1-5
+                        (surv_world_skill) = MAPINFO skill index + 1 (SurvWorldSettings.SkillIndex): the game's real
+                        skill, saved with it. Skills: 1 AmmoFactor 2 / DamageFactor 0.5 (old Recruit; DefaultSkill,
+                        slider default 1), 2 (old Marine), 3 DamageFactor 1.5 (old Veteran), 4 1.75, 5 2; SkillFactor
+                        index / 4 = 0 .. 1. The other sliders: Day length 10-60 minutes (default 20), Food lasts 6-24
+                        minutes (12), Water lasts 4-16 minutes (8): half to twice the old built-in values, Stack size
+                        5-50 (15). All server CVars (CVARINFO surv_world_*), copied into the game when it starts:
+                        SurvWorldConfig (data.zs). A new setting: CVar, Slider line, a SurvWorldConfig field filled
+                        in GetOrCreate and a clearscope getter, and the code using it
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
@@ -367,19 +385,21 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         the top centre (PICKUP_Y, or PICKUP_Y_CLOCK below the clock when it's on), newest on top
                         sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX lines, each
                         PICKUP_TICS then fading; the same message again within that time counts up on its line ("x3")
-MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), our 3 skills
-                        (text names), DoomEdNums 20001+, episode (starts MAP01),
+MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
+                        "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
-CVARINFO.txt            surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
+CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack (server, archived: the World Settings
+                        sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
                         then the hint, in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
-MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics); both
-                        DontDim, so the title art shows undimmed behind them (skill menu text starts below its subtitle)
+MENUDEF.txt             main menu (SVLOGO, SVSELECT, BigFont text items; no Doom menu graphics) and OptionMenu
+                        "WorldSettings" (New Game goes there; there is no skill menu any more); both DontDim, so the
+                        title art shows undimmed behind them
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
@@ -499,8 +519,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Inventory blocks
 - Player has `SurvivorPlayer.INV_BLOCKS` (24) blocks, containers `SurvContainer.BLOCKS` (16).
-- Each item type fills blocks of `StackSize` (property on SurvResource / SurvConsumable /
-  SurvBarricadeKit); each ammo type always takes one block. Item MaxAmount is 999, so blocks
+- Each item type fills blocks of `SurvInvUtil.StackSize`: every SurvResource / SurvConsumable /
+  SurvBarricadeKit whose own `StackSize` property is above 1 stacks to the World Settings "Stack size"
+  (`SurvWorldConfig.ItemsPerBlock`, 15 by default, 5-50); StackSize 1 items (metal cogs, placeables)
+  stay one per block; each ammo type always takes one block. Item MaxAmount is 999, so blocks
   are the real limit.
 - `SurvivorPlayer.CanReceive` refuses any item that doesn't fit (floor pickups, drops,
   transfers, GiveInventory), with a throttled "No room" message.
@@ -607,8 +629,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Debug: console `netevent surv_learnall` teaches every recipe.
 
 ## Day/night cycle
-- One game day = 20 real minutes (`SurvClock.DAY_LENGTH_TICS`): day 6 AM–6 PM, night 6 PM–6 AM,
-  10 real minutes each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
+- One game day = the World Settings "Day length" (`SurvClock.DayLengthTics()` = `SurvWorldConfig`,
+  20 real minutes by default, 10-60): day 6 AM–6 PM, night 6 PM–6 AM, half each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
   mid-twilight; the night sky / lit windows come ~18 game minutes in, at daylight < 0.35).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
@@ -642,8 +664,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either.
 - Waves are set per map, not per night (no "difficulty" any more): waves.txt `enemies_per_wave`, `enemy_type_mult`,
   `enemy_wave_inter` `<map|default> <value>` (`SurvMapSetting`: per-map base values, "default" for the rest).
-  The skill raises all three (`SurvData.SkillFactor()` = skill / 4, `skill` = the MAPINFO skill index: Recruit 0,
-  Marine 1, Veteran 2): `EnemiesPerWave(map)` = v + v x f (rounded, at least 1), `EnemyTypeMult(map)` = v + v x f,
+  The skill raises all three (`SurvData.SkillFactor()` = skill / 4, `skill` = the MAPINFO skill index: World Settings
+  Skill 1-5 = index 0-4, so f = 0 .. 1): `EnemiesPerWave(map)` = v + v x f (rounded, at least 1), `EnemyTypeMult(map)` = v + v x f,
   `WaveInterval(map)` = v - v x f seconds (at least MIN_INTERVAL 5). `max_alive` is one fixed cap (30).
   Monsters have a tier (1 = weakest) and weight; `SurvWaveMonster.WeightAt(typeMult)` multiplies the weight by
   tier_up per tier above the type mult and tier_down per tier below, so the chance of bigger ones grows with it;
@@ -961,7 +983,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   would otherwise override ours (it did with BRDR_*). Freedoom's BSD license: ship COPYING (done),
   don't use the Freedoom name to endorse or promote the game.
 - The IWADINFO lump inside the package makes it an IWAD on the Doom II rules base
-  (`Mapinfo = "mapinfo/doom2.txt"`, Game = Doom: Doom DoomEdNums, sound definitions, classes). The
+  (`Mapinfo = "mapinfo/doom2.txt"`: Doom DoomEdNums, sound definitions, classes; no `Game` line: the engine's
+  default game type is Doom, checked in the package: gameinfo.gametype = GAME_Doom). The
   in-package IWADINFO takes only an `IWad` block (a `Names` block is a script error). If it's
   rejected, the engine silently picks another IWAD it finds: check the log for
   `adding ...aftermath.ipk3`.
@@ -1024,6 +1047,6 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
 - `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level (MAP01)", "Run Reception Level (MAP02)"
-  (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Recruit: `-skill 1`, the command
-  line counts skills from 1; without it `+map` uses the skill cvar, Marine by default), "Build + Run Standalone",
+  (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
+  line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

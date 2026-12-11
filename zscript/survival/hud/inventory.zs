@@ -126,12 +126,14 @@ class SurvInvUtil
 	{
 		if (!cls) return 1;
 		let def = GetDefaultByType(cls);
+		// every item that stacks at all (its own StackSize > 1) stacks to the World Settings
+		// "Stack size" (SurvWorldConfig.ItemsPerBlock, 15 by default); StackSize 1 stays one per block
 		let res = SurvResource(def);
-		if (res) return max(1, res.stackSize);
+		if (res) return res.stackSize > 1 ? SurvWorldConfig.ItemsPerBlock() : 1;
 		let con = SurvConsumable(def);
-		if (con) return max(1, con.stackSize);
+		if (con) return con.stackSize > 1 ? SurvWorldConfig.ItemsPerBlock() : 1;
 		let kit = SurvBarricadeKit(def);
-		if (kit) return max(1, kit.stackSize);
+		if (kit) return kit.stackSize > 1 ? SurvWorldConfig.ItemsPerBlock() : 1;
 		let pl = SurvPlaceableItem(def);
 		if (pl) return max(1, pl.stackSize);
 		if (def is "Ammo") return BIG_STACK;

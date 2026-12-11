@@ -167,6 +167,78 @@ class SurvWaveMonster
 	}
 }
 
+// The world settings a game was started with (New Game's World Settings screen, CVARINFO
+// surv_world_*; hud/worldsettings.zs). Copied from the CVars when a game starts (the first map
+// load that finds none) into this STAT_STATIC thinker, so it is saved with the game, kept
+// through the hub, and a later change on the screen only affects new games. Skill is the
+// game's own skill (MAPINFO), not here. Read it through SurvWorldConfig.Get() (clearscope,
+// null before the first map load: callers fall back to the defaults below).
+class SurvWorldConfig : Thinker
+{
+	// defaults = the game before World Settings; the sliders' ranges are in MENUDEF
+	const DAY_MINUTES = 20;			// real minutes for one 24h game day
+	const HUNGER_MINUTES = 12.0;	// food full -> empty
+	const THIRST_MINUTES = 8.0;		// water full -> empty
+	const DEFAULT_STACK = 15;		// items per block, for every item that stacks
+
+	int dayMinutes;
+	double hungerMinutes;
+	double thirstMinutes;
+	int stackSize;
+
+	static SurvWorldConfig GetOrCreate()
+	{
+		let it = ThinkerIterator.Create("SurvWorldConfig", STAT_STATIC);
+		let c = SurvWorldConfig(it.Next());
+		if (!c)
+		{
+			c = new("SurvWorldConfig");
+			c.ChangeStatNum(STAT_STATIC);
+			c.dayMinutes = clamp(ReadInt("surv_world_daymin", DAY_MINUTES), 1, 600);
+			c.hungerMinutes = clamp(ReadInt("surv_world_hunger", int(HUNGER_MINUTES)), 1, 600);
+			c.thirstMinutes = clamp(ReadInt("surv_world_thirst", int(THIRST_MINUTES)), 1, 600);
+			c.stackSize = clamp(ReadInt("surv_world_stack", DEFAULT_STACK), 1, 999);
+		}
+		return c;
+	}
+
+	static int ReadInt(Name cvarName, int fallback)
+	{
+		let cv = CVar.FindCVar(cvarName);
+		return cv ? cv.GetInt() : fallback;
+	}
+
+	static clearscope SurvWorldConfig Get()
+	{
+		let d = SurvData.Get();
+		return d ? d.config : null;
+	}
+
+	static clearscope int DayLengthTics()
+	{
+		let c = Get();
+		return (c ? c.dayMinutes : DAY_MINUTES) * 60 * TICRATE;
+	}
+
+	static clearscope double HungerSeconds()
+	{
+		let c = Get();
+		return (c ? c.hungerMinutes : HUNGER_MINUTES) * 60;
+	}
+
+	static clearscope double ThirstSeconds()
+	{
+		let c = Get();
+		return (c ? c.thirstMinutes : THIRST_MINUTES) * 60;
+	}
+
+	static clearscope int ItemsPerBlock()
+	{
+		let c = Get();
+		return c ? c.stackSize : DEFAULT_STACK;
+	}
+}
+
 // Which build is running: the standalone package (its IWAD has the SURVIWAD marker lump,
 // standalone/surviwad.txt, never loaded in dev runs) or the dev folder. The package hides
 // the dev tools: time-skip netevents, the position readout.
@@ -182,6 +254,7 @@ class SurvData : StaticEventHandler
 {
 	Array<SurvRecipe> recipes;
 	Array<SurvLootTable> lootTables;
+	SurvWorldConfig config;		// this game's world settings (SurvWorldConfig.Get)
 
 	// waves.txt
 	int firstWave;			// seconds after dusk before the first wave
@@ -195,7 +268,7 @@ class SurvData : StaticEventHandler
 	const MIN_INTERVAL = 5;		// seconds: the shortest a wave interval gets
 
 	// What the skill adds: property += property * (skill / 4), skill = the MAPINFO skill
-	// index (Recruit 0, Marine 1, Veteran 2): +0 / +25 / +50 %.
+	// index (World Settings Skill 1-5 = index 0-4): +0 / +25 / +50 / +75 / +100 %.
 	clearscope double SkillFactor() const
 	{
 		return max(skill, 0) / 4.0;
@@ -233,6 +306,12 @@ class SurvData : StaticEventHandler
 	static clearscope SurvData Get()
 	{
 		return SurvData(StaticEventHandler.Find("SurvData"));
+	}
+
+	// the world settings first, before any handler reads them (a new game creates them)
+	override void WorldLoaded(WorldEvent e)
+	{
+		config = SurvWorldConfig.GetOrCreate();
 	}
 
 	override void OnRegister()

@@ -3,8 +3,8 @@
 class SurvivorPlayer : DoomPlayer
 {
 	const STAT_MAX = 100.0;
-	const THIRST_DRAIN_SECONDS = 480.0;	// full -> empty in 8 minutes
-	const HUNGER_DRAIN_SECONDS = 720.0;	// full -> empty in 12 minutes
+	// full -> empty: this game's World Settings (SurvWorldConfig.HungerSeconds / ThirstSeconds;
+	// 12 / 8 minutes by default)
 	const STARVE_INTERVAL = 70;		// tics between damage while at 0
 	const STARVE_DAMAGE = 2;
 	const WEAK_LEVEL = 15.0;		// below this you move slower
@@ -485,8 +485,8 @@ class SurvivorPlayer : DoomPlayer
 		ClearEmptyHotbarSlots();
 		UpdateLoose();
 		UpdatePlacement();
-		hunger = max(0., hunger - STAT_MAX / (HUNGER_DRAIN_SECONDS * TICRATE));
-		thirst = max(0., thirst - STAT_MAX / (THIRST_DRAIN_SECONDS * TICRATE));
+		hunger = max(0., hunger - STAT_MAX / (SurvWorldConfig.HungerSeconds() * TICRATE));
+		thirst = max(0., thirst - STAT_MAX / (SurvWorldConfig.ThirstSeconds() * TICRATE));
 		CheckWarnings();
 
 		if ((hunger <= 0 || thirst <= 0) && level.time % STARVE_INTERVAL == 0)

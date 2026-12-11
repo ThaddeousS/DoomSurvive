@@ -12,8 +12,8 @@ Our own art, also used in the dev setup (-iwad freedoom2.wad -file <mod>):
 
 Only in the standalone IWAD (standalone/ is merged into the package root by
 build_ipk3.py; never loaded with -file, so the dev setup is untouched):
-  standalone/iwadinfo.txt   IWADINFO: makes the package an IWAD (game type Doom, on the
-                            engine's Doom II rules, mapinfo/doom2.txt)
+  standalone/iwadinfo.txt   IWADINFO: makes the package an IWAD on the engine's Doom II
+                            rules (mapinfo/doom2.txt; no Game line: the default is Doom)
   standalone/surviwad.txt   marker lump IWADINFO's MustContain looks for
   standalone/defbinds.txt   DEFBINDS: our default keys (KEYCONF's defaultbind lines). The
                             engine's own defaults (engine/commonbinds.txt: tab togglemap,
@@ -71,7 +71,6 @@ IWad
 {
 	Name = "%s"
 	Autoname = "%s"
-	Game = "Doom"
 	Config = "%s"
 	IWADName = "%s"
 	Mapinfo = "mapinfo/doom2.txt"

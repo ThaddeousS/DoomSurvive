@@ -5,7 +5,6 @@ IWad
 {
 	Name = "Aftermath"
 	Autoname = "aftermath"
-	Game = "Doom"
 	Config = "Aftermath"
 	IWADName = "aftermath.ipk3"
 	Mapinfo = "mapinfo/doom2.txt"

@@ -8,3 +8,11 @@ server noarchive bool surv_forcehint = false;
 // Debug: play the opening cutscene (intro.zs) in dev runs too, then the first-steps hint;
 // the standalone package always plays it on a fresh game.
 server noarchive bool surv_forceintro = false;
+// World Settings (New Game screen, hud/worldsettings.zs; ranges in MENUDEF): what the next new
+// game starts with. Skill 1-5 becomes the game's skill; the rest is copied into the game when it
+// starts (SurvWorldConfig, data.zs), so a save keeps the settings it was started with.
+server int surv_world_skill = 1;
+server int surv_world_daymin = 20;		// real minutes per game day
+server int surv_world_hunger = 12;		// minutes for food to run out (6-24)
+server int surv_world_thirst = 8;		// minutes for water to run out (4-16)
+server int surv_world_stack = 15;		// items per inventory block (5-50)

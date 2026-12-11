@@ -117,29 +117,41 @@ DoomEdNums
 	20117 = SurvSkyRoof
 }
 
-// Skills: our own, named in text (the menu needs no skill graphics).
+// Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;
+// skill index = slider - 1. The index also scales the night waves (SurvData.SkillFactor = index / 4:
+// +0 .. +100% monsters per wave and type mult, waves that much sooner). DamageFactor = damage the
+// player takes. 1-3 are the old Recruit / Marine / Veteran.
 ClearSkills
-Skill easy
+Skill skill1
 {
 	AmmoFactor = 2
 	DamageFactor = 0.5
 	SpawnFilter = Easy
-	Name = "Recruit"
-	Key = "r"
-}
-Skill normal
-{
-	SpawnFilter = Normal
-	Name = "Marine"
-	Key = "m"
+	Name = "Skill 1"
 	DefaultSkill
 }
-Skill hard
+Skill skill2
+{
+	SpawnFilter = Normal
+	Name = "Skill 2"
+}
+Skill skill3
 {
 	DamageFactor = 1.5
 	SpawnFilter = Hard
-	Name = "Veteran"
-	Key = "v"
+	Name = "Skill 3"
+}
+Skill skill4
+{
+	DamageFactor = 1.75
+	SpawnFilter = Hard
+	Name = "Skill 4"
+}
+Skill skill5
+{
+	DamageFactor = 2
+	SpawnFilter = Hard
+	Name = "Skill 5"
 }
 
 // New Game starts at MAP01 (Doom II's episode list is replaced).

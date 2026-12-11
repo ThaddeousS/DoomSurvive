@@ -1,5 +1,5 @@
-// Day/night cycle. One game day = DAY_LENGTH_TICS of real time (20 minutes):
-// 6:00 AM - 6:00 PM is day (10 minutes), 6:00 PM - 6:00 AM is night (10 minutes).
+// Day/night cycle. One game day = SurvClock.DayLengthTics() of real time (World Settings "Day
+// length", 20 minutes by default): 6:00 AM - 6:00 PM is day, 6:00 PM - 6:00 AM is night.
 //
 // SurvClock holds the time. It is a STAT_STATIC thinker, so it survives map
 // changes (the hub) and is saved with the game. Static thinkers don't tick by
@@ -13,7 +13,8 @@
 
 class SurvClock : Thinker
 {
-	const DAY_LENGTH_TICS = 20 * 60 * TICRATE;	// real time for one 24h game day
+	// real time for one 24h game day: this game's World Settings (SurvWorldConfig)
+	static clearscope int DayLengthTics() { return SurvWorldConfig.DayLengthTics(); }
 	const SECONDS_PER_DAY = 86400;
 	const START_HOUR = 18;		// a new game starts at 6 PM, day 1: dusk, the night begins
 	const DAWN_HOUR = 6;
@@ -37,7 +38,7 @@ class SurvClock : Thinker
 	// Game seconds since midnight of day 1.
 	clearscope double TotalSeconds() const
 	{
-		return START_HOUR * 3600. + elapsedTics * (double(SECONDS_PER_DAY) / DAY_LENGTH_TICS);
+		return START_HOUR * 3600. + elapsedTics * (double(SECONDS_PER_DAY) / DayLengthTics());
 	}
 
 	clearscope int Day() const
@@ -112,7 +113,7 @@ class SurvClock : Thinker
 	// crossed both ways).
 	void ShiftHours(double hours)
 	{
-		elapsedTics = max(0, elapsedTics + int(round(hours * 3600 * DAY_LENGTH_TICS / SECONDS_PER_DAY)));
+		elapsedTics = max(0, elapsedTics + int(round(hours * 3600 * DayLengthTics() / SECONDS_PER_DAY)));
 	}
 
 	// Jumps forward to the next time the clock shows this hour (for testing).
@@ -121,7 +122,7 @@ class SurvClock : Thinker
 		double now = HourOfDay();
 		double ahead = hour - now;
 		if (ahead <= 0) ahead += 24;
-		elapsedTics += int(ceil(ahead * 3600 * DAY_LENGTH_TICS / SECONDS_PER_DAY));
+		elapsedTics += int(ceil(ahead * 3600 * DayLengthTics() / SECONDS_PER_DAY));
 	}
 }
 

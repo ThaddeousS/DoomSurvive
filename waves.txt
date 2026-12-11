@@ -9,9 +9,8 @@
 //   enemy_type_mult  <map> <multiplier>   the chance of stronger monsters (see "Monsters" below)
 //   enemy_wave_inter <map> <seconds>      time between waves
 //
-// Skill: the skill chosen in the main menu raises all three, skill = 0 Recruit, 1 Marine,
-// 2 Veteran:
-//   enemies_per_wave, enemy_type_mult:  value + value x (skill / 4)   (+0 / +25 / +50 %)
+// Skill: New Game's World Settings Skill slider (1-5) raises all three, skill = slider - 1 (0-4):
+//   enemies_per_wave, enemy_type_mult:  value + value x (skill / 4)   (+0 / +25 / +50 / +75 / +100 %)
 //   enemy_wave_inter:                   value - value x (skill / 4)   (waves come sooner; 5 s at least)
 //
 // Fixed settings:

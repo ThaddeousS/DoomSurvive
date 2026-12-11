@@ -1,4 +1,4 @@
-// Main and skill menus with our own logo and text items (Doom's menu graphics aren't
+// The main menu (our own logo and text items) and New Game's World Settings screen (Doom's menu graphics aren't
 // used, so the same menus work in the standalone IWAD). Art: tools/make_standalone.py.
 
 LISTMENU "MainMenu"
@@ -9,21 +9,30 @@ LISTMENU "MainMenu"
 	DontDim			// the title art (facility and portal) shows undimmed behind the menu
 	StaticPatch 52, 12, "SVLOGO"
 	Position 110, 70
-	TextItem "New Game", "n", "PlayerclassMenu"
+	TextItem "New Game", "n", "WorldSettings"
 	TextItem "Options", "o", "OptionsMenu"
 	TextItem "Load Game", "l", "LoadGameMenu"
 	TextItem "Save Game", "s", "SaveGameMenu"
 	TextItem "Quit", "q", "QuitMenu"
 }
 
-// The engine adds one item per MAPINFO skill below this header.
-LISTMENU "SkillMenu"
+// New Game: the world's settings, then Start Game (hud/worldsettings.zs). One Slider per
+// setting, each on a CVar; add new ones above the blank line before Start Game. Replaces the
+// engine's skill list (the skill is the Skill slider).
+OptionMenu "WorldSettings"
 {
-	Font "BigFont", "Untranslated", "Gold"
-	LineSpacing 20
-	Selector "SVSELECT", -16, 3
-	DontDim			// the title art (facility and portal) shows undimmed behind the menu
-	StaticPatch 52, 12, "SVLOGO"
-	StaticText 110, 64, "Choose your skill"	// below the title art's subtitle (y 48-55)
-	Position 110, 86
+	Title "World Settings"
+	Class "SurvWorldSettingsMenu"	// laid out under the title art, on a dark panel
+	DontDim
+	Position -20
+	StaticText ""
+	Slider "Skill", "surv_world_skill", 1, 5, 1, 0
+	StaticText "Higher: more, stronger monsters, more often; more damage taken", 1
+	StaticText ""
+	Slider "Day length (minutes)", "surv_world_daymin", 10, 60, 5, 0
+	Slider "Food lasts (minutes)", "surv_world_hunger", 6, 24, 1, 0
+	Slider "Water lasts (minutes)", "surv_world_thirst", 4, 16, 1, 0
+	Slider "Stack size", "surv_world_stack", 5, 50, 1, 0
+	StaticText ""
+	SurvStartGame "Start Game"
 }
