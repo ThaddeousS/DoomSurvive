@@ -104,7 +104,7 @@ class SurvFire : Actor
 		// Lights the ground and walls around it, not actors: models take the light as a
 		// whole, so a fire on a truck would light the entire truck up.
 		A_AttachLight('fire', DynamicLight.RandomFlickerLight, Color(255, 128, 48),
-			int(48 * scale), int(72 * scale), DynamicLight.LF_DONTLIGHTACTORS, (0, 0, 12 * scale), 0.1);
+			int(48 * scale), int(72 * scale), DynamicLight.LF_DONTLIGHTACTORS | DynamicLight.LF_ATTENUATE, (0, 0, 12 * scale), 0.1);
 		if (!quiet) A_StartSound("vile/firecrkl", CHAN_BODY, CHANF_LOOPING, 0.6, ATTN_NORM);
 	}
 

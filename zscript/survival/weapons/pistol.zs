@@ -256,7 +256,7 @@ class SurvPistol : SurvWeapon
 		}
 		double h = player ? player.viewheight - 10 : 40;
 		A_AttachLight('SurvMuzzle', DynamicLight.PointLight, Color(255, 196, 120), 128, 0,
-			DynamicLight.LF_DONTLIGHTSELF, (24, 0, h));
+			DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_ATTENUATE, (24, 0, h));
 	}
 
 	action void A_FireSurvPistol()

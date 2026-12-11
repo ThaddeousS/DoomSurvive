@@ -141,7 +141,7 @@ class SurvCeilingLight : Actor
 		double g = c.g + (EMERGENCY_COLOR[1] - c.g) * night;
 		double b = c.b + (EMERGENCY_COLOR[2] - c.b) * night;
 		A_AttachLight('SurvLamp', DynamicLight.PointLight, Color(int(r * f), int(g * f), int(b * f)),
-			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF, (0, 0, -LightDrop()));
+			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_ATTENUATE, (0, 0, -LightDrop()));
 	}
 
 	override void Tick()

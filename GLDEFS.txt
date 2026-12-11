@@ -3,6 +3,7 @@
 // An unsearched computer's screen glows green.
 pointlight SURV_PCSCREEN
 {
+	attenuate 1
 	color 0.05 0.22 0.08
 	size 12
 	offset 0 38 0
@@ -19,6 +20,7 @@ object SurvComputer
 // Reception desk monitors (MAP02) glow blue on the staff side.
 pointlight SURV_DESKSCREEN
 {
+	attenuate 1
 	color 0.08 0.16 0.3
 	size 20
 	offset -2 11 0
@@ -35,6 +37,7 @@ object SurvDeskMonitor
 // A running microwave (MAP02 break room): warm light from its window.
 pointlight SURV_MICROWAVE
 {
+	attenuate 1
 	color 0.45 0.32 0.14
 	size 28
 	offset 0 8 6
@@ -51,12 +54,14 @@ object SurvMicrowave
 // Exit switch: the repaired console's lamp (red, blinking) and the thrown one (green).
 pointlight SURV_EXITREADY
 {
+	attenuate 1
 	color 0.5 0.06 0.04
 	size 24
 	offset 0 42 0
 }
 pointlight SURV_EXITTHROWN
 {
+	attenuate 1
 	color 0.08 0.5 0.14
 	size 24
 	offset 0 42 0
@@ -69,6 +74,7 @@ object SurvExitSwitch
 // The working elevator's floor display, lit once its doors open.
 pointlight SURV_ELEVDISPLAY
 {
+	attenuate 1
 	color 0.3 0.2 0.05
 	size 20
 	offset 4 104 0
@@ -85,6 +91,7 @@ object SurvElevatorDoor
 // The car's floor buttons (lit display and buttons).
 pointlight SURV_ELEVBUTTONS
 {
+	attenuate 1
 	color 0.18 0.13 0.08
 	size 16
 	offset 3 28 0
@@ -99,6 +106,7 @@ object SurvElevatorButtons
 // add-on packages (see CLAUDE.md, "Standalone build").
 pointlight SURV_TECHLAMP
 {
+	attenuate 1
 	color 0.7 0.8 1.0
 	size 72
 	offset 0 64 0
@@ -106,6 +114,7 @@ pointlight SURV_TECHLAMP
 object TechLamp { frame TLMP { light SURV_TECHLAMP } }
 pointlight SURV_COLUMN
 {
+	attenuate 1
 	color 0.9 0.85 0.65
 	size 56
 	offset 0 44 0
@@ -114,6 +123,7 @@ object Column { frame COLU { light SURV_COLUMN } }
 // gunfire from the zombie soldiers
 flickerlight SURV_ZOMBIEFIRE
 {
+	attenuate 1
 	color 1.0 0.75 0.4
 	size 56
 	secondarySize 64
@@ -139,16 +149,19 @@ object SurvWolfensteinSS { frame SSWVG { light SURV_ZOMBIEFIRE } }
 // fireballs: a light in flight, a fading flash when they burst
 pointlight SURV_IMPBALL
 {
+	attenuate 1
 	color 1.0 0.55 0.2
 	size 64
 }
 pointlight SURV_IMPBALL_X1
 {
+	attenuate 1
 	color 0.9 0.45 0.15
 	size 80
 }
 pointlight SURV_IMPBALL_X2
 {
+	attenuate 1
 	color 0.5 0.25 0.08
 	size 56
 }
@@ -162,16 +175,19 @@ object DoomImpBall
 }
 pointlight SURV_CACOBALL
 {
+	attenuate 1
 	color 0.9 0.3 0.75
 	size 64
 }
 pointlight SURV_CACOBALL_X1
 {
+	attenuate 1
 	color 0.8 0.25 0.65
 	size 80
 }
 pointlight SURV_CACOBALL_X2
 {
+	attenuate 1
 	color 0.4 0.12 0.32
 	size 56
 }
@@ -185,16 +201,19 @@ object CacodemonBall
 }
 pointlight SURV_GREENBALL
 {
+	attenuate 1
 	color 0.35 1.0 0.3
 	size 64
 }
 pointlight SURV_GREENBALL_X1
 {
+	attenuate 1
 	color 0.3 0.9 0.25
 	size 80
 }
 pointlight SURV_GREENBALL_X2
 {
+	attenuate 1
 	color 0.15 0.45 0.12
 	size 56
 }
@@ -208,16 +227,19 @@ object BaronBall
 }
 pointlight SURV_TRACER
 {
+	attenuate 1
 	color 1.0 0.6 0.3
 	size 48
 }
 pointlight SURV_TRACER_X1
 {
+	attenuate 1
 	color 1.0 0.55 0.2
 	size 72
 }
 pointlight SURV_TRACER_X2
 {
+	attenuate 1
 	color 0.5 0.25 0.1
 	size 48
 }
@@ -232,6 +254,7 @@ object RevenantTracer
 // a lost soul's flames
 flickerlight SURV_LOSTSOUL
 {
+	attenuate 1
 	color 1.0 0.5 0.15
 	size 40
 	secondarySize 48
@@ -241,12 +264,14 @@ object LostSoul { frame SKUL { light SURV_LOSTSOUL } }
 // a night wave teleporting in
 pointlight SURV_TELEFOG1
 {
+	attenuate 1
 	color 0.4 1.0 0.5
 	size 64
 	offset 0 40 0
 }
 pointlight SURV_TELEFOG2
 {
+	attenuate 1
 	color 0.2 0.5 0.25
 	size 48
 	offset 0 40 0
@@ -263,12 +288,14 @@ object TeleportFog
 // an exploding barrel
 pointlight SURV_BARREL_X1
 {
+	attenuate 1
 	color 1.0 0.7 0.3
 	size 96
 	offset 0 24 0
 }
 pointlight SURV_BARREL_X2
 {
+	attenuate 1
 	color 0.6 0.35 0.12
 	size 72
 	offset 0 24 0

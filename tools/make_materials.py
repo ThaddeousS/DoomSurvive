@@ -1,6 +1,6 @@
 """Material maps for the 2D textures in textures/ (walls and flats).
 
-Run:  python tools/make_materials.py [--only SVLOBBY ...] [--workflow pbr|specular]
+Run:  python tools/make_materials.py [--only SVLOBBY ...] [--workflow specular|pbr]
 
 For every texture (not the skies: skybox faces SVKD* / SVKN* / SVYD* / SVYN*, plain SVSKYP*) it writes, into
 materials/<object>/: the same folder as the texture's textures/<object>/ (named after what
@@ -15,7 +15,8 @@ engine looks for wall textures):
 and materials/gldefs.txt, the GLDEFS material blocks (GLDEFS.txt #includes it). The
 engine runs one lighting model per material: with a specular map it uses that and
 ignores metallic / roughness / ao, so the blocks name the maps of one workflow
-(--workflow, default pbr); all five maps are always written.
+(--workflow, default specular: the blocks then also name shaders/surv/surface.fp, which
+builds on the specular model; pbr names no shader); all five maps are always written.
 
 Nothing is painted by hand: the maps come from the texture itself.
   - Height = brightness, a little smoothed; dark grooves (seams, grout, cracks) are low.
@@ -48,11 +49,12 @@ SKIP = ("SVKD", "SVKN", "SVSKYP", "SVYD", "SVYN")   # skybox faces, plain skies:
 #   glass: windows (blue-grey, darker than the wall) are smooth
 #   grout: texels clearly darker than their tile are grout (rough)
 PROFILES = [
-    ("SVCONC", (0.0, 0.82, 3.0, 1.2, True, False)),      # facility concrete with windows
-    ("SVCONP", (0.0, 0.85, 3.0, 1.2, False, False)),     # plain facility concrete
-    ("SVLOBBY", (0.0, 0.8, 3.5, 1.5, False, False)),     # cast concrete panels, deep seams
-    ("SVPAVE", (0.0, 0.88, 3.0, 1.3, False, False)),     # paving slabs
-    ("SVSTACK", (0.0, 0.9, 2.5, 1.0, False, False)),     # smoke stack rim
+    # concrete: rough, strong relief and AO (shaders/surv/surface.fp exaggerates the roughest more)
+    ("SVCONC", (0.0, 0.88, 4.2, 1.8, True, False)),      # facility concrete with windows
+    ("SVCONP", (0.0, 0.9, 4.2, 1.8, False, False)),      # plain facility concrete
+    ("SVLOBBY", (0.0, 0.86, 4.5, 2.0, False, False)),    # cast concrete panels, deep seams
+    ("SVPAVE", (0.0, 0.9, 3.8, 1.7, False, False)),      # paving slabs
+    ("SVSTACK", (0.0, 0.92, 3.5, 1.5, False, False)),     # smoke stack rim
     ("SVSOOT", (0.0, 1.0, 1.5, 0.8, False, False)),      # sooty flue
     ("SVDESERT", (0.0, 0.95, 1.8, 0.8, False, False)),   # cracked desert clay (MAP01 canyon floor)
     ("SVCARPET", (0.0, 1.0, 1.5, 0.9, False, False)),   # loop-pile carpet planks (MAP02 lobby)
@@ -72,6 +74,7 @@ SMOOTH_R = 1        # height smoothing radius (texels)
 AO_R = 3            # AO neighbourhood radius
 GLOSSINESS = 10.0   # specular workflow constants (engine defaults 10 / 0.2)
 SPECULAR_LEVEL = 0.5
+SHADER = "shaders/surv/surface.fp"  # specular workflow: depth, uneven specular, wall-floor seams
 
 
 def profile(name):
@@ -164,8 +167,10 @@ def material_block(name, workflow):
     path = lambda k: '"%s"' % map_path(name, k)
     lines = ["material texture %s" % name, "{", "\tnormal %s" % path("n")]
     if workflow == "specular":
-        lines += ["\tspecular %s" % path("s"), "\tglossiness %g" % GLOSSINESS,
-                  "\tspecularlevel %g" % SPECULAR_LEVEL]
+        lines += ['\tshader "%s"' % SHADER,
+                  "\tspecular %s" % path("s"), "\tglossiness %g" % GLOSSINESS,
+                  "\tspecularlevel %g" % SPECULAR_LEVEL,
+                  "\ttexture roughmap %s" % path("r"), "\ttexture aomap %s" % path("ao")]
     else:
         lines += ["\tmetallic %s" % path("m"), "\troughness %s" % path("r"), "\tao %s" % path("ao")]
     return lines + ["}", ""]
@@ -174,7 +179,7 @@ def material_block(name, workflow):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", nargs="*", help="texture names to (re)make; the GLDEFS lists all")
-    ap.add_argument("--workflow", choices=("pbr", "specular"), default="pbr")
+    ap.add_argument("--workflow", choices=("pbr", "specular"), default="specular")
     args = ap.parse_args()
 
     files = texture_files()                         # textures/<name>/<name>.png

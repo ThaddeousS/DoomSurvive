@@ -27,8 +27,9 @@ Definitions, regenerated in full from every mesh on disk on each run:
                       for every class whose states (its own or inherited) use sprite <spr>.
                       All of a sprite's frames are listed, not only the ones in its states:
                       cracked copies are picked by setting the frame in code.
-  meshes/gldefs.txt   a material per skin: normal, specular, brightmap (only with a lit
-                      texel); GLDEFS.txt includes it.
+  meshes/gldefs.txt   a material per skin: SHADER, normal, specular, the shader's roughness /
+                      AO maps (<normal>_r / _ao, written by make_mesh_maps.py, which this runs:
+                      numpy) and brightmap (only with a lit texel); GLDEFS.txt includes it.
 
 Model space (what builders use): x left -> right seen from the front, y back -> front,
 z up; one unit = one map unit; the actor's position is the origin, z = 0 the bottom. The
@@ -64,6 +65,7 @@ MAX_ATLAS = 2048            # past this the density drops until the atlas fits
 NORMAL_STRENGTH = 2.5       # height slope -> normal tilt
 GLOSSINESS = 12.0           # material glossiness / specularlevel (engine defaults 10 / 0.2)
 SPECULAR_LEVEL = 0.6
+SHADER = "shaders/surv/surface.fp"  # every material's shader: depth, uneven specular (see the file)
 
 
 def clamp(v, lo=0, hi=255):
@@ -788,20 +790,22 @@ def write_definitions():
             for _, tex, nrm, spc, brt in skins:
                 p = "meshes/%s/" % folder
                 mats += ['material texture "%s%s"' % (p, tex), "{",
+                         '\tshader "%s"' % SHADER,
                          '\tnormal "%s%s"' % (p, nrm),
                          '\tspecular "%s%s"' % (p, spc),
                          "\tglossiness %g" % GLOSSINESS,
-                         "\tspecularlevel %g" % SPECULAR_LEVEL]
+                         "\tspecularlevel %g" % SPECULAR_LEVEL] + shader_maps(p + nrm)
                 if brt:
                     mats.append('\tbrightmap "%s%s"' % (p, brt))
                 mats += ["}", ""]
             continue
         p = "meshes/%s/%s" % (folder, name)
         mats += ['material texture "%s.png"' % p, "{",
+                 '\tshader "%s"' % SHADER,
                  '\tnormal "%s_n.png"' % p,
                  '\tspecular "%s_s.png"' % p,
                  "\tglossiness %g" % GLOSSINESS,
-                 "\tspecularlevel %g" % SPECULAR_LEVEL]
+                 "\tspecularlevel %g" % SPECULAR_LEVEL] + shader_maps(p + "_n.png")
         b = os.path.join(MESHES, folder, name + "_b.png")
         if os.path.isfile(b) and any(px[0] for row in read_png(b)[2] for px in row):
             mats.append('\tbrightmap "%s_b.png"' % p)
@@ -816,6 +820,18 @@ def write_definitions():
         with open(GLDEFS, "w", newline="") as f:
             f.write(raw.rstrip("\r\n") + nl + nl + "// mesh materials (tools/make_models.py)" + nl + inc + nl)
     print("%d meshes, %d MODELDEF frames, %d with a brightmap" % (len(meshes), blocks, len(lit)))
+    try:                                    # the shader's roughness / AO maps (numpy)
+        import make_mesh_maps
+    except ImportError:
+        print("numpy missing: run tools/make_mesh_maps.py where it is (the shader needs its maps)")
+    else:
+        make_mesh_maps.update(quiet=True)
+
+
+def shader_maps(normal):
+    """SHADER's extra maps for a material whose normal map is `normal` (make_mesh_maps.py)."""
+    base = normal[:-len("_n.png")] if normal.endswith("_n.png") else normal[:-4]
+    return ['\ttexture roughmap "%s_r.png"' % base, '\ttexture aomap "%s_ao.png"' % base]
 
 
 # =================================================================================

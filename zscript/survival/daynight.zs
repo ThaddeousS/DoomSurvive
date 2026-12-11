@@ -217,6 +217,27 @@ class SurvDayNight : EventHandler
 			}
 		}
 		ApplyLight();
+		SeamGlow();
+	}
+
+	// shaders/surv/surface.fp darkens walls toward the floor and ceiling they meet, from the
+	// engine's distance to both planes, which it only computes for a sector plane that glows.
+	// So every plane without a glow of its own gets a near-black one (adds 1/255 light within
+	// SEAM_GLOW_H units: invisible). Sky ceilings get none (no seam there). Every map load: cheap.
+	const SEAM_GLOW_H = 1.0;
+
+	static void SeamGlow()
+	{
+		for (int i = 0; i < level.Sectors.Size(); i++)
+		{
+			Sector s = level.Sectors[i];
+			for (int pos = Sector.floor; pos <= Sector.ceiling; pos++)
+			{
+				if (s.GetTexture(pos) == skyflatnum || s.GetGlowHeight(pos) > 0) continue;
+				s.SetGlowColor(pos, Color(1, 1, 1));
+				s.SetGlowHeight(pos, SEAM_GLOW_H);
+			}
+		}
 	}
 
 	override void WorldTick()

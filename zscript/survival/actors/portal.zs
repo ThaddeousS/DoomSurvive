@@ -234,6 +234,6 @@ class SurvPortal : Actor
 			: surface == SURF_CEILING ? (0, 0, -8)
 			: surface == SURF_WALL ? (12, 0, h)
 			: (0, 0, h);
-		A_AttachLight('SurvPortal', DynamicLight.PointLight, Color(255, 110, 30), r, r, 0, ofs);
+		A_AttachLight('SurvPortal', DynamicLight.PointLight, Color(255, 110, 30), r, r, DynamicLight.LF_ATTENUATE, ofs);
 	}
 }

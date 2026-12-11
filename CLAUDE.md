@@ -314,7 +314,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
   events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
   daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light, lightning `flash`,
-                        indoor night emergency red) + SurvLightBase (indoor sectors' own colours)
+                        indoor night emergency red, SeamGlow: the near-black sector glows shaders/surv/surface.fp needs)
+                        + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
@@ -421,11 +422,34 @@ materials/<object>/     material maps for every textures/ texture except the ski
                         from the texture (height = brightness, wrapping: they tile; PROFILES per texture prefix: metal,
                         roughness, bump / AO strength; glass, grout and rust texels detected). materials/gldefs.txt (GLDEFS
                         #includes it) names one workflow's maps: the engine uses specular OR metallic/roughness/ao, not
-                        both. Default --workflow pbr (darker than the plain look: PBR conserves energy); --workflow specular
-                        switches. Rerun it after changing or adding a texture (~2 s; new prefix -> add a PROFILES entry)
+                        both. Default --workflow specular (its blocks also name shaders/surv/surface.fp, which builds on the
+                        specular model); --workflow pbr names the PBR maps and no shader (darker: PBR conserves energy).
+                        Rerun it after changing or adding a texture (~2 s; new prefix -> add a PROFILES entry). Concrete
+                        profiles (SVCONC / SVCONP / SVLOBBY / SVPAVE / SVSTACK) are rough with strong normals and AO
+shaders/surv/surface.fp the surface shader on every material make_models.py (meshes/gldefs.txt, SHADER) and make_materials.py
+                        (materials/gldefs.txt) write: on the engine's specular light model, a small parallax offset
+                        (height = texel brightness; SURV_DEPTH_WALL / _MODEL texels), cavity darkening (darker than the
+                        blurred texture around = a groove), the material's roughness and AO maps (GLDEFS `texture roughmap`
+                        / `texture aomap`: every material using the shader must name both, the samplers come from those
+                        lines): AO darkens seams, grooves and panel gaps (SURV_AO_POW), glossiness follows roughness, and
+                        the roughest faces (concrete, stone: roughness > SURV_ROUGH_FROM) get their normal relief
+                        exaggerated (SURV_ROUGH_RELIEF); the specular map's strength and a Fresnel boost at grazing angles
+                        (props catch each dynamic light unevenly); and a contact shadow on walls toward
+                        the floor (SURV_SEAM_FLOOR) and ceiling (SURV_SEAM_CEIL) they meet. That needs the engine's
+                        distance to both planes, which it only computes in sectors whose plane glows, so
+                        SurvDayNight.SeamGlow gives every non-sky plane without a glow a near-black one (1/255, 1 unit);
+                        it is also how the shader tells map surfaces (glow set) from models (never). Only our textures
+                        have materials: Freedoom's walls get none of it. Keep our shaders in shaders/surv/ (shaders/glsl/
+                        and shaders/pp/ are the engine's). Every dynamic light attenuates (GLDEFS `attenuate 1`,
+                        A_AttachLight LF_ATTENUATE): without it the engine ignores normal maps for diffuse light
 meshes/<object>/        every 3D model, one folder per object like sprites/: <spr><frame>.obj (e.g. locker/svlka.obj =
                         sprite SVLK frame A) + <name>.png (texture atlas, the skin) + _n (normal) / _s (specular) / _b
-                        (brightmap) maps. meshes/gldefs.txt = their materials (GLDEFS includes it). tools/make_models.py
+                        (brightmap) / _r (roughness) / _ao maps. meshes/gldefs.txt = their materials (GLDEFS includes it:
+                        shader, normal, specular, roughmap, aomap[, brightmap]). _r / _ao by tools/make_mesh_maps.py (numpy,
+                        derived from the skin and its specular map, next to the normal map: one pair per normal map, so the
+                        facility's per-facing skins share svfc_<mat>_r / _ao; CONCRETE paths (facility concrete, tunnel
+                        headwall, boulders, rocks) rough with stronger AO), which make_models.py runs after writing
+                        gldefs.txt (only maps missing or older than their skin; --force all). tools/make_models.py
                         writes them through sprite_dirs.mesh_path() (DIRS, plus ITEM_DIRS for the item pickups)
                         Exception: meshes/facility/ (tools/make_facility.py): tiling textures, several per mesh, listed in
                         <name>.skins (see Maps, MAP01 facility)
@@ -433,7 +457,8 @@ MODELDEF.txt            generated by make_models.py from the meshes on disk: eve
                         whose states use that sprite. Don't edit by hand
 GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, elevator display / buttons, and the
                         Freedoom stand-ins (TechLamp, Column, zombie gunfire, fireballs, lost soul, teleport fog,
-                        barrel blast: the game lights them itself, no engine add-on package needed);
+                        barrel blast: the game lights them itself, no engine add-on package needed; every light
+                        `attenuate 1`, so normal maps shade it);
                         skyboxes SVSKYF / SVSKYFN (MAP01: the giant facility roof) and SVSKYD / SVSKYN (unused)
 maps/MAP01.wad          the canyon outside the facility (start of the game), generated by tools/build_map01.py
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
@@ -443,10 +468,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
-                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
+                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
                         (pure-stdlib Python, except make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
-                        build_map01.py): numpy + scipy; build_ipk3.py leaves them out)
+                        build_map01.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
+                        build_ipk3.py leaves them out)
 ```
 
 ## Inventory blocks
