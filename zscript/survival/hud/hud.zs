@@ -18,6 +18,7 @@ class SurvStatusBar : BaseStatusBar
 	const PICKUP_SCALE = 0.64;	// of the big font
 	const PICKUP_SLIDE = 6;		// tics a new line takes to slide down into place
 	Array<String> pickupText;
+	Array<String> introHeld;		// console messages held back while the opening cutscene plays
 	Array<int> pickupTic;
 	Array<int> pickupCount;
 	Array<int> pickupAdded;		// gametic the line first appeared (its slide-in; repeats don't redo it)
@@ -34,6 +35,9 @@ class SurvStatusBar : BaseStatusBar
 
 	override void Draw(int state, double TicFrac)
 	{
+		if (SurvIntro.Playing()) return;		// the opening cutscene: no HUD, no crosshair
+		for (int i = 0; i < introHeld.Size(); i++) Console.Printf("%s", introHeld[i]);
+		introHeld.Clear();
 		Super.Draw(state, TicFrac);
 		if (state == HUD_None || state == HUD_AltHud) return;
 		BeginHUD();
@@ -57,6 +61,13 @@ class SurvStatusBar : BaseStatusBar
 	// middle of the screen (DrawPickups). Everything else prints as usual.
 	override bool ProcessNotify(EPrintLevel printlevel, String outline)
 	{
+		if (SurvIntro.Playing())		// printed once the opening cutscene ends (Draw)
+		{
+			String held = outline;
+			held.StripRight();
+			if (held.Length()) introHeld.Push(held);
+			return true;
+		}
 		if ((printlevel & PRINT_TYPES) != PRINT_LOW) return false;
 		String s = outline;
 		s.StripRight();

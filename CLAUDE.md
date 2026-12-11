@@ -317,6 +317,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         indoor night emergency red, SeamGlow: the near-black sector glows shaders/surv/surface.fp needs)
                         + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
+  intro.zs              SurvIntro (event handler): the opening cutscene on a fresh standalone game (SurvEvents.WorldLoaded:
+                        MAP01's first load, not a save / hub return; dev runs with +surv_forceintro 1). Black (HOLD_BLACK),
+                        fades in (FADE_TICS, RenderOverlay Screen.Dim) with the view lying sideways on the ground at the
+                        start (LYING_EYE, roll 90), then gets up to the standing eye height, turns all the way round to the
+                        burning truck behind the start, a little up at it (TruckTurn: the nearest SurvMilitaryTruck within
+                        TRUCK_RANGE; none or one ahead = 180), turns back, looks up and back ahead (KEY_TIC / _EYE / _ROLL /
+                        _TURN (0 start angle .. 1 facing the truck) / _PITCH, smoothstep key to key; the pawn's angle / pitch /
+                        roll with SPF_INTERPOLATE, the eye height through SurvivorPlayer.introCam / introEye, which its
+                        CalcHeight override applies). Meanwhile players are CF_TOTALLYFROZEN, InputProcess eats every key
+                        but Escape / menu, console, pause and screenshot, SurvStatusBar.Draw draws nothing (no HUD, no
+                        crosshair) and ProcessNotify holds console messages (introHeld), printed once it ends. Finish()
+                        restores the view and only then spawns the first-steps hint (ShowHint). SurvIntro.Playing()
+                        (clearscope) = it is running
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
@@ -329,7 +342,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         no hands idle, the opening backwards) and the portal destroys itself. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
   actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: MAP01's first load, not a save /
-                        hub return; dev runs only with +surv_forcehint 1) spawns SurvSearchHint: a yellow glowing 3D arrow
+                        hub return) spawns SurvSearchHint once the opening cutscene (intro.zs) ends (dev runs: after the
+                        cutscene with +surv_forceintro 1, at once with +surv_forcehint 1): a yellow glowing 3D arrow
                         (SVHA, make_models.py search_hint, all lit) turning (SPIN) and bouncing (abs-sine, BOUNCE), tip ABOVE
                         its target, with SurvSearchHintLabel above it (sprites built from fonts/bigfont glyphs, recoloured
                         yellow; Bright, billboard). Stages: over the nearest wrench lying on the ground, "PICK UP" (SVHT B);
@@ -359,15 +373,23 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
-CVARINFO.txt            surv_forcehint (debug: the first-search hint in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
+CVARINFO.txt            surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
+                        then the hint, in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
-MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics)
+MENUDEF.txt             main + skill menus: SVLOGO, SVSELECT, BigFont text items (no Doom menu graphics); both
+                        DontDim, so the title art shows undimmed behind them (skill menu text starts below its subtitle)
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
-                        (tools/make_standalone.py); icons/<SPR>ICON: item inventory icons rendered from the
+                        (tools/make_standalone.py). SVTITLE (640x400, the title page and the menus' background) =
+                        TITLE_ART, a PixelLab drawing of MAP01's facility and sky portal
+                        (references/title/pixellab/facility_portal.png, create_image_pro 632x395 from an in-game
+                        screenshot, references/title/ingame.png; git-ignored: without it the script leaves SVTITLE
+                        as it is), portal upper right, with the title lettering drawn exactly as SVLOGO at
+                        (LOGO_X, LOGO_Y) = MENUDEF's StaticPatch position and doubled, so the menu logo covers it
+                        texel for texel; icons/<SPR>ICON: item inventory icons rendered from the
                         pickup models (make_models.py Mesh.save(icon=True))
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
                         marker, defbinds.txt default keys (tools/make_standalone.py)

@@ -18,6 +18,9 @@ class SurvivorPlayer : DoomPlayer
 
 	double hunger;
 	double thirst;
+	// the opening cutscene (intro.zs) holds the eye introEye above the feet while introCam is set
+	bool introCam;
+	double introEye;
 	int hungerBand;
 	int thirstBand;
 	String lookPrompt;	// what the crosshair is on, shown by the HUD
@@ -464,6 +467,12 @@ class SurvivorPlayer : DoomPlayer
 			int free = hotbar.Find('None');
 			if (free < hotbar.Size()) hotbar[free] = cls.GetClassName();
 		}
+	}
+
+	override void CalcHeight()
+	{
+		Super.CalcHeight();
+		if (introCam && player) player.viewz = pos.z + introEye;
 	}
 
 	override void Tick()

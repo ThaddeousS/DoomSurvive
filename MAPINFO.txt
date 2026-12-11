@@ -10,7 +10,7 @@ GameInfo
 	QuitMessages = "Leave the facility?"
 	PlayerClasses = "SurvivorPlayer"
 	StatusBarClass = "SurvStatusBar"
-	AddEventHandlers = "SurvData", "SurvEvents", "SurvDayNight", "SurvWaves", "SurvAftermath"
+	AddEventHandlers = "SurvData", "SurvEvents", "SurvIntro", "SurvDayNight", "SurvWaves", "SurvAftermath"
 }
 
 // Editor numbers for Ultimate Doom Builder (20000+ is ours).

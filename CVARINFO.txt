@@ -5,3 +5,6 @@ user bool surv_showpos = true;
 // Debug: show the first-search hint (arrow over MAP01's nearest supply box) in dev runs too;
 // the standalone package always shows it on a fresh game.
 server noarchive bool surv_forcehint = false;
+// Debug: play the opening cutscene (intro.zs) in dev runs too, then the first-steps hint;
+// the standalone package always plays it on a fresh game.
+server noarchive bool surv_forceintro = false;

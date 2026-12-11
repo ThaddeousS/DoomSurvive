@@ -4,7 +4,8 @@ under our own).
 Run:  python tools/make_standalone.py    (then tools/build_ipk3.py to package)
 
 Our own art, also used in the dev setup (-iwad freedoom2.wad -file <mod>):
-  graphics/SVTITLE.png    320x200 title screen (MAPINFO GameInfo TitlePage)
+  graphics/SVTITLE.png    640x400 title screen / main menu background (MAPINFO GameInfo TitlePage):
+                          TITLE_ART, a drawing of the facility and portal, with the title on it
   graphics/SVLOGO.png     the title lettering for the menus (MENUDEF)
   graphics/SVSELECT.png   menu selector arrow
   graphics/BRDR_*.png     the frame round a reduced view
@@ -23,9 +24,7 @@ The palette, colormap, sky flat and everything else not ours come from Freedoom.
 
 GAME_TITLE is a working title: change it here and rerun.
 """
-import math
 import os
-import random
 import re
 
 from make_fonts import FONT, glyph_bits, save_png
@@ -142,61 +141,46 @@ class Canvas:
 TITLE_TOP, TITLE_BOTTOM, TITLE_EDGE = (255, 226, 160), (196, 110, 40), (255, 246, 214)
 
 
+# The title / main menu background (references/title/pixellab/facility_portal.png): a PixelLab
+# drawing of MAP01's facility and sky portal
+# (create_image_pro 632x395, from an in-game screenshot, references/title/ingame.png, with an
+# earlier drawing as its style; references/ is git-ignored). Portal in the upper right, the top
+# centre left clear for the menu's SVLOGO, the facility under the menu items.
+TITLE_ART = os.path.join(ROOT, "references", "title", "pixellab", "facility_portal.png")
+TITLE_W, TITLE_H = 640, 400                 # exactly 2x the 320x200 menu space
+LOGO_X, LOGO_Y = 52, 12                     # where MENUDEF's StaticPatch draws SVLOGO: keep them equal
+
+
 def title_screen():
-    """Dusk over the canyon: the facility's stepped tiers with a few lit windows, cliff
-    walls either side, smoke from the stacks, a fire glow on the canyon floor, title."""
-    W, H = 320, 200
+    """The facility and its portal (TITLE_ART) at 640x400, the title lettering on top: SVLOGO's
+    lettering doubled, in the same place, so the logo the main menu draws lines up with it."""
+    if not os.path.isfile(TITLE_ART):
+        print("no %s: graphics/SVTITLE.png left as it is" % os.path.relpath(TITLE_ART, ROOT))
+        return
+    from pngio import read_png
+    w, h, art = read_png(TITLE_ART)
+    W, H = TITLE_W, TITLE_H
+    ox, oy = (W - w) // 2, (H - h) // 2      # centred; the few border texels repeat the edge
     c = Canvas(W, H)
-    rng = random.Random(9)
-    for y in range(H):                                          # sky: deep blue -> burnt orange
-        t = y / 120
-        sky = tuple(int(a + (b - a) * min(1, t)) for a, b in zip((14, 18, 40), (150, 74, 40)))
+    for y in range(H):
+        row = art[min(max(y - oy, 0), h - 1)]
         for x in range(W):
-            c.set(x, y, sky)
-    for _ in range(60):                                         # stars
-        c.set(rng.randrange(W), rng.randrange(60), (200, 200, 220))
-    for i, (half, top) in enumerate(((150, 150), (120, 122), (92, 96), (66, 72), (40, 50), (20, 32))):
-        col = (34 + i * 3, 32 + i * 3, 36 + i * 3)              # facility tiers, darker further up
-        for y in range(top, 172):
-            for x in range(160 - half, 160 + half):
-                c.set(x, y, col)
-        for wy in range(top + 6, top + 22, 8):                  # window rows, a few lit
-            for wx in range(160 - half + 6, 160 + half - 6, 9):
-                lit = rng.random() < 0.12
-                for dx in range(4):
-                    for dy in range(3):
-                        c.set(wx + dx, wy + dy, (230, 190, 110) if lit else (18, 18, 24))
-    for sx in (60, 260):                                        # smoke from the stacks
-        for k in range(400):
-            t = k / 400
-            x = sx + int(30 * t * t + rng.uniform(-6, 6) * (0.3 + t))
-            y = 120 - int(110 * t)
-            g = int(50 + 40 * t)
-            for dx in range(-2, 3):
-                c.set(x + dx, y, (g, g - 4, g - 8))
-    for y in range(60, H):                                      # cliff walls either side
-        for side in (0, 1):
-            edge = int(30 + 40 * math.sin(y / 23.0) * 0.4 + (200 - y) * 0.35)
-            for x in range(edge):
-                xx = x if side == 0 else W - 1 - x
-                n = rng.randint(-8, 8)
-                c.set(xx, y, (78 + n, 52 + n, 34 + n))
-    for y in range(168, H):                                     # canyon floor
-        for x in range(W):
-            n = rng.randint(-6, 6)
-            c.set(x, y, (96 + n, 66 + n, 44 + n))
-    for x in range(W):                                          # fire glow by a wreck
-        for y in range(150, H):
-            d = math.hypot((x - 92) / 60, (y - 176) / 22)
-            if d < 1:
-                r, g, b, _ = c.get(x, y)
-                k = (1 - d) * 0.8
-                c.set(x, y, (min(255, int(r + 200 * k)), min(255, int(g + 90 * k)), b))
-    scale = 4
-    tw = Canvas.text_width(GAME_TITLE, scale)
-    c.text(GAME_TITLE, (W - tw) // 2, 12, scale, TITLE_TOP, TITLE_BOTTOM, TITLE_EDGE, sh=2)
+            r, g, b = row[min(max(x - ox, 0), w - 1)][:3]
+            c.set(x, y, (r, g, b))
+    # the lettering is drawn in 320x200 exactly as SVLOGO is, then doubled, so the logo the
+    # menus draw over it covers it texel for texel
+    k = W // 320
+    text = Canvas(320, 200)
+    text.text(GAME_TITLE, LOGO_X, LOGO_Y, 4, TITLE_TOP, TITLE_BOTTOM, TITLE_EDGE, sh=2)
     sw = Canvas.text_width(GAME_SUBTITLE, 1)
-    c.text(GAME_SUBTITLE, (W - sw) // 2, 48, 1, (230, 220, 200), (180, 170, 150), (255, 255, 240), sh=1)
+    text.text(GAME_SUBTITLE, (320 - sw) // 2, 48, 1, (230, 220, 200), (180, 170, 150), (255, 255, 240), sh=1)
+    for y in range(200):
+        for x in range(320):
+            px = text.get(x, y)
+            if px[3]:
+                for dy in range(k):
+                    for dx in range(k):
+                        c.set(x * k + dx, y * k + dy, px)
     c.save("SVTITLE")
 
 

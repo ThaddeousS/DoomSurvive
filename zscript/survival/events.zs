@@ -2,17 +2,14 @@
 
 class SurvEvents : EventHandler
 {
-	// A fresh game (the first map's first load, not a save or a hub return): the first-search
-	// hint over the supply box nearest the start (hint.zs). Standalone only; dev runs with
-	// surv_forcehint 1.
+	// A fresh game (the first map's first load, not a save or a hub return): the opening
+	// cutscene (intro.zs), then the first-steps hint (hint.zs). Standalone only; dev runs with
+	// surv_forceintro 1 (cutscene, then hint) or surv_forcehint 1 (the hint at once).
 	override void WorldLoaded(WorldEvent e)
 	{
 		if (e.IsSaveGame || e.IsReopen || level.MapName != "MAP01") return;
-		if (!SurvBuild.IsStandalone() && !surv_forcehint) return;
-		for (int i = 0; i < MAXPLAYERS; i++)
-		{
-			if (playeringame[i] && players[i].mo) { SurvSearchHint.Show(players[i].mo.pos); return; }
-		}
+		if (SurvBuild.IsStandalone() || surv_forceintro) SurvIntro.Start(true);
+		else if (surv_forcehint) SurvIntro.ShowHint();
 	}
 
 	// Placement mode (placement.zs): the mouse wheel rotates the ghost instead of
