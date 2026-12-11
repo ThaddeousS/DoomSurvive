@@ -180,6 +180,8 @@ class SurvData : StaticEventHandler
 	int firstWave;			// seconds after dusk before the first wave
 	SurvScaled waveInterval, waveSize, maxAlive;	// seconds / demons / demons, by difficulty
 	int minDistance;
+	int maxDistance;		// wave spots are tried within this of a player first
+	int stepMin, stepMax;		// distance_step: how much further each next monster of a wave comes in
 	double tierUp, tierDown;	// monster weight factor per tier above / below the difficulty
 	Array<double> skillMultipliers;	// per skill (0 Recruit, 1 Marine, 2 Veteran)
 	Array<String> ratedMaps;	// map_difficulty: maps (lower case) and their ratings
@@ -237,7 +239,10 @@ class SurvData : StaticEventHandler
 		waveInterval = SurvScaled.Make(80, 15, true);
 		waveSize = SurvScaled.Make(1, 12);
 		maxAlive = SurvScaled.Make(6, 30);
-		minDistance = 640;
+		minDistance = 256;
+		maxDistance = 768;
+		stepMin = 32;
+		stepMax = 96;
 		tierUp = 0.25;
 		tierDown = 0.8;
 		defaultRating = 1;
@@ -402,7 +407,7 @@ class SurvData : StaticEventHandler
 	//   map_difficulty <map> <rating>        default_difficulty <rating>
 	//   skill_multiplier <recruit> <marine> <veteran>
 	//   tier_up <factor>   tier_down <factor>
-	//   min_distance <units>
+	//   min_distance <units>   max_distance <units>   distance_step <min> <max>
 	//   no_waves <map> [<map> ...]
 	//   monster <class> <tier> <weight>
 	// ---------------------------------------------------------------------
@@ -455,6 +460,8 @@ class SurvData : StaticEventHandler
 			double v = tok[1].ToDouble();
 			double lim = tok.Size() > 2 ? tok[2].ToDouble() : v;
 			if (key == "min_distance") minDistance = max(0, int(v));
+			else if (key == "max_distance") maxDistance = max(0, int(v));
+			else if (key == "distance_step") { stepMin = max(0, int(v)); stepMax = max(stepMin, int(lim)); }
 			else if (key == "first_wave") firstWave = max(0, int(v));
 			else if (key == "default_difficulty") defaultRating = v;
 			else if (key == "tier_up") tierUp = v;

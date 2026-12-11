@@ -543,7 +543,13 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
     (checked every NIGHT_CHECK tics); visible fixtures (SurvLobbyLight) show their unlit model past halfway.
     Other lights (screens, microwave, sparks, fires) keep their own.
 - Demons only exist at night. Maps place no monsters; `SurvWaves` brings waves in at random
-  points (inside the map, room for the monster, no damage floor, >= min_distance from players)
+  points (inside the map, room for the monster, no damage floor, >= min_distance from players),
+  near a player so they see them arrive (`TeleportIn` / `TrySpot`), around a random player: first at
+  the wave's picked distance (`SurvWaves.pickedDistance`: min_distance for a wave's first monster, then
+  + a random distance_step (32-96) per monster, up to max_distance where it stays; reset every wave; a
+  spot may be up to PICKED_SLACK further), then anywhere in the ring min_distance..max_distance (256 /
+  768); each first within VIEW_CONE (50 degrees) of where they look and in their sight (CheckSight),
+  then anywhere in sight, then out of sight; only if none fits, anywhere in the map past min_distance
   and tags them with `SurvNightSpawn`. Each comes through a SurvPortal (`ArriveByPortal`): floaters out of
   a ceiling no higher than CEILING_PORTAL_MAX, WALL_CHANCE of the rest out of a solid wall within WALL_REACH
   (`WallPortal`: moves the monster in front of it, facing out, if it fits and the room is tall enough for

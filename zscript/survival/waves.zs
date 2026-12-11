@@ -18,7 +18,11 @@ class SurvNightSpawn : Inventory
 
 class SurvWaves : EventHandler
 {
-	const SPOT_TRIES = 64;		// random points tried per demon before giving up
+	const SPOT_TRIES = 64;		// random points tried per demon, per search phase
+	const VIEW_CONE = 50;		// degrees either side of where the player looks (first tries)
+	const PICKED_SLACK = 48;	// a spot at the picked distance may be this much further out
+
+	double pickedDistance;		// this wave's next monster comes in about this far out (SpawnWave)
 	const WALL_CHANCE = 0.35;	// share of arrivals that try a wall portal
 	const WALL_REACH = 160;		// how far from the spot a wall may be
 	const CEILING_PORTAL_MAX = 320;	// floaters come out of ceilings no higher than this
@@ -120,11 +124,15 @@ class SurvWaves : EventHandler
 		}
 		int count = min(data.waveSize.At(difficulty), data.maxAlive.At(difficulty) - alive);
 
+		// the picked distance: the first comes in at min_distance, each next one a random
+		// distance_step further out, up to max_distance
+		pickedDistance = data.minDistance;
 		int spawned = 0;
 		for (int i = 0; i < count; i++)
 		{
 			class<Actor> cls = data.PickWaveMonster(difficulty);
-			if (cls && TeleportIn(cls, data.minDistance)) spawned++;
+			if (cls && TeleportIn(cls, data.minDistance, data.maxDistance, pickedDistance)) spawned++;
+			pickedDistance = min(data.maxDistance, pickedDistance + Random[SurvWave](data.stepMin, data.stepMax));
 		}
 
 		int night = clock.NightNumber();
@@ -136,38 +144,76 @@ class SurvWaves : EventHandler
 		return spawned;
 	}
 
-	// Spawns a demon at a random point that is inside the map, has room for it,
-	// isn't a damaging floor, and is at least minDist from every player.
-	Actor TeleportIn(class<Actor> cls, double minDist)
+	// Spawns a demon at a point that is inside the map, has room for it, isn't a damaging
+	// floor, and is at least minDist from every player. So the player sees them come in,
+	// spots are tried around a random player first: at about `picked` from them (the wave's
+	// picked distance, between minDist and maxDist), then anywhere between minDist and
+	// maxDist; each of those in front of them and in their sight, then anywhere in sight,
+	// then out of sight. Only then anywhere in the map (a small room far from open floor).
+	Actor TeleportIn(class<Actor> cls, double minDist, double maxDist, double picked)
 	{
-		let def = GetDefaultByType(cls);
+		Actor near = RandomPlayer();
+		if (near && maxDist > minDist)
+		{
+			picked = clamp(picked, minDist, maxDist);
+			for (int phase = 0; phase < 6; phase++)
+			{
+				bool atPicked = phase < 3;
+				int view = phase % 3;		// 0 in front + in sight, 1 in sight, 2 anywhere
+				for (int t = 0; t < SPOT_TRIES; t++)
+				{
+					// a random point at that distance; in front: within VIEW_CONE of where they look
+					double ang = view == 0 ? near.angle + FRandom[SurvWave](-VIEW_CONE, VIEW_CONE) : FRandom[SurvWave](0, 360);
+					double dist = atPicked ? FRandom[SurvWave](picked, min(maxDist, picked + PICKED_SLACK)) : FRandom[SurvWave](minDist, maxDist);
+					Vector2 xy = near.pos.xy + Actor.AngleToVector(ang, dist);
+					let mo = TrySpot(cls, xy, minDist, view < 2 ? near : null);
+					if (mo) return mo;
+				}
+			}
+		}
 		for (int t = 0; t < SPOT_TRIES; t++)
 		{
 			Vector2 xy = (FRandom[SurvWave](minX, maxX), FRandom[SurvWave](minY, maxY));
-			Sector sec = level.PointInSector(xy);
-			if (!sec || sec.damageamount > 0) continue;
-			if (sec.GetUDMFInt("user_nospawn")) continue;	// e.g. 3D floor control sectors
-			double floorZ = sec.floorplane.ZatPoint(xy);
-			double ceilZ = sec.ceilingplane.ZatPoint(xy);
-			if (ceilZ - floorZ < def.height) continue;	// closed door, low ceiling
-			Vector3 pos = (xy, floorZ);
-			if (!level.IsPointInLevel(pos)) continue;	// in the void between rooms
-			if (NearPlayer(pos, minDist)) continue;
-
-			let mo = Actor.Spawn(cls, pos, ALLOW_REPLACE);
-			if (!mo) return null;
-			if (!mo.TestMobjLocation())	// overlaps a wall or another actor
-			{
-				mo.ClearCounters();
-				mo.Destroy();
-				continue;
-			}
-			mo.angle = FRandom[SurvWave](0, 360);
-			mo.GiveInventory("SurvNightSpawn", 1);
-			ArriveByPortal(mo);	// held till the portal is open, then awakened
-			return mo;
+			let mo = TrySpot(cls, xy, minDist, null);
+			if (mo) return mo;
 		}
 		return null;
+	}
+
+	// The demon at xy if the spot is good (and in watcher's sight, if given), else null.
+	Actor TrySpot(class<Actor> cls, Vector2 xy, double minDist, Actor watcher)
+	{
+		let def = GetDefaultByType(cls);
+		Sector sec = level.PointInSector(xy);
+		if (!sec || sec.damageamount > 0) return null;
+		if (sec.GetUDMFInt("user_nospawn")) return null;	// e.g. 3D floor control sectors
+		double floorZ = sec.floorplane.ZatPoint(xy);
+		double ceilZ = sec.ceilingplane.ZatPoint(xy);
+		if (ceilZ - floorZ < def.height) return null;		// closed door, low ceiling
+		Vector3 pos = (xy, floorZ);
+		if (!level.IsPointInLevel(pos)) return null;		// in the void between rooms
+		if (NearPlayer(pos, minDist)) return null;
+
+		let mo = Actor.Spawn(cls, pos, ALLOW_REPLACE);
+		if (!mo) return null;
+		if (!mo.TestMobjLocation() || (watcher && !watcher.CheckSight(mo, SF_IGNOREVISIBILITY)))
+		{
+			mo.ClearCounters();	// overlaps a wall or another actor, or out of sight
+			mo.Destroy();
+			return null;
+		}
+		mo.angle = FRandom[SurvWave](0, 360);
+		mo.GiveInventory("SurvNightSpawn", 1);
+		ArriveByPortal(mo);	// held till the portal is open, then awakened
+		return mo;
+	}
+
+	static Actor RandomPlayer()
+	{
+		Array<Actor> list;
+		for (int i = 0; i < MAXPLAYERS; i++)
+			if (playeringame[i] && players[i].mo && players[i].mo.health > 0) list.Push(players[i].mo);
+		return list.Size() ? list[Random[SurvWave](0, list.Size() - 1)] : null;
 	}
 
 	// Wave demons arrive hunting: target the closest player and start chasing

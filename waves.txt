@@ -21,6 +21,12 @@
 // Fixed settings:
 //   first_wave     seconds after dusk before the first wave (entering a map at night: at once)
 //   min_distance   monsters never appear closer than this (map units) to a player
+//   max_distance   they come in within this of a player, where they can be seen if possible
+//                  (in front of the player first, then anywhere in view, then out of sight;
+//                  no spot in that ring at all: anywhere in the map past min_distance)
+//   distance_step  <min> <max>: within a wave each monster comes in a little further out:
+//                  the first at min_distance, each next one a random min..max units further,
+//                  up to max_distance, where the rest stay. Every wave starts over at min_distance
 //   no_waves       maps where monsters never spawn (any number of map names)
 //
 // Monsters:   monster <class> <tier> <weight>
@@ -39,7 +45,9 @@ first_wave     20
 wave_size       1   12
 max_alive       6   30
 wave_interval  80   15
-min_distance  640
+min_distance  256
+max_distance  768
+distance_step  32  96
 no_waves      MAP01          // the canyon outside the facility: safe, day and night
 
 tier_up    0.25
