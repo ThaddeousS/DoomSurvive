@@ -9,7 +9,6 @@ class SurvivorPlayer : DoomPlayer
 	const STARVE_DAMAGE = 2;
 	const WEAK_LEVEL = 15.0;		// below this you move slower
 	const WEAK_SPEED = 0.8;
-	const INV_BLOCKS = 24;			// inventory blocks (see inventory.zs)
 	const CONTAINER_REACH = 96;		// how far you can walk from an open container
 	const HOTBAR_SLOTS = 9;			// keys 1-9
 	const PLACE_RANGE = 128.0;		// how far away a prop can be placed
@@ -48,13 +47,18 @@ class SurvivorPlayer : DoomPlayer
 	double placeYaw;
 	Actor placeGhost;
 	bool placeOk;
+	// the Player Settings start (health, food, water) has been applied: once per game (ApplyStart)
+	bool startApplied;
+	// The attachment slot (attachments.zs): the equipped SurvAttachment's class ('None' = empty).
+	// One of that item sits in the slot, outside the inventory grid.
+	Name attachedName;
 
 	Default
 	{
 		Player.DisplayName "Survivor";
 		// No weapon (the wrench lies on the ground by MAP01's start), no guns or ammo,
-		// a little food and water. (Listing any StartItem here replaces DoomPlayer's
-		// pistol / fist / clip.)
+		// a little food and water: the Player Settings amounts replace these on the first
+		// tic (ApplyStart). (Listing any StartItem here replaces DoomPlayer's pistol / fist / clip.)
 		Player.StartItem "SurvCannedFood", 2;
 		Player.StartItem "SurvCleanWater", 2;
 	}
@@ -64,6 +68,7 @@ class SurvivorPlayer : DoomPlayer
 		Super.BeginPlay();
 		hunger = 80;
 		thirst = 70;
+		attachedName = 'None';
 		hotbar.Clear();
 		for (int i = 0; i < HOTBAR_SLOTS; i++) hotbar.Push('None');
 
@@ -130,7 +135,7 @@ class SurvivorPlayer : DoomPlayer
 		Name old = hotbar[slot];
 		int before = SurvInvUtil.BlocksUsed(self);
 		hotbar[slot] = cls ? cls.GetClassName() : 'None';
-		if (SurvInvUtil.BlocksUsed(self) > max(before, INV_BLOCKS))
+		if (SurvInvUtil.BlocksUsed(self) > max(before, SurvWorldConfig.InvBlocks()))
 		{
 			hotbar[slot] = old;
 			Notify("\cgNo room in your inventory for that.");
@@ -225,6 +230,47 @@ class SurvivorPlayer : DoomPlayer
 	}
 
 	// Slots whose item ran out (eaten, crafted with, stored) become empty.
+	// --- attachment slot (attachments.zs) -------------------------------------------
+
+	clearscope class<SurvAttachment> AttachedClass() const
+	{
+		if (attachedName == 'None') return null;
+		String n = attachedName;
+		class<SurvAttachment> cls = n;
+		return cls;
+	}
+
+	// the equipped attachment (the class's item in the inventory), or null
+	clearscope SurvAttachment Attachment() const
+	{
+		let cls = AttachedClass();
+		return cls ? SurvAttachment(FindInventory(cls)) : null;
+	}
+
+	// Equip one of `cls` from the grid (null = take the equipped one off, back into the grid).
+	// The one it replaces goes back into the grid; refused if that doesn't fit.
+	void SetAttachment(class<SurvAttachment> cls)
+	{
+		if (cls && SurvInvUtil.GridAmount(self, FindInventory(cls)) <= 0) return;	// none in the grid
+		let old = Attachment();
+		if (cls && old && old.GetClass() == cls) return;
+		Name before = attachedName;
+		int used = SurvInvUtil.BlocksUsed(self);
+		attachedName = cls ? cls.GetClassName() : 'None';
+		if (SurvInvUtil.BlocksUsed(self) > max(used, SurvWorldConfig.InvBlocks()))
+		{
+			attachedName = before;
+			Notify("\cgNo room in your inventory for that.");
+			return;
+		}
+		if (old) old.Detached(self);
+		let att = Attachment();
+		if (att) att.Attached(self);
+		int maxHp = GetMaxHealth(true);
+		if (health > maxHp) A_SetHealth(maxHp);		// a max health boost taken off
+		A_StartSound("surv/pickup", CHAN_ITEM, CHANF_UI);
+	}
+
 	void ClearEmptyHotbarSlots()
 	{
 		for (int i = 0; i < hotbar.Size(); i++)
@@ -314,7 +360,7 @@ class SurvivorPlayer : DoomPlayer
 		int loose = min(LooseCount(cls), grid);
 		if (grid - loose < 2) return;		// no stack of two or more left to split
 		SetLoose(cls, loose + 1);
-		if (SurvInvUtil.BlocksUsed(self) > INV_BLOCKS)
+		if (SurvInvUtil.BlocksUsed(self) > SurvWorldConfig.InvBlocks())
 		{
 			SetLoose(cls, loose);
 			Notify("\cgNo room in your inventory to split that.");
@@ -469,6 +515,28 @@ class SurvivorPlayer : DoomPlayer
 		}
 	}
 
+	// Max health = the Player Settings "Starting health" (SurvWorldConfig; 100 by default): what
+	// food, medkits and the start fill up to.
+	override int GetMaxHealth(bool withupgrades) const
+	{
+		int ret = SurvWorldConfig.StartHealth();
+		let att = Attachment();
+		if (att) ret += att.maxHealthBonus;
+		if (withupgrades) ret += stamina + BonusHealth;
+		return ret;
+	}
+
+	// A new game's first tic (the pawn travels through the hub and is saved, so once per game):
+	// the Player Settings start. StartItem gives the default food / water; this sets the
+	// amounts chosen (0 takes them away) and the starting health (also the max: GetMaxHealth).
+	void ApplyStart()
+	{
+		startApplied = true;
+		A_SetHealth(SurvWorldConfig.StartHealth());
+		A_SetInventory("SurvCannedFood", SurvWorldConfig.StartFood());
+		A_SetInventory("SurvCleanWater", SurvWorldConfig.StartWater());
+	}
+
 	override void CalcHeight()
 	{
 		Super.CalcHeight();
@@ -482,11 +550,17 @@ class SurvivorPlayer : DoomPlayer
 		if (player && player.mo == self && health <= 0) StopPlacing();
 		if (!player || player.mo != self || health <= 0) return;
 
+		if (!startApplied) ApplyStart();
 		ClearEmptyHotbarSlots();
+		let att = Attachment();
+		if (!att && attachedName != 'None') attachedName = 'None';	// it's gone (taken away, used up)
+		if (att) att.AttachedTick(self);
 		UpdateLoose();
 		UpdatePlacement();
-		hunger = max(0., hunger - STAT_MAX / (SurvWorldConfig.HungerSeconds() * TICRATE));
-		thirst = max(0., thirst - STAT_MAX / (SurvWorldConfig.ThirstSeconds() * TICRATE));
+		double hungerMult = att ? att.hungerMult : 1.;
+		double thirstMult = att ? att.thirstMult : 1.;
+		hunger = max(0., hunger - hungerMult * STAT_MAX / (SurvWorldConfig.HungerSeconds() * TICRATE));
+		thirst = max(0., thirst - thirstMult * STAT_MAX / (SurvWorldConfig.ThirstSeconds() * TICRATE));
 		CheckWarnings();
 
 		if ((hunger <= 0 || thirst <= 0) && level.time % STARVE_INTERVAL == 0)

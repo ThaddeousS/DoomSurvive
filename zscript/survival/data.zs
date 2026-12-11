@@ -180,11 +180,20 @@ class SurvWorldConfig : Thinker
 	const HUNGER_MINUTES = 12.0;	// food full -> empty
 	const THIRST_MINUTES = 8.0;		// water full -> empty
 	const DEFAULT_STACK = 15;		// items per block, for every item that stacks
+	// Player Settings (the second screen): what each survivor starts with
+	const START_HEALTH = 100;
+	const INV_BLOCKS = 24;			// inventory blocks (see inventory.zs)
+	const START_WATER = 2;			// clean water
+	const START_FOOD = 2;			// canned food
 
 	int dayMinutes;
 	double hungerMinutes;
 	double thirstMinutes;
 	int stackSize;
+	int healthAtStart;
+	int blockCount;
+	int waterAtStart;
+	int foodAtStart;
 
 	static SurvWorldConfig GetOrCreate()
 	{
@@ -198,6 +207,10 @@ class SurvWorldConfig : Thinker
 			c.hungerMinutes = clamp(ReadInt("surv_world_hunger", int(HUNGER_MINUTES)), 1, 600);
 			c.thirstMinutes = clamp(ReadInt("surv_world_thirst", int(THIRST_MINUTES)), 1, 600);
 			c.stackSize = clamp(ReadInt("surv_world_stack", DEFAULT_STACK), 1, 999);
+			c.healthAtStart = clamp(ReadInt("surv_player_health", START_HEALTH), 1, 999);
+			c.blockCount = clamp(ReadInt("surv_player_invsize", INV_BLOCKS), 1, 99);
+			c.waterAtStart = clamp(ReadInt("surv_player_water", START_WATER), 0, 999);
+			c.foodAtStart = clamp(ReadInt("surv_player_food", START_FOOD), 0, 999);
 		}
 		return c;
 	}
@@ -236,6 +249,31 @@ class SurvWorldConfig : Thinker
 	{
 		let c = Get();
 		return c ? c.stackSize : DEFAULT_STACK;
+	}
+
+	// the survivor's inventory blocks (Player Settings "Inventory size")
+	static clearscope int InvBlocks()
+	{
+		let c = Get();
+		return c ? c.blockCount : INV_BLOCKS;
+	}
+
+	static clearscope int StartHealth()
+	{
+		let c = Get();
+		return c ? c.healthAtStart : START_HEALTH;
+	}
+
+	static clearscope int StartWater()
+	{
+		let c = Get();
+		return c ? c.waterAtStart : START_WATER;
+	}
+
+	static clearscope int StartFood()
+	{
+		let c = Get();
+		return c ? c.foodAtStart : START_FOOD;
 	}
 }
 

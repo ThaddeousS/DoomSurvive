@@ -178,6 +178,15 @@ class SurvEvents : EventHandler
 		{
 			p.HotbarSet(e.Args[0], null);
 		}
+		else if (e.Name.Left(12) ~== "surv_attach:")	// "surv_attach:<class>": equip an attachment from the grid
+		{
+			class<SurvAttachment> cls = e.Name.Mid(12);
+			if (cls) p.SetAttachment(cls);
+		}
+		else if (e.Name ~== "surv_detach")		// take the equipped attachment off, back into the grid
+		{
+			p.SetAttachment(null);
+		}
 		else if (e.Name ~== "surv_learnall")	// debug: console "netevent surv_learnall"
 		{
 			if (SurvBuild.IsStandalone()) return;	// dev only: not in the package

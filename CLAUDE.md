@@ -66,14 +66,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
                         EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult).
-                        SurvWorldConfig: the World Settings a game started with (dayMinutes, hungerMinutes, thirstMinutes,
-                        stackSize), a STAT_STATIC thinker (saved, kept through the hub) made from the surv_world_* CVars
+                        SurvWorldConfig: the World / Player Settings a game started with (dayMinutes, hungerMinutes,
+                        thirstMinutes, stackSize; healthAtStart, blockCount, waterAtStart, foodAtStart), a STAT_STATIC
+                        thinker (saved, kept through the hub) made from the surv_world_* / surv_player_* CVars
                         by the first map load that finds none (SurvData.WorldLoaded -> GetOrCreate; SurvData.config).
                         Read anywhere (clearscope) through SurvWorldConfig.DayLengthTics / HungerSeconds / ThirstSeconds /
-                        ItemsPerBlock, which fall back to its defaults before the first load
+                        ItemsPerBlock / InvBlocks / StartHealth / StartWater / StartFood, which fall back to its defaults
+                        (consts) before the first load
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
-                        food, 2 clean water
+                        food, 2 clean water (StartItem), then on its first tic ApplyStart (once per game: startApplied,
+                        saved, travels through the hub) sets the Player Settings health, canned food and clean water
+  actors/attachments.zs SurvAttachment (: Inventory): permanent boosts for the attachment slot (see "Attachment slot");
+                        none are made yet
   actors/items.zs       SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
                         (20096, edible, from breaking corpses). Salvage scraps, only from breaking props: SurvElectronicScrap
                         20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
@@ -317,7 +322,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
-  events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
+  events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator, attach / detach)
   daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light, lightning `flash`,
                         indoor night emergency red, SeamGlow: the near-black sector glows shaders/surv/surface.fp needs)
                         + SurvLightBase (indoor sectors' own colours)
@@ -367,11 +372,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (surv_world_skill) = MAPINFO skill index + 1 (SurvWorldSettings.SkillIndex): the game's real
                         skill, saved with it. Skills: 1 AmmoFactor 2 / DamageFactor 0.5 (old Recruit; DefaultSkill,
                         slider default 1), 2 (old Marine), 3 DamageFactor 1.5 (old Veteran), 4 1.75, 5 2; SkillFactor
-                        index / 4 = 0 .. 1. The other sliders: Day length 10-60 minutes (default 20), Food lasts 6-24
-                        minutes (12), Water lasts 4-16 minutes (8): half to twice the old built-in values, Stack size
+                        index / 4 = 0 .. 1. The other sliders: Day length 5-60 minutes (default 20), Food lasts 3-30
+                        minutes (12), Water lasts 3-30 minutes (8), Stack size
                         5-50 (15). All server CVars (CVARINFO surv_world_*), copied into the game when it starts:
-                        SurvWorldConfig (data.zs). A new setting: CVar, Slider line, a SurvWorldConfig field filled
-                        in GetOrCreate and a clearscope getter, and the code using it
+                        SurvWorldConfig (data.zs). Above Start Game, "Player Settings" (OptionMenuItemSurvMenuLink,
+                        MENUDEF SurvMenuLink "label", "Menu": a centred link) opens OptionMenu "PlayerSettings" (same
+                        class and look, its own Start Game; Escape goes back): Starting health 25-200 step 5 (100),
+                        Inventory size 4-25 blocks (24), Starting water 0-12 (2), Starting food 0-12 canned food (2),
+                        CVars surv_player_health / _invsize / _water / _food. Starting health is the max health
+                        too (SurvivorPlayer.GetMaxHealth: food and medkits heal up to it; the HUD number turns red
+                        at a quarter of it). The panel
+                        is at least PANEL_W 520 clean px, so the slider rows fit. A new setting: CVar, Slider line,
+                        a SurvWorldConfig field filled in GetOrCreate (field names must not match a getter's:
+                        identifiers ignore case) and a clearscope getter, and the code using it
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
@@ -391,14 +404,15 @@ MAPINFO.txt             GameInfo (player class, status bar, handlers, title page
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
-CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack (server, archived: the World Settings
-                        sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
+CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
+                        _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
                         then the hint, in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
 MENUDEF.txt             main menu (SVLOGO, SVSELECT, BigFont text items; no Doom menu graphics) and OptionMenu
-                        "WorldSettings" (New Game goes there; there is no skill menu any more); both DontDim, so the
+                        "WorldSettings" (New Game goes there; there is no skill menu any more) with its "PlayerSettings"
+                        screen; all DontDim, so the
                         title art shows undimmed behind them
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
                         survhudnum (HUD numbers)
@@ -518,7 +532,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 ```
 
 ## Inventory blocks
-- Player has `SurvivorPlayer.INV_BLOCKS` (24) blocks, containers `SurvContainer.BLOCKS` (16).
+- Player has `SurvWorldConfig.InvBlocks()` blocks (Player Settings "Inventory size", 4-25, default
+  INV_BLOCKS 24), containers `SurvContainer.BLOCKS` (16). The grid screens build the player's grid with
+  `SurvGridMenu.AddPlayerGrid(x, y, cols, maxRows)`: that many cells (`SurvGrid.capacity`; fewer than a row =
+  a narrower row, centred), at most 3 rows of 8 (the crafting table: 4 of 6); more scrolls.
 - Each item type fills blocks of `SurvInvUtil.StackSize`: every SurvResource / SurvConsumable /
   SurvBarricadeKit whose own `StackSize` property is above 1 stacks to the World Settings "Stack size"
   (`SurvWorldConfig.ItemsPerBlock`, 15 by default, 5-50); StackSize 1 items (metal cogs, placeables)
@@ -572,6 +589,26 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   count). Right of slot 9 `DrawSupplies` draws one
   permanent water box: icon (faded at 0), the bound drink key (looked up, fallback h) and the count as a plain number. Food
   types are normal inventory items (block-limited) that the player puts on the hotbar.
+  Right of the water box (ATTACH_GAP further), `DrawAttachmentBox` draws the attachment slot.
+
+## Attachment slot (actors/attachments.zs)
+- One equipped `SurvAttachment` at a time: `SurvivorPlayer.attachedName` (its class, 'None' = empty; saved,
+  travels with the pawn). `AttachedClass()` / `Attachment()` (the item) read it. The equipped one stays in
+  the inventory but sits in the slot outside the grid: `SurvInvUtil.GridAmount` leaves it out (so blocks,
+  room checks, drops and storing never touch it). Attachments are shown items, one block each (StackSize 1,
+  MaxAmount 999), never on the hotbar. A slot whose item is gone clears itself (Tick).
+- Inventory screen: grid 2 (`SurvInventoryMenu.ATTACH_X`, right of the hotbar, label "Attachment"). Drag an
+  attachment onto it or select it and press Enter (netevent `surv_attach:<class>`); drag the slot back off it
+  or Enter on it to take it off (`surv_detach`). Only SurvAttachment items go in: anything else dragged there (grid block or
+  hotbar slot) is refused with the invalid sound, and the netevent ignores a class that isn't one (class<SurvAttachment> cast). `SurvivorPlayer.SetAttachment(cls / null)`: the one replaced
+  goes back to the grid, refused with "No room" if it doesn't fit; health over the new max is cut down to it.
+- HUD: a box right of the water: the icon, purple frame; empty = dim frame with a small square socket.
+- Boosts, as properties (applied only while equipped): `SurvAttachment.MaxHealthBonus` (GetMaxHealth),
+  `.HungerMult` / `.ThirstMult` (drain rate: 0.5 = lasts twice as long), `.SpeedMult` (GetSpeedFactor,
+  which the engine multiplies into movement), `.DamageTakenMult` (ModifyDamage, passive; after the skill's
+  DamageFactor). `.Desc` + `Boosts()` make the item text. Anything else: override `Attached` / `Detached` /
+  `AttachedTick(SurvivorPlayer)`. A new attachment: a subclass with Tag, Icon, pickup sprite / model and an
+  ednum, its properties, and a way to get it (loot.txt, recipes.txt).
 
 ## Placing props (placement.zs)
 - A `SurvPlaceableItem` (usable, StackSize 1, goes on the hotbar) starts placement mode when used:
@@ -630,7 +667,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Day/night cycle
 - One game day = the World Settings "Day length" (`SurvClock.DayLengthTics()` = `SurvWorldConfig`,
-  20 real minutes by default, 10-60): day 6 AM–6 PM, night 6 PM–6 AM, half each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
+  20 real minutes by default, 5-60): day 6 AM–6 PM, night 6 PM–6 AM, half each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
   mid-twilight; the night sky / lit windows come ~18 game minutes in, at daylight < 0.35).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.

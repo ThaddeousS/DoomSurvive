@@ -2,6 +2,7 @@ version "4.14"
 
 #include "zscript/survival/data.zs"
 #include "zscript/survival/actors/items.zs"
+#include "zscript/survival/actors/attachments.zs"
 #include "zscript/survival/hud/inventory.zs"
 #include "zscript/survival/player.zs"
 #include "zscript/survival/intro.zs"

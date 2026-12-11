@@ -16,6 +16,7 @@ class SurvGrid ui
 	bool fixedSlots;		// every cell is a slot (ref < 0 = empty); used by the hotbar
 	bool numbered;			// small 1..n labels in the corners
 	bool internalDrop;		// blocks can be dragged within this grid (rearranging)
+	int capacity;			// cells drawn (0 = every cell): the player's inventory size (AddPlayerGrid)
 
 	Array<TextureID> icon;
 	Array<int> count;
@@ -187,6 +188,18 @@ class SurvGridMenu : GenericMenu
 			return;
 		}
 		MenuSound("menu/cursor");
+	}
+
+	// The player's inventory grid: as many cells as the Player Settings inventory size
+	// (SurvWorldConfig.InvBlocks), at most `cols` wide (centred where a full-width grid would
+	// stand) and maxRows tall: more than fits scrolls, like any grid.
+	SurvGrid AddPlayerGrid(double x, double y, int cols, int maxRows)
+	{
+		int n = max(1, SurvWorldConfig.InvBlocks());
+		int c = min(cols, n);
+		let g = AddGrid(x + (cols - c) * PITCH / 2., y, c, clamp((n + c - 1) / c, 1, maxRows));
+		g.capacity = n;
+		return g;
 	}
 
 	SurvGrid AddGrid(double x, double y, int cols, int rows)
@@ -498,6 +511,7 @@ class SurvGridMenu : GenericMenu
 			for (int c = 0; c < g.cols; c++)
 			{
 				int idx = (g.topRow + r) * g.cols + c;
+				if (g.capacity > 0 && idx >= g.capacity && idx >= g.Size()) continue;	// past the inventory's size
 				double x = g.x + c * PITCH;
 				double y = g.y + r * PITCH;
 				bool filled = g.Filled(idx);
@@ -555,13 +569,13 @@ class SurvGridMenu : GenericMenu
 	{
 		let def = GetDefaultByType(cls);
 		// a weapon is one per block: no count (several of a kind are blocks of their own)
-		String head = def is "Weapon" ? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
+		String head = (def is "Weapon" || def is "SurvAttachment") ? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
 		DetailLines(y, head, SurvInvUtil.Describe(def), actionText);
 	}
 }
 
 // ---------------------------------------------------------------------------
-// Inventory (Tab): everything you carry, in INV_BLOCKS blocks.
+// Inventory (Tab): everything you carry, in SurvWorldConfig.InvBlocks() blocks.
 // ---------------------------------------------------------------------------
 
 class SurvInventoryMenu : SurvGridMenu
@@ -577,16 +591,48 @@ class SurvInventoryMenu : SurvGridMenu
 
 	const HOTBAR_X = 80;		// centers the 9 hotbar slots
 	const HOTBAR_Y = 176;
+	const ATTACH_X = 418;		// the attachment slot, right of the hotbar (grid 2)
 
 
 	override void Setup()
 	{
-		AddGrid(GRID_X, 48, 8, SurvivorPlayer.INV_BLOCKS / 8);
+		AddPlayerGrid(GRID_X, 48, 8, 3);
 		let hb = AddGrid(HOTBAR_X, HOTBAR_Y, SurvivorPlayer.HOTBAR_SLOTS, 1);
 		hb.fixedSlots = true;
 		hb.numbered = true;
 		hb.internalDrop = true;
 		hb.label = "Hotbar  (keys 1-9)";
+		let ag = AddGrid(ATTACH_X, HOTBAR_Y, 1, 1);
+		ag.fixedSlots = true;
+		ag.label = "Attachment";
+	}
+
+	// --- attachment slot (attachments.zs) -----------------------------------------
+
+	class<SurvAttachment> AttachmentAt(int invIndex)
+	{
+		let g = grids[0];
+		if (!g.Filled(invIndex)) return null;
+		return (class<SurvAttachment>)(itemClass[g.ref[invIndex]]);
+	}
+
+	void Attach(int invIndex)
+	{
+		let cls = AttachmentAt(invIndex);
+		if (!cls)
+		{
+			MenuSound("menu/invalid");
+			return;
+		}
+		EventHandler.SendNetworkEvent("surv_attach:" .. cls.GetClassName());
+		MenuSound("menu/choose");
+	}
+
+	void Detach()
+	{
+		if (!grids[2].Filled(0)) return;
+		EventHandler.SendNetworkEvent("surv_detach");
+		MenuSound("menu/clear");
 	}
 
 	// --- hotbar -----------------------------------------------------------------
@@ -610,7 +656,10 @@ class SurvInventoryMenu : SurvGridMenu
 	// hotbar -> inventory (or anywhere else): move it back into the inventory
 	override void Dropped(int fromGrid, int index, int toGrid, int toIndex)
 	{
-		if (fromGrid == 0 && toGrid == 1 && toIndex >= 0) HotbarAssign(toIndex, index);
+		if (toGrid == 2 && fromGrid == 0) Attach(index);
+		else if (toGrid == 2 && fromGrid != 2) MenuSound("menu/invalid");
+		else if (fromGrid == 2 && toGrid != 2) Detach();
+		else if (fromGrid == 0 && toGrid == 1 && toIndex >= 0) HotbarAssign(toIndex, index);
 		else if (fromGrid == 1 && toGrid == 1 && toIndex >= 0)
 		{
 			EventHandler.SendNetworkEvent("surv_hotbar_swap", index, toIndex);
@@ -632,6 +681,7 @@ class SurvInventoryMenu : SurvGridMenu
 			MenuSound("menu/choose");
 			return;
 		}
+		if (fromGrid == 2) Detach();
 		if (fromGrid != 1) return;
 		EventHandler.SendNetworkEvent("surv_hotbar_clear", index);
 		MenuSound("menu/clear");
@@ -658,7 +708,7 @@ class SurvInventoryMenu : SurvGridMenu
 			itemClass.Push((class<Inventory>)(items[i].GetClass()));
 			g.AddPlayerStacks(pmo, itemClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
-		g.label = String.Format("Carrying: %d / %d blocks", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+		g.label = String.Format("Carrying: %d / %d blocks", SurvInvUtil.BlocksUsed(pmo), SurvWorldConfig.InvBlocks());
 
 		let hb = grids[1];
 		hb.Clear();
@@ -672,6 +722,13 @@ class SurvInventoryMenu : SurvGridMenu
 			hb.Add(SurvInvUtil.IconFor(cls), GetDefaultByType(cls) is "Weapon" ? 0 : n, i, false, n == 0);
 			hb.SetLastWear(SurvWear.UnitFraction(pmo.FindInventory(cls), sp.SlotUnit(i)));
 		}
+
+		let ag = grids[2];
+		ag.Clear();
+		let acls = sp ? sp.AttachedClass() : null;
+		TextureID noIcon;
+		if (acls && sp.Attachment()) ag.Add(SurvInvUtil.IconFor(acls), 0, 0);
+		else ag.Add(noIcon, 0, -1);
 	}
 
 	override void Activate(int gi, int index)
@@ -682,6 +739,16 @@ class SurvInventoryMenu : SurvGridMenu
 		{
 			EventHandler.SendNetworkEvent("surv_slot", index + 1);
 			MenuSound("menu/choose");
+			return;
+		}
+		if (gi == 2)
+		{
+			Detach();
+			return;
+		}
+		if (AttachmentAt(index))
+		{
+			Attach(index);
 			return;
 		}
 		let def = GetDefaultByType(itemClass[g.ref[index]]);
@@ -702,6 +769,13 @@ class SurvInventoryMenu : SurvGridMenu
 			let sp = SurvivorPlayer(players[consoleplayer].mo);
 			let cls = sp ? sp.HotbarClass(index) : null;
 			if (cls) DrawItemDetails(cls, SurvInvUtil.HotbarAmount(sp, index), y, "");
+			return;
+		}
+		if (gi == 2)
+		{
+			let sp = SurvivorPlayer(players[consoleplayer].mo);
+			let acls = sp ? sp.AttachedClass() : null;
+			if (acls) DrawItemDetails(acls, 1, y, "");
 			return;
 		}
 		let cls = itemClass[g.ref[index]];
@@ -839,7 +913,7 @@ class SurvLootMenu : SurvGridMenu
 	override void Setup()
 	{
 		AddGrid(GRID_X, CONTAINER_Y, 8, SurvContainer.BLOCKS / 8);
-		AddGrid(GRID_X, PLAYER_Y, 8, SurvivorPlayer.INV_BLOCKS / 8);
+		AddPlayerGrid(GRID_X, PLAYER_Y, 8, 3);
 	}
 
 	override void Rebuild()
@@ -863,7 +937,7 @@ class SurvLootMenu : SurvGridMenu
 			playerClass.Push((class<Inventory>)(items[i].GetClass()));
 			pg.AddPlayerStacks(pmo, playerClass[i], SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
-		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvWorldConfig.InvBlocks());
 	}
 
 	// Container block -> player, player block -> container. Moves the block's amount.
@@ -991,7 +1065,7 @@ class SurvMachineMenu : SurvGridMenu
 		int n = m ? m.SlotCount() : 1;
 		let mg = AddGrid(VW / 2 - (n * PITCH - GAP) / 2., MACHINE_Y, n, 1);
 		mg.fixedSlots = true;
-		AddGrid(GRID_X, PLAYER_Y, 8, SurvivorPlayer.INV_BLOCKS / 8);
+		AddPlayerGrid(GRID_X, PLAYER_Y, 8, 3);
 		// a machine that needs a specific part opens on its slot (the ghost and its recipe
 		// show); others on the player's inventory
 		focus = m && m.requiredItem ? 0 : 1;
@@ -1024,7 +1098,7 @@ class SurvMachineMenu : SurvGridMenu
 		}
 		// what the machine won't take is red
 		for (int i = 0; i < pg.Size(); i++) pg.disabled[i] = m.Refuses(playerClass[pg.ref[i]]).Length() > 0;
-		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvWorldConfig.InvBlocks());
 	}
 
 	void MoveBlock(int gi, int index)
@@ -1196,7 +1270,7 @@ class SurvTableMenu : SurvGridMenu
 		let rg = AddGrid(TABLE_X + (4 * PITCH - GAP) / 2. - SLOT / 2., RESULT_Y, 1, 1);
 		rg.fixedSlots = true;
 		rg.label = "Result";
-		AddGrid(VW - TABLE_X - (PLAYER_COLS * PITCH - GAP), TOP_Y, PLAYER_COLS, SurvivorPlayer.INV_BLOCKS / PLAYER_COLS);
+		AddPlayerGrid(VW - TABLE_X - (PLAYER_COLS * PITCH - GAP), TOP_Y, PLAYER_COLS, 4);
 		focus = 2;
 	}
 
@@ -1243,7 +1317,7 @@ class SurvTableMenu : SurvGridMenu
 			playerClass.Push(cls);
 			pg.AddPlayerStacks(pmo, cls, SurvInvUtil.GridAmount(pmo, items[i]), i);
 		}
-		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvivorPlayer.INV_BLOCKS);
+		pg.label = String.Format("Your inventory  (%d / %d)", SurvInvUtil.BlocksUsed(pmo), SurvWorldConfig.InvBlocks());
 	}
 
 	// all = the whole block, else one item

@@ -1,4 +1,4 @@
-// The main menu (our own logo and text items) and New Game's World Settings screen (Doom's menu graphics aren't
+// The main menu (our own logo and text items) and New Game's World Settings / Player Settings screens (Doom's menu graphics aren't
 // used, so the same menus work in the standalone IWAD). Art: tools/make_standalone.py.
 
 LISTMENU "MainMenu"
@@ -29,10 +29,28 @@ OptionMenu "WorldSettings"
 	Slider "Skill", "surv_world_skill", 1, 5, 1, 0
 	StaticText "Higher: more, stronger monsters, more often; more damage taken", 1
 	StaticText ""
-	Slider "Day length (minutes)", "surv_world_daymin", 10, 60, 5, 0
-	Slider "Food lasts (minutes)", "surv_world_hunger", 6, 24, 1, 0
-	Slider "Water lasts (minutes)", "surv_world_thirst", 4, 16, 1, 0
+	Slider "Day length (minutes)", "surv_world_daymin", 5, 60, 5, 0
+	Slider "Food lasts (minutes)", "surv_world_hunger", 3, 30, 1, 0
+	Slider "Water lasts (minutes)", "surv_world_thirst", 3, 30, 1, 0
 	Slider "Stack size", "surv_world_stack", 5, 50, 1, 0
+	StaticText ""
+	SurvMenuLink "Player Settings", "PlayerSettings"
+	SurvStartGame "Start Game"
+}
+
+// The survivor's start, opened from World Settings (Escape goes back there); same look,
+// and its own Start Game. Copied into the game like the world settings (SurvWorldConfig).
+OptionMenu "PlayerSettings"
+{
+	Title "Player Settings"
+	Class "SurvWorldSettingsMenu"
+	DontDim
+	Position -20
+	StaticText ""
+	Slider "Starting health", "surv_player_health", 25, 200, 5, 0
+	Slider "Inventory size (blocks)", "surv_player_invsize", 4, 25, 1, 0
+	Slider "Starting water", "surv_player_water", 0, 12, 1, 0
+	Slider "Starting food", "surv_player_food", 0, 12, 1, 0
 	StaticText ""
 	SurvStartGame "Start Game"
 }

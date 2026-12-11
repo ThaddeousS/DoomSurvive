@@ -13,6 +13,11 @@ server noarchive bool surv_forceintro = false;
 // starts (SurvWorldConfig, data.zs), so a save keeps the settings it was started with.
 server int surv_world_skill = 1;
 server int surv_world_daymin = 20;		// real minutes per game day
-server int surv_world_hunger = 12;		// minutes for food to run out (6-24)
-server int surv_world_thirst = 8;		// minutes for water to run out (4-16)
+server int surv_world_hunger = 12;		// minutes for food to run out (3-30)
+server int surv_world_thirst = 8;		// minutes for water to run out (3-30)
 server int surv_world_stack = 15;		// items per inventory block (5-50)
+// Player Settings (opened from World Settings), copied into the game the same way.
+server int surv_player_health = 100;	// starting health (25-200)
+server int surv_player_invsize = 24;	// inventory blocks (4-25)
+server int surv_player_water = 2;		// clean water at the start (0-12)
+server int surv_player_food = 2;		// canned food at the start (0-12)

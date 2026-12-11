@@ -1,6 +1,6 @@
 // Inventory rules shared by play and UI code.
 //
-// The survivor has SurvivorPlayer.INV_BLOCKS inventory blocks. Each item type
+// The survivor has SurvWorldConfig.InvBlocks() inventory blocks (Player Settings, 24 by default). Each item type
 // fills blocks of up to StackSize() items (12 scrap with a stack size of 10 =
 // 2 blocks). Each ammo type always takes exactly one block. Containers work the
 // same way with SurvContainer.BLOCKS.
@@ -30,8 +30,8 @@ class SurvInvUtil
 	static clearscope bool IsShown(readonly<Inventory> item)
 	{
 		if (!item || item.Amount <= 0 || IsSupply(item) || !IconFor((class<Inventory>)(item.GetClass())).IsValid()) return false;
-		return item is "SurvResource" || item is "SurvConsumable" || item is "Ammo"
-			|| item is "Key" || item is "Weapon" || item is "SurvBarricadeKit" || item is "SurvPlaceableItem";
+		return item is "SurvResource" || item is "SurvConsumable" || item is "Ammo" || item is "Key" || item is "Weapon"
+			|| item is "SurvBarricadeKit" || item is "SurvPlaceableItem" || item is "SurvAttachment";
 	}
 
 	static clearscope bool IsUsable(readonly<Inventory> item)
@@ -110,6 +110,8 @@ class SurvInvUtil
 		}
 		let res = SurvResource(item);
 		if (res) return res.desc.Length() ? res.desc : "Crafting material.";
+		let att = SurvAttachment(item);
+		if (att) return att.Description();
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
 		if (item is "SurvPlaceableItem") return "Put it on the hotbar to place it. Wheel: rotate.";
 		if (item is "Ammo") return "Ammunition.";
@@ -137,7 +139,7 @@ class SurvInvUtil
 		let pl = SurvPlaceableItem(def);
 		if (pl) return max(1, pl.stackSize);
 		if (def is "Ammo") return BIG_STACK;
-		if (def is "Weapon") return 1;		// one block each, however many are held
+		if (def is "Weapon" || def is "SurvAttachment") return 1;		// one block each, however many are held
 		return max(1, def.MaxAmount);
 	}
 
@@ -194,10 +196,10 @@ class SurvInvUtil
 		if (!sp || !IsShown(GetDefaultByType(cls))) return max(0, maxAmount - have);
 		int stack = StackSize(cls);
 		int hotCap = HotbarSlotsFor(p, cls) * stack;
-		int grid = max(0, have - hotCap);
+		int grid = item ? GridAmount(p, item) : 0;	// leaves out the hotbar's and the attachment slot's
 		// new items go onto the stacks, not the split-off singles
 		int room = max(0, hotCap - have)
-			+ RoomIn(grid - LooseIn(p, cls, grid), stack, int.Max, SurvivorPlayer.INV_BLOCKS - BlocksUsed(p));
+			+ RoomIn(grid - LooseIn(p, cls, grid), stack, int.Max, SurvWorldConfig.InvBlocks() - BlocksUsed(p));
 		// a new weapon goes straight to a free hotbar slot (SurvivorPlayer.HasReceived)
 		if (have == 0 && GetDefaultByType(cls) is "Weapon" && sp.hotbar.Find('None') < sp.hotbar.Size()) room = max(room, 1);
 		return max(0, min(room, maxAmount - have));
@@ -231,6 +233,8 @@ class SurvInvUtil
 		if (!item) return 0;
 		class<Inventory> cls = item.GetClass();
 		int hotCap = HotbarSlotsFor(owner, cls) * StackSize(cls);
+		let sp = SurvivorPlayer(owner);
+		if (sp && sp.AttachedClass() == cls) hotCap += 1;	// the one in the attachment slot
 		return max(0, item.Amount - hotCap);
 	}
 

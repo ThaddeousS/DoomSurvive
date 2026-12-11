@@ -8,6 +8,38 @@
 //   the skills' own DamageFactor / AmmoFactor.
 //   Day length, food / water time, stack size (surv_world_daymin / _hunger / _thirst / _stack)
 //   are copied into the game when it starts: SurvWorldConfig (data.zs) holds them.
+// "Player Settings" (MENUDEF SurvMenuLink) opens the second screen, OptionMenu "PlayerSettings"
+// (same class, same look, its own Start Game): starting health, inventory size, starting water
+// and food (surv_player_*), copied into SurvWorldConfig too; SurvivorPlayer.ApplyStart sets the
+// health / food / water on the game's first tic, the inventory size is SurvWorldConfig.InvBlocks.
+
+// A centred link to another menu (MENUDEF: SurvMenuLink "label", "MenuName").
+class OptionMenuItemSurvMenuLink : OptionMenuItem
+{
+	OptionMenuItemSurvMenuLink Init(String label, Name target)
+	{
+		Super.Init(label, target, true);
+		return self;
+	}
+
+	override int Draw(OptionMenuDescriptor desc, int y, int indent, bool selected)
+	{
+		int x = drawLabel(indent, y, selected ? OptionMenuSettings.mFontColorSelection : OptionMenuSettings.mFontColorMore);
+		return x - 16 * CleanXfac_1;
+	}
+
+	override bool Selectable()
+	{
+		return true;
+	}
+
+	override bool Activate()
+	{
+		Menu.MenuSound("menu/choose");
+		Menu.SetMenu(mAction);
+		return true;
+	}
+}
 
 class OptionMenuItemSurvStartGame : OptionMenuItem
 {
@@ -57,7 +89,7 @@ class SurvWorldSettingsMenu : OptionMenu
 {
 	const TOP = 64;			// caption top, in the title art's 200 rows
 	const PANEL_PAD = 8;	// panel margin round the caption and items, clean pixels
-	const PANEL_W = 236;	// least panel width, clean pixels; wider for a longer line
+	const PANEL_W = 520;	// least panel width, clean pixels (covers the slider rows: label, bar, value); wider for a longer line
 
 	int captionBottom;
 

@@ -136,7 +136,7 @@ class SurvStatusBar : BaseStatusBar
 	void DrawVitals()
 	{
 		DrawString(mSmall, "HEALTH", (6, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
-		int hcol = CPlayer.health <= 25 ? Font.CR_RED : Font.CR_UNTRANSLATED;
+		int hcol = CPlayer.health <= (CPlayer.mo ? CPlayer.mo.GetMaxHealth(true) : 100) / 4 ? Font.CR_RED : Font.CR_UNTRANSLATED;
 		DrawString(mNumFont, FormatNumber(CPlayer.health, 3), (6, -20), DI_SCREEN_LEFT_BOTTOM, hcol, scale: (VITALS_SCALE, VITALS_SCALE));
 
 		let armor = CPlayer.mo.FindInventory("BasicArmor", true);
@@ -254,6 +254,7 @@ class SurvStatusBar : BaseStatusBar
 	// slot is framed in gold; items you've run out of are faded.
 	const HB_SLOT = 18;
 	const HB_PITCH = 20;
+	const ATTACH_GAP = 2;	// extra space between the water box and the attachment box
 
 	void DrawHotbar(SurvivorPlayer p)
 	{
@@ -301,6 +302,36 @@ class SurvStatusBar : BaseStatusBar
 		int n = SurvivorPlayer.HOTBAR_SLOTS;
 		double x = (n * HB_PITCH - (HB_PITCH - HB_SLOT)) / 2. + 8;
 		DrawSupplyBox(p, "SurvCleanWater", "surv_drinkkey", "h", x);
+		DrawAttachmentBox(p, x + HB_PITCH + ATTACH_GAP);
+	}
+
+	// The attachment slot (attachments.zs): right of the water, the equipped attachment's icon;
+	// empty, a faint outline of a plug-in module.
+	void DrawAttachmentBox(SurvivorPlayer p, double x)
+	{
+		int flags = DI_SCREEN_CENTER_BOTTOM;
+		double y = -2 - HB_SLOT;
+		let cls = p.AttachedClass();
+		Fill(Color(170, 20, 18, 14), x, y, HB_SLOT, HB_SLOT, flags);
+		Color edge = cls ? Color(220, 170, 120, 220) : Color(200, 80, 70, 96);
+		Fill(edge, x, y, HB_SLOT, 1, flags);
+		Fill(edge, x, y + HB_SLOT - 1, HB_SLOT, 1, flags);
+		Fill(edge, x, y, 1, HB_SLOT, flags);
+		Fill(edge, x + HB_SLOT - 1, y, 1, HB_SLOT, flags);
+		if (cls)
+		{
+			DrawTexture(SurvInvUtil.IconFor(cls), (x + HB_SLOT / 2., y + HB_SLOT / 2.), flags | DI_ITEM_CENTER, 1.0, (HB_SLOT - 4, HB_SLOT - 4));
+			return;
+		}
+		// empty: a small square socket in the middle
+		Color socket = Color(140, 80, 70, 96);
+		double s = HB_SLOT / 3.;
+		double sx = x + (HB_SLOT - s) / 2.;
+		double sy = y + (HB_SLOT - s) / 2.;
+		Fill(socket, sx, sy, s, 1, flags);
+		Fill(socket, sx, sy + s - 1, s, 1, flags);
+		Fill(socket, sx, sy, 1, s, flags);
+		Fill(socket, sx + s - 1, sy, 1, s, flags);
 	}
 
 	void DrawSupplyBox(SurvivorPlayer p, class<Inventory> cls, String command, String fallbackKey, double x)
