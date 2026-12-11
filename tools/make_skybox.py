@@ -7,11 +7,13 @@ Pure standard library (a small ray caster, faces rendered in parallel).
 The skybox continues the facility past the edges of the map: the stepped tiers keep
 rising to the north far behind the last real tier, and blocks with smoke stacks
 sprawl out east and west past the real side blocks. The scene is built in map units
-around the real facility (constants imported from build_map01.py) and rendered from
-the middle of the canyon, so the painted facility lines up with the real one from
-there. The real tiers and side blocks are left out (the map has them); the rest is painted.
+around the old tiered facility (OLD_* constants below; MAP01 had it in map geometry
+before the facility became one model, tools/make_facility.py) and rendered from the
+middle of the canyon. Those tiers and side blocks are left out (the map had them).
 
-Output (GLDEFS defines the boxes; MAPINFO sets SVSKYD, SurvDayNight swaps at night):
+Unused for now: MAP01's sky is the plain SVSKYPD (tools/make_plain_sky.py). Kept for later.
+
+Output (GLDEFS defines the boxes; a map with Sky1 SVSKYD gets SVSKYN swapped in at night):
   SVKD[NESWTB]  day faces    (north, east, south, west, top, bottom), FACE x FACE
   SVKN[NESWTB]  night faces: dark sky, stars, lit windows, red beacons on the stacks
 """
@@ -26,6 +28,17 @@ from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_map01 as M
 from sprite_dirs import texture_path
+
+# The tiered facility MAP01 had before the facility became a model (tools/make_facility.py):
+# the skybox continues it. Kept here so the skybox can still be rebuilt (it is unused for now).
+OLD_HALF_W = 3600
+OLD_TIER_DEPTH = [384, 384, 448, 512, 640, 768]
+OLD_TIER_FLOOR = [320, 704, 1152, 1664, 2304, 3072]
+OLD_FRONT_WINDOW_TIERS = (1, 3, 5)
+OLD_SIDE_WINDOW_TIERS = (1, 3, 5)
+OLD_WING_W, OLD_WING_RISE = 512, 512
+OLD_STACK_R, OLD_STACK_H = 56, 512
+OLD_STACK_X = (160, 352)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACE = 512
@@ -86,32 +99,32 @@ def build_scene():
     boxes, stacks = [], []
     rows = []                                  # (y0, y1, roof, windows on front, windows on sides, colour)
     y = M.Y0
-    for i, d in enumerate(M.TIER_DEPTH):
-        rows.append((y, y + d, M.TIER_FLOOR[i], i in M.FRONT_WINDOW_TIERS, i in M.SIDE_WINDOW_TIERS, PLAIN[i % 2]))
+    for i, d in enumerate(OLD_TIER_DEPTH):
+        rows.append((y, y + d, OLD_TIER_FLOOR[i], i in OLD_FRONT_WINDOW_TIERS, i in OLD_SIDE_WINDOW_TIERS, PLAIN[i % 2]))
         y += d
-    roof = M.TIER_FLOOR[-1]
+    roof = OLD_TIER_FLOOR[-1]
     for k in range(EXTRA_TIERS):
         roof += EXTRA_RISE
-        i = len(M.TIER_DEPTH) + k
+        i = len(OLD_TIER_DEPTH) + k
         rows.append((y, y + EXTRA_DEPTH, roof, i % 2 == 1, i % 2 == 1, PLAIN[i % 2]))
         y += EXTRA_DEPTH
     # the first painted (not real) tier with windows also gets stacks
-    first_win = next(r for r in range(len(M.TIER_DEPTH), len(rows)) if rows[r][3])
+    first_win = next(r for r in range(len(OLD_TIER_DEPTH), len(rows)) if rows[r][3])
     oid = 0
     for row, (y0, y1, roof, fwin, swin, col) in enumerate(rows):
-        real = row < len(M.TIER_DEPTH)            # this row exists in the map: skip its tier + side blocks
+        real = row < len(OLD_TIER_DEPTH)            # this row exists in the map: skip its tier + side blocks
         oid += 1
         if not real:
-            boxes.append(Box(-M.HALF_W, y0, 0, M.HALF_W, y1, roof, col, fwin, oid))
-        top = roof + M.WING_RISE
+            boxes.append(Box(-OLD_HALF_W, y0, 0, OLD_HALF_W, y1, roof, col, fwin, oid))
+        top = roof + OLD_WING_RISE
         for sign in (-1, 1):
             # the side block, then the sprawl outwards (lower). Side blocks get two smoke
             # stacks like the real top tier's (the 6th): every STACK_EVERY tiers from it,
             # on the first painted tier with windows, and on the topmost row.
-            x_in = M.HALF_W
+            x_in = OLD_HALF_W
             stacked = row % STACK_EVERY == STACK_EVERY - 1 or row in (first_win, len(rows) - 1)
-            cols = [(x_in, x_in + M.WING_W, top, stacked)]
-            x = x_in + M.WING_W
+            cols = [(x_in, x_in + OLD_WING_W, top, stacked)]
+            x = x_in + OLD_WING_W
             for c in range(SPRAWL_COLS):
                 h = max(roof * 0.35, top - (c + 1) * rng.uniform(150, 420)) + rng.choice((0, 0, 256, 512))
                 cols.append((x, x + SPRAWL_W, h, False))
@@ -123,9 +136,9 @@ def build_scene():
                 xa, xb = sorted((sign * a, sign * b))
                 boxes.append(Box(xa, y0, 0, xb, y1, h, col, swin, oid))
                 if has_stacks:
-                    for dx in M.STACK_X:            # same spots as the real stacks
+                    for dx in OLD_STACK_X:            # same spots as the real stacks
                         oid += 1
-                        stacks.append(Stack(sign * (a + dx), (y0 + y1) / 2, h, h + M.STACK_H, M.STACK_R, oid))
+                        stacks.append(Stack(sign * (a + dx), (y0 + y1) / 2, h, h + OLD_STACK_H, OLD_STACK_R, oid))
     return boxes, stacks
 
 

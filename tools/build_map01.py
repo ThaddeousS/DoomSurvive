@@ -3,19 +3,19 @@
 Run:  python tools/build_map01.py
 
 The player wakes in a wide, roughly circular desert canyon ringed by terraced
-cliffs. North of the canyon a huge facility rises in stepped tiers that run off
-behind the cliffs on both sides (it seems to go on forever). A tower in the middle
-of its front holds the entrance: a blast door, a dark entry hall behind it, and a
-walk-over exit line that loads the next map (MAPINFO Next, currently TEST_BED).
+cliffs. North of the canyon the facility rises: one huge 3D model (SurvFacility,
+tools/make_facility.py) standing on a flat site that runs off behind the cliffs on
+both sides. The middle of its front holds the entrance: a blast door, a dark entry
+hall behind it, and a walk-over exit line that loads the next map (MAPINFO Next, MAP02).
 
 Geometry is built from sector polygons (clockwise, y up). Shared edges become
 two-sided lines; T-junctions are split automatically. Outdoor sectors share one
-high sky ceiling, so the tiers and cliffs read as raised floors against the sky
+high sky ceiling, so the site and cliffs read as raised floors against the sky
 (Doom's sky hack hides the uppers between them).
 
 Anything with a real (non-sky) ceiling next to the outdoors grows walls up to the
 sky, so the entrance keeps the sky ceiling too: the door recess and the hall are
-roofed by solid 3D floors (Sector_Set3DFloor) that end at the first tier's roof,
+roofed by solid 3D floors (Sector_Set3DFloor) that end at the site's floor,
 and the door is an actor (SurvBlastDoor, a 3D model) that slides up into that roof.
 The 3D floors' control sectors sit north of the facility. They, the recess and the
 hall are marked user_nospawn so night waves never teleport in there.
@@ -26,6 +26,10 @@ import math
 import os
 import random
 import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_sky_portal as P  # noqa: E402  (the sky room's numbers)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "maps", "MAP01.wad")
@@ -67,42 +71,29 @@ PORTAL_D = 16                 # the portal: a thin roofed strip at the mouth. Th
                               # (SurvTunnelHeadwall, tunnel_things) stands in front of it
 
 # --- facility ----------------------------------------------------------------
+# The facility is one 3D model (SurvFacility, tools/make_facility.py: meshes/facility/svfca)
+# standing on a flat site north of the facade line; its plinth skin covers the site's front
+# wall, the door recess opens through it. The site must hold the model: make_facility.py
+# HALF_W / DEPTH stay inside SITE_HW - LIP / SITE_D - LIP.
 Y0 = 700                      # facade line (canyon is south of it)
-HALF_W = 3600                 # facility half width: runs far past the cliffs
-TIER_DEPTH = [384, 384, 448, 512, 640, 768]
-TIER_FLOOR = [320, 704, 1152, 1664, 2304, 3072]
-# Tier fronts: plain concrete, some tiers windowed all the way across (FRONT/SIDE_WINDOW_TIERS).
-TIER_PLAIN = ["SVCONP1", "SVCONP2", "SVCONP1", "SVCONP2", "SVCONP1", "SVCONP2"]
-TIER_WINDOWS = ["SVCONC1", "SVCONC2", "SVCONC1", "SVCONC2", "SVCONC1", "SVCONC2"]
-TIER_FACE = TIER_PLAIN
-FRONT_WINDOW_TIERS = (1, 3, 5)  # tiers (2nd, 4th, 6th) whose fronts have windows all the way across
-SIDE_WINDOW_TIERS = (1, 3, 5)   # tiers whose side walls (one column per tier, up to the sky) have windows
-                                # all the way up. The back wall (top tier, up to the sky) stays solid.
+SITE_HW = 4112                # site half width (runs far past the cliffs)
+SITE_D = 3136                 # site depth
+SITE_FLOOR = 320              # the site's floor (make_facility.py BASE): the facade wall's height
+SITE_FACE = "SVCONP1"         # the facade wall (behind the model's skin)
 TIER_TOP = "FLAT5_8"
 TIER_LIGHT = 208
+FACILITY = 20116              # SurvFacility ednum
+SKY_VIEWPOINT = 9080          # the engine's SkyViewpoint (TID 0: every sky surface shows its view)
+SKY_ROOF = 20117              # SurvSkyRoof (the facility's sloped part alone, scaled way up; carries the portal)
 
 # --- open edges ----------------------------------------------------------------
 # A one-sided wall in a sky sector rises all the way to the sky, which boxes the level
-# in. The outermost cliff ring and thin "lip" sectors along the facility's back and
-# outer side edges get a sky ceiling just above their floor instead: between two sky
-# sectors no upper wall is drawn, so the skybox (with more facility) shows past them.
+# in. The outermost cliff ring and thin "lip" sectors along the site's back and outer
+# side edges get a sky ceiling just above their floor instead: between two sky sectors
+# no upper wall is drawn, so the sky shows past them.
 # Such a low sky also hides what is behind it, so only use it on the outer edges.
 SKY_EDGE = 8                  # low sky ceiling: this far above the floor
 LIP = 16                      # lip sector depth
-
-# --- side blocks + smoke stacks ----------------------------------------------
-# Left and right of every tier a solid block (the facility's vertical side sections)
-# with a flat roof; the top tier's blocks carry two smoke stacks each. The block's inner face is the
-# tier's side texture; its outer walls are canyon rock (they rise to the sky).
-WING_W = 512                  # side block width (x)
-WING_RISE = 512               # side block roof above its tier's roof
-STACK_R, STACK_H = 56, 512    # smoke stack radius / height above the block roof
-STACK_WALL = 10               # rim thickness (the inside is a sooty hole)
-STACK_SIDES = 16
-STACK_X = (160, 352)          # stack centres, measured from the block's inner edge
-STACK_TIERS = (len(TIER_DEPTH) - 1,)   # only the top tier's side blocks have stacks (2 each side)
-STACK_TEX, SOOT = "SVSTACK", "SVSOOT"
-SMOKE_EMITTER = 20050         # SurvSmokeEmitter ednum
 
 # --- entrance (cut into the first tier) ----------------------------------------
 RECESS_W, RECESS_D = 64, 160     # half width / depth: the blast door's 128x128 box + the inset
@@ -116,7 +107,6 @@ HALL_TEX, HALL_FLOOR, HALL_CEIL = "STARGR1", "FLOOR0_6", "CEIL1_1"
 class Sector:
     def __init__(self, name, floor, ceil, ftex, ctex, light, face=None, inner=None, upper_face=None, special=0):
         self.name, self.floor, self.ceil = name, floor, ceil
-        self.front_y = None           # tiers: y of the front (facade) edge
         self.interior = False         # walls show 'inner', not the neighbour's face
         self.tag = 0
         self.control = 0              # 3D floor control sector for this tag
@@ -252,30 +242,23 @@ def build():
             add(Sector("ring%d" % k, RING_FLOOR[k - 1], ceil, CLIFF_FLOOR, "F_SKY1", SAND_LIGHT,
                        face=CLIFF_WALL, inner=CLIFF_WALL), poly)
 
-    # facility tiers
+    # the facility site: one flat sector (floor SITE_FLOOR) under the facility model
+    # (SurvFacility, tools/make_facility.py), notched for the entrance recess + hall. Its
+    # front wall (0..SITE_FLOOR at Y0) is the facade the model's plinth skin covers. Lips
+    # along its outer sides and back: open to the sky.
     y = Y0
-    for i, depth in enumerate(TIER_DEPTH):
-        sec = Sector("tier%d" % i, TIER_FLOOR[i], SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
-                     face=TIER_FACE[i], inner=TIER_FACE[i])
-        sec.plain = TIER_PLAIN[i]
-        if i in FRONT_WINDOW_TIERS:
-            sec.face = TIER_WINDOWS[i]
-        if i in SIDE_WINDOW_TIERS:
-            sec.inner = TIER_WINDOWS[i]
-        sec.front_y = y
-        if i == 0:   # notch for the entrance recess + hall
-            ry = y + RECESS_D
-            poly = [(-HALF_W, y), (-HALF_W, y + depth), (HALF_W, y + depth), (HALF_W, y),
-                    (RECESS_W, y), (RECESS_W, ry), (HALL_W, ry), (HALL_W, HALL_END),
-                    (-HALL_W, HALL_END), (-HALL_W, ry), (-RECESS_W, ry), (-RECESS_W, y)]
-        else:
-            last = i == len(TIER_DEPTH) - 1
-            poly = rect(-HALF_W, y, HALF_W, y + depth - (LIP if last else 0))
-            if last:   # back lip: open to the sky behind the facility
-                add(Sector("lip", TIER_FLOOR[i], TIER_FLOOR[i] + SKY_EDGE, TIER_TOP, "F_SKY1", TIER_LIGHT,
-                           face=TIER_PLAIN[i], inner=TIER_PLAIN[i]), rect(-HALF_W, y + depth - LIP, HALF_W, y + depth))
-        add(sec, poly)
-        y += depth
+    xw = SITE_HW - LIP
+    ry = y + RECESS_D
+    poly = [(-xw, y), (-xw, y + SITE_D - LIP), (xw, y + SITE_D - LIP), (xw, y),
+            (RECESS_W, y), (RECESS_W, ry), (HALL_W, ry), (HALL_W, HALL_END),
+            (-HALL_W, HALL_END), (-HALL_W, ry), (-RECESS_W, ry), (-RECESS_W, y)]
+    add(Sector("site", SITE_FLOOR, SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT, face=SITE_FACE, inner=SITE_FACE),
+        poly).nospawn = True
+    for lp in (rect(-SITE_HW, y, -xw, y + SITE_D), rect(xw, y, SITE_HW, y + SITE_D),
+               rect(-xw, y + SITE_D - LIP, xw, y + SITE_D)):
+        add(Sector("lip", SITE_FLOOR, SITE_FLOOR + SKY_EDGE, TIER_TOP, "F_SKY1", TIER_LIGHT,
+                   face=SITE_FACE, inner=SITE_FACE), lp).nospawn = True
+    y += SITE_D
 
     # entrance: recess (blast door) | hall (exit line) | hall. Sky ceilings, 3D-floor roofs.
     ry = Y0 + RECESS_D
@@ -291,7 +274,7 @@ def build():
     # 3D floor control sectors, out of sight north of the facility
     cy = y + 256
     for tag, bottom, side, light, x0 in ((1, 128, LINTEL_TEX, 160, -96), (2, 192, HALL_TEX, 88, 32)):
-        c = add(Sector("ctl%d" % tag, bottom, TIER_FLOOR[0], HALL_CEIL, TIER_TOP, light, inner=side),
+        c = add(Sector("ctl%d" % tag, bottom, SITE_FLOOR, HALL_CEIL, TIER_TOP, light, inner=side),
                 rect(x0, cy, x0 + 64, cy + 64))
         c.control = tag
     # tunnel roof: slab top = the terrace. The portal strip's (tag 6) is lit like the
@@ -302,74 +285,24 @@ def build():
                 rect(32 + 128 * tag, cy, 96 + 128 * tag, cy + 64))
         c.control = tag
 
-    # side blocks on both sides of every tier, smoke stacks on the STACK_TIERS ones
-    y = Y0
-    for i, depth in enumerate(TIER_DEPTH):
-        side_tex = TIER_WINDOWS[i] if i in SIDE_WINDOW_TIERS else TIER_PLAIN[i]
-        top = TIER_FLOOR[i] + WING_RISE
-        yc = y + depth // 2
-        for sign in (-1, 1):
-            xa, xb = sorted((sign * HALF_W, sign * (HALF_W + WING_W)))
-            # lips along the outer edge (and the back, for the last tier): open to the sky
-            last = i == len(TIER_DEPTH) - 1
-            y1 = y + depth - (LIP if last else 0)
-            lips = [rect(xb - LIP, y, xb, y1) if sign > 0 else rect(xa, y, xa + LIP, y1)]
-            if last:
-                lips.append(rect(xa, y1, xb, y + depth))
-            for lp in lips:
-                add(Sector("lip", top, top + SKY_EDGE, TIER_TOP, "F_SKY1", TIER_LIGHT,
-                           face=side_tex, inner=side_tex), lp).nospawn = True
-            if sign > 0:
-                xb -= LIP
-            else:
-                xa += LIP
-            cxs = sorted(sign * HALF_W + sign * dx for dx in STACK_X) if i in STACK_TIERS else []
-            outer = [circle(cx, yc, STACK_R) for cx in cxs]
-            inner = [circle(cx, yc, STACK_R - STACK_WALL) for cx in cxs]
-            for half in split_around(xa, y, xb, y1, yc, outer):
-                w = add(Sector("wing", top, SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
-                               face=side_tex, inner=CLIFF_WALL), half)
-                w.nospawn = True
-            for o, n in zip(outer, inner):
-                for half in annulus_halves(o, n):
-                    r = add(Sector("stack", top + STACK_H, SKY_H, TIER_TOP, "F_SKY1", TIER_LIGHT,
-                                   face=STACK_TEX, inner=STACK_TEX), half)
-                    r.nospawn = True
-                hole = add(Sector("flue", top + STACK_H - 96, SKY_H, SOOT, "F_SKY1", 96,
-                                  face=STACK_TEX, inner=STACK_TEX), list(reversed(n)))
-                hole.nospawn = True
-                hole.emitter = (n[0][0] - (STACK_R - STACK_WALL), yc)
-        y += depth
+    sky_room(add)
     return sectors
 
 
-def circle(cx, cy, r):
-    """STACK_SIDES points counter-clockwise from east (index 0 = east, n/2 = west)."""
-    return [(cx + round(r * math.cos(2 * math.pi * i / STACK_SIDES)),
-             cy + round(r * math.sin(2 * math.pi * i / STACK_SIDES))) for i in range(STACK_SIDES)]
-
-
-def split_around(x0, y0, x1, y1, yc, holes):
-    """A rectangle with circular holes centred on y = yc, as two clockwise polygons
-    (north and south of yc), so no polygon needs a hole."""
-    h = STACK_SIDES // 2
-    holes = sorted(holes, key=lambda c: c[0][0])
-    north = [(x0, yc), (x0, y1), (x1, y1), (x1, yc)]
-    for c in reversed(holes):
-        north += c[:h + 1]                   # east -> over the top -> west
-    south = [(x0, yc)]
-    for c in holes:
-        south += c[h:] + [c[0]]              # west -> under the bottom -> east
-    south += [(x1, yc), (x1, y0), (x0, y0)]
-    return north, south
-
-
-def annulus_halves(outer, inner):
-    """The ring between two circles as two clockwise polygons (north and south)."""
-    h = STACK_SIDES // 2
-    north = [outer[i] for i in range(h, -1, -1)] + inner[:h + 1]
-    south = [outer[0]] + [outer[i] for i in range(STACK_SIDES - 1, h - 1, -1)] + inner[h:] + [inner[0]]
-    return north, south
+def sky_room(add):
+    """MAP01's 3D skybox room (make_sky_portal.py ROOM), far south of everything: one sector,
+    sky floor and ceiling, ringed by strips with floor = ceiling = its floor (sky too). Between
+    sky ceilings no upper wall is drawn and the strips' outer walls have no height, so the view
+    from its SkyViewpoint is all sky (the cube skybox) but for the actors in it: the portal and
+    the lightning (world/skyportal.zs) over the giant sloped roof (SurvSkyRoof, facility.zs).
+    Everything in it must stay inside: the sky drawn between its lines hides what is past them."""
+    x0, y0, x1, y1 = P.ROOM
+    room = add(Sector("skyroom", 0, P.ROOM_H, "F_SKY1", "F_SKY1", 255, inner="-"), rect(x0, y0, x1, y1))
+    room.nospawn = True
+    e = 64
+    for poly in (rect(x0 - e, y0 - e, x0, y1 + e), rect(x1, y0 - e, x1 + e, y1 + e),
+                 rect(x0, y0 - e, x1, y0), rect(x0, y1, x1, y1 + e)):
+        add(Sector("skyring", 0, 0, "F_SKY1", "F_SKY1", 255, inner="-"), poly).nospawn = True
 
 
 def on_segment(p, a, b):
@@ -681,10 +614,6 @@ def main():
         sd = {"sector": index[id(s)]}
         if other is None:
             sd["texturemiddle"] = s.inner
-            if s.front_y is not None and cur[0][1] == cur[1][1]:
-                sd["texturemiddle"] = s.plain   # back wall: solid
-            if s.front_y is not None:   # tier side/back walls
-                sd["offsetx"] = world_offset(*cur)
             return sd
         if other.floor > s.floor and s.name == "tunnel2" and other.name == "ring3":
             sd["texturebottom"] = other.face     # the tunnel's end (rock: seen above the roof)
@@ -724,6 +653,8 @@ def main():
                 ld["blocking"] = True            # the portal, behind the wreck: no way through
             if {s.name, other.name} == {"hallA", "hallB"}:
                 ld.update({"special": 243, "arg0": 0, "playercross": True, "repeatspecial": True})   # Exit_Normal
+        if s.name.startswith("sky"):
+            ld["dontdraw"] = True                # the sky room: not on the automap
         linedefs.append(ld)
 
     things = [
@@ -732,10 +663,16 @@ def main():
         (0, -1120, 30, 20021),                 # the wrench, on the road where it meets the lot (hint.zs points at it)
         (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
+        (0, Y0 - 1, 270, FACILITY),            # the facility model: origin on the facade's centre (1 unit
+                                               # south, so it is in the canyon's sector, floor 0)
         (1100, 260, 0, 43), (-1150, 120, 0, 43),   # burnt trees (none on or by the parking lot)
         (60, Y0 - 140, 0, 20003),              # searchable marine corpse by the entrance
         (-30, Y0 - 230, 0, BLOOD_POOL, 2),        # blood pool
         (-124, Y0 - 16, 270, 20022), (128, Y0 - 18, 270, 20022),   # trash cans either side of the entrance
+        (P.EYE[0], P.EYE[1], 0, SKY_VIEWPOINT, 0, P.EYE_Z),          # the 3D skybox's eye (angle 0: no turn)
+        # the giant sloped roof, facing the eye (south), eave on the horizon; arg0 / arg1 = where its portal hangs
+        (P.EYE[0], P.EYE[1] + P.ROOF_DIST, 270, SKY_ROOF, P.PORTAL_D, P.EYE_Z, P.PORTAL_Z,
+         (P.ROOF_SCALE, P.ROOF_SCALE * P.ROOF_STRETCH)),
     ]
     things += marine_variants(convoy_things())
     things += marine_variants(tunnel_things(PORTAL_Y[0]), start=5)
@@ -758,9 +695,8 @@ def main():
         out.append("}")
         out.append("")
 
-    things += [(*s.emitter, 0, SMOKE_EMITTER) for s in sectors if getattr(s, "emitter", None)]
 
-    for x, y, ang, typ, *args in things:     # optional 5th value: arg0; 6th: height above the floor
+    for x, y, ang, typ, *args in things:     # optional 5th value: arg0; 6th: height above the floor; 7th arg1; 8th (scale x, y)
         props = {"x": float(x), "y": float(y), "type": typ, "angle": ang,
                  "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
                  "single": True, "coop": True, "dm": True}
@@ -768,6 +704,10 @@ def main():
             props["arg0"] = args[0]
         if len(args) > 1:
             props["height"] = float(args[1])
+        if len(args) > 2 and args[2]:
+            props["arg1"] = args[2]
+        if len(args) > 3:
+            props["scalex"], props["scaley"] = float(args[3][0]), float(args[3][1])
         block("thing", props)
     for x, y in vertices:
         block("vertex", {"x": float(x), "y": float(y)})

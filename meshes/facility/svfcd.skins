@@ -1,0 +1,14 @@
+# surface index, texture, normal, specular[, brightmap]: tools/make_facility.py
+0 svfc_vent_f0.png svfc_vent_n.png svfc_vent_s.png
+1 svfc_vent_f1.png svfc_vent_n.png svfc_vent_s.png
+2 svfc_vent_f2.png svfc_vent_n.png svfc_vent_s.png
+3 svfc_vent_f3.png svfc_vent_n.png svfc_vent_s.png
+4 svfc_vent_f4.png svfc_vent_n.png svfc_vent_s.png
+5 svfc_vent_w3.png svfc_vent_n.png svfc_vent_s.png
+6 svfc_vent_w4.png svfc_vent_n.png svfc_vent_s.png
+7 svfc_vent_e3.png svfc_vent_n.png svfc_vent_s.png
+8 svfc_vent_e4.png svfc_vent_n.png svfc_vent_s.png
+9 svfc_vent_b3.png svfc_vent_n.png svfc_vent_s.png
+10 svfc_vent_b4.png svfc_vent_n.png svfc_vent_s.png
+11 svfc_vent_u3.png svfc_vent_n.png svfc_vent_s.png
+12 svfc_vent_u4.png svfc_vent_n.png svfc_vent_s.png

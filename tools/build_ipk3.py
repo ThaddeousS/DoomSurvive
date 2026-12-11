@@ -10,12 +10,14 @@ freedoom-assets.wad in the package root (the engine mounts a wad there). Freedoo
 licence and credits go in licenses/ (its BSD licence requires shipping the notice).
 KEYCONF.txt goes in without the dev-only test keys (make_standalone.DEV_COMMANDS), MAPINFO.txt
 with DisableCheats on every skill (no god / noclip / give / summon ... in the console).
+First it deletes every image / mesh under meshes/ the game doesn't use (tools/clean_meshes.py).
 """
 import os
 import re
 import struct
 import zipfile
 
+import clean_meshes
 from make_standalone import FREEDOOM_WAD, IWAD_FILE, standalone_keyconf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -99,6 +101,7 @@ def standalone_mapinfo():
 
 
 def main():
+    clean_meshes.clean(apply=True)       # unused meshes / images out of meshes/ first
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, IWAD_FILE)
     seen = set()

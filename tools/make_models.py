@@ -16,7 +16,7 @@ meshes/<object>/ (sprite_dirs.mesh_path; the object folder comes from the sprite
   <name>_n.png  normal map (OpenGL convention), from each face's height (Surface.height,
                 default its brightness: grooves and seams read as dents)
   <name>_s.png  specular map: Surface.spec, default guessed from the colour (specular())
-  <name>_b.png  brightmap: white where a Surface glows
+  <name>_b.png  brightmap: white where a Surface glows (only written when something glows)
 <name> is the sprite frame it draws, e.g. "svlla" = sprite SVLL frame A. Options of save():
 cracks (damaged copies on the next frame letters, for SurvBreakable's CrackFrames /
 CrackStart), ghost (a placement-ghost tint), sprite (the fallback / editor sprite in
@@ -510,11 +510,27 @@ def render_faces(faces, skin, view="front", size=None, scale=1.0):
 
 # --- maps -------------------------------------------------------------------------
 
+def write_brightmap(path, px):
+    """A brightmap only if something glows (an all-black one is never loaded: the material
+    names a brightmap only when it has lit texels); a stale one is removed."""
+    if any(c for row in px for p in row for c in p[:3]):
+        write_png(path, px)
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def read_brightmap(path, w, h):
+    """A skin's brightmap, or all black if it has none."""
+    if os.path.isfile(path):
+        return read_png(path)[2]
+    return [[(0, 0, 0)] * w for _ in range(h)]
+
+
 def write_maps(base, skin, spec, glow, hgt, sizes, place):
     H, W = len(skin), len(skin[0])
     write_png(base + ".png", skin)
     write_png(base + "_s.png", [[(clamp(s * 255),) * 3 for s in row] for row in spec])
-    write_png(base + "_b.png", [[(255, 255, 255) if g else (0, 0, 0) for g in row] for row in glow])
+    write_brightmap(base + "_b.png", [[(255, 255, 255) if g else (0, 0, 0) for g in row] for row in glow])
     # per patch (with its 1-texel padding): no slopes across patch borders
     rects = [(place[i][0], place[i][1], sizes[i][0], sizes[i][1]) for i in range(len(sizes))]
     write_png(base + "_n.png", normal_from_height(hgt, rects))
@@ -672,13 +688,31 @@ def sprites_of(cls, classes, seen=None):
 
 
 def all_meshes():
-    """(folder, name) of every meshes/<folder>/<name>.obj with its skin."""
+    """(folder, name) of every meshes/<folder>/<name>.obj with its skin (<name>.png) or its
+    surface list (<name>.skins: several textures, see read_skins)."""
     out = []
     for dirpath, _, files in os.walk(MESHES):
         for fn in files:
-            if fn.endswith(".obj") and len(fn) == 9 and os.path.isfile(os.path.join(dirpath, fn[:-4] + ".png")):
+            if fn.endswith(".obj") and len(fn) == 9 and (
+                    os.path.isfile(os.path.join(dirpath, fn[:-4] + ".png")) or
+                    os.path.isfile(os.path.join(dirpath, fn[:-4] + ".skins"))):
                 out.append((os.path.relpath(dirpath, MESHES).replace("\\", "/"), fn[:-4]))
     return sorted(out)
+
+
+def read_skins(folder, name):
+    """A multi-surface mesh's <name>.skins (tools/make_facility.py): one line per OBJ surface
+    (usemtl group, in order): index, texture, normal map, specular map[, brightmap], file
+    names in the mesh's folder. None for a mesh with one skin."""
+    path = os.path.join(MESHES, folder, name + ".skins")
+    if not os.path.isfile(path):
+        return None
+    rows = []
+    for line in open(path):
+        a = line.split("#")[0].split()
+        if a:
+            rows.append((int(a[0]), a[1], a[2], a[3], a[4] if len(a) > 4 else None))
+    return rows
 
 
 def sprite_lumps():
@@ -704,7 +738,7 @@ def ensure_sprites(meshes):
     made = []
     for folder, name in meshes:
         spr, frame = name[:4].upper(), name[4].upper()
-        if has_frame(lumps, spr, frame):
+        if has_frame(lumps, spr, frame) or read_skins(folder, name):   # multi-surface: its tool writes one
             continue
         base = os.path.join(MESHES, folder, name)
         _, _, skin = read_png(base + ".png")
@@ -730,11 +764,15 @@ def write_definitions():
     for cls in sorted(classes):
         for spr in sorted(sprites_of(cls, classes)):
             for frame, folder, name in sorted(by_sprite.get(spr, ())):
+                skins = read_skins(folder, name)
                 out += ["Model %s" % cls, "{",
                         '\tPath "meshes/%s"' % folder,
-                        '\tModel 0 "%s.obj"' % name,
-                        '\tSkin 0 "%s.png"' % name,
-                        "\tScale 1 1 %g" % PIXEL_STRETCH,
+                        '\tModel 0 "%s.obj"' % name]
+                if skins:
+                    out += ['\tSurfaceSkin 0 %d "%s"' % (i, tex) for i, tex, _, _, _ in skins]
+                else:
+                    out.append('\tSkin 0 "%s.png"' % name)
+                out += ["\tScale 1 1 %g" % PIXEL_STRETCH,
                         "\tAngleOffset %g" % ANGLE_OFFSET,
                         "\tFrameIndex %s %s 0 0" % (spr, frame),
                         "}", ""]
@@ -745,6 +783,19 @@ def write_definitions():
             "// Material for every mesh skin in meshes/ (included from GLDEFS.txt).", ""]
     lit = []
     for folder, name in meshes:
+        skins = read_skins(folder, name)
+        if skins:
+            for _, tex, nrm, spc, brt in skins:
+                p = "meshes/%s/" % folder
+                mats += ['material texture "%s%s"' % (p, tex), "{",
+                         '\tnormal "%s%s"' % (p, nrm),
+                         '\tspecular "%s%s"' % (p, spc),
+                         "\tglossiness %g" % GLOSSINESS,
+                         "\tspecularlevel %g" % SPECULAR_LEVEL]
+                if brt:
+                    mats.append('\tbrightmap "%s%s"' % (p, brt))
+                mats += ["}", ""]
+            continue
         p = "meshes/%s/%s" % (folder, name)
         mats += ['material texture "%s.png"' % p, "{",
                  '\tnormal "%s_n.png"' % p,
@@ -969,7 +1020,7 @@ def legacy_cracks():
         base = os.path.join(MESHES, folder, intact)
         W, H, px = read_png(base + ".png")
         skin = [[p[:3] for p in row] for row in px]
-        _, _, bpx = read_png(base + "_b.png")
+        bpx = read_brightmap(base + "_b.png", W, H)
         _, _, spx = read_png(base + "_s.png")
         rects = obj_rects(base + ".obj", W, H)
         skins, masks = progressive_cracks(skin, rects, LEGACY_DENSITY, seed=sum(map(ord, intact)) * 7)
@@ -983,7 +1034,7 @@ def legacy_cracks():
                                    % (cname, intact, k + 1)) if ln.startswith("#") else ln for ln in obj) + "\n")
             write_png(cbase + ".png", cracked)
             write_png(cbase + "_s.png", [[p[:3] for p in row] for row in spx])
-            write_png(cbase + "_b.png", [[(0, 0, 0) if m else p[:3] for p, m in zip(br, mr)] for br, mr in zip(bpx, mask)])
+            write_brightmap(cbase + "_b.png", [[(0, 0, 0) if m else p[:3] for p, m in zip(br, mr)] for br, mr in zip(bpx, mask)])
             hgt = [[(0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]) / 255 for p in row] for row in cracked]
             write_png(cbase + "_n.png", normal_from_height(hgt, rects, pad=0))
             # its sprite (front view) shows the same damage

@@ -590,6 +590,899 @@ material texture "meshes/elevator_panel/svepa.png"
 	specularlevel 0.6
 }
 
+material texture "meshes/facility/svfc_con_f0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_f1.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_f2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_f3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_f4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w1.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e1.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_b0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_b2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_b3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_b4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u1.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d0.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d1.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d2.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d3.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d4.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_win_f3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_win_w3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_win_w4.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_win_e3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_win_e4.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f0.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w0.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e0.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_b1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_b2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_b3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_b4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u0.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d0.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d1.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d2.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d3.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d4.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f0.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f1.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f2.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f3.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f4.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_w3.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_w4.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_e3.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_e4.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_b3.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_b4.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_u3.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_u4.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_f0.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_f1.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_f2.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_u0.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_u1.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_u2.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_u3.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_winn_f3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_winn_b.png"
+}
+
+material texture "meshes/facility/svfc_winn_w3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_winn_b.png"
+}
+
+material texture "meshes/facility/svfc_winn_w4.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_winn_b.png"
+}
+
+material texture "meshes/facility/svfc_winn_e3.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_winn_b.png"
+}
+
+material texture "meshes/facility/svfc_winn_e4.png"
+{
+	normal "meshes/facility/svfc_win_n.png"
+	specular "meshes/facility/svfc_win_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_winn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_f0.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_f1.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_f2.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_u0.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_u1.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_u2.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_glassn_u3.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
+material texture "meshes/facility/svfc_con_f5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_w5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_e5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_b5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_u5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_con_d5.png"
+{
+	normal "meshes/facility/svfc_con_n.png"
+	specular "meshes/facility/svfc_con_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_f5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_w5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_e5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_b5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_u5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_met_d5.png"
+{
+	normal "meshes/facility/svfc_met_n.png"
+	specular "meshes/facility/svfc_met_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_vent_f5.png"
+{
+	normal "meshes/facility/svfc_vent_n.png"
+	specular "meshes/facility/svfc_vent_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glass_u5.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+}
+
+material texture "meshes/facility/svfc_glassn_u5.png"
+{
+	normal "meshes/facility/svfc_glass_n.png"
+	specular "meshes/facility/svfc_glass_s.png"
+	glossiness 12
+	specularlevel 0.6
+	brightmap "meshes/facility/svfc_glassn_b.png"
+}
+
 material texture "meshes/fence/svfga.png"
 {
 	normal "meshes/fence/svfga_n.png"

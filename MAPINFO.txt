@@ -113,6 +113,8 @@ DoomEdNums
 	20113 = SurvBrains
 	20114 = SurvPortal
 	20115 = SurvNailBoard
+	20116 = SurvFacility
+	20117 = SurvSkyRoof
 }
 
 // Skills: our own, named in text (the menu needs no skill graphics).
@@ -155,7 +157,9 @@ Map MAP01 "The Canyon"
 {
 	LevelNum = 1
 	Cluster = 1
-	Sky1 = "SVSKYD"           // skybox (GLDEFS); SurvDayNight swaps to SVSKYN at night
+	Sky1 = "SVSKYF"           // skybox with the giant facility roof (GLDEFS, tools/make_facility_sky.py);
+	                          // SurvDayNight swaps to SVSKYFN at night. Kept, unused: the plain sky SVSKYPD
+	                          // (tools/make_plain_sky.py) and the old skybox SVSKYD (tools/make_skybox.py)
 	Music = "D_STALKS"
 	Next = "MAP02"
 	NoIntermission

@@ -1,0 +1,6 @@
+# surface index, texture, normal, specular[, brightmap]: tools/make_facility.py
+0 svfc_winn_f3.png svfc_win_n.png svfc_win_s.png svfc_winn_b.png
+1 svfc_winn_w3.png svfc_win_n.png svfc_win_s.png svfc_winn_b.png
+2 svfc_winn_w4.png svfc_win_n.png svfc_win_s.png svfc_winn_b.png
+3 svfc_winn_e3.png svfc_win_n.png svfc_win_s.png svfc_winn_b.png
+4 svfc_winn_e4.png svfc_win_n.png svfc_win_s.png svfc_winn_b.png

@@ -15,7 +15,7 @@ class SurvClock : Thinker
 {
 	const DAY_LENGTH_TICS = 20 * 60 * TICRATE;	// real time for one 24h game day
 	const SECONDS_PER_DAY = 86400;
-	const START_HOUR = 16;		// a new game starts at 4 PM, day 1: night (6 PM) falls 100 real seconds in
+	const START_HOUR = 18;		// a new game starts at 6 PM, day 1: dusk, the night begins
 	const DAWN_HOUR = 6;
 	const DUSK_HOUR = 18;
 	const TWILIGHT_HOURS = 1.0;	// light fades over +/- this around dawn and dusk
@@ -166,9 +166,18 @@ class SurvDayNight : EventHandler
 	SurvLightBase indoor;
 	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
-	// Maps whose sky is the day skybox get the night one swapped in after dusk.
+	// Maps whose sky is one of SKY_PAIRS' day skies get its night sky swapped in after dusk:
+	// the giant-roof skybox (tools/make_facility_sky.py, MAP01 now), the plain sky
+	// (tools/make_plain_sky.py) and the old skybox (tools/make_skybox.py), both unused for now.
+	static const String SKY_PAIRS[] = { "SVSKYF", "SVSKYFN", "SVSKYPD", "SVSKYPN", "SVSKYD", "SVSKYN" };
 	TextureID daySky, nightSky;
 	bool swapSky;
+	// Lightning (SurvLightningBolt): 0..1, how far the outdoor light is pushed toward
+	// FLASH_R / G / B. A bolt raises it every tic it shows; it halves each tic after.
+	double flash;
+	const FLASH_R = 230;
+	const FLASH_G = 220;
+	const FLASH_B = 255;
 
 	static clearscope SurvDayNight Get()
 	{
@@ -193,9 +202,20 @@ class SurvDayNight : EventHandler
 		}
 		indoor = SurvLightBase.Get();
 		appliedNight = -1;
-		daySky = TexMan.CheckForTexture("SVSKYD", TexMan.Type_Any);
-		nightSky = TexMan.CheckForTexture("SVSKYN", TexMan.Type_Any);
-		swapSky = daySky.IsValid() && nightSky.IsValid() && level.skytexture1 == daySky;
+		swapSky = false;
+		for (int i = 0; i + 1 < SKY_PAIRS.Size(); i += 2)
+		{
+			TextureID dsky = TexMan.CheckForTexture(SKY_PAIRS[i], TexMan.Type_Any);
+			TextureID nsky = TexMan.CheckForTexture(SKY_PAIRS[i + 1], TexMan.Type_Any);
+			if (!dsky.IsValid() || !nsky.IsValid()) continue;
+			if (level.skytexture1 == dsky || level.skytexture1 == nsky)	// a hub return may find the night one up
+			{
+				daySky = dsky;
+				nightSky = nsky;
+				swapSky = true;
+				break;
+			}
+		}
 		ApplyLight();
 	}
 
@@ -203,7 +223,8 @@ class SurvDayNight : EventHandler
 	{
 		if (!clock) return;
 		clock.elapsedTics++;
-		if (level.time % UPDATE_TICS == 0) ApplyLight();
+		if (flash > 0 || level.time % UPDATE_TICS == 0) ApplyLight();
+		flash = flash < 0.01 ? 0 : flash * 0.5;
 
 		bool night = clock.IsNight();
 		if (night != wasNight)
@@ -212,6 +233,14 @@ class SurvDayNight : EventHandler
 			else Console.Printf("\cdDawn breaks. Day %d. The creatures fade away.", clock.Day());
 			wasNight = night;
 		}
+	}
+
+	// The night sky is up (daylight below NIGHT_SKY): MAP01's facility lights its windows then too.
+	const NIGHT_SKY = 0.35;
+	static clearscope bool NightSkyNow()
+	{
+		let dn = Get();
+		return dn && dn.clock && dn.clock.Daylight() < NIGHT_SKY;
 	}
 
 	// 0 = day, 1 = night indoors (emergency lighting), in between over the twilight.
@@ -233,6 +262,7 @@ class SurvDayNight : EventHandler
 		if (d >= 0.5) c = Lerp(duskCol, dayCol, (d - 0.5) * 2);
 		else c = Lerp(nightCol, duskCol, d * 2);
 		c = Scale(c, clock.SunLight());
+		if (flash > 0) c = Lerp(c, Color(FLASH_R, FLASH_G, FLASH_B), flash);
 		for (int i = 0; i < outdoorSectors.Size(); i++) level.Sectors[outdoorSectors[i]].SetColor(c);
 
 		// indoors: each sector's own colour -> dim red
@@ -250,7 +280,7 @@ class SurvDayNight : EventHandler
 
 		if (swapSky)
 		{
-			TextureID want = d < 0.35 ? nightSky : daySky;
+			TextureID want = d < NIGHT_SKY ? nightSky : daySky;
 			if (level.skytexture1 != want) level.ChangeSky(want, want);
 		}
 	}

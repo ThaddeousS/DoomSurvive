@@ -53,6 +53,8 @@ DIRS = {
     "SVVC": "vent_cover",                               # MAP02 ventilation duct cover
     # MAP01 outdoors
     "SVTK": "military_truck", "SVTH": "tunnel_headwall", "SVFN": "fence", "SVFG": "fence",
+    "SVFC": "facility",                                 # MAP01 facility (tools/make_facility.py)
+    "SVSR": "facility",                                 # its sloped roof alone, for the 3D skybox (same file)
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",
     # effects
     "SVSM": "smoke", "SVFL": "fire",
@@ -65,6 +67,8 @@ DIRS = {
 ITEM_DIRS = {
     "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
     "SVWR": "wiring", "SVSP": "switch_part",
+    # MAP01 sky room (make_sky_portal.py)
+    "SVVX": "sky_portal", "SVLZ": "lightning",
     "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
     "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade", "SVRM": "raw_meat",
     "SVEC": "electronic_scrap", "SVFB": "fiber_scrap", "SVPT": "plastic_scrap", "SVGL": "broken_glass",
@@ -123,7 +127,10 @@ TEXTURE_DIRS = {
     "SVTILEF": "restroom_tiles", # floor tiles (restrooms, break room)
     "SVDESERT": "desert_floor",  # MAP01 canyon floor (tools/import_desert_floor.py)
     "SVCARPET": "lobby_floor",   # MAP02 lobby carpet (tools/import_lobby_floor.py)
-    "SVKD": "skybox",            # MAP01 skybox faces, day
+    "SVSKYP": "sky",             # MAP01 plain sky, day / night (tools/make_plain_sky.py)
+    "SVYD": "facility_sky",      # MAP01 skybox with the giant facility roof, day (tools/make_facility_sky.py)
+    "SVYN": "facility_sky",      # ... night
+    "SVKD": "skybox",            # MAP01 skybox faces, day (unused for now)
     "SVKN": "skybox",            # ... night
 }
 

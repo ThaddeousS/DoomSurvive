@@ -31,3 +31,6 @@ surv/eat            sveat       // eating
 surv/drink          svdrink     // drinking
 surv/portalopen     svptlop     // SurvPortal opening (night creatures arriving / leaving)
 surv/portalclose    svptlcl     // SurvPortal closing
+surv/thunder1       svthndr1    // lightning in the storm over MAP01's facility (SurvSkyPortal)
+surv/thunder2       svthndr2
+$random surv/thunder { surv/thunder1 surv/thunder2 }

@@ -286,7 +286,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         directly as OBJ geometry; colours sampled from PixelLab renders in references/lobby_light/pixellab/): A lit,
                         B off, C / D shot up (arg1 MODE_FLICKER: bullet holes, dead LEDs on one side, inner ring askew off two rods) lit / off;
                         the flicker swaps the frames. Not breakable
-  world/effects.zs      SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks.
+  world/facility.zs     SurvFacility (20116): MAP01's facility, one huge model in five parts, two with night copies (see Maps);
+                        SurvSkyRoof (20117): its sloped part alone, scaled way up in MAP01's 3D skybox room, carrying the
+                        sky portal (see Maps, Sky portal). Parts swap to night copies through mixin SurvLitPart
+  world/skyportal.zs    SurvSkyPortal (spawned by SurvSkyRoof): the swirling red sky portal and the storm's lightning.
+                        SurvSkyPortalLayer (turning flat sprites), SurvLightningBolt, SurvLightningGlow
+  world/effects.zs      SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), no map places one now.
                         SurvFire (20051, arg0 size 0-2): additive flame particles (SVFLA0), embers, dark smoke,
                         a flickering light (LF_DONTLIGHTACTORS: a model takes the light as a whole, so a fire on a truck
                         would light the entire truck), crackle loop (vile/firecrkl) unless `quiet`
@@ -308,7 +313,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
   events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator)
-  daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light,
+  daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light, lightning `flash`,
                         indoor night emergency red) + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
@@ -376,16 +381,16 @@ sounds/                 generated sound effects (tools/make_sounds.py, 22050 Hz 
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door creak / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close.
+                        swing door creak / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far).
                         New sound: add it to make_sounds.py, run it, add a line here
 textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
                         facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
-                        restroom_tiles, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
+                        restroom_tiles, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
                         finds them by file name anywhere under textures/. Generators write through
                         sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
                         (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
-                        concrete, SVCONC1-3 the same with windows (MAP01: FRONT_WINDOW_TIERS / SIDE_WINDOW_TIERS in build_map01.py,
-                        front all the way across, side walls all the way up); SVTILEW / SVTILEF restroom wall
+                        concrete (SVCONP1: MAP01's facade wall, recess, tunnel), SVCONC1-3 the same with windows and
+                        SVSTACK / SVSOOT (the old tiered facility's walls and stacks; unused now); SVTILEW / SVTILEF restroom wall
                         tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
                         road (144 wide = one tile: dashed yellow centre line on x = 0, white edge lines),
                         SVASPH plain asphalt, SVPARK parking stalls (96x384 tile, symmetric),
@@ -408,7 +413,7 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
                         references/walls/concrete_lobby.jpg), fixing the edge seam, warming the colour and deepening the
                         seams between the panels (SEAM_PROFILE: dark 2-texel groove, shadowed lip, lit edge)
-materials/<object>/     material maps for every textures/ texture except the skybox faces, by tools/make_materials.py,
+materials/<object>/     material maps for every textures/ texture except the skies (skybox faces SVKD / SVKN / SVYD / SVYN, plain SVSKYP*), by tools/make_materials.py,
                         in the same folder names as textures/<object>/ (materials/lobby_wall/svlobby_n.png; the texture
                         itself stays in textures/, where the engine finds wall textures; maps no texture writes any more
                         are deleted on each run): <name>_n (normal), _s (specular), _m (metallic),
@@ -422,22 +427,25 @@ meshes/<object>/        every 3D model, one folder per object like sprites/: <sp
                         sprite SVLK frame A) + <name>.png (texture atlas, the skin) + _n (normal) / _s (specular) / _b
                         (brightmap) maps. meshes/gldefs.txt = their materials (GLDEFS includes it). tools/make_models.py
                         writes them through sprite_dirs.mesh_path() (DIRS, plus ITEM_DIRS for the item pickups)
+                        Exception: meshes/facility/ (tools/make_facility.py): tiling textures, several per mesh, listed in
+                        <name>.skins (see Maps, MAP01 facility)
 MODELDEF.txt            generated by make_models.py from the meshes on disk: every <spr><frame>.obj for every class
                         whose states use that sprite. Don't edit by hand
 GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, elevator display / buttons, and the
                         Freedoom stand-ins (TechLamp, Column, zombie gunfire, fireballs, lost soul, teleport fog,
                         barrel blast: the game lights them itself, no engine add-on package needed);
-                        MAP01 skyboxes SVSKYD / SVSKYN
+                        skyboxes SVSKYF / SVSKYFN (MAP01: the giant facility roof) and SVSKYD / SVSKYN (unused)
 maps/MAP01.wad          the canyon outside the facility (start of the game), generated by tools/build_map01.py
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
-tools/                  make_sprites.py, make_textures.py, make_models.py, make_skybox.py, build_map.py, build_map01.py,
+tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_map01.py,
                         build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), make_materials.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
-                        (pure-stdlib Python, except make_sounds.py: numpy + scipy; build_ipk3.py leaves them out)
+                        (pure-stdlib Python, except make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
+                        build_map01.py): numpy + scipy; build_ipk3.py leaves them out)
 ```
 
 ## Inventory blocks
@@ -551,8 +559,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Day/night cycle
 - One game day = 20 real minutes (`SurvClock.DAY_LENGTH_TICS`): day 6 AM–6 PM, night 6 PM–6 AM,
-  10 real minutes each. A new game starts at 4 PM on day 1 (START_HOUR 16: dusk comes
-  100 real seconds in).
+  10 real minutes each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
+  mid-twilight; the night sky / lit windows come ~18 game minutes in, at daylight < 0.35).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
 - Lighting (`SurvDayNight.ApplyLight`, every 4 tics):
@@ -606,24 +614,55 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   crossing dawn sends the creatures home). They replaced invnext / invprev in the user ini.
 
 ## Maps
-- MAP01 "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility's
-  stepped tiers rise to the north and run off behind the cliffs. The entrance is a recess in the
-  first tier holding a `SurvBlastDoor` (opens onto a dark hall whose walk-over line, Exit_Normal,
+- MAP01 "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility rises
+  to the north and runs off behind the cliffs (one 3D model, see below). The entrance is a recess in the
+  facade holding a `SurvBlastDoor` (opens onto a dark hall whose walk-over line, Exit_Normal,
   loads Next = MAP02). Player start 1 (arg0 1, just outside the door, facing out) is where
   MAP02's front door brings you back. Things take an optional 5th value = arg0. Built from sector polygons; all outdoor sectors share one sky ceiling
-  (SKY_H) so tiers and cliffs are raised floors under the sky.
+  (SKY_H) so the site and cliffs are raised floors under the sky.
 - A real (non-sky) ceiling next to the outdoors grows walls up to the sky. So enclosed spaces
   open to the outside (the entrance recess + hall) keep a sky ceiling and get their roof from a
   solid 3D floor (`Sector_Set3DFloor`, special 160): the control sector's floor/ceiling = slab
   bottom/top, its line's middle texture = slab side, its light = light under the slab. The
   tagged sector's own light shows on the slab top. Control sectors sit outside the playable
   area. Sectors with UDMF `user_nospawn = 1` are skipped by night waves (control sectors, halls,
-  side blocks, stacks).
-- Each tier has a solid side block left and right (WING_W wide, roof WING_RISE above the tier):
-  its inner face is the tier's side texture, outer walls canyon rock. Only the top tier's blocks
-  (STACK_TIERS) carry smoke stacks, two each = 4 (round sectors: rim + sooty flue, SVSTACK /
-  SVSOOT) with a SurvSmokeEmitter in each flue.
-  SKY_H is 6144 so the smoke has room to rise.
+  the site and its lips).
+- The facility is one huge 3D model, `SurvFacility` (ednum 20116, world/facility.zs; tools/make_facility.py):
+  an original concrete research complex taking general cues from references/facility/lab.webp (a screenshot of
+  another game: take architecture ideas only, never recreate it). A hip-roofed main hall (x +-1300, front wall to
+  EAVE 1150, ridge RIDGE_Z 2850) whose front slope is glazed in bands, two concrete buttress ribs climbing it from
+  a cantilevered entrance canopy with rounded corners (z 300-360, over the door; no ground supports, the model
+  isn't solid), long low wings to x +-2750 with ribbon windows, a pipe run along the facade (PIPE_Z) and setback
+  plant blocks, taller outer blocks with tanks and the four smoke stacks behind the cliffs, a back block, rooftop
+  plant and masts; utility cabinets flush beside the door. ~4.6k triangles.
+  The map is flat there: one "site" sector (floor SITE_FLOOR 320 = make_facility BASE, x +-SITE_HW, y Y0..Y0 +
+  SITE_D, user_nospawn) notched for the recess / hall, with LIP strips (low sky) along its sides and back. Its
+  front wall (0..320 at Y0, SVCONP1) is covered by the model's plinth skin (D -4..0, a hole for the door); below
+  320 nothing of the model may come into the recess / hall (make_facility check_entrance). The thing stands at
+  (0, Y0 - 1) facing south, so it is in the canyon's sector (floor 0) and lit like the outdoors (day / night
+  tint). RenderRadius 5200 (an actor is drawn only when a sector it's linked into is seen).
+  The engine takes at most 32 surfaces (SurfaceSkin indices) per model, so it is five OBJs, one per material
+  (svfca concrete, svfcb windows, svfcc metal, svfcd vents, svfce glazing): SurvFacility shows A and spawns a
+  SurvFacilityPart for B-E. Each material is baked per facing (f / w / e / b / u / d: SHADE, the engine lights a
+  model evenly) and per haze step (HAZE: by a face's distance from VIEW in the canyon, blended toward
+  HAZE_COLOUR, light; lit panes keep half their glow): svfc_<mat>_<facing><step>.png, UVs planar in world
+  units, tiling every TILE units (windows line up floor to floor; the glazed slope is mapped along the slope,
+  slope_bands). The five source textures are PixelLab images (references/facility/pixellab/concrete_0 (the
+  facade concrete) / metal_0 / windows_0 / vents_0 / glass_0.png, git-ignored),
+  made seamless by the script. Lit panes glow only at night, a dim dark red (lit_red: LIT_RED shaded by the
+  glass's own brightness, glazing panes darker toward their edges; brightmap): the window grid's lit panes are
+  recoloured, and the glazing texture is GLASS_REPEAT x GLASS_REPEAT source tiles (TILE 640) with GLASS_LIT of
+  its panes (GLASS_PANES) lit, so they don't repeat every tile. By day those panes are plain dark glass
+  (unlit_window). The windows and glazing (NIGHT_MATS) get night copies, parts svfcf / svfcg (the same geometry,
+  svfc_winn_* / svfc_glassn_* textures + brightmap): their SurvFacilityParts swap B <-> F and E <-> G every
+  CHECK_TICS by SurvDayNight.NightSkyNow() (daylight < NIGHT_SKY 0.35, when the night sky goes up). A multi-texture mesh has a <name>.skins
+  sidecar (surface, texture, normal, specular[, brightmap]) that make_models.py reads for SurfaceSkin lines and
+  materials. Change the facility: edit make_facility.py, run it, then `make_models.py --defs-only`, then
+  build_map01.py. The same run writes the sky roof (`sky_roof()`: hip_roof alone, the in-game geometry and scale,
+  origin at the eave, Z - EAVE) as svsra / svsrc / svsrd / svsre / svsrg (concrete, metal, vents, glazing + its night
+  copy; no window grid) in meshes/facility/, sharing the svfc_* textures but every face on the extra haze step
+  SKY_HAZE 5 (HAZE's last entry, 0.55, never picked by distance: the in-game svfc* files don't change); SVSR A-G
+  sprites are empty placeholders. The stacks on the outer blocks give no smoke (no SurvSmokeEmitter is placed).
 - The convoy (build_map01.py `TRUCKS`, `convoy_things()`): four burning military trucks (one on its
   side) on the canyon floor, clear of the straight path from the start to the door, with dead marines
   (SurvDeadMarine, SurvGibbedMarine organ piles, a few searchable SurvCorpse), blood and scattered resource pickups around
@@ -665,15 +704,46 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   polygon.
 - Open edges: one-sided walls in sky sectors rise to the sky (a box). The outermost cliff ring and
   thin LIP sectors along the facility's back and outer sides have a sky ceiling SKY_EDGE above
-  their floor, so no wall is drawn above them and the skybox shows. A low sky hides everything
+  their floor, so no wall is drawn above them and the sky shows. A low sky hides everything
   behind it, so only use it on outer edges.
-- Skybox (tools/make_skybox.py, ~1 min): ray-cast cube faces SVKD* (day) / SVKN* (night)
-  continuing the facility (more tiers rising north, blocks sprawling east/west; side-block stacks
-  every STACK_EVERY (6) tiers counting the real ones, the first painted tier with windows and the
-  topmost, at the real STACK_X spots),
-  rendered from the canyon centre with the real tiers/side blocks left out. SurvDayNight swaps
-  SVSKYD -> SVSKYN when daylight < 0.35 (any map whose Sky1 is SVSKYD). Rerun it after changing
-  the facility constants in build_map01.py.
+- Sky: MAP01's Sky1 is the skybox SVSKYF by day / SVSKYFN by night (GLDEFS; tools/make_facility_sky.py, numpy,
+  ~1 min, textures/facility_sky/svyd* / svyn*, 1024 faces): the plain hazy sky (stars at night) under black storm
+  clouds gathered round the portal's direction (make_sky_portal.storm_sky: spiral-twisted fbm on the sphere, full
+  cover within STORM_FULL 50 degrees of PORTAL_DIR thinning out by STORM_EDGE 98, lit red from below near it
+  (UNDERGLOW, GLOW_DEG), a deep red-black spot under the portal). Nothing else is painted in it: the giant roof and
+  the portal are actors in the 3D skybox room (below). The plain sky SVSKYPD / SVSKYPN (tools/make_plain_sky.py,
+  textures/sky/) is kept, unused. SurvDayNight swaps each SKY_PAIRS day sky for its night one when daylight < 0.35
+  (a hub return finding the night one up counts too).
+- Sky roof and portal: MAP01's **3D skybox room** (build_map01.py `sky_room()`, numbers in make_sky_portal.py):
+  a sector far south of everything (ROOM -6500..6500 x -30000..-16500, floor 0 / ceiling ROOM_H 24576, both
+  F_SKY1) ringed by four strips with floor = ceiling = 0 (sky): no upper wall is drawn between sky ceilings and the
+  strips' outer walls have no height, so the room shows only sky. A SkyViewpoint (9080, TID 0, angle 0) at EYE,
+  height EYE_Z 512, makes every sky surface in the map show the view from there; the room's own sky shows the cube
+  skybox, so the actors in the room draw over the sky at any distance (and in depth with each other). Everything in
+  it must stay inside its lines (the sky drawn there hides what is past them). Room lines `dontdraw`, sectors
+  user_nospawn; the room sector has a sky ceiling, so SurvDayNight tints it like the canyon (and flashes it).
+  `SurvSkyRoof` (20117, facility.zs) stands ROOF_DIST 2000 north of the eye, facing it (angle 270), eave on the
+  horizon, UDMF scalex ROOF_SCALE 3.2 / scaley twice that (ROOF_STRETCH 2: evenly scaled its ridge could never look
+  steeper than the 51-degree slope and would hide behind the real roof, 37 degrees up from the canyon; now ~59).
+  It spawns its parts (night copy for the glazing) and a `SurvSkyPortal` above itself at model-space (0, arg0
+  PORTAL_D 1270, arg1 PORTAL_Z 2900 over the eave = 1200 over the ridge) times its scale (~72 degrees up from the
+  eye), handing it its scale. The portal (after references/portal/sky_portal.jpg, its look only) spawns
+  `SurvSkyPortalLayer`s, sizes in roof model units x scale: flat sprites (+FLATSPRITE, +BRIGHT) lying in its plane,
+  each turning (angle += turn per tic): SVVX A main swirl (radius 1300), B fine filaments (1180, faster), C
+  throbbing core glow (additive), D the dark cloud ring (1750, translucent, a little below). Lightning: every
+  STRIKE_MIN..STRIKE_MAX (9-32 s, first ~6 s in; a third of the time a second bolt right after) a
+  `SurvLightningBolt` (SVLZ A-D, random, mirrored, BOLT_THIN wide; additive billboard) reaches from the portal's
+  plane down to the eave over a random spot of the roof (BOLT_HW x BOLT_D0..D1), so the roof hides it below where
+  it hits; flickering through FLICKER, with a `SurvLightningGlow` (SVLZ E) at its top; each tic it raises
+  `SurvDayNight.flash`, which pushes the outdoor sector colour toward FLASH_R / G / B (ApplyLight runs every tic
+  while it lasts, halving it), and thunder (surv/thunder, ATTN_NONE, random volume) follows THUNDER_MIN..MAX tics
+  later. Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
+  Move or resize it: edit ROOF_* / PORTAL_* / ROOM there, then rerun make_facility_sky.py (the clouds follow
+  PORTAL_DIR) and build_map01.py.
+- Skybox, unused for now (kept for later): tools/make_skybox.py (~1 min) ray-casts cube faces SVKD* (day) /
+  SVKN* (night) continuing the old tiered facility (MAP01 had it in map geometry before the model; its
+  constants are OLD_* in make_skybox.py): more tiers rising north, blocks sprawling east/west, stacks.
+  GLDEFS defines SVSKYD / SVSKYN; a map with Sky1 = "SVSKYD" gets it, with the night swap.
 - MAP02 "Reception" (cluster 1): built on a 16-unit cell grid (CELL) of region letters (build_map02.py:
   `region_at`, `REGIONS`, `build_things`); boundaries become merged lines split at T-junctions.
   Vestibule (player start) whose south wall holds the facility's front door: the same
@@ -813,7 +883,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Animated props: one model per frame.
 - Don't use `Bright` on a model state (the whole model goes fullbright); use glow surfaces (brightmap) or a
   GLDEFS light.
-- Startup is slower (281 OBJs are parsed).
+- Startup is slower (283 OBJs are parsed).
 
 ## Conventions
 - Class prefix `Surv`, sprite prefix `SV`, editor numbers 20000+.

@@ -525,6 +525,35 @@ def portal_close(rng):
     return reverb(x, room=0.5, wet=0.3, rng=rng)[:int((dur + 0.2) * RATE)]
 
 
+# --- weather -----------------------------------------------------------------
+
+def thunder(rng, dur, crack):
+    """Distant thunder: a sharp crack (crack 0..1: how close), then a long low rumble rolling
+    in bursts that die away."""
+    t = t_axis(dur)
+    rumble = lowpass(noise(rng, dur), 160) + 0.5 * bandpass(noise(rng, dur), 120, 420, order=2)
+    swell = np.zeros(len(t))
+    for _ in range(7):                                      # rolls: bursts of rumble, later ones softer
+        c = rng.uniform(0.15, 0.85) * dur
+        w = rng.uniform(0.25, 0.7)
+        swell += rng.uniform(0.4, 1.0) * np.exp(-((t - c) / w) ** 2) * (1 - c / dur) ** 0.7
+    env = env_adsr(dur, 0.08, 0.0, 1.0, 0.0) * np.exp(-t / (dur * 0.45))
+    x = rumble * (0.35 + swell) * env
+    snap = mix(highpass(noise(rng, 0.35), 600) * env_exp(0.35, 0.05), lowpass(noise(rng, 0.5), 300) * env_exp(0.5, 0.15))
+    x = mix(x, at(crack * 1.6 * snap, 0.02, dur))
+    return reverb(x, room=0.8, wet=0.35, rng=rng)[:int(dur * RATE)]
+
+
+@sound("svthndr1", "thunder after a lightning strike in the storm over the facility: crack and long rumble")
+def thunder_near(rng):
+    return thunder(rng, 5.0, 0.8)
+
+
+@sound("svthndr2", "distant thunder: no crack, a long low rumble rolling away")
+def thunder_far(rng):
+    return thunder(rng, 5.5, 0.15)
+
+
 # --- writing -----------------------------------------------------------------
 
 def finish(x, loop=False):

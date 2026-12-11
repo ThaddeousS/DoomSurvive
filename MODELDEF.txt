@@ -713,6 +713,322 @@ Model SurvElevatorPanel
 	FrameIndex SVEP A 0 0
 }
 
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfca.obj"
+	SurfaceSkin 0 0 "svfc_con_f0.png"
+	SurfaceSkin 0 1 "svfc_con_f1.png"
+	SurfaceSkin 0 2 "svfc_con_f2.png"
+	SurfaceSkin 0 3 "svfc_con_f3.png"
+	SurfaceSkin 0 4 "svfc_con_f4.png"
+	SurfaceSkin 0 5 "svfc_con_w0.png"
+	SurfaceSkin 0 6 "svfc_con_w1.png"
+	SurfaceSkin 0 7 "svfc_con_w2.png"
+	SurfaceSkin 0 8 "svfc_con_w3.png"
+	SurfaceSkin 0 9 "svfc_con_w4.png"
+	SurfaceSkin 0 10 "svfc_con_e0.png"
+	SurfaceSkin 0 11 "svfc_con_e1.png"
+	SurfaceSkin 0 12 "svfc_con_e2.png"
+	SurfaceSkin 0 13 "svfc_con_e3.png"
+	SurfaceSkin 0 14 "svfc_con_e4.png"
+	SurfaceSkin 0 15 "svfc_con_b0.png"
+	SurfaceSkin 0 16 "svfc_con_b2.png"
+	SurfaceSkin 0 17 "svfc_con_b3.png"
+	SurfaceSkin 0 18 "svfc_con_b4.png"
+	SurfaceSkin 0 19 "svfc_con_u0.png"
+	SurfaceSkin 0 20 "svfc_con_u1.png"
+	SurfaceSkin 0 21 "svfc_con_u2.png"
+	SurfaceSkin 0 22 "svfc_con_u3.png"
+	SurfaceSkin 0 23 "svfc_con_u4.png"
+	SurfaceSkin 0 24 "svfc_con_d0.png"
+	SurfaceSkin 0 25 "svfc_con_d1.png"
+	SurfaceSkin 0 26 "svfc_con_d2.png"
+	SurfaceSkin 0 27 "svfc_con_d3.png"
+	SurfaceSkin 0 28 "svfc_con_d4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC A 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfcb.obj"
+	SurfaceSkin 0 0 "svfc_win_f3.png"
+	SurfaceSkin 0 1 "svfc_win_w3.png"
+	SurfaceSkin 0 2 "svfc_win_w4.png"
+	SurfaceSkin 0 3 "svfc_win_e3.png"
+	SurfaceSkin 0 4 "svfc_win_e4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC B 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfcc.obj"
+	SurfaceSkin 0 0 "svfc_met_f0.png"
+	SurfaceSkin 0 1 "svfc_met_f1.png"
+	SurfaceSkin 0 2 "svfc_met_f2.png"
+	SurfaceSkin 0 3 "svfc_met_f3.png"
+	SurfaceSkin 0 4 "svfc_met_f4.png"
+	SurfaceSkin 0 5 "svfc_met_w0.png"
+	SurfaceSkin 0 6 "svfc_met_w1.png"
+	SurfaceSkin 0 7 "svfc_met_w2.png"
+	SurfaceSkin 0 8 "svfc_met_w3.png"
+	SurfaceSkin 0 9 "svfc_met_w4.png"
+	SurfaceSkin 0 10 "svfc_met_e0.png"
+	SurfaceSkin 0 11 "svfc_met_e1.png"
+	SurfaceSkin 0 12 "svfc_met_e2.png"
+	SurfaceSkin 0 13 "svfc_met_e3.png"
+	SurfaceSkin 0 14 "svfc_met_e4.png"
+	SurfaceSkin 0 15 "svfc_met_b1.png"
+	SurfaceSkin 0 16 "svfc_met_b2.png"
+	SurfaceSkin 0 17 "svfc_met_b3.png"
+	SurfaceSkin 0 18 "svfc_met_b4.png"
+	SurfaceSkin 0 19 "svfc_met_u0.png"
+	SurfaceSkin 0 20 "svfc_met_u1.png"
+	SurfaceSkin 0 21 "svfc_met_u2.png"
+	SurfaceSkin 0 22 "svfc_met_u3.png"
+	SurfaceSkin 0 23 "svfc_met_u4.png"
+	SurfaceSkin 0 24 "svfc_met_d0.png"
+	SurfaceSkin 0 25 "svfc_met_d1.png"
+	SurfaceSkin 0 26 "svfc_met_d2.png"
+	SurfaceSkin 0 27 "svfc_met_d3.png"
+	SurfaceSkin 0 28 "svfc_met_d4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC C 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfcd.obj"
+	SurfaceSkin 0 0 "svfc_vent_f0.png"
+	SurfaceSkin 0 1 "svfc_vent_f1.png"
+	SurfaceSkin 0 2 "svfc_vent_f2.png"
+	SurfaceSkin 0 3 "svfc_vent_f3.png"
+	SurfaceSkin 0 4 "svfc_vent_f4.png"
+	SurfaceSkin 0 5 "svfc_vent_w3.png"
+	SurfaceSkin 0 6 "svfc_vent_w4.png"
+	SurfaceSkin 0 7 "svfc_vent_e3.png"
+	SurfaceSkin 0 8 "svfc_vent_e4.png"
+	SurfaceSkin 0 9 "svfc_vent_b3.png"
+	SurfaceSkin 0 10 "svfc_vent_b4.png"
+	SurfaceSkin 0 11 "svfc_vent_u3.png"
+	SurfaceSkin 0 12 "svfc_vent_u4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC D 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfce.obj"
+	SurfaceSkin 0 0 "svfc_glass_f0.png"
+	SurfaceSkin 0 1 "svfc_glass_f1.png"
+	SurfaceSkin 0 2 "svfc_glass_f2.png"
+	SurfaceSkin 0 3 "svfc_glass_u0.png"
+	SurfaceSkin 0 4 "svfc_glass_u1.png"
+	SurfaceSkin 0 5 "svfc_glass_u2.png"
+	SurfaceSkin 0 6 "svfc_glass_u3.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC E 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfcf.obj"
+	SurfaceSkin 0 0 "svfc_winn_f3.png"
+	SurfaceSkin 0 1 "svfc_winn_w3.png"
+	SurfaceSkin 0 2 "svfc_winn_w4.png"
+	SurfaceSkin 0 3 "svfc_winn_e3.png"
+	SurfaceSkin 0 4 "svfc_winn_e4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC F 0 0
+}
+
+Model SurvFacility
+{
+	Path "meshes/facility"
+	Model 0 "svfcg.obj"
+	SurfaceSkin 0 0 "svfc_glassn_f0.png"
+	SurfaceSkin 0 1 "svfc_glassn_f1.png"
+	SurfaceSkin 0 2 "svfc_glassn_f2.png"
+	SurfaceSkin 0 3 "svfc_glassn_u0.png"
+	SurfaceSkin 0 4 "svfc_glassn_u1.png"
+	SurfaceSkin 0 5 "svfc_glassn_u2.png"
+	SurfaceSkin 0 6 "svfc_glassn_u3.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC G 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfca.obj"
+	SurfaceSkin 0 0 "svfc_con_f0.png"
+	SurfaceSkin 0 1 "svfc_con_f1.png"
+	SurfaceSkin 0 2 "svfc_con_f2.png"
+	SurfaceSkin 0 3 "svfc_con_f3.png"
+	SurfaceSkin 0 4 "svfc_con_f4.png"
+	SurfaceSkin 0 5 "svfc_con_w0.png"
+	SurfaceSkin 0 6 "svfc_con_w1.png"
+	SurfaceSkin 0 7 "svfc_con_w2.png"
+	SurfaceSkin 0 8 "svfc_con_w3.png"
+	SurfaceSkin 0 9 "svfc_con_w4.png"
+	SurfaceSkin 0 10 "svfc_con_e0.png"
+	SurfaceSkin 0 11 "svfc_con_e1.png"
+	SurfaceSkin 0 12 "svfc_con_e2.png"
+	SurfaceSkin 0 13 "svfc_con_e3.png"
+	SurfaceSkin 0 14 "svfc_con_e4.png"
+	SurfaceSkin 0 15 "svfc_con_b0.png"
+	SurfaceSkin 0 16 "svfc_con_b2.png"
+	SurfaceSkin 0 17 "svfc_con_b3.png"
+	SurfaceSkin 0 18 "svfc_con_b4.png"
+	SurfaceSkin 0 19 "svfc_con_u0.png"
+	SurfaceSkin 0 20 "svfc_con_u1.png"
+	SurfaceSkin 0 21 "svfc_con_u2.png"
+	SurfaceSkin 0 22 "svfc_con_u3.png"
+	SurfaceSkin 0 23 "svfc_con_u4.png"
+	SurfaceSkin 0 24 "svfc_con_d0.png"
+	SurfaceSkin 0 25 "svfc_con_d1.png"
+	SurfaceSkin 0 26 "svfc_con_d2.png"
+	SurfaceSkin 0 27 "svfc_con_d3.png"
+	SurfaceSkin 0 28 "svfc_con_d4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC A 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfcb.obj"
+	SurfaceSkin 0 0 "svfc_win_f3.png"
+	SurfaceSkin 0 1 "svfc_win_w3.png"
+	SurfaceSkin 0 2 "svfc_win_w4.png"
+	SurfaceSkin 0 3 "svfc_win_e3.png"
+	SurfaceSkin 0 4 "svfc_win_e4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC B 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfcc.obj"
+	SurfaceSkin 0 0 "svfc_met_f0.png"
+	SurfaceSkin 0 1 "svfc_met_f1.png"
+	SurfaceSkin 0 2 "svfc_met_f2.png"
+	SurfaceSkin 0 3 "svfc_met_f3.png"
+	SurfaceSkin 0 4 "svfc_met_f4.png"
+	SurfaceSkin 0 5 "svfc_met_w0.png"
+	SurfaceSkin 0 6 "svfc_met_w1.png"
+	SurfaceSkin 0 7 "svfc_met_w2.png"
+	SurfaceSkin 0 8 "svfc_met_w3.png"
+	SurfaceSkin 0 9 "svfc_met_w4.png"
+	SurfaceSkin 0 10 "svfc_met_e0.png"
+	SurfaceSkin 0 11 "svfc_met_e1.png"
+	SurfaceSkin 0 12 "svfc_met_e2.png"
+	SurfaceSkin 0 13 "svfc_met_e3.png"
+	SurfaceSkin 0 14 "svfc_met_e4.png"
+	SurfaceSkin 0 15 "svfc_met_b1.png"
+	SurfaceSkin 0 16 "svfc_met_b2.png"
+	SurfaceSkin 0 17 "svfc_met_b3.png"
+	SurfaceSkin 0 18 "svfc_met_b4.png"
+	SurfaceSkin 0 19 "svfc_met_u0.png"
+	SurfaceSkin 0 20 "svfc_met_u1.png"
+	SurfaceSkin 0 21 "svfc_met_u2.png"
+	SurfaceSkin 0 22 "svfc_met_u3.png"
+	SurfaceSkin 0 23 "svfc_met_u4.png"
+	SurfaceSkin 0 24 "svfc_met_d0.png"
+	SurfaceSkin 0 25 "svfc_met_d1.png"
+	SurfaceSkin 0 26 "svfc_met_d2.png"
+	SurfaceSkin 0 27 "svfc_met_d3.png"
+	SurfaceSkin 0 28 "svfc_met_d4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC C 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfcd.obj"
+	SurfaceSkin 0 0 "svfc_vent_f0.png"
+	SurfaceSkin 0 1 "svfc_vent_f1.png"
+	SurfaceSkin 0 2 "svfc_vent_f2.png"
+	SurfaceSkin 0 3 "svfc_vent_f3.png"
+	SurfaceSkin 0 4 "svfc_vent_f4.png"
+	SurfaceSkin 0 5 "svfc_vent_w3.png"
+	SurfaceSkin 0 6 "svfc_vent_w4.png"
+	SurfaceSkin 0 7 "svfc_vent_e3.png"
+	SurfaceSkin 0 8 "svfc_vent_e4.png"
+	SurfaceSkin 0 9 "svfc_vent_b3.png"
+	SurfaceSkin 0 10 "svfc_vent_b4.png"
+	SurfaceSkin 0 11 "svfc_vent_u3.png"
+	SurfaceSkin 0 12 "svfc_vent_u4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC D 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfce.obj"
+	SurfaceSkin 0 0 "svfc_glass_f0.png"
+	SurfaceSkin 0 1 "svfc_glass_f1.png"
+	SurfaceSkin 0 2 "svfc_glass_f2.png"
+	SurfaceSkin 0 3 "svfc_glass_u0.png"
+	SurfaceSkin 0 4 "svfc_glass_u1.png"
+	SurfaceSkin 0 5 "svfc_glass_u2.png"
+	SurfaceSkin 0 6 "svfc_glass_u3.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC E 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfcf.obj"
+	SurfaceSkin 0 0 "svfc_winn_f3.png"
+	SurfaceSkin 0 1 "svfc_winn_w3.png"
+	SurfaceSkin 0 2 "svfc_winn_w4.png"
+	SurfaceSkin 0 3 "svfc_winn_e3.png"
+	SurfaceSkin 0 4 "svfc_winn_e4.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC F 0 0
+}
+
+Model SurvFacilityPart
+{
+	Path "meshes/facility"
+	Model 0 "svfcg.obj"
+	SurfaceSkin 0 0 "svfc_glassn_f0.png"
+	SurfaceSkin 0 1 "svfc_glassn_f1.png"
+	SurfaceSkin 0 2 "svfc_glassn_f2.png"
+	SurfaceSkin 0 3 "svfc_glassn_u0.png"
+	SurfaceSkin 0 4 "svfc_glassn_u1.png"
+	SurfaceSkin 0 5 "svfc_glassn_u2.png"
+	SurfaceSkin 0 6 "svfc_glassn_u3.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFC G 0 0
+}
+
 Model SurvFallenVentCover
 {
 	Path "meshes/vent_cover"
@@ -2451,6 +2767,126 @@ Model SurvSink
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSK B 0 0
+}
+
+Model SurvSkyRoof
+{
+	Path "meshes/facility"
+	Model 0 "svsra.obj"
+	SurfaceSkin 0 0 "svfc_con_f5.png"
+	SurfaceSkin 0 1 "svfc_con_w5.png"
+	SurfaceSkin 0 2 "svfc_con_e5.png"
+	SurfaceSkin 0 3 "svfc_con_b5.png"
+	SurfaceSkin 0 4 "svfc_con_u5.png"
+	SurfaceSkin 0 5 "svfc_con_d5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR A 0 0
+}
+
+Model SurvSkyRoof
+{
+	Path "meshes/facility"
+	Model 0 "svsrc.obj"
+	SurfaceSkin 0 0 "svfc_met_f5.png"
+	SurfaceSkin 0 1 "svfc_met_w5.png"
+	SurfaceSkin 0 2 "svfc_met_e5.png"
+	SurfaceSkin 0 3 "svfc_met_b5.png"
+	SurfaceSkin 0 4 "svfc_met_u5.png"
+	SurfaceSkin 0 5 "svfc_met_d5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR C 0 0
+}
+
+Model SurvSkyRoof
+{
+	Path "meshes/facility"
+	Model 0 "svsrd.obj"
+	SurfaceSkin 0 0 "svfc_vent_f5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR D 0 0
+}
+
+Model SurvSkyRoof
+{
+	Path "meshes/facility"
+	Model 0 "svsre.obj"
+	SurfaceSkin 0 0 "svfc_glass_u5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR E 0 0
+}
+
+Model SurvSkyRoof
+{
+	Path "meshes/facility"
+	Model 0 "svsrg.obj"
+	SurfaceSkin 0 0 "svfc_glassn_u5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR G 0 0
+}
+
+Model SurvSkyRoofPart
+{
+	Path "meshes/facility"
+	Model 0 "svsra.obj"
+	SurfaceSkin 0 0 "svfc_con_f5.png"
+	SurfaceSkin 0 1 "svfc_con_w5.png"
+	SurfaceSkin 0 2 "svfc_con_e5.png"
+	SurfaceSkin 0 3 "svfc_con_b5.png"
+	SurfaceSkin 0 4 "svfc_con_u5.png"
+	SurfaceSkin 0 5 "svfc_con_d5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR A 0 0
+}
+
+Model SurvSkyRoofPart
+{
+	Path "meshes/facility"
+	Model 0 "svsrc.obj"
+	SurfaceSkin 0 0 "svfc_met_f5.png"
+	SurfaceSkin 0 1 "svfc_met_w5.png"
+	SurfaceSkin 0 2 "svfc_met_e5.png"
+	SurfaceSkin 0 3 "svfc_met_b5.png"
+	SurfaceSkin 0 4 "svfc_met_u5.png"
+	SurfaceSkin 0 5 "svfc_met_d5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR C 0 0
+}
+
+Model SurvSkyRoofPart
+{
+	Path "meshes/facility"
+	Model 0 "svsrd.obj"
+	SurfaceSkin 0 0 "svfc_vent_f5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR D 0 0
+}
+
+Model SurvSkyRoofPart
+{
+	Path "meshes/facility"
+	Model 0 "svsre.obj"
+	SurfaceSkin 0 0 "svfc_glass_u5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR E 0 0
+}
+
+Model SurvSkyRoofPart
+{
+	Path "meshes/facility"
+	Model 0 "svsrg.obj"
+	SurfaceSkin 0 0 "svfc_glassn_u5.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSR G 0 0
 }
 
 Model SurvSwingDoorLeaf

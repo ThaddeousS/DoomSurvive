@@ -280,7 +280,18 @@ object ExplosiveBarrel
 	frame BEXPE { light SURV_BARREL_X2 }
 }
 
-// MAP01 skybox (tools/make_skybox.py): north, east, south, west, top, bottom.
+// MAP01's skybox (tools/make_facility_sky.py): the plain hazy sky with the facility's glazed roof,
+// scaled way up, looming behind the real one. SurvDayNight swaps SVSKYF -> SVSKYFN at night.
+skybox SVSKYF
+{
+	SVYDN SVYDE SVYDS SVYDW SVYDT SVYDB
+}
+skybox SVSKYFN
+{
+	SVYNN SVYNE SVYNS SVYNW SVYNT SVYNB
+}
+
+// The old tiered facility's skybox (tools/make_skybox.py), unused for now: north, east, south, west, top, bottom.
 // SurvDayNight swaps SVSKYD -> SVSKYN at night.
 skybox SVSKYD
 {

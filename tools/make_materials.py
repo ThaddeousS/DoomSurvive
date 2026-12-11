@@ -2,7 +2,7 @@
 
 Run:  python tools/make_materials.py [--only SVLOBBY ...] [--workflow pbr|specular]
 
-For every texture (not the skybox faces SVKD* / SVKN*) it writes, into
+For every texture (not the skies: skybox faces SVKD* / SVKN* / SVYD* / SVYN*, plain SVSKYP*) it writes, into
 materials/<object>/: the same folder as the texture's textures/<object>/ (named after what
 it is for, sprite_dirs.TEXTURE_DIRS), so textures/lobby_wall/svlobby.png gets
 materials/lobby_wall/svlobby_n.png ... (the texture itself stays in textures/, where the
@@ -42,7 +42,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "materials")
 GLDEFS = os.path.join(ROOT, "GLDEFS.txt")
 INCLUDE = '#include "materials/gldefs.txt"'
-SKIP = ("SVKD", "SVKN")             # skybox faces: never lit
+SKIP = ("SVKD", "SVKN", "SVSKYP", "SVYD", "SVYN")   # skybox faces, plain skies: never lit
 
 # name prefix -> (metallic, roughness, normal strength, AO strength, glass?, grout?)
 #   glass: windows (blue-grey, darker than the wall) are smooth
