@@ -238,6 +238,8 @@ class SurvStatusBar : BaseStatusBar
 			let cls = p.HotbarClass(i);
 			let item = cls ? p.FindInventory(cls) : null;
 			bool equipped = item && CPlayer.ReadyWeapon == item;
+			let tool = SurvWeapon(item);
+			if (equipped && tool) equipped = p.SlotUnit(i) == tool.activeUnit;	// the one in hand, of several
 			Fill(Color(170, 20, 18, 14), x, y, HB_SLOT, HB_SLOT, flags);
 			Color edge = equipped ? Color(255, 255, 200, 60) : Color(200, 90, 84, 70);
 			Fill(edge, x, y, HB_SLOT, 1, flags);
@@ -248,6 +250,12 @@ class SurvStatusBar : BaseStatusBar
 			{
 				DrawTexture(SurvInvUtil.IconFor(cls), (x + HB_SLOT / 2., y + HB_SLOT / 2.), flags | DI_ITEM_CENTER,
 					item ? 1.0 : 0.3, (HB_SLOT - 4, HB_SLOT - 4));
+				double w = SurvWear.UnitFraction(item, p.SlotUnit(i));	// a breakable tool's durability
+				if (w >= 0)
+				{
+					Fill(Color(255, 10, 9, 8), x + 2, y + HB_SLOT - 4, HB_SLOT - 4, 2, flags);
+					Fill(SurvWear.BarColor(w), x + 2, y + HB_SLOT - 4, (HB_SLOT - 4) * w, 2, flags);
+				}
 				if (item && !(item is "Weapon"))
 					DrawString(mSmall, FormatNumber(SurvInvUtil.HotbarAmount(p, i)), (x + HB_SLOT - 1, y + HB_SLOT - 5), flags | DI_TEXT_ALIGN_RIGHT,
 						Font.CR_WHITE, scale: (0.5, 0.5));

@@ -10,6 +10,7 @@
 class SurvContainer : Actor
 {
 	mixin SurvBreakable;
+	mixin SurvWearStore;
 
 	const BLOCKS = 16;	// container inventory blocks (2 rows on the loot screen)
 
@@ -148,6 +149,7 @@ class SurvContainer : Actor
 		if (n <= 0) return 0, wanted;
 		RemoveAmount(index, n);
 		p.GiveInventory(cls, n);	// counts as a pickup (recipe unlock rolls)
+		GiveWear(p, cls, n);
 		return n, wanted;
 	}
 
@@ -159,6 +161,7 @@ class SurvContainer : Actor
 		int n = amount <= 0 ? item.Amount : min(amount, item.Amount);
 		n = min(n, RoomFor(cls));
 		if (n <= 0) return 0;
+		KeepWear(p, cls, n);
 		p.TakeInventory(cls, n);
 		int idx = contentClass.Find(cls);
 		if (idx == contentClass.Size())

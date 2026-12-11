@@ -19,7 +19,7 @@ emergency brake), right to the men's and women's restrooms
 Stall partitions are 3D models; blocking lines inside the room (both sides the
 same sector, no textures) give them collision.
 
-All furniture is 3D model props (zscript/survival/lobby.zs, ednums 20060-20065;
+All furniture is 3D model props (zscript/survival/actors/lobby.zs, ednums 20060-20065;
 arg0 picks a variant). The battle came through here: dead monsters, blood, a dead
 marine behind the desk, shot-out ceiling lights. Wall decals come from SurvAftermath.
 

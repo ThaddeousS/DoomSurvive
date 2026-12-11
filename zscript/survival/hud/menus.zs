@@ -22,9 +22,11 @@ class SurvGrid ui
 	Array<bool> disabled;	// drawn with a red overlay
 	Array<bool> dimmed;		// drawn faded (hotbar item you don't have any more)
 	Array<int> ref;			// what the block stands for; meaning set by the menu
+	Array<double> wear;		// a breakable tool's durability (0..1) as a bar; -1 = none
 
 	void Clear()
 	{
+		wear.Clear();
 		icon.Clear();
 		count.Clear();
 		disabled.Clear();
@@ -39,6 +41,22 @@ class SurvGrid ui
 		ref.Push(r);
 		disabled.Push(dis);
 		dimmed.Push(dim);
+		wear.Push(-1);
+	}
+
+	// The block just added shows this durability (SurvWear fraction; -1 = no bar).
+	void SetLastWear(double w) { if (wear.Size()) wear[wear.Size() - 1] = w; }
+
+	// Stored items (a container's or the table's): AddStacks, plus each breakable tool's
+	// durability. The store is a SurvWearStore (SurvContainer or SurvCraftingTable).
+	void AddStoredStacks(Actor store, class<Inventory> cls, int amount, int r)
+	{
+		int first = Size();
+		AddStacks(cls, amount, r);
+		let c = SurvContainer(store);
+		let t = SurvCraftingTable(store);
+		for (int i = first; i < Size(); i++)
+			wear[i] = c ? c.StoredWear(cls, i - first) : t ? t.StoredWear(cls, i - first) : -1.;
 	}
 
 	bool Filled(int idx) { return idx >= 0 && idx < Size() && (!fixedSlots || ref[idx] >= 0); }
@@ -60,9 +78,24 @@ class SurvGrid ui
 	void AddPlayerStacks(Actor owner, class<Inventory> cls, int amount, int r)
 	{
 		int loose = SurvInvUtil.LooseIn(owner, cls, amount);
+		int first = Size();
 		AddStacks(cls, amount - loose, r);
 		TextureID ic = SurvInvUtil.IconFor(cls);
 		for (int i = 0; i < loose; i++) Add(ic, 1, r);
+		// a tool's grid blocks are its units after the ones on the hotbar (SurvWeapon.units)
+		let item = owner.FindInventory(cls);
+		int unit0 = SurvInvUtil.HotbarSlotsFor(owner, cls);
+		for (int i = first; i < Size(); i++) wear[i] = SurvWear.UnitFraction(item, unit0 + i - first);
+	}
+
+	// Which of its kind block idx is, if it's a tool (its index in SurvWeapon.units); -1 else.
+	// The grid's tool blocks come after the hotbar slots holding it, in order.
+	int ToolUnit(Actor owner, class<Inventory> cls, int idx)
+	{
+		if (!(cls is "SurvWeapon") || idx < 0 || idx >= Size()) return -1;
+		int k = 0;
+		for (int i = 0; i < idx; i++) if (ref[i] == ref[idx]) k++;
+		return SurvInvUtil.HotbarSlotsFor(owner, cls) + k;
 	}
 
 	int Size() { return icon.Size(); }
@@ -410,6 +443,13 @@ class SurvGridMenu : GenericMenu
 		screen.DrawText(f, color, offX + x, offY + y, s, DTA_VirtualWidthF, virtW, DTA_VirtualHeightF, virtH, DTA_KeepRatio, true);
 	}
 
+	// A breakable tool's durability: a thin bar, green -> yellow -> red as it wears.
+	void WearBar(double x, double y, double w, double frac)
+	{
+		Rect(x, y, w, 3, Color(10, 9, 8));
+		Rect(x + 0.5, y + 0.5, (w - 1) * frac, 2, SurvWear.BarColor(frac));
+	}
+
 	void Icon(TextureID tex, double x, double y, double box, double alpha = 1.0)
 	{
 		if (!tex.IsValid()) return;
@@ -453,6 +493,7 @@ class SurvGridMenu : GenericMenu
 				bool beingDragged = dragging && gi == dragGrid && idx == dragIndex;
 				Icon(g.icon[idx], x + 4, y + 4, SLOT - 8, (beingDragged || g.dimmed[idx]) ? 0.3 : 1.0);
 				if (g.count[idx] > 1) Text(SmallFont, Font.CR_WHITE, x + SLOT - 2, y + SLOT - 9, String.Format("%d", g.count[idx]), 2);
+				if (g.wear[idx] >= 0) WearBar(x + 3, y + SLOT - 5, SLOT - 6, g.wear[idx]);
 				if (g.disabled[idx]) Rect(x, y, SLOT, SLOT, Color(220, 20, 20), 0.45);
 				if (gi == focus && idx == g.sel) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
 			}
@@ -492,7 +533,9 @@ class SurvGridMenu : GenericMenu
 	void DrawItemDetails(class<Inventory> cls, int amount, double y, String actionText)
 	{
 		let def = GetDefaultByType(cls);
-		Text(SmallFont, Font.CR_GOLD, VW / 2, y, String.Format("%s  x%d", def.GetTag(), amount), 1);
+		// a weapon is one per block: no count (several of a kind are blocks of their own)
+		String head = def is "Weapon" ? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, head, 1);
 		Text(SmallFont, Font.CR_WHITE, VW / 2, y + 11, SurvInvUtil.Describe(def), 1);
 		if (actionText.Length()) Text(SmallFont, Font.CR_GREEN, VW / 2, y + 22, actionText, 1);
 	}
@@ -539,7 +582,8 @@ class SurvInventoryMenu : SurvGridMenu
 			MenuSound("menu/invalid");
 			return;
 		}
-		EventHandler.SendNetworkEvent("surv_hotbar_set:" .. cls.GetClassName(), slot);
+		int unit = g.ToolUnit(players[consoleplayer].mo, cls, invIndex);
+		EventHandler.SendNetworkEvent("surv_hotbar_set:" .. cls.GetClassName(), slot, unit < 0 ? -1 : unit - SurvInvUtil.HotbarSlotsFor(players[consoleplayer].mo, cls));
 		MenuSound("menu/choose");
 	}
 
@@ -564,7 +608,8 @@ class SurvInventoryMenu : SurvGridMenu
 		{
 			let g = grids[0];
 			if (!g.Filled(index)) return;
-			EventHandler.SendNetworkEvent("surv_drop:" .. itemClass[g.ref[index]].GetClassName(), max(1, g.count[index]));
+			let dcls = itemClass[g.ref[index]];
+			EventHandler.SendNetworkEvent("surv_drop:" .. dcls.GetClassName(), max(1, g.count[index]), g.ToolUnit(players[consoleplayer].mo, dcls, index));
 			MenuSound("menu/choose");
 			return;
 		}
@@ -606,6 +651,7 @@ class SurvInventoryMenu : SurvGridMenu
 			if (!cls) { hb.Add(none, 0, -1); continue; }
 			int n = SurvInvUtil.HotbarAmount(pmo, i);
 			hb.Add(SurvInvUtil.IconFor(cls), GetDefaultByType(cls) is "Weapon" ? 0 : n, i, false, n == 0);
+			hb.SetLastWear(SurvWear.UnitFraction(pmo.FindInventory(cls), sp.SlotUnit(i)));
 		}
 	}
 
@@ -625,7 +671,7 @@ class SurvInventoryMenu : SurvGridMenu
 			MenuSound("menu/invalid");
 			return;
 		}
-		EventHandler.SendNetworkEvent("surv_use:" .. def.GetClassName());
+		EventHandler.SendNetworkEvent("surv_use:" .. def.GetClassName(), g.ToolUnit(players[consoleplayer].mo, itemClass[g.ref[index]], index));
 		MenuSound("menu/choose");
 	}
 
@@ -788,7 +834,7 @@ class SurvLootMenu : SurvGridMenu
 		playerClass.Clear();
 		if (c)
 		{
-			for (int i = 0; i < c.contentClass.Size(); i++) cg.AddStacks(c.contentClass[i], c.contentAmount[i], i);
+			for (int i = 0; i < c.contentClass.Size(); i++) cg.AddStoredStacks(c, c.contentClass[i], c.contentAmount[i], i);
 			cg.label = String.Format("%s  (%d / %d)", c.GetTag(), c.BlocksUsed(), SurvContainer.BLOCKS);
 		}
 		Array<Inventory> items;
@@ -807,7 +853,8 @@ class SurvLootMenu : SurvGridMenu
 		let g = grids[gi];
 		if (index < 0 || index >= g.Size()) return;
 		if (gi == 0) EventHandler.SendNetworkEvent("surv_take", g.ref[index], g.count[index]);
-		else EventHandler.SendNetworkEvent("surv_store:" .. GetDefaultByType(playerClass[g.ref[index]]).GetClassName(), g.count[index]);
+		else EventHandler.SendNetworkEvent("surv_store:" .. GetDefaultByType(playerClass[g.ref[index]]).GetClassName(), g.count[index],
+			g.ToolUnit(players[consoleplayer].mo, playerClass[g.ref[index]], index));
 		MenuSound("menu/choose");
 	}
 
@@ -1119,7 +1166,7 @@ class SurvTableMenu : SurvGridMenu
 		TextureID none;
 		if (t)
 		{
-			for (int i = 0; i < t.contentClass.Size(); i++) tg.AddStacks(t.contentClass[i], t.contentAmount[i], i);
+			for (int i = 0; i < t.contentClass.Size(); i++) tg.AddStoredStacks(t, t.contentClass[i], t.contentAmount[i], i);
 			while (tg.Size() < SurvCraftingTable.BLOCKS) tg.Add(none, 0, -1);
 			tg.label = String.Format("On the table  (%d / %d)", t.BlocksUsed(), SurvCraftingTable.BLOCKS);
 			int r, times;
@@ -1164,7 +1211,8 @@ class SurvTableMenu : SurvGridMenu
 		}
 		int n = all ? g.count[index] : 1;
 		if (gi == 0) EventHandler.SendNetworkEvent("surv_table_take", g.ref[index], n);
-		else EventHandler.SendNetworkEvent("surv_table_put:" .. playerClass[g.ref[index]].GetClassName(), n);
+		else EventHandler.SendNetworkEvent("surv_table_put:" .. playerClass[g.ref[index]].GetClassName(), n,
+			g.ToolUnit(players[consoleplayer].mo, playerClass[g.ref[index]], index));
 		MenuSound("menu/choose");
 	}
 

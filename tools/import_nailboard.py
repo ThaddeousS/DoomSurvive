@@ -5,7 +5,7 @@ Pure standard library. Generated with PixelLab edit_image from the wrench's own 
 (references/wrench/v2/ready_tall.png, down_3.png, strike_tall.png, pickup.png): the same
 glove, pose and 160x192 canvas, the wrench swapped for a wooden plank with rusty nails
 through its top end. So the frames line up with the wrench's and SurvNailBoard reuses its
-chop (SurvChopTool) unchanged:
+chop (SurvMeleeWeapon) unchanged:
   ready.png    the board upright, the fist low on it                     -> SVNB A
   down.png     mid chop, the fist higher                                 -> SVNB B
   strike.png   the nailed end forward at the crosshair (foreshortened)   -> SVNB C

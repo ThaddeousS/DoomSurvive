@@ -32,6 +32,13 @@ class SurvEvents : EventHandler
 	// Commands: "netevent surv_drink" etc. (bound in KEYCONF), and the craft menu.
 	// -----------------------------------------------------------------------
 
+	// A store of one tool (surv_store / surv_table_put): the dragged one (its unit) goes.
+	static void PickToolUnit(SurvivorPlayer p, class<Inventory> cls, int unit)
+	{
+		let t = SurvWeapon(p.FindInventory(cls));
+		if (t && unit >= 0) t.MoveUnitToEnd(unit);
+	}
+
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (e.Player < 0 || e.Player >= MAXPLAYERS || !playeringame[e.Player]) return;
@@ -56,17 +63,19 @@ class SurvEvents : EventHandler
 			let c = p.ReachableContainer();
 			if (c) TakeAll(p, c);
 		}
-		else if (e.Name.Left(11) ~== "surv_store:")	// "surv_store:<class>", arg = amount (0 = all)
+		else if (e.Name.Left(11) ~== "surv_store:")	// "surv_store:<class>", args = amount (0 = all), tool unit (-1 = any)
 		{
 			let c = p.ReachableContainer();
 			class<Inventory> cls = e.Name.Mid(11);
 			if (!c || !cls) return;
+			PickToolUnit(p, cls, e.Args[1]);
 			if (c.StoreFrom(p, cls, e.Args[0]) <= 0) p.Notify("\cgThe " .. c.GetTag() .. " is full.");
 		}
-		else if (e.Name.Left(15) ~== "surv_table_put:")	// crafting table: "surv_table_put:<class>", arg = amount
+		else if (e.Name.Left(15) ~== "surv_table_put:")	// crafting table: "surv_table_put:<class>", args = amount, tool unit
 		{
 			let t = p.ReachableTable();
 			class<Inventory> cls = e.Name.Mid(15);
+			if (t && cls) PickToolUnit(p, cls, e.Args[1]);
 			if (t && cls) t.StoreFrom(p, cls, e.Args[0]);
 		}
 		else if (e.Name ~== "surv_table_take")		// args = entry, amount
@@ -95,10 +104,12 @@ class SurvEvents : EventHandler
 			let m = p.ReachableMachine();
 			if (m) m.LearnRequired(p);
 		}
-		else if (e.Name.Left(9) ~== "surv_use:")	// from the inventory screen: "surv_use:<class>"
+		else if (e.Name.Left(9) ~== "surv_use:")	// from the inventory screen: "surv_use:<class>", arg = tool unit (-1 = any)
 		{
 			class<Inventory> cls = e.Name.Mid(9);
 			let item = cls ? p.FindInventory(cls) : null;
+			let tool = SurvWeapon(item);
+			if (tool && e.Args[0] >= 0) tool.activeUnit = clamp(e.Args[0], 0, max(0, tool.Amount - 1));
 			if (item is "Weapon") p.A_SelectWeapon((class<Weapon>)(cls));
 			else if (item && SurvInvUtil.IsUsable(item)) p.UseInventory(item);
 		}
@@ -110,7 +121,7 @@ class SurvEvents : EventHandler
 		{
 			class<Inventory> cls = e.Name.Mid(16);
 			let def = cls ? GetDefaultByType(cls) : null;
-			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls);
+			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls, e.Args[1]);	// arg 2 = which grid block of a tool
 		}
 		else if (e.Name ~== "surv_elevator")			// arg = floor (0 = B1, 1..10)
 		{
@@ -120,7 +131,7 @@ class SurvEvents : EventHandler
 		else if (e.Name.Left(10) ~== "surv_drop:")	// drag off the inventory: "surv_drop:<class>", arg = amount
 		{
 			class<Inventory> cls = e.Name.Mid(10);
-			if (cls) p.DropFromGrid(cls, e.Args[0]);
+			if (cls) p.DropFromGrid(cls, e.Args[0], e.Args[1]);	// arg 2 = tool unit
 		}
 		else if (e.Name.Left(11) ~== "surv_split:")	// right-click a stack: "surv_split:<class>"
 		{

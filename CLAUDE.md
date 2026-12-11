@@ -58,13 +58,18 @@ enemies, basic HUD. Get this fun before expanding.
 zscript.zs              entry point, #includes zscript/survival/*
 zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path the
                         engine also uses (e.g. zscript/events.zs) is a fatal "overriding
-                        core lump" error.
+                        core lump" error. Sorted into world/ (non-interactive map decoration:
+                        lights, plants, effects, wrecks, aftermath), hud/ (HUD, inventory menus
+                        and inventory management), weapons/ and actors/ (props, containers,
+                        machines, items, monsters, portals); the core systems (data, player,
+                        events, daynight, waves) stay at the top. zscript.zs #includes each file
+                        by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
                         Difficulty(map) = MapRating x SkillMultiplier, PickWaveMonster(difficulty)
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water
-  items.zs              SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
+  actors/items.zs       SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
                         (20096, edible, from breaking corpses). Salvage scraps, only from breaking props: SurvElectronicScrap
                         20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
                         20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
@@ -75,8 +80,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         microwave). Their pickups
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
                         rendered from the meshes (make_models.py ensure_sprites); Inventory.Icon = graphics/icons/<SPR>ICON
-  inventory.zs          SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
-  breakable.zs          mixin SurvBreakable, used by SurvContainer and SurvProp: Health, `Drops` ("Class
+  hud/inventory.zs      SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
+  actors/breakable.zs   mixin SurvBreakable, used by SurvContainer and SurvProp: Health, `Drops` ("Class
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
                         DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
@@ -94,7 +99,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
                         MAP02 lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
                         chairs, coffee table, potted plant; MAP02 kitchen counter segments, microwave, table and chairs. Not: kitchen cupboards.
-  containers.zs         SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
+  actors/containers.zs  SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
@@ -103,11 +108,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Corpse (SurvCorpse): SurvDeadMarine's images, arg0 = its variant (Tick shows it, with its scale);
                         breaks into raw meat + its loot, leaves a pile of organs and blood (SVDG A-C, frame = arg0 % GIBS,
                         GIB_SCALE 0.25), misc/gibbed.
-  fortify.zs            SurvBarricadeKit (inventory item) -> SurvBarricade actor
-  placement.zs          SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
+  actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor
+  actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
                         workbench model; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
-  lobby.zs              MAP02 furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
+  actors/lobby.zs       MAP02 furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
                         mouse, its own breakable prop: not solid, NOGRAVITY, placed 8.5 behind its segment's centre
@@ -139,14 +144,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         within NEAR). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  kitchen.zs            MAP02 staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
+  actors/kitchen.zs     MAP02 staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
                         (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
                         (searchable, loot "fridge", searched = door swung open)
-  utility.zs            MAP02 mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
+  actors/utility.zs     MAP02 mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
                         SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (MAP02 duct
                         cover: breakable steel grille, 60 health, scrap 1-2; not solid: the opening's line (arg0 = its id,
@@ -154,7 +159,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         inside the duct facing out, the model (meshes/vent_cover, pivot at its back) draws the
                         grille flush with the wall), SurvFallenVentCover 20105 (a pried-off cover lying on the floor,
                         SVVC E; drawing only)
-  machines.zs           SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
+  actors/machines.zs    SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
                         item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
                         RequiredItem = only that part, drawn ghosted in the empty slot: pointing at the ghost (mouse or
                         keyboard) shows it and its recipe; using the machine (or pointing at the ghost, netevent
@@ -169,13 +174,46 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
-  salvage.zs            SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
+  actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
-  weapons.zs            SurvTool (melee weapon base for tools that get more uses later), SurvChopTool (the
-                        chop swing below, shared; properties SurvChopTool.Damage (fixed damage per hit, no random
+  weapons/              one file per weapon class, each deriving from a shared base (new weapon: a class from
+                        SurvWeapon or SurvMeleeWeapon in weapons/<name>.zs + an #include in zscript.zs after base / melee;
+                        MAPINFO ednum to place it, recipes.txt line to craft it; the how-to is at the top of base.zs):
+                        base.zs = SurvWeapon (: Weapon) + SurvWear + mixin SurvWearStore; melee.zs = SurvMeleeWeapon (:
+                        SurvWeapon: melee flags, swing keys, hit, Damage / Reach); wrench.zs, nailboard.zs (:
+                        SurvMeleeWeapon); pistol.zs = SurvPistol (: SurvWeapon, was DoomWeapon) + SurvPistolChamber.
+                        SurvWeapon (every weapon's base; wear: +SURVWEAPON.BREAKABLE,
+                        SurvWeapon.Durability (starts at its default, 100) and .WearAmount: every hit that lands
+                        takes WearAmount off (Wear()): anything the swing damages (creatures, breakable props and
+                        containers) and any container, breakable or not. SurvMeleeWeapon.A_ChopHit does A_CustomPunch's
+                        work by hand to know: AimLineAttack, LineAttack (its victim out-param; LAF_ISMELEEATTACK)
+                        and a LineTrace with TRF_ALLACTORS from the attack's height (height / 2 + AttackZOffset) for
+                        containers that aren't shootable (they knock, surv/knock, like the breakable ones). At 0 it
+                        breaks: surv/toolbreak, "Your X broke!", the weapon layer goes to its empty Broken state and
+                        DoEffect removes it and PickNewWeapon brings up the next. SurvWear.Fraction / FractionOf /
+                        BarColor: durability as 0..1 for the bars the grids (SurvGrid.wear, SurvGridMenu.WearBar), the
+                        inventory's hotbar row and the HUD hotbar draw under a breakable tool's icon. Dropping keeps
+                        it (same actor); mixin SurvWearStore (SurvContainer, SurvCraftingTable) keeps each stored
+                        tool's durability (KeepWear before it goes in, GiveWear after it comes out, StoredWear for the
+                        grid, PopWear when a broken container spills it; the newest of a class comes out first;
+                        rolled loot is new). The wrench isn't breakable; the nail board is, WearAmount 5 = 20 hits.
+                        Several of one weapon: SurvWeapon and SurvPistol have MaxAmount 999, StackSize 1 for every weapon
+                        (one block each); another one picked up / crafted / taken adds to Amount (HandlePickup).
+                        SurvWeapon.units = each one's durability, laid out like the blocks: the hotbar slots holding it
+                        in slot order (SurvivorPlayer.SlotUnit), then the grid's (SurvGrid.ToolUnit); activeUnit = the
+                        one in hand (ChooseToolFromSlot from UseHotbar / PickWeapon; surv_use arg). Hotbar changes keep
+                        each with its block (ReorderToolUnits: HotbarSet's gridUnit = which grid block moved,
+                        HotbarSwap). The drag netevents name the block's unit (surv_drop / surv_store /
+                        surv_table_put arg 2, surv_hotbar_set arg 2 = grid block) and it goes (MoveUnitToEnd: drops,
+                        stores and TakeInventory take the last unit; CreateTossable hands it to the pickup). One
+                        wearing out with more left (ToolUnitGone): on a slot, the grid's first takes its place, else
+                        the slot empties and the weapon stays up; the HUD frames only the active one's slot gold),
+                        SurvMeleeWeapon (the
+                        chop swing below, shared; properties SurvMeleeWeapon.Damage (fixed damage per hit, no random
                         roll) and .Reach (map units), defaults = the wrench's 12 / 80; virtual
-                        HitSound / WallSound; a subclass gives
+                        HitSound / WallSound; virtual SwingKeys / SwingKey / SwingSoundTic / HitTic = the swing's key
+                        table, default the wrench's CHOP_* keys; a subclass gives
                         its sprite's Ready / Fire / Chop / ChopEnd states, frames A ready / B mid / C strike) and
                         SurvWrench (ednum 20021, slot 1): the starting weapon, held like the pistol (same gloved hand,
                         WeaponScale 0.8 / 0.96). A floating glove (forearm cut square
@@ -185,14 +223,17 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         A_ChopTick: a key table (CHOP_TIC / _FRAME / _X / _Y / _ROT / _SCALE) moves, turns and scales
                         the weapon psprite about its glove (PIVOT_X / _Y): up and back out of view over the top,
                         back over big and close, down to the crosshair (hit at HIT_TIC), drop away, ready rises.
-                        SurvNailBoard (ednum 20115, slot 1, a SurvChopTool): a plank with rusty nails through its
-                        end, swings exactly like the wrench, Damage 24 / Reach 160 (double the wrench's), wooden sounds
+                        SurvNailBoard (ednum 20115, slot 1, a SurvMeleeWeapon): a plank with rusty nails through its
+                        end, the same hand and holding pose as the wrench but its own swing: a side swipe right to
+                        left (SWIPE_* keys: drawn back to the right, A turned -70, sweeps through B to C at the
+                        crosshair, the hit at SWIPE_HIT_TIC, leans left at most +45 so the cut forearm never points
+                        up, off the left edge, ready rises), Damage 24 / Reach 160 (double the wrench's), breakable (WearAmount 5), wooden sounds
                         surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Scrap Metal + 1 Wood Plank (not
                         `table`: learned by putting those on a crafting table, then made anywhere from C; with
                         4+ scrap and 2+ planks on the table the Crafting Table Kit wins, it uses more). Sprites
                         SVNB A-C / SVNP (pickup + icon), cut by tools/import_nailboard.py from PixelLab edit_image
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
-                        git-ignored): same glove, pose and canvas, so the chop keys and pivots fit unchanged
+                        git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
                         SurvPistol (ednum 20095, slot 2; its own DoomWeapon, not a replacement of the engine's
                         Pistol; found loaded): a revolver built from scrap, held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96;
                         the engine scales toward the screen bottom). Fires from a 6-round cylinder, ammo 1 =
@@ -210,14 +251,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         the Flash layer only lights the room: A_MuzzleLight, a short dynamic light, not A_Light1) and SVPG (pickup + icon), cut by
                         tools/import_pistol.py from PixelLab art in references/pistol/ and references/pistol/reload/
                         (git-ignored, local only)
-  monsters.zs           Monsters never drop weapons, only ammo, rarely: SurvZombieMan / SurvChaingunGuy /
+  actors/monsters.zs    Monsters never drop weapons, only ammo, rarely: SurvZombieMan / SurvChaingunGuy /
                         SurvWolfensteinSS (Clip) and SurvShotgunGuy (Shell) replace the engine's to set DropItem
                         (24 / 255, ~9%; a subclass's DropItem replaces the inherited list). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
-  exit.zs               SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
-  door.zs               SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
+  actors/exit.zs        SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
+  actors/door.zs        SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
-  aftermath.zs          SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
+  world/aftermath.zs    SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
                         (unused: no map places them, see Aftermath);
                         SurvDeadMarine (20109): Doom-corpse style, one image always facing the camera (SVDM A-I, frame 0).
                         arg0 = variant 0-8 = position * 3 + skin tone (positions head toward the camera / feet toward it /
@@ -228,7 +269,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvBloodFlesh (20111, a SurvGibbedMarine): scraps of meat and gut in blood (SVBF A-C);
                         replaces Freedoom's pool of blood and flesh (24). SurvBloodPool (20112, SVBP A-C) replaces
                         the pools of blood (79 / 80), SurvBrains (20113, SVBN A-B, arg0 % 2) the pool of brains (81)
-  lights.zs             SurvCeilingLight (ednum 20107): invisible, hangs under the ceiling (DROP 6, at most MAX_HANG 120
+  world/lights.zs       SurvCeilingLight (ednum 20107): invisible, hangs under the ceiling (DROP 6, at most MAX_HANG 120
                         above the floor) with one dynamic point light (radius from its height, max 255). arg0 kind 0
                         fluorescent / 1 red emergency / 2 elevator car; arg1 mode 0 steady / 1 flickering (shot up) /
                         2 off until switched on (SwitchOn(); static SwitchOnIn(sector): the elevator car's lamp when
@@ -242,11 +283,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         directly as OBJ geometry; colours sampled from PixelLab renders in references/lobby_light/pixellab/): A lit,
                         B off, C / D shot up (arg1 MODE_FLICKER: bullet holes, dead LEDs on one side, inner ring askew off two rods) lit / off;
                         the flicker swaps the frames. Not breakable
-  effects.zs            SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks.
+  world/effects.zs      SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), MAP01 stacks.
                         SurvFire (20051, arg0 size 0-2): additive flame particles (SVFLA0), embers, dark smoke,
                         a flickering light (LF_DONTLIGHTACTORS: a model takes the light as a whole, so a fire on a truck
                         would light the entire truck), crackle loop (vile/firecrkl) unless `quiet`
-  vehicles.zs           SurvMilitaryTruck (20080): 224-long cargo truck model (SVTK; arg0 0 burnt, 1 canvas
+  world/vehicles.zs     SurvMilitaryTruck (20080): 224-long cargo truck model (SVTK; arg0 0 burnt, 1 canvas
                         burnt away, 2 on its side; arg1 1 = not burning). Not solid: spawns 3 SurvTruckBlockers
                         (solid, shootable, invulnerable, invisible) along its length, and its own SurvFires
                         at model-space points (ModelPoint). Upright trucks: tailgate down, rear canvas rolled
@@ -258,7 +299,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         intact / damaged / RESTRICTED sign, 9 = end post; post on the actor, fence runs to
                         its right seen from the front) and SurvFenceGate (20084, SVFG: the rammed road gate).
                         Drawing only (NOBLOCKMAP); the map lines under them block
-  nature.zs             MAP01 canyon-floor scatter, 3D models, arg0 = model (frame), angle varies it:
+  world/nature.zs       MAP01 canyon-floor scatter, 3D models, arg0 = model (frame), angle varies it:
                         SurvBoulder 20085 (SVBO, 6 variants, solid; radius/height per variant in RADII/HEIGHTS;
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
@@ -267,7 +308,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light,
                         indoor night emergency red) + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
-  portal.zs             SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
+  actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
                         down). Frames A-I open from a point, J-Q thin shadowed hands reach out of the void; Tick plays
@@ -278,12 +319,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         freezes it and removes it (ClearCounters) once open. Both close at once after (idleLeft 0:
                         no hands idle, the opening backwards) and the portal destroys itself. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
-  menus.zs              SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
+  hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
                         player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details)
-  hud.zs                SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
+  hud/hud.zs            SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
                         ProcessNotify keeps them and DrawPickups shows them (BigFont x PICKUP_SCALE 0.64, gold) at
                         the top centre (PICKUP_Y, or PICKUP_Y_CLOCK below the clock when it's on), newest on top
                         sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX lines, each
@@ -315,7 +356,7 @@ sounds/                 generated sound effects (tools/make_sounds.py, 22050 Hz 
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door creak / locked rattle, generator sparks + looping hum, wall-pipe salvage, portal open / close.
+                        swing door creak / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close.
                         New sound: add it to make_sounds.py, run it, add a line here
 textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
                         facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
@@ -386,6 +427,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   are the real limit.
 - `SurvivorPlayer.CanReceive` refuses any item that doesn't fit (floor pickups, drops,
   transfers, GiveInventory), with a throttled "No room" message.
+- Weapons never stack: one block (or hotbar slot) each (StackSize 1; their details show no "xN"),
+  several of one kind allowed (MaxAmount 999); a second
+  weapon goes through CanReceive like any item (no room = not picked up, its ammo included).
 - Weapon pickups add ammo without going through CanReceive, so ammo can overflow the limit.
 - Dropping: on the inventory screen, a grid block dragged off both grids (not onto the hotbar panel) is
   thrown on the ground (netevent `surv_drop:<class>`, arg amount; `SurvivorPlayer.DropFromGrid` ->
@@ -637,7 +681,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).
-- TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a pistol (SurvPistol, 20095) and a clip lie
+- TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
 

@@ -244,6 +244,22 @@ def nailboard_wall(rng):
     return np.tanh(1.4 * mix(clack, wood, at(scrape, 0.02, dur)))
 
 
+@sound("svtlbrk", "a worn-out tool breaking: wood snapping, splinters, nails clattering down")
+def tool_break(rng):
+    dur = 0.9
+    snap = highpass(noise(rng, dur), 1200) * env_exp(dur, 0.012)
+    crack = modes([260, 610, 1040, 1720], [0.05, 0.04, 0.03, 0.02], [0.6, 0.4, 0.25, 0.15], dur, rng)
+    x = np.zeros(int(dur * RATE))
+    for _ in range(7):                                      # splinters
+        o = rng.uniform(0.01, 0.12)
+        d = rng.uniform(0.02, 0.05)
+        x += at(bandpass(noise(rng, d), 800, 4000, 2) * env_exp(d, 0.01) * rng.uniform(0.2, 0.5), o, dur)
+    for _ in range(4):                                      # nails hitting the floor
+        o = rng.uniform(0.25, 0.6)
+        x += at(modes([rng.uniform(3000, 4500), rng.uniform(5000, 6500)], [0.03, 0.02], [0.25, 0.15], 0.1, rng), o, dur)
+    return np.tanh(1.5 * mix(snap, crack, x))
+
+
 # --- world -------------------------------------------------------------------
 
 @sound("svspk", "electrical spark: crackling zap")

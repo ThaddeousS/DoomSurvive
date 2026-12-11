@@ -113,7 +113,7 @@ class SurvInvUtil
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
 		if (item is "SurvPlaceableItem") return "Put it on the hotbar to place it. Wheel: rotate.";
 		if (item is "Ammo") return "Ammunition.";
-		if (item is "SurvTool") return "Melee weapon / tool.";
+		if (item is "SurvWeapon") return "Melee weapon / tool.";
 		if (item is "Weapon") return "Weapon.";
 		if (item is "Key") return "Opens locked doors.";
 		return "";
@@ -135,6 +135,7 @@ class SurvInvUtil
 		let pl = SurvPlaceableItem(def);
 		if (pl) return max(1, pl.stackSize);
 		if (def is "Ammo") return BIG_STACK;
+		if (def is "Weapon") return 1;		// one block each, however many are held
 		return max(1, def.MaxAmount);
 	}
 

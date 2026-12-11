@@ -93,10 +93,13 @@ class SurvivorPlayer : DoomPlayer
 	// Move a block of `cls` from the inventory grid into the slot (null = move the
 	// slot's contents back into the grid). Whatever the slot held goes back to the
 	// grid; refused if that doesn't fit.
-	void HotbarSet(int slot, class<Inventory> cls)
+	// gridUnit: for a tool, which of its grid blocks moves (0 = the first; -1 = the first).
+	void HotbarSet(int slot, class<Inventory> cls, int gridUnit = -1)
 	{
 		if (slot < 0 || slot >= hotbar.Size()) return;
 		if (cls && SurvInvUtil.GridAmount(self, FindInventory(cls)) <= 0) return;	// nothing in the grid to move
+		Array<Name> oldHot;
+		oldHot.Copy(hotbar);
 		Name old = hotbar[slot];
 		int before = SurvInvUtil.BlocksUsed(self);
 		hotbar[slot] = cls ? cls.GetClassName() : 'None';
@@ -104,7 +107,94 @@ class SurvivorPlayer : DoomPlayer
 		{
 			hotbar[slot] = old;
 			Notify("\cgNo room in your inventory for that.");
+			return;
 		}
+		Array<int> from;
+		for (int i = 0; i < hotbar.Size(); i++) from.Push(i == slot ? -1 : i);
+		ReorderToolUnits(oldHot, from, cls, gridUnit);
+	}
+
+	// Keeps each tool's units (SurvWeapon.units) with their blocks after the hotbar changed:
+	// from[s] = the old slot whose content is now in slot s, -1 = it came from the grid
+	// (the pickClass tool's grid block pickUnit, else the first grid one). A tool that left
+	// a slot goes to the front of the grid.
+	void ReorderToolUnits(Array<Name> oldHot, Array<int> from, class<Inventory> pickClass = null, int pickUnit = -1)
+	{
+		for (let it = Inv; it; it = it.Inv)
+		{
+			let t = SurvWeapon(it);
+			if (!t) continue;
+			t.SyncUnits();
+			Name cn = t.GetClassName();
+			int n = t.units.Size();
+			Array<int> oldSlots;
+			for (int s = 0; s < oldHot.Size(); s++) if (oldHot[s] == cn) oldSlots.Push(s);
+			int h0 = min(oldSlots.Size(), n);
+			Array<bool> used;
+			for (int i = 0; i < n; i++) used.Push(false);
+			Array<int> perm;
+			for (int s = 0; s < hotbar.Size() && perm.Size() < n; s++)
+			{
+				if (hotbar[s] != cn) continue;
+				int k = -1;
+				int src = from[s];
+				if (src >= 0 && src < oldHot.Size() && oldHot[src] == cn) k = oldSlots.Find(src);
+				if (k < 0 || k >= h0 || used[k])
+				{
+					// from the grid: the chosen block, else the first one left
+					k = (t.GetClass() == pickClass && pickUnit >= 0) ? h0 + pickUnit : h0;
+					if (k >= n || used[k]) { k = h0; while (k < n && used[k]) k++; }
+					if (k >= n) { k = 0; while (k < n && used[k]) k++; }
+				}
+				if (k >= n) break;
+				perm.Push(k);
+				used[k] = true;
+			}
+			for (int i = 0; i < n; i++) if (!used[i]) perm.Push(i);	// released slots' first, then the grid
+			t.Permute(perm);
+		}
+	}
+
+	// Tool t's unit k wore out (more of them left): it's gone. On a hotbar slot, the first
+	// one from the grid takes its place, or with none there the slot empties.
+	void ToolUnitGone(SurvWeapon t, int k)
+	{
+		t.SyncUnits();
+		Name cn = t.GetClassName();
+		Array<int> slots;
+		for (int s = 0; s < hotbar.Size(); s++) if (hotbar[s] == cn) slots.Push(s);
+		int h = min(slots.Size(), t.units.Size());
+		if (k < h && t.units.Size() > h)
+		{
+			t.units[k] = t.units[h];		// the grid's first fills the slot
+			t.units.Delete(h);
+		}
+		else
+		{
+			if (k < h) hotbar[slots[k]] = 'None';
+			t.units.Delete(k);
+			if (k < h || k >= t.units.Size()) t.activeUnit = 0;
+		}
+		t.Amount--;
+		t.SyncUnits();
+	}
+
+	// Which of its kind a hotbar slot's tool is (its index in SurvWeapon.units).
+	clearscope int SlotUnit(int slot) const
+	{
+		let cls = HotbarClass(slot);
+		if (!cls) return -1;
+		int k = 0;
+		for (int i = 0; i < slot; i++) if (HotbarClass(i) == cls) k++;
+		return k;
+	}
+
+	// The tool chosen from a hotbar slot is the one in hand.
+	void ChooseToolFromSlot(int slot)
+	{
+		let cls = HotbarClass(slot);
+		let t = cls ? SurvWeapon(FindInventory(cls)) : null;
+		if (t) t.activeUnit = clamp(SlotUnit(slot), 0, max(0, t.Amount - 1));
 	}
 
 	// Slots whose item ran out (eaten, crafted with, stored) become empty.
@@ -123,10 +213,13 @@ class SurvivorPlayer : DoomPlayer
 	// out between that many piles (a block of bullets).
 	const MAX_DROP_PILES = 20;
 
-	void DropFromGrid(class<Inventory> cls, int amount)
+	// unit: for a tool, which of its kind (SurvWeapon.units) the dragged block is: it goes.
+	void DropFromGrid(class<Inventory> cls, int amount, int unit = -1)
 	{
 		let item = FindInventory(cls);
 		if (!item || !SurvInvUtil.IsShown(item)) return;
+		let tool = SurvWeapon(item);
+		if (tool && unit >= 0) tool.MoveUnitToEnd(unit);
 		int n = min(amount, SurvInvUtil.GridAmount(self, item));
 		if (n <= 0) return;
 		if (placingItem == cls.GetClassName() && item.Amount <= n) StopPlacing();
@@ -230,9 +323,14 @@ class SurvivorPlayer : DoomPlayer
 	void HotbarSwap(int a, int b)
 	{
 		if (a < 0 || b < 0 || a >= hotbar.Size() || b >= hotbar.Size()) return;
+		Array<Name> oldHot;
+		oldHot.Copy(hotbar);
 		Name t = hotbar[a];
 		hotbar[a] = hotbar[b];
 		hotbar[b] = t;
+		Array<int> from;
+		for (int i = 0; i < hotbar.Size(); i++) from.Push(i == a ? b : i == b ? a : i);
+		ReorderToolUnits(oldHot, from);
 	}
 
 	// Key 1-9 / clicking a hotbar slot: select the weapon or use the item.
@@ -253,7 +351,11 @@ class SurvivorPlayer : DoomPlayer
 			Notify("You don't have " .. GetDefaultByType(cls).GetTag() .. ".");
 			return;
 		}
-		if (item is "Weapon") A_SelectWeapon((class<Weapon>)(cls));
+		if (item is "Weapon")
+		{
+			ChooseToolFromSlot(slot);
+			A_SelectWeapon((class<Weapon>)(cls));
+		}
 		else if (SurvInvUtil.IsUsable(item)) UseInventory(item);
 	}
 
@@ -269,6 +371,7 @@ class SurvivorPlayer : DoomPlayer
 			if (w)
 			{
 				StopPlacing();
+				ChooseToolFromSlot(slot - 1);
 				return w;
 			}
 			EventHandler.SendNetworkEvent("surv_slot", slot);
@@ -281,7 +384,6 @@ class SurvivorPlayer : DoomPlayer
 	{
 		if (!Super.CanReceive(item)) return false;
 		if (!player || player.mo != self || !SurvInvUtil.IsShown(item)) return true;
-		if (item is "Weapon" && FindInventory(item.GetClass())) return true;	// a second copy only gives ammo
 		if (SurvInvUtil.PlayerRoomFor(self, (class<Inventory>)(item.GetClass())) >= item.Amount) return true;
 		if (level.time >= nextFullMessage)
 		{

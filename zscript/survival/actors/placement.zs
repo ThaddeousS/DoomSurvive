@@ -89,6 +89,8 @@ class SurvCraftingTableGhost : SurvPlaceGhost
 // table. Recipes marked "table" in recipes.txt are only made here.
 class SurvCraftingTable : Actor
 {
+	mixin SurvWearStore;
+
 	const BLOCKS = 8;
 
 	Array<class<Inventory> > contentClass;
@@ -164,6 +166,7 @@ class SurvCraftingTable : Actor
 			p.Notify("\cgThe crafting table is full.");
 			return 0;
 		}
+		KeepWear(p, cls, n);
 		p.TakeInventory(cls, n);
 		int idx = contentClass.Find(cls);
 		if (idx == contentClass.Size())
@@ -195,6 +198,7 @@ class SurvCraftingTable : Actor
 			contentAmount.Delete(index);
 		}
 		p.GiveInventory(cls, n);
+		GiveWear(p, cls, n);
 		Discover(p);
 		return n;
 	}
