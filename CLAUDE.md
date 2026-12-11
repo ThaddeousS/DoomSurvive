@@ -442,7 +442,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
                         build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
-                        tools/; dry run unless --apply), make_materials.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
+                        tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
+                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
                         (pure-stdlib Python, except make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_map01.py): numpy + scipy; build_ipk3.py leaves them out)
@@ -867,7 +868,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   instead of jumping around), `ghost=(r, g, b)` (placement ghost). Register the builder in MODELS; add the sprite prefix
   to sprite_dirs.py DIRS (ITEM_DIRS for an item pickup).
 - Brightmaps come from `Surface(glow=True)`, specular from `Surface.spec` (default guessed from the colour),
-  normals from `Surface.height` (default the texel brightness).
+  normals from `Surface.height` (default the texel brightness). A _b brightmap is only written when something
+  glows (`write_brightmap`; an all-black one is never loaded, the material names a brightmap only with lit texels);
+  a missing one reads as black (`read_brightmap`, e.g. for `cracks`).
 - **The 1.2 stretch stays**: every MODELDEF block is `Scale 1 1 1.2` (+ AngleOffset 90). Sprites draw 1.2x
   tall in the engine, OBJ models don't; the older models (first built as voxel models, then converted and
   baked into map units) were made to match their voxel / sprite look, so every model, new ones too, gets the
@@ -897,6 +900,13 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `uzdoom.exe -iwad dist/aftermath.ipk3` (VS Code task "Build + Run Standalone"). The package = the mod
   folder minus dev files (tools/, references/, CLAUDE.md, README.md, *.py) + standalone/ at its root
   + `freedoom-assets.wad` + `licenses/freedoom-*.txt`.
+- Before packaging, build_ipk3.py runs `tools/clean_meshes.py` (`clean(apply=True)`): it **deletes** from the
+  working tree every image / mesh file under meshes/ (and its subfolders) the game doesn't use. Used = what
+  MODELDEF.txt loads (each block's Path + Model / Skin / SurfaceSkin files), the maps meshes/gldefs.txt gives those
+  skins, and any meshes/ path named in another game text file (.txt / .zs ...). Other files (tool data such as the
+  facility's .skins sidecars) stay. If it deleted anything it reruns `make_models.py --defs-only` so gldefs.txt
+  names no deleted file. `python tools/clean_meshes.py` alone is a dry run (lists them; `--apply` deletes). Deleted
+  git-tracked files come back from git; untracked ones only by rerunning their generator.
 - Freedoom 0.13.0 lives in `D:\Freedoom` (freedoom2.wad, COPYING.txt, CREDITS*.txt); override with the
   FREEDOOM_WAD env var. build_ipk3.py embeds it as a PWAD minus its maps, DEHACKED, demos, ENDOOM,
   DBIGFONT, and **minus any lump name we provide ourselves**: an embedded wad mounts after the package and
