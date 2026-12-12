@@ -361,8 +361,8 @@ class SurvCorpse : SurvContainer
 		Stop;
 	}
 
-	const GIBS = 3;			// SVDG A-C (tools/make_gibbed_marine.py)
-	const GIB_SCALE = 0.25;	// drawn at 4 pixels per map unit (the dead marines' resolution)
+	const GIBS = 3;			// SVDG A-C (tools/import_gibbed_marine.py)
+	const GIB_SCALE = 0.38;	// map units per pixel, the dead marines' (tools/import_gibbed_marine.py PIXEL)
 
 	override void Tick()
 	{

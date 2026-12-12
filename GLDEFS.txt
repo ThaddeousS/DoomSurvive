@@ -130,8 +130,6 @@ flickerlight SURV_ZOMBIEFIRE
 	chance 0.6
 	offset 0 40 0
 }
-object ZombieMan { frame POSSF { light SURV_ZOMBIEFIRE } }
-object SurvZombieMan { frame POSSF { light SURV_ZOMBIEFIRE } }
 object ShotgunGuy { frame SPOSF { light SURV_ZOMBIEFIRE } }
 object SurvShotgunGuy { frame SPOSF { light SURV_ZOMBIEFIRE } }
 object ChaingunGuy

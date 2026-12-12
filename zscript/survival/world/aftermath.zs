@@ -238,7 +238,7 @@ class SurvDeadMarine : Actor
 }
 
 // A marine hacked apart: a pile of organs and blood (the same images a broken SurvCorpse
-// leaves: SVDG A-C, tools/make_gibbed_marine.py). arg0 picks the pile (% GIBS). Drawing only;
+// leaves: SVDG A-C, tools/import_gibbed_marine.py). arg0 picks the pile (% GIBS). Drawing only;
 // replaces the Freedoom gibbed-marine things (Doom 10 / 12) in our maps.
 class SurvGibbedMarine : Actor
 {
@@ -267,7 +267,7 @@ class SurvGibbedMarine : Actor
 }
 
 // A pool of blood and flesh: torn scraps of meat and gut lying in blood (SVBF A-C,
-// tools/make_gibbed_marine.py, same look and scale as the organ piles). arg0 picks one (% 3).
+// tools/import_gibbed_marine.py, same look and scale as the organ piles). arg0 picks one (% 3).
 // Drawing only; replaces Freedoom's pool of blood and flesh (Doom 24) in our maps.
 class SurvBloodFlesh : SurvGibbedMarine
 {

@@ -14,6 +14,8 @@ floor_rest.png's pixels, all share one canvas and one palette, so nothing else m
 
 LEG_SQUASH shortens everything below the belt a little, so that his heels end about level with his
 hands. Colours: the cloth toward navy, the beret toward rust (tone()).
+The claw scratches and bites are the lying marines' (import_dead_marine.py), at fixed spots (WOUNDS), the
+same in every frame.
 grAb at the bottom, under his belt buckle.
 
 Usage: python tools/import_seated_marine.py
@@ -21,6 +23,7 @@ Usage: python tools/import_seated_marine.py
 import colorsys
 import math
 import os
+import random
 
 import numpy as np
 from scipy import ndimage
@@ -35,6 +38,10 @@ BELT = 480                              # source row below which LEG_SQUASH appl
 LEG_SQUASH = 0.85
 CENTRE = 580                            # source column of the belt buckle: grAb x
 COLOURS = 32
+# his wounds, as sprite pixels of frame A: spots the moving arm and head never cover, off the dark cloth
+WOUNDS = [("scratch", 97, 45), ("scratch", 76, 52), ("bite", 59, 80), ("bite", 87, 77)]
+WOUND_SIZE = 1.41                       # the lying marines' (import_dead_marine: their width / 112)
+WOUND_SEED = 7
 # source pixels that come from the arm's picture instead of floor_rest.png (down to the belt) ...
 ARM_LOW = [(60, 330), (330, 180), (440, 215), (425, 440), (430, 700), (60, 700)]
 ARM_HIGH = [(60, 100), (440, 100), (440, 215), (450, 440), (430, 700), (60, 700)]
@@ -197,6 +204,20 @@ def palette(colours, n):
     return cs.round()
 
 
+def wound(q, solid):
+    """Frame A with the lying marines' claw scratches and bites (import_dead_marine.py) on it."""
+    import import_dead_marine as marks                      # here: it imports this module
+    rng = random.Random(WOUND_SEED)
+    img = [[tuple(int(v) for v in c) + (255,) for c in row] for row in q]
+    body = {(int(x), int(y)) for y, x in zip(*np.nonzero(solid))}
+    for kind, x, y in WOUNDS:
+        getattr(marks, kind)(img, body, x, y, rng, WOUND_SIZE)
+        for yy in range(y + 3, y + 3 + rng.randint(3, 6)):  # a little bleeds down
+            if (x, yy) in body:
+                img[yy][x] = marks.mix(img[yy][x], marks.blood(rng.uniform(0.2, 0.5)), 0.65)
+    return np.array(img)[..., :3]
+
+
 def flash_image(size, seed):
     """A yellow muzzle flash (2 * size + 1 pixels square, drawn additive): a ragged star, pale in the middle."""
     spikes = [1.0, 0.55, 0.8, 0.5, 0.95, 0.6, 0.75, 0.45]
@@ -234,8 +255,11 @@ def main():
         small.append((paint(rgb, solid, kind), solid))
     cs = palette(np.concatenate([p[s] for p, s in small]), COLOURS)
     grab = round((CENTRE - x0) / STEP)
-    for letter, (p, s) in zip("ABCDE", small):
-        q = cs[((p[..., None, :] - cs) ** 2).sum(-1).argmin(-1)].astype(int)
+    plain = [cs[((p[..., None, :] - cs) ** 2).sum(-1).argmin(-1)].astype(int) for p, _ in small]
+    hurt = wound(plain[0], small[0][1])
+    for letter, (p, s), q in zip("ABCDE", small, plain):
+        # every frame gets frame A's wounds, wherever it shows the same part of him
+        q = np.where((np.abs(q - plain[0]).max(-1) < 40)[..., None] & (hurt != plain[0]).any(-1)[..., None], hurt, q)
         img = [[tuple(int(v) for v in q[y, x]) + (255,) if s[y, x] else (0, 0, 0, 0) for x in range(w)] for y in range(h)]
         write_png(sprite_path("SVMY%s0" % letter), img, alpha=True, grab=(grab, h))
         print("SVMY%s0  %dx%d" % (letter, w, h))

@@ -55,7 +55,9 @@ no_waves      MAP01          // the canyon outside the facility: safe, day and n
 tier_up    0.25
 tier_down  0.8
 
-monster ZombieMan     1  60
+monster SurvZombieShambler  1  20     // our zombies (actors/zombies.zs), melee only
+monster SurvZombieLimper    1  20
+monster SurvZombieStalker   1  20
 monster DoomImp       1  40
 monster ShotgunGuy    2  30
 monster LostSoul      2  10

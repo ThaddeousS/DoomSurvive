@@ -1,6 +1,6 @@
 // The seated marine's cutscene: the first time the player walks from MAP01 into MAP02 and it is
-// night. The first wave comes (SurvWaves.SpawnWave hands it over: WaveCame), WAVE_DELAY tics later
-// (its portals have closed) the world freezes (level.setFrozen), the camera flies from the player's
+// night. The first wave comes (SurvWaves.SpawnWave hands it over: WaveCame), at least WAVE_DELAY tics later,
+// once its portals have closed (zombies take their time climbing out), the world freezes (level.setFrozen), the camera flies from the player's
 // eyes to the seated marine, he raises his pistol, fires SHOTS times at the creatures behind the
 // camera (a yellow flash each), every creature of that wave falls dead and the camera flies back.
 // Then the screen fades to black, and in the dark (Morning) the clock goes on to MORNING_HOUR, the
@@ -92,8 +92,23 @@ class SurvMarineScene : EventHandler
 
 	override void WorldTick()
 	{
-		if (delay > 0 && --delay == 0) Begin();
+		if (delay > 1 || (delay == 1 && !PortalsOpen()))
+		{
+			if (--delay == 0) Begin();
+		}
 		else if (tic >= 0) Step();
+	}
+
+	// Creatures still on their way out (or their portals still closing)?
+	static bool PortalsOpen()
+	{
+		let it = ThinkerIterator.Create("SurvPortal");
+		SurvPortal p;
+		while ((p = SurvPortal(it.Next())) != null)
+		{
+			if (p.fromCode) return true;
+		}
+		return false;
 	}
 
 	void Begin()

@@ -12,6 +12,9 @@
 // (waves.zs) spawn it with Bring (a creature comes out once it's open) or Take (dawn:
 // the creature, living or dead, goes into it); either way it closes right after (the
 // opening played backwards) and removes itself.
+//
+// A creature with a Rise state (the zombies) doesn't just appear out of a floor portal: it climbs out
+// (PH_RISING), and the portal stays open under it until it has. Dawn coming meanwhile, it sinks back.
 class SurvPortal : Actor
 {
 	enum ESurface { SURF_STAND, SURF_WALL, SURF_FLOOR, SURF_CEILING }
@@ -24,15 +27,18 @@ class SurvPortal : Actor
 	const UPRIGHT_W = 160;		// sprite sizes in pixels (import_portal.py)
 	const UPRIGHT_H = 225;
 	const FLAT_W = 188;
+	const BEHIND = 2.0;		// drawn this far behind a creature climbing out
+	const SINK_TICS = 2;		// per frame of one sinking back in
 	const LIGHT_RADIUS = 96;	// open, at BASE_SCALE
 
-	enum EPhase { PH_OPENING, PH_IDLE, PH_CLOSING }
+	enum EPhase { PH_OPENING, PH_IDLE, PH_RISING, PH_CLOSING }
 
 	int surface;
 	int phase;
 	int t;			// tics in this phase
 	int idleLeft;		// tics to idle once open; -1 = forever
 	Actor cargo;		// the creature it brings or takes
+	Vector3 home;		// where it opened (it shifts a little under a climbing creature)
 	bool taking;		// true = cargo goes in (dawn), false = comes out
 
 	Default
@@ -164,7 +170,8 @@ class SurvPortal : Actor
 			{
 				Opened();
 				t = 0;
-				if (idleLeft == 0) StartClosing();	// brought / took its creature: close at once
+				if (phase == PH_RISING) {}		// stays open under it
+				else if (idleLeft == 0) StartClosing();	// brought / took its creature: close at once
 				else phase = PH_IDLE;
 			}
 		}
@@ -173,6 +180,15 @@ class SurvPortal : Actor
 			int k = (t / IDLE_TICS) % (2 * (LAST_FRAME - OPEN_FRAME));
 			f = k <= LAST_FRAME - OPEN_FRAME ? OPEN_FRAME + k : 2 * LAST_FRAME - OPEN_FRAME - k;
 			if (idleLeft >= 0 && t >= idleLeft && f == OPEN_FRAME)
+			{
+				StartClosing();
+				t = 0;
+			}
+		}
+		else if (phase == PH_RISING)
+		{
+			f = OPEN_FRAME;
+			if (!Rising())
 			{
 				StartClosing();
 				t = 0;
@@ -190,6 +206,47 @@ class SurvPortal : Actor
 		}
 		frame = f;
 		UpdateLight(f);
+	}
+
+	// The creature is climbing out; false once it's done (out, dead, or sunk back in).
+	bool Rising()
+	{
+		State rise = cargo ? cargo.FindState("Rise") : null;
+		if (!cargo || cargo.health <= 0)
+		{
+			cargo = null;
+			return false;
+		}
+		if (taking)		// dawn: back down the way it came, frame by frame
+		{
+			if (!cargo.bDormant)
+			{
+				cargo.Deactivate(null);
+				cargo.bShootable = false;
+				if (!cargo.InStateSequence(cargo.CurState, rise)) cargo.SetState(rise);
+				cargo.tics = -1;
+			}
+			if (t % SINK_TICS) return true;
+			if (cargo.frame > 0)
+			{
+				cargo.frame--;
+				return true;
+			}
+			cargo.ClearCounters();
+			cargo.Destroy();
+			cargo = null;
+			return false;
+		}
+		if (!cargo.InStateSequence(cargo.CurState, rise))
+		{
+			SurvWaves.Awaken(cargo);
+			cargo = null;
+			return false;
+		}
+		// behind it as the nearest player sees it, or the two would be drawn at the same depth
+		let prey = SurvWaves.ClosestPlayer(cargo);
+		if (prey) SetOrigin(home + (Actor.AngleToVector(prey.AngleTo(cargo), BEHIND), 0), true);
+		return true;
 	}
 
 	// Closing = the opening frames backwards (I -> A), then the portal removes itself.
@@ -214,6 +271,15 @@ class SurvPortal : Actor
 			cargo.bInvisible = def.bInvisible;
 			cargo.bShootable = def.bShootable;
 			if (cargo.health > 0) cargo.Activate(null);
+			State rise = surface == SURF_FLOOR && cargo.health > 0 ? cargo.FindState("Rise") : null;
+			if (rise)
+			{
+				cargo.target = SurvWaves.ClosestPlayer(cargo);
+				cargo.SetState(rise);
+				home = pos;
+				phase = PH_RISING;
+				return;			// still its cargo, until it's out
+			}
 			SurvWaves.Awaken(cargo);
 		}
 		cargo = null;

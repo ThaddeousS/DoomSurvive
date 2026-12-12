@@ -348,7 +348,7 @@ class SurvData : StaticEventHandler
 		if (waveMonsters.Size() == 0)
 		{
 			let m = new("SurvWaveMonster");
-			m.cls = "ZombieMan";
+			m.cls = "SurvZombieShambler";
 			m.tier = 1;
 			m.weight = 1;
 			waveMonsters.Push(m);

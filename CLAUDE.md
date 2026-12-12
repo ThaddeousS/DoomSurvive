@@ -122,7 +122,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Breakable (breakable.zs): breaking also spills the contents (rolled first if never searched).
                         Corpse (SurvCorpse): SurvDeadMarine's images, arg0 = its variant (Tick shows it, with its scale);
                         breaks into raw meat + its loot, leaves a pile of organs and blood (SVDG A-C, frame = arg0 % GIBS,
-                        GIB_SCALE 0.25), misc/gibbed.
+                        GIB_SCALE 0.38), misc/gibbed.
   actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor
   actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
@@ -267,9 +267,16 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         the Flash layer only lights the room: A_MuzzleLight, a short dynamic light, not A_Light1) and SVPG (pickup + icon), cut by
                         tools/import_pistol.py from PixelLab art in references/pistol/ and references/pistol/reload/
                         (git-ignored, local only)
-  actors/monsters.zs    Monsters never drop weapons, only ammo, rarely: SurvZombieMan / SurvChaingunGuy /
-                        SurvWolfensteinSS (Clip) and SurvShotgunGuy (Shell) replace the engine's to set DropItem
-                        (24 / 255, ~9%; a subclass's DropItem replaces the inherited list). Reaches map things and
+  actors/zombies.zs     Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
+                        Scale 0.38; Claw(low, high) = the hit, Lunge(speed)) and its three versions, one man in different rags, each with its
+                        own gait, idle and attack: SurvZombieShambler (torn undershirt, slow lurch, one-arm overhand claw 6-12;
+                        `replaces ZombieMan`), SurvZombieLimper (half a jacket, drags a stiff leg, two-arm lunge 5-11), SurvZombieStalker
+                        (bare chest, low and quick, springs 4-8). waves.txt: tier 1, weight 20 each. Walking: A_Chase every 2-3 tics with a small Speed
+                        matched to the step length. Out of a floor portal they climb (Rise state: ClimbStart, ClimbExposed = can be hit from here on,
+                        ClimbUp, ClimbEnd; killed before ClimbUp they crumple: LowDeath). Sprites: see "Zombie sprites". Sounds are still Freedoom's grunt/* and imp/melee
+  actors/monsters.zs    No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
+                        crafted (recipes.txt Clip / Shell). SurvShotgunGuy / SurvChaingunGuy / SurvWolfensteinSS replace
+                        the engine's just to empty the drop list (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
   actors/npc.zs         People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
@@ -361,7 +368,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         restores the view and only then spawns the first-steps hint (ShowHint). SurvIntro.Playing()
                         (clearscope) = it is running
   marinescene.zs        SurvMarineScene (event handler): the seated marine's cutscene. The first load of MAP02, coming from MAP01
-                        (SurvivorPlayer.cameFrom, set in PreTravelled) at night: WAVE_DELAY tics after the first wave (SpawnWave -> WaveCame) the
+                        (SurvivorPlayer.cameFrom, set in PreTravelled) at night: at least WAVE_DELAY tics after the first wave (SpawnWave -> WaveCame), once every portal has closed (PortalsOpen: zombies climb out slowly), the
                         world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
                         he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
                         SVMQ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
@@ -380,7 +387,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         rising drone, a burst as it opens) / surv/portalclose (svptlcl: sucked back in, implosion pop). Map-placed: opens and stays open. Bring(mo, surf, pos) holds
                         a creature (dormant, invisible, unshootable) and lets it out awake once open; Take(mo, ...)
                         freezes it and removes it (ClearCounters) once open. Both close at once after (idleLeft 0:
-                        no hands idle, the opening backwards) and the portal destroys itself. ScaleFor sizes
+                        no hands idle, the opening backwards) and the portal destroys itself.
+                        A creature with a Rise state (any class can have one) climbs out of a floor portal instead of appearing: PH_RISING
+                        keeps the portal open, BEHIND units behind it as the nearest player sees it, until it leaves that state (then
+                        Awaken) or dies; taken at dawn meanwhile, it sinks back (its Rise frames backwards). Wall portals: no climb. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
   actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: MAP01's first load, not a save /
                         hub return) spawns SurvSearchHint once the opening cutscene (intro.zs) ends (dev runs: after the
@@ -546,7 +556,7 @@ meshes/<object>/        every 3D model, one folder per object like sprites/: <sp
 MODELDEF.txt            generated by make_models.py from the meshes on disk: every <spr><frame>.obj for every class
                         whose states use that sprite. Don't edit by hand
 GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, elevator display / buttons, and the
-                        Freedoom stand-ins (TechLamp, Column, zombie gunfire, fireballs, lost soul, teleport fog,
+                        Freedoom stand-ins (TechLamp, Column, shotgun / chaingun guys' gunfire, fireballs, lost soul, teleport fog,
                         barrel blast: the game lights them itself, no engine add-on package needed; every light
                         `attenuate 1`, so normal maps shade it);
                         skyboxes SVSKYF / SVSKYFN (MAP01: the giant facility roof) and SVSKYD / SVSKYN (unused)
@@ -555,12 +565,12 @@ maps/MAP02.wad          the reception / lobby inside the entrance, generated by 
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_map01.py,
                         build_map02.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, import_seated_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, make_zombies.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
-                        (pure-stdlib Python, except import_seated_marine.py, import_dead_marine.py, make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
+                        (pure-stdlib Python, except make_zombies.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_map01.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
                         build_ipk3.py leaves them out)
 ```
@@ -990,22 +1000,32 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   TEST_BED cycle their pile 0-2); pools of blood and flesh are SurvBloodFlesh (20111, SVBF A-C, from the same
   generator), pools of blood SurvBloodPool (20112, SVBP A-C), pools of brains SurvBrains (20113, SVBN A-B). No map
   places any Freedoom gore thing (10, 12, 24, 79, 80, 81) any more; our builders cycle each one's image via arg0.
-  The hacked-apart corpse (SurvCorpse's Broken state, SVDG A-C) is drawn locally, not by PixelLab (it's all
-  gore): tools/make_gibbed_marine.py builds three piles (fixed seeds) of shaded pieces in a depth buffer (lumps:
-  liver, lung, stomach, heart; gut tubes; rib ends; scraps of fatigue / vest) with the corpses' near-black
-  outline, light from the upper left, Freedoom blood smeared on and running down, and a thin blood sliver on the
-  floor line (same floor-level view). 4 px per map unit (RES 2; G scales the pile), grAb at the bottom. It also draws
-  SVBF A-C (build_pool: a few meat / gut scraps and a rib in a wider blood sliver), SVBP A-C (a plain blood
-  sliver with wet shine) and SVBN A-B (build_brains: a brain lump with grooved folds, bits, a skull chip).
+  The hacked-apart corpse (SurvCorpse's Broken state, SVDG A-C) and the other gore: tools/import_gibbed_marine.py (numpy + scipy)
+  builds them from references/marine/gore/*.png (git-ignored), cut-outs made with Z-Image Turbo in the local ComfyUI
+  (image-to-image, denoise 0.75-0.85, over the first script-drawn sprites; described as film-prop offal seen from floor level, with scraps of
+  the marines' navy cloth, vest and steel plate in the piles), in the marines' pixel size (PIXEL 0.38 = SurvCorpse.GIB_SCALE), outline
+  and sharpening. SPRITES gives each one's source and width in map units. It draws the blood on the floor itself (pool():
+  a thin ragged sliver along the floor line, Freedoom's blood colours). grAb at the bottom. SVBF A-C = scraps of meat and gut,
+  SVBN A-B = brains, SVBP A-C = the sliver alone with a wet shine.
 - Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc.zs, Scale 0.38, Height 36): tools/import_seated_marine.py
   (numpy + scipy) from references/marine/seated/ (git-ignored): floor_rest.png (the marine of seated_a.png with his legs
   repainted as seen from floor level, so seat, hands and heels are all on the ground) and arm_lift / arm_up / arm_aim.png, the earlier picture with
   only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI,
   described after references/marine/marine.jpg. A at rest (pistol held on the floor), B lifted (arm_lift's forearm turned at the elbow), C coming
   up, D aimed, E dead (the head sunk and tilted). Outside the arm all frames take floor_rest.png's pixels; one canvas, one 32-colour palette, tone() shifts cloth
-  to navy and the beret to rust, LEG_SQUASH flattens the legs a little. A seated figure must be drawn from floor level: the sprite stands
+  to navy and the beret to rust, LEG_SQUASH flattens the legs a little. Two claw scratches and two bites (import_dead_marine's
+  scratch / bite at the fixed spots WOUNDS, where neither the arm nor the head moves over them), the same in every frame. A seated figure must be drawn from floor level: the sprite stands
   on its lowest pixel and the floor hides anything under it, so one seen from above floats on its boots. If the seated scale changes, change
   SurvMarineFlash's too.
+- Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each;
+  SVX<n> A-G death, H-O torn apart, one image; SVI<n> A-N (stalker A-J) climbing out of the floor, one front view, only what is above the
+  floor drawn (poses in rise_a / rise_b / rise_c: climb(hips' height over the floor, ...), hands and feet planted on fixed spots by
+  plant(); `--sheet DIR --rise` = only those, quickly; they take the other sprites' palette). tools/make_zombies.py (numpy + scipy, ~3 min per zombie; `--sheet DIR` = contact sheets only)
+  renders them from references/zombie/models/zombie_<a|b|c>.glb (git-ignored): Z-Image Turbo pictures of one original man in an A-pose
+  (references/zombie/concept/) turned into meshes by TRELLIS.2 in the local ComfyUI. The script rigs the mesh (JOINTS), poses it (classes Shambler /
+  Limper / Stalker: change a gait, idle or attack there), draws it from eight sides at the marines' pixel size with their outline and
+  one palette per zombie; the gibs are the body's own parts flying apart (gibbed()) over the marines' organ pile.
+  references/zombie/zombie.jpg (another studio's sculpt) is a guide to the general look only: never copy it.
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base

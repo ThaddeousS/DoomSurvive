@@ -37,11 +37,14 @@ DIRS = {
     "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)
     "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
-    "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/make_gibbed_marine.py)
+    "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import_gibbed_marine.py)
+    "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
+    "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie",   # ... and their deaths
+    "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie",   # ... climbing out of the floor
     "SVMY": "seated_marine", "SVMQ": "seated_marine",                            # seated marine + muzzle flash (tools/import_seated_marine.py)
-    "SVBF": "dead_marine",                              # pool of blood and flesh (tools/make_gibbed_marine.py)
-    "SVBP": "dead_marine",                              # pool of blood (tools/make_gibbed_marine.py)
-    "SVBN": "dead_marine",                              # pool of brains (tools/make_gibbed_marine.py)
+    "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
+    "SVBP": "dead_marine",                              # pool of blood (tools/import_gibbed_marine.py)
+    "SVBN": "dead_marine",                              # pool of brains (tools/import_gibbed_marine.py)
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
     "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
