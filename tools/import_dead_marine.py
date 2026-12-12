@@ -1,22 +1,24 @@
 """Dead marine sprites (SurvDeadMarine / SurvCorpse): three positions x three skin tones.
 
-Run from anywhere:  python tools/import_dead_marine.py
-Pure standard library.
+Run from anywhere:  python tools/import_dead_marine.py     (numpy + scipy)
 
-Source: references/marine/corpses/candidates/<stem>_<n>.png (git-ignored, see SOURCES), a
-fallen marine in the look of references/marine/marine.jpg, drawn by PixelLab from ground
-level (no downward tilt): head toward the camera, feet toward the camera, and from the
-side, each in fair, olive and dark skin. The chosen candidates are in SOURCES. PixelLab
-was only asked for a fallen soldier; this script adds the damage: claw scratches (three
-parallel slashes) and bites (two arcs of tooth punctures, bruised), some bleeding a little
-down the body, in Freedoom's blood colours. No blood pools.
+Source: references/marine/corpses/photo/<position>_<tone>.png (git-ignored), 1152x576 cut-outs made
+with Z-Image Turbo in the local ComfyUI: the poses of the first, PixelLab-drawn set (the sprite with
+its beret painted out, redrawn by image-to-image at denoise 0.75-0.85) in the seated marine's uniform,
+bareheaded, seen from ground level: head toward the camera, feet toward the camera, and from the side,
+each in fair, olive and dark skin. No wounds in the pictures; this script adds the damage: claw
+scratches (three parallel slashes) and bites (two arcs of tooth punctures, bruised), some bleeding a
+little down the body, in Freedoom's blood colours. No blood pools.
+
+Pixel size, outline, sharpening and cloth colours are the seated marine's (import_seated_marine.py),
+each picture with a small palette of its own.
 
 Like a Doom corpse, each is one image that always faces the camera (rotation 0):
 writes sprites/dead_marine/SVDM<frame>0.png, frame = position * 3 + tone (A-C head
 toward the camera, D-F feet toward the camera, G-I side; fair, olive, dark), cropped,
 grAb at the bottom centre (the body's lowest row on the floor, so nothing
-hangs below it: a sprite reaching under the floor gets lifted and floats). Prints SCALE: each image's actor scale so
-the bodies come out the same size in the world (SurvDeadMarine.SCALES).
+hangs below it: a sprite reaching under the floor gets lifted and floats). Prints SCALES: each image's actor
+scale so the bodies come out the same size in the world (SurvDeadMarine.SCALES).
 """
 import colorsys
 import math
@@ -24,39 +26,36 @@ import os
 import random
 import sys
 
+import numpy as np
+from scipy import ndimage
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import import_seated_marine as seated  # noqa: E402
 from pngio import hsv, read_png, write_png  # noqa: E402
 from sprite_dirs import sprite_path  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "references", "marine", "corpses", "candidates")
+SRC = os.path.join(ROOT, "references", "marine", "corpses", "photo")
 POSITIONS = ("head", "feet", "side")
 TONES = ("fair", "olive", "dark")
-# (position, tone) -> (file stem, candidate, which body: top / bottom where a sheet holds two).
-# The hires_* ones (256x96, create_image_pro) redraw the chosen 128-wide images (the *flat_*
-# head / feet tries and the side_* sheets' bodies) at twice the resolution: each was given its
-# old body as the reference for pose, camera, silhouette and colours, with the same prompt.
-SOURCES = {
-    ("head", "fair"): ("hires_head_fair", 0, None), ("head", "olive"): ("hires_head_olive", 0, None),
-    ("head", "dark"): ("hires_head_dark", 0, None),
-    ("feet", "fair"): ("hires_feet_fair", 1, None), ("feet", "olive"): ("hires_feet_olive", 0, None),
-    ("feet", "dark"): ("hires_feet_dark", 1, None),
-    ("side", "fair"): ("hires_side_fair", 1, None), ("side", "olive"): ("hires_side_olive", 0, None),
-    ("side", "dark"): ("hires_side_dark", 0, None),
-}
 # how wide each position's body is in the world (map units): its image is scaled to it
 WORLD_WIDTH = {"head": 60, "feet": 52, "side": 62}
+PIXEL = 0.38             # map units per sprite pixel: the seated marine's scale
+SQUASH = {"head": 0.88, "feet": 0.88, "side": 1.0}      # the photos look down a little more than the game's floor view
+COLOURS = 30
 SEED = 41
+SHINE_S, SHINE_MAX, SHINE_REACH = 0.45, 0.8, 6         # skin highlights: saturation, brightest value, how far from skin
+# where the head is in each position (fractions of the image: x0, x1, y0, y1): no wounds on the face
+HEADS = {"head": (0.40, 0.60, 0.35, 1.0), "feet": (0.40, 0.60, 0.0, 0.25), "side": (0.0, 0.19, 0.0, 1.0)}
 
 # Freedoom's blood (sampled from PLAYN0 / PLAYW0 / POL5A0): dark to light
 BLOOD = [(47, 0, 0), (67, 0, 0), (91, 0, 0), (111, 0, 0), (135, 0, 0), (155, 7, 7), (175, 23, 23)]
 WOUND = (24, 0, 0)
-POOL_PAD = 10            # pixels of room round the body (cropped off again)
-ALPHA_MIN = 128          # source pixels at least this opaque are the body; fainter ones are dropped
 RUN_MAX = 4              # how far blood runs down from a wound (pixels)
 SCRATCHES = {"head": 2, "feet": 2, "side": 2}     # claw scratches per body
 BITES = {"head": 1, "feet": 1, "side": 2}         # bites per body
 SCRATCH_LENGTH = (9, 14)                          # pixels
+APART = 24               # wounds keep this far from each other (pixels), so they read as separate ones
 SCRATCH_GAP = 2.8                                 # between the three slashes
 
 
@@ -64,107 +63,96 @@ def blood(t):
     return BLOOD[max(0, min(len(BLOOD) - 1, int(t * len(BLOOD))))]
 
 
-def components(img):
-    h, w = len(img), len(img[0])
-    seen, out = set(), []
-    for y in range(h):
-        for x in range(w):
-            if img[y][x][3] >= ALPHA_MIN and (x, y) not in seen:
-                stack, comp = [(x, y)], []
-                seen.add((x, y))
-                while stack:
-                    p = stack.pop()
-                    comp.append(p)
-                    for q in ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1)):
-                        if 0 <= q[0] < w and 0 <= q[1] < h and q not in seen and img[q[1]][q[0]][3] >= ALPHA_MIN:
-                            seen.add(q)
-                            stack.append(q)
-                out.append(comp)
-    return out
+def tone(c, shine=0):
+    """The seated marine's colours: cloth toward navy, steel and webbing neutral; skin and hair stay warm."""
+    h, s, v = colorsys.rgb_to_hsv(*(np.clip(c, 0, 255) / 255))
+    deg = h * 360
+    if shine:                                               # a highlight on skin: the photo burns it out to white
+        return colorsys.hsv_to_rgb(22 / 360, SHINE_S, min(shine, v * 0.88))
+    v2 = min(1, v ** 0.82 * 1.02)
+    if 195 <= deg <= 290 and s > 0.10 and v2 < 0.6:
+        return colorsys.hsv_to_rgb(224 / 360, min(0.42, s * 0.95 + 0.05), v2 * 0.94)
+    if (deg < 48 or deg > 345) and s > 0.28 and v > 0.2:                # skin, hair
+        return colorsys.hsv_to_rgb(h, min(0.65, s * 1.25), v * 0.88)
+    return colorsys.hsv_to_rgb(h, s * 0.5, v2)
 
 
-def cut_body(img, which):
-    """The chosen body (largest piece, or the top / bottom one of two), on a padded canvas."""
-    comps = sorted(components(img), key=len, reverse=True)
-    f = len(img[0]) / 128                                    # source resolution (128 or 256 wide)
-    big = [c for c in comps if len(c) > 400 * f * f]
-    if which and len(big) > 1:
-        big.sort(key=lambda c: min(p[1] for p in c))
-        body = big[0] if which == "top" else big[-1]
-    else:
-        body = big[0]
-    keep = set(body) | {p for c in comps if len(c) <= 400 * f * f for p in c
-                        if min(abs(p[1] - q[1]) for q in body[::25]) < 6 * f}    # bits of the same body
-    xs, ys = [p[0] for p in keep], [p[1] for p in keep]
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    W, H = x1 - x0 + 1 + 2 * POOL_PAD, y1 - y0 + 1 + POOL_PAD
-    out = [[(0, 0, 0, 0)] * W for _ in range(H)]
-    for x, y in keep:
-        out[y - y0][x - x0 + POOL_PAD] = tuple(img[y][x][:3]) + (255,)
-    fill_pinholes(out)
-    return out, (POOL_PAD, 0, POOL_PAD + x1 - x0, y1 - y0)      # body box in the new canvas
+def skin_shine(rgb, solid):
+    """0, or on the pale burnt-out spots inside / beside skin, the brightest value that skin should have."""
+    c = rgb / 255
+    v, low = c.max(-1), c.min(-1)
+    s = (v - low) / np.maximum(v, 1e-6)
+    warm = solid & (c[..., 0] >= c[..., 1]) & (c[..., 1] >= c[..., 2] * 0.97)
+    skin = warm & (s > 0.28) & (v > 0.35)
+    if not skin.any():
+        return np.zeros(solid.shape)
+    top = min(SHINE_MAX, np.percentile(v[skin], 80) * 0.95)
+    inside = ndimage.binary_closing(skin, iterations=3) & solid        # small grey glints within the skin too
+    pale = warm & (v > top) | inside & (v > 0.35) & (s < 0.28)
+    near = ndimage.binary_dilation(ndimage.binary_opening(skin) | skin & pale, iterations=SHINE_REACH, mask=pale | skin)
+    return np.where((near | inside) & pale, top, 0.0)
 
 
-def fill_pinholes(img):
-    """Close the single clear pixels inside the body (the floor showed through them)."""
-    h, w = len(img), len(img[0])
-    for _ in range(2):
-        holes = []
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                if img[y][x][3]:
-                    continue
-                nb = [img[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if img[y + dy][x + dx][3]]
-                if len(nb) >= 3:
-                    holes.append((x, y, tuple(sum(c[k] for c in nb) // len(nb) for k in range(3)) + (255,)))
-        for x, y, c in holes:
-            img[y][x] = c
+def sprite(name, width, squash):
+    """The cut-out as a sprite `width` pixels wide: rows of RGBA tuples."""
+    w, h, px = read_png(os.path.join(SRC, name + ".png"))
+    a = np.array(px, dtype=float)
+    a[..., 3][a[..., 3] < 40] = 0
+    ys, xs = np.nonzero(a[..., 3] >= 128)
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = a.shape[:2]
+    step = w / width
+    height = max(1, round(h * squash / step))
+    for k in range(3):
+        a[..., k] = ndimage.median_filter(a[..., k], 3)
+    cols = np.minimum((np.arange(w) + 0.5) / step, width - 1).astype(int)
+    rows = np.minimum((np.arange(h) + 0.5) * height / h, height - 1).astype(int)
+    key = (rows[:, None] * width + cols[None]).ravel()
+    alpha = a[..., 3].ravel() / 255
 
-
-def warm_skin(img):
-    """PixelLab drew some olive skin yellow-green: turn those pixels to a warm tan."""
-    for row in img:
-        for x, c in enumerate(row):
-            if not c[3]:
-                continue
-            hh, ss, vv = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
-            if 45 / 360 <= hh <= 80 / 360 and ss > 0.2 and vv > 0.25:
-                r, g, b = colorsys.hsv_to_rgb(27 / 360, min(1.0, ss * 1.1), vv * 0.92)
-                row[x] = (int(r * 255), int(g * 255), int(b * 255), c[3])
-
-
-def is_vest(c):
-    hue, s, v = hsv(c)
-    return s < 0.18 and 0.3 < v < 0.75
-
-
-def is_cloth(c):
-    hue, s, v = hsv(c)
-    return v > 0.1
+    def total(v):
+        return np.bincount(key, v, width * height).reshape(height, width)
+    cover = total(alpha)
+    rgb = np.stack([total(a[..., k].ravel() * alpha) for k in range(3)], -1) / np.maximum(cover, 1e-6)[..., None]
+    solid = cover / total(np.ones(h * w)) >= 0.5
+    lab, n = ndimage.label(solid, np.ones((3, 3)))          # the body only, no loose specks
+    if n > 1:
+        solid = lab == 1 + np.bincount(lab[lab > 0])[1:].argmax()
+    out = seated.paint(rgb, solid, skin_shine(rgb, solid), tone)
+    cs = seated.palette(out[solid], COLOURS)
+    q = cs[((out[..., None, :] - cs) ** 2).sum(-1).argmin(-1)].astype(int)
+    return [[tuple(int(v) for v in q[y, x]) + (255,) if solid[y, x] else (0, 0, 0, 0) for x in range(width)]
+            for y in range(height)]
 
 
 def mix(c, b, f):
     return tuple(int(c[k] * (1 - f) + b[k] * f) for k in range(3)) + (255,)
 
 
-def add_damage(img, box, position, seed, k=1.0):
-    """k = the image's resolution against the 128-wide originals: marks scale with it."""
+def add_damage(img, position, seed, k=1.0):
+    """k = the image's resolution against the 112-pixel-wide bodies the marks were sized on."""
     rng = random.Random(seed)
     h, w = len(img), len(img[0])
     solid = {(x, y) for y in range(h) for x in range(w) if img[y][x][3]}
-    bx0, by0, bx1, by1 = box
-    # claw scratches and bites, anywhere on him but the dark outline
+    # claw scratches and bites, anywhere on him but the face and the dark outline
     def markable(c):        # skin, cloth, vest: not the outline or black boots / gloves
         hue, sat, val = hsv(c)
         return val > 0.3 or (val > 0.18 and sat > 0.3)
-    body = [p for p in solid if markable(img[p[1]][p[0]])
+    body = [p for p in sorted(solid) if markable(img[p[1]][p[0]])
             and all(q in solid for q in ((p[0] + int(4 * k), p[1]), (p[0] - int(4 * k), p[1]),
                                           (p[0], p[1] + int(3 * k)), (p[0], p[1] - int(3 * k))))]
+    hx0, hx1, hy0, hy1 = HEADS[position]
+    body = [p for p in body if not (hx0 * w <= p[0] <= hx1 * w and hy0 * h <= p[1] <= hy1 * h)]
     marks = SCRATCHES[position] + BITES[position]
     kinds = ["scratch"] * SCRATCHES[position] + ["bite"] * BITES[position]
     rng.shuffle(kinds)
+    placed = []
     for kind in kinds[:marks]:
-        mx, my = rng.choice(body)
+        def apart(p):
+            return min((math.hypot(p[0] - q[0], p[1] - q[1]) for q in placed), default=1e9)
+        free = [p for p in body if apart(p) >= APART * k]
+        mx, my = rng.choice(free) if free else max(sorted(body), key=apart)
+        placed.append((mx, my))
         if kind == "scratch":
             scratch(img, solid, mx, my, rng, k)
         else:
@@ -246,21 +234,15 @@ def crop(img):
 def main():
     scales = []
     for pi, pos in enumerate(POSITIONS):
-        for ti, tone in enumerate(TONES):
-            stem, n, which = SOURCES[(pos, tone)]
-            _, _, src = read_png(os.path.join(SRC, "%s_%d.png" % (stem, n)))
-            img, box = cut_body(src, which)
-            if tone == "olive":
-                warm_skin(img)
-            body_w = box[2] - box[0] + 1
-            # the marks were sized on the first ~112-pixel-wide bodies: scale them with the image
-            img = add_damage(img, box, pos, SEED * 31 + pi * 7 + ti, k=body_w / 112)
-            img, x0, y0 = crop(img)
-            grab = ((box[0] + box[2]) // 2 - x0, len(img))          # the floor: nothing hangs below it
+        for ti, skin in enumerate(TONES):
+            width = round(WORLD_WIDTH[pos] / PIXEL)
+            img = sprite("%s_%s" % (pos, skin), width, SQUASH[pos])
+            img = add_damage(img, pos, SEED * 31 + pi * 7 + ti, k=width / 112)
+            img, x0, _ = crop(img)
             frame = chr(ord("A") + pi * 3 + ti)
-            write_png(sprite_path("SVDM%s0" % frame), img, alpha=True, grab=grab)
-            scales.append(WORLD_WIDTH[pos] / body_w)
-            print("SVDM%s0  %s, %s skin  %dx%d  scale %.3f" % (frame, pos, tone, len(img[0]), len(img), scales[-1]))
+            write_png(sprite_path("SVDM%s0" % frame), img, alpha=True, grab=(width // 2 - x0, len(img)))
+            scales.append(WORLD_WIDTH[pos] / width)
+            print("SVDM%s0  %s, %s skin  %dx%d  scale %.3f" % (frame, pos, skin, len(img[0]), len(img), scales[-1]))
     print("SCALES = { %s };" % ", ".join("%.3f" % s for s in scales))
 
 

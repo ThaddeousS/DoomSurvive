@@ -17,9 +17,9 @@
 // (SurvDayNight.flash) and thunder follows after a delay (surv/thunder).
 class SurvSkyPortal : Actor
 {
-	const STRIKE_FIRST = 6 * TICRATE;
-	const STRIKE_MIN = 9 * TICRATE;
-	const STRIKE_MAX = 32 * TICRATE;
+	const STRIKE_FIRST = 4 * TICRATE;
+	const STRIKE_MIN = 3 * TICRATE;
+	const STRIKE_MAX = 10 * TICRATE;
 	const BOLT_HW = 1100;		// where bolts strike (roof model units): x within +-BOLT_HW ...
 	const BOLT_D0 = 300;		// ... D (north of the facade) BOLT_D0..BOLT_D1
 	const BOLT_D1 = 2200;
@@ -85,6 +85,19 @@ class SurvSkyPortal : Actor
 		nextStrike = random[sky](STRIKE_MIN, STRIKE_MAX);
 		Strike();
 		if (random[sky](0, 2) == 0) Strike(random[sky](6, 14));	// sometimes a second one right after
+	}
+
+	// A double strike now (the opening cutscene, as the camera looks up at the sky).
+	static void StrikeNow()
+	{
+		let it = ThinkerIterator.Create("SurvSkyPortal");
+		SurvSkyPortal p;
+		while ((p = SurvSkyPortal(it.Next())) != null)
+		{
+			p.nextStrike = random[sky](STRIKE_MIN, STRIKE_MAX);
+			p.Strike();
+			p.Strike(random[sky](12, 16));
+		}
 	}
 
 	void Strike(int delay = 0)

@@ -204,6 +204,8 @@ class SurvMarineScene : EventHandler
 			mo.vel = (0, 0, 0);
 			mo.A_SetAngle(mo.AngleTo(marine));
 			mo.A_SetPitch(LOOK_DOWN);
+			let p = SurvivorPlayer(mo);
+			if (p) p.HideWeapon();		// the conversation is next
 		}
 		ReleaseCameras();
 		level.setFrozen(false);			// the world runs again in the dark, so its lamps go over to day

@@ -115,10 +115,18 @@ class SurvKitchenCounter : SurvProp
 }
 
 // A counter segment that can be searched (looks like the others until its drawer is out).
+// Breakable: the counter's carcass and worktop, plus its drawer's steel runners; spills
+// what's inside.
 class SurvKitchenCabinet : SurvContainer
 {
 	Default
 	{
+		+SURVCONTAINER.BREAKABLE
+		Health 100;
+		SurvContainer.Drops "SurvWoodScrap 2-4, SurvPlasticScrap 1, SurvScrapMetal 1-2";
+		SurvContainer.DebrisColor "150 130 100";
+		SurvContainer.CrackFrames "AB";
+		SurvContainer.CrackStart "C";
 		Tag "Kitchen Cupboard";
 		Radius 15;
 		Height 36;

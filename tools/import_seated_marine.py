@@ -1,0 +1,251 @@
+"""Makes the seated marine's sprites, sprites/seated_marine/SVMY<A-E>0.png, and his muzzle flash
+SVMQ<A-B>0.png (numpy + scipy).
+
+Sources: references/marine/seated/ (git-ignored), 1152x896 cut-outs made with Z-Image Turbo in the
+local ComfyUI after references/marine/marine.jpg: floor_rest.png (the marine of seated_a.png, the
+pistol in his hand on the floor, his legs repainted as seen from floor level, so that his seat, hands
+and heels are all on the ground) and, from before that repaint, the same picture with only his right
+arm (left in the image) changed: arm_lift (the pistol just off the floor), arm_up, arm_aim (aimed at
+the viewer). Of those only the part above the belt is used; floor_rest's legs go over it.
+
+Five frames: A at rest, B lifted (arm_lift's forearm turned up at the elbow), C
+coming up, D aimed, E dead (A with the head sunk lower and tilted). Outside the arm every frame takes
+floor_rest.png's pixels, all share one canvas and one palette, so nothing else moves.
+
+LEG_SQUASH shortens everything below the belt a little, so that his heels end about level with his
+hands. Colours: the cloth toward navy, the beret toward rust (tone()).
+grAb at the bottom, under his belt buckle.
+
+Usage: python tools/import_seated_marine.py
+"""
+import colorsys
+import math
+import os
+
+import numpy as np
+from scipy import ndimage
+
+from pngio import read_png, write_png
+from sprite_dirs import ROOT, sprite_path
+
+SRC = os.path.join(ROOT, "references", "marine", "seated")
+W, H = 1152, 896                        # the sources' size
+STEP = 712 / 112                        # source pixels per sprite pixel
+BELT = 480                              # source row below which LEG_SQUASH applies
+LEG_SQUASH = 0.85
+CENTRE = 580                            # source column of the belt buckle: grAb x
+COLOURS = 32
+# source pixels that come from the arm's picture instead of floor_rest.png (down to the belt) ...
+ARM_LOW = [(60, 330), (330, 180), (440, 215), (425, 440), (430, 700), (60, 700)]
+ARM_HIGH = [(60, 100), (440, 100), (440, 215), (450, 440), (430, 700), (60, 700)]
+# ... and his legs, which go over them
+LEGS = [(340, 447), (370, 447), (396, 465), (420, 498), (428, 505), (440, 488), (452, 468), (W, 468), (W, H), (400, H),
+        (395, 690), (345, 605), (330, 580), (313, 545), (310, 500), (314, 470)]
+FOREARM = [(300, 440), (415, 440), (400, 500), (350, 560), (340, 612), (60, 640), (60, 480)]
+ELBOW, LIFT = (362, 452), 30            # frame B: the forearm's pivot, degrees up
+ELBOW_R = 37                            # ... the sleeve bunched there, closing the gap the turn leaves
+HEAD = [(485, 40), (655, 40), (655, 185), (632, 190), (622, 232), (590, 256), (560, 256), (528, 232), (516, 190), (485, 185)]
+BROW = 187                              # source row: the beret ends, the face starts
+NECK = (577, 235)                       # frame E: the head's pivot, how far it sinks and tilts
+DEAD_DROP, DEAD_TILT, DEAD_SQUASH = 34, 11, 0.94
+MUZZLE = (358, 175)                     # source point of the aimed pistol's muzzle (arm_aim.png)
+
+
+def load(name):
+    w, h, px = read_png(os.path.join(SRC, name + ".png"))
+    assert (w, h) == (W, H), name
+    a = np.array(px, dtype=float)
+    a[..., 3][a[..., 3] < 40] = 0
+    return a
+
+
+def poly(points):
+    """Mask of a polygon (even-odd rule)."""
+    y, x = np.mgrid[0:H, 0:W] + 0.5
+    inside = np.zeros((H, W), bool)
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if y0 != y1:
+            inside ^= ((y0 > y) != (y1 > y)) & (x < (x1 - x0) * (y - y0) / (y1 - y0) + x0)
+    return inside
+
+
+def turn(img, mask, pivot, deg, drop=0, squash=1.0):
+    """The masked part of img turned clockwise by deg about pivot, squashed and moved down."""
+    part = img * mask[..., None]
+    part[..., :3] *= part[..., 3:4] / 255                    # premultiplied, so the edges don't darken
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    px, py = pivot
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    dx, dy = x - px, (y - py - drop) / squash
+    at = [-s * dx + c * dy + py, c * dx + s * dy + px]
+    out = np.stack([ndimage.map_coordinates(part[..., k], at, order=1) for k in range(img.shape[2])], -1)
+    out[..., :3] /= np.maximum(out[..., 3:4], 1) / 255
+    out[..., 4] = out[..., 4].round()
+    return out
+
+
+def over(top, under):
+    a = top[..., 3:4] / 255
+    out = under.copy()
+    out[..., :3] = top[..., :3] * a + under[..., :3] * (1 - a)
+    out[..., 3:4] = np.maximum(top[..., 3:4], under[..., 3:4])
+    out[..., 4:] = np.where(a > 0.5, top[..., 4:], under[..., 4:])
+    return out
+
+
+def frames():
+    """The five pictures at the sources' size, RGBA + a fifth channel: 2 beret, 1 face, 0 the rest."""
+    body = load("floor_rest")
+    legs = poly(LEGS)
+    head = poly(HEAD)
+    part = np.zeros((H, W))
+    part[head] = 1
+    part[:BROW][head[:BROW]] = 2
+
+    def arm(name, mask):
+        pic = load(name)
+        bent = pic.copy()
+        bent[BELT:] = 0
+        out = np.where((poly(mask) & ~legs)[..., None], bent, body)
+        return np.dstack([out, part]), np.dstack([pic, part])
+    up, _ = arm("arm_up", ARM_HIGH)
+    rest = np.dstack([body, part])
+    lift, whole = arm("arm_lift", ARM_LOW)
+    fore = poly(FOREARM)
+    raised = np.where((fore & ~legs)[..., None], 0, lift)
+    y, x = np.mgrid[0:H, 0:W]
+    joint = np.hypot(x - ELBOW[0], y - ELBOW[1]) < ELBOW_R
+    raised[joint, :4] = np.where(raised[joint, 3:4] > 200, raised[joint, :4], (20, 21, 28, 255))
+    raised = over(turn(whole, fore, ELBOW, LIFT), raised)
+    raised = over(rest * legs[..., None], raised)
+    # dead: the head goes down over the chest; where it was, only the collar (dark) stays
+    bare = rest.copy()
+    bare[head, 4] = 0
+    bare[head, :3] = (22, 22, 28)
+    bare[:186][head[:186]] = 0
+    dead = over(turn(rest, head, NECK, DEAD_TILT, DEAD_DROP, DEAD_SQUASH), bare)
+    dead[..., 4] = np.where(dead[..., 3] > 0, dead[..., 4], 0)
+    return [rest, raised, up, arm("arm_aim", ARM_HIGH)[0], dead]
+
+
+def row_of(y):
+    """Source row -> row after LEG_SQUASH."""
+    return y if y < BELT else BELT + (y - BELT) * LEG_SQUASH
+
+
+def shrink(img, x0, y0, w, h):
+    """Box-average onto the sprite's grid, which starts at source column x0, squashed row y0."""
+    img = img.copy()
+    for k in range(3):
+        img[..., k] = ndimage.median_filter(img[..., k], 5)
+    cols = np.floor((np.arange(W) + 0.5 - x0) / STEP).astype(int)
+    rows = np.floor((np.array([row_of(y + 0.5) for y in range(H)]) - y0) / STEP).astype(int)
+    ok = (rows[:, None] >= 0) & (rows[:, None] < h) & (cols[None] >= 0) & (cols[None] < w)
+    r, c = np.broadcast_arrays(rows[:, None], cols[None])
+    key = (r * w + c)[ok]
+
+    def total(v):
+        return np.bincount(key, v[ok], w * h).reshape(h, w)
+    a = img[..., 3] / 255
+    n, cover = total(np.ones((H, W))), total(a)
+    rgb = np.stack([total(img[..., k] * a) for k in range(3)], -1) / np.maximum(cover, 1e-6)[..., None]
+    kind = np.stack([total((img[..., 4] == k) * a) for k in range(3)], -1).argmax(-1)
+    return rgb, cover / np.maximum(n, 1) >= 0.5, kind
+
+
+def tone(c, kind):
+    h, s, v = colorsys.rgb_to_hsv(*(np.clip(c, 0, 255) / 255))
+    deg = h * 360
+    if kind == 2 and s > 0.4 and v > 0.2 and (deg < 28 or deg > 345):       # beret: rust
+        return colorsys.hsv_to_rgb(14 / 360, s * 0.95, v * 0.82)
+    v2 = v ** 0.85 if kind else v ** 0.8 * 0.98             # the clothes are near black: lift them
+    if kind and deg < 60:                                   # skin, beard
+        return colorsys.hsv_to_rgb(24 / 360 if s > 0.2 else h, min(0.62, max(s, 0.3) * 1.1), min(0.86, v2))
+    if 195 <= deg <= 290 and s > 0.10 and v2 < 0.5:         # cloth: navy
+        return colorsys.hsv_to_rgb(224 / 360, min(0.5, s * 1.5 + 0.08), v2)
+    if s < 0.3 and v2 < 0.8:                                # steel, webbing, rubber: neutral
+        s *= 0.5
+    elif 12 <= deg <= 60 and s < 0.7 and v2 < 0.4:          # mud: quieter
+        s *= 0.6
+    return colorsys.hsv_to_rgb(h, s, min(1, v2))
+
+
+def paint(rgb, solid, kind, tone=tone):
+    out = np.array([[tone(rgb[y, x], kind[y, x]) if solid[y, x] else (0, 0, 0) for x in range(rgb.shape[1])]
+                    for y in range(rgb.shape[0])]) * 255
+    mean = out[solid].mean()
+    out = mean + (out - mean) * 1.1
+    blur = np.stack([ndimage.gaussian_filter(out[..., k] * solid, 1) for k in range(3)], -1)
+    blur /= np.maximum(ndimage.gaussian_filter(solid.astype(float), 1), 1e-6)[..., None]
+    out = np.clip(out + 0.6 * (out - blur), 0, 255)
+    edge = solid & ~ndimage.binary_erosion(solid)
+    out[edge] *= 0.3                                        # dark outline
+    return out
+
+
+def palette(colours, n):
+    """n colours: spread out first (so small ones like skin get theirs), then settled by k-means."""
+    cs = [colours.mean(0)]
+    near = ((colours - cs[0]) ** 2).sum(1)
+    while len(cs) < n:
+        cs.append(colours[near.argmax()])
+        near = np.minimum(near, ((colours - cs[-1]) ** 2).sum(1))
+    cs = np.array(cs)
+    for _ in range(12):
+        which = ((colours[:, None] - cs[None]) ** 2).sum(-1).argmin(1)
+        cs = np.array([colours[which == k].mean(0) if (which == k).any() else cs[k] for k in range(n)])
+    return cs.round()
+
+
+def flash_image(size, seed):
+    """A yellow muzzle flash (2 * size + 1 pixels square, drawn additive): a ragged star, pale in the middle."""
+    spikes = [1.0, 0.55, 0.8, 0.5, 0.95, 0.6, 0.75, 0.45]
+    img = []
+    for y in range(-size, size + 1):
+        line = []
+        for x in range(-size, size + 1):
+            turn = (math.degrees(math.atan2(y, x)) + 11 + 23 * seed) % 360 / 45
+            k = int(turn)
+            near = abs(turn - k - 0.5) * 2                  # 0 on a spike's axis, 1 between two
+            reach = size * (0.3 + (spikes[(k + 3 * seed) % 8] - 0.3) * (1 - near) ** 1.6)
+            d = math.hypot(x, y) / reach
+            line.append((0, 0, 0, 0) if d > 1 else (255, 252, 214, 255) if d < 0.35 else (255, 232, 96, 255) if d < 0.62
+                        else (255, 196, 32, 255) if d < 0.85 else (214, 128, 10, 255))
+        img.append(line)
+    return img
+
+
+def main():
+    big = frames()
+    used = np.any([f[..., 3] >= 128 for f in big], axis=0)
+    ys, xs = np.nonzero(used)
+    x0, y0, bottom = xs.min() - STEP, ys.min() - STEP, row_of(ys.max() + 1)
+    w = int(np.ceil((xs.max() + 1 - x0) / STEP)) + 1
+    h = int(np.ceil((bottom - y0) / STEP))
+    y0 = bottom - h * STEP
+    small = []
+    for f in big:
+        rgb, solid, kind = shrink(f, x0, y0, w, h)
+        lab, n = ndimage.label(solid, np.ones((3, 3)))      # drop loose specks
+        if n > 1:
+            solid = lab == 1 + np.bincount(lab[lab > 0])[1:].argmax()
+        beside = ndimage.convolve(solid.astype(int), [[0, 1, 0], [1, 0, 1], [0, 1, 0]], mode="constant")
+        solid &= beside > 1                                 # ... and single pixels sticking out
+        small.append((paint(rgb, solid, kind), solid))
+    cs = palette(np.concatenate([p[s] for p, s in small]), COLOURS)
+    grab = round((CENTRE - x0) / STEP)
+    for letter, (p, s) in zip("ABCDE", small):
+        q = cs[((p[..., None, :] - cs) ** 2).sum(-1).argmin(-1)].astype(int)
+        img = [[tuple(int(v) for v in q[y, x]) + (255,) if s[y, x] else (0, 0, 0, 0) for x in range(w)] for y in range(h)]
+        write_png(sprite_path("SVMY%s0" % letter), img, alpha=True, grab=(grab, h))
+        print("SVMY%s0  %dx%d" % (letter, w, h))
+    mx, my = round((MUZZLE[0] - x0) / STEP), round((row_of(MUZZLE[1]) - y0) / STEP)
+    for n, size in enumerate((27, 18)):                     # his flash, its grab point the marine's own
+        name = "SVMQ%s0" % "AB"[n]
+        write_png(sprite_path(name), flash_image(size, n), alpha=True, grab=(size + grab - mx, size + h - my))
+        print("%s  %dx%d" % (name, 2 * size + 1, 2 * size + 1))
+    print("grab %d, muzzle %d %d" % (grab, mx, my))
+
+
+if __name__ == "__main__":
+    main()

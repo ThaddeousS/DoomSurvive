@@ -59,11 +59,18 @@ class SurvJanitorShelf : SurvContainer
 	}
 }
 
-// Yellow mop bucket on casters, wringer, the mop standing in it.
+// Yellow mop bucket on casters, wringer, the mop standing in it. Breakable: plastic bucket and
+// wringer, the mop's wooden handle and cotton head.
 class SurvMopBucket : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 40;
+		SurvProp.Drops "SurvPlasticScrap 1-2, SurvWoodScrap 1, SurvFiberScrap 1";
+		SurvProp.DebrisColor "206 160 40";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
 		Tag "Mop Bucket";
 		Radius 10;
 		Height 20;
@@ -76,11 +83,17 @@ class SurvMopBucket : SurvProp
 	}
 }
 
-// Folding "wet floor" A-frame sign. Not solid.
+// Folding "wet floor" A-frame sign. Not solid. Breakable: all plastic.
 class SurvWetFloorSign : SurvProp
 {
 	Default
 	{
+		+SURVPROP.BREAKABLE
+		Health 20;
+		SurvProp.Drops "SurvPlasticScrap 1-2";
+		SurvProp.DebrisColor "222 190 40";
+		SurvProp.CrackFrames "A";
+		SurvProp.CrackStart "B";
 		Tag "Wet Floor Sign";
 		Radius 6;
 		Height 26;

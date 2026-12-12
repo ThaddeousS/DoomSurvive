@@ -87,8 +87,11 @@ class SurvCraftingTableGhost : SurvPlaceGhost
 // recipe's) shows in the result slot; a match the player doesn't know yet teaches it.
 // Taking the result makes as many as the items allow; what's left over stays on the
 // table. Recipes marked "table" in recipes.txt are only made here.
+// Breakable (breakable.zs): comes apart into its kit, to be placed again, and spills
+// what's on it.
 class SurvCraftingTable : Actor
 {
+	mixin SurvBreakable;
 	mixin SurvWearStore;
 
 	const BLOCKS = 8;
@@ -100,6 +103,16 @@ class SurvCraftingTable : Actor
 	Default
 	{
 		Tag "Crafting Table";
+		+SURVCRAFTINGTABLE.BREAKABLE
+		+SHOOTABLE
+		+NOICEDEATH
+		Health 100;
+		PainChance 0;
+		SurvCraftingTable.Drops "SurvCraftingTableKit 1";
+		SurvCraftingTable.DebrisColor "130 92 54";
+		SurvCraftingTable.BreakSound "surv/break";
+		SurvCraftingTable.CrackFrames "A";
+		SurvCraftingTable.CrackStart "B";
 		Radius 22;
 		Height 34;
 		Mass 100000;
@@ -113,6 +126,25 @@ class SurvCraftingTable : Actor
 	Spawn:
 		SVCT A -1;
 		Stop;
+	Broken:
+		TNT1 A 1;
+		Stop;
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (bBreakable) UpdateCracks();
+	}
+
+	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
+	{
+		Array<class<Inventory> > cls;
+		Array<int> amt;
+		cls.Move(contentClass);
+		amt.Move(contentAmount);
+		ParseDrops(BreakDrops(), cls, amt);
+		BreakApart(cls, amt);
 	}
 
 	clearscope String GetPrompt() const
@@ -281,6 +313,8 @@ class SurvHandCraft : SurvCraftingTable
 	Default
 	{
 		Tag "Crafting";
+		-SURVCRAFTINGTABLE.BREAKABLE
+		-SHOOTABLE
 		Radius 1;
 		Height 1;
 		-SOLID

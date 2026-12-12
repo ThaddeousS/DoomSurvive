@@ -25,6 +25,7 @@ class SurvIntro : EventHandler
 	static const double KEY_TURN[] =	{ 0,  0,  0,   0,   0,   1,   1,   0,   0,   0,   0 };
 	static const double KEY_PITCH[] =	{ 0,  0,  18,  0,   0,  -9,  -9,   0,  -35, -35,  0 };
 	const TRUCK_RANGE = 1024.0;
+	const LIGHTNING_TIC = 508;		// lightning strikes as the camera gets to the sky (KEY_PITCH -35)
 
 	int tic;				// tics since the start; -1 = not playing
 	bool hintAfter;			// spawn the first-steps hint when it ends
@@ -69,6 +70,7 @@ class SurvIntro : EventHandler
 		if (tic < 0) return;
 		tic++;
 		int t = tic - HOLD_BLACK - FADE_TICS;
+		if (t == LIGHTNING_TIC) SurvSkyPortal.StrikeNow();
 		if (t >= KEY_TIC[KEY_TIC.Size() - 1]) Finish();
 		else Pose(max(t, 0));
 	}

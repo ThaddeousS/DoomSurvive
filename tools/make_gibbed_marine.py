@@ -9,7 +9,7 @@ tilt. So the floor is a line: the pile rises from it, and the blood on the floor
 thin ragged sliver along the bottom.
 
 Each piece is a shaded shape (ellipsoid lumps, tubes for the intestines, bones, flat cloth
-scraps from his fatigues, vest and beret) put into a depth buffer, so pieces overlap and
+scraps from his fatigues and vest) put into a depth buffer, so pieces overlap and
 tuck into each other; colours come from 5-step ramps, wet highlights on top, blood smeared
 over them and running down. Every piece's edge against a piece behind it is outlined.
 
@@ -50,12 +50,11 @@ RAMPS = {   # dark -> light
     "bone":    [(108, 98, 84), (158, 148, 128), (198, 188, 168), (224, 216, 198), (240, 234, 220)],
     "fatigue": [(14, 18, 38), (24, 31, 58), (37, 47, 80), (51, 63, 102), (68, 82, 122)],
     "vest":    [(38, 40, 44), (63, 66, 70), (93, 96, 100), (123, 126, 128), (148, 150, 153)],
-    "beret":   [(68, 20, 10), (108, 34, 20), (148, 54, 30), (178, 74, 44), (198, 98, 64)],
 }
 WET = {"brain": 0.45, "gut": 0.55, "liver": 0.7, "lung": 0.35, "heart": 0.6, "stomach": 0.5, "bone": 0.2,
-       "fatigue": 0.0, "vest": 0.05, "beret": 0.0}
+       "fatigue": 0.0, "vest": 0.05}
 BLOODY = {"brain": 0.08, "gut": 0.25, "liver": 0.3, "lung": 0.35, "heart": 0.4, "stomach": 0.3, "bone": 0.45,
-          "fatigue": 0.35, "vest": 0.4, "beret": 0.3}
+          "fatigue": 0.35, "vest": 0.4}
 
 
 class Canvas:
@@ -241,8 +240,8 @@ def build(seed):
     for _ in range(rng.randint(2, 3)):
         lump(cv, rng.choice(["liver", "heart", "lung"]), rng.uniform(-24, 24), 2.4,
              rng.uniform(2.6, 4.2), rng.uniform(2.0, 2.8), 6 + rng.uniform(0, 3), rng, rot=rng.uniform(-1, 1))
-    if seed % 3 == 1:     # his beret, flung on top
-        scrap(cv, "beret", m * rng.uniform(8, 14), 12, 5.5, 2.4, 2, rng)
+    if seed % 3 == 1:     # a piece of his vest, flung on top
+        scrap(cv, "vest", m * rng.uniform(8, 14), 12, 5.5, 2.4, 2, rng)
     elif seed % 3 == 2:   # a strip of fatigue in front
         scrap(cv, "fatigue", -m * rng.uniform(8, 16), 2.5, 7, 2.2, 7, rng)
     return cv, rng

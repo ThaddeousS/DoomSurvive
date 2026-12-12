@@ -429,6 +429,39 @@ material texture "meshes/crafting_table/svcta.png"
 	texture aomap "meshes/crafting_table/svcta_ao.png"
 }
 
+material texture "meshes/crafting_table/svctb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/crafting_table/svctb_n.png"
+	specular "meshes/crafting_table/svctb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/crafting_table/svctb_r.png"
+	texture aomap "meshes/crafting_table/svctb_ao.png"
+}
+
+material texture "meshes/crafting_table/svctc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/crafting_table/svctc_n.png"
+	specular "meshes/crafting_table/svctc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/crafting_table/svctc_r.png"
+	texture aomap "meshes/crafting_table/svctc_ao.png"
+}
+
+material texture "meshes/crafting_table/svctd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/crafting_table/svctd_n.png"
+	specular "meshes/crafting_table/svctd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/crafting_table/svctd_r.png"
+	texture aomap "meshes/crafting_table/svctd_ao.png"
+}
+
 material texture "meshes/crate/svcra.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -2455,6 +2488,72 @@ material texture "meshes/kitchen_cabinet/svkbb.png"
 	texture aomap "meshes/kitchen_cabinet/svkbb_ao.png"
 }
 
+material texture "meshes/kitchen_cabinet/svkbc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbc_n.png"
+	specular "meshes/kitchen_cabinet/svkbc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbc_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbc_ao.png"
+}
+
+material texture "meshes/kitchen_cabinet/svkbd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbd_n.png"
+	specular "meshes/kitchen_cabinet/svkbd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbd_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbd_ao.png"
+}
+
+material texture "meshes/kitchen_cabinet/svkbe.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbe_n.png"
+	specular "meshes/kitchen_cabinet/svkbe_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbe_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbe_ao.png"
+}
+
+material texture "meshes/kitchen_cabinet/svkbf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbf_n.png"
+	specular "meshes/kitchen_cabinet/svkbf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbf_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbf_ao.png"
+}
+
+material texture "meshes/kitchen_cabinet/svkbg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbg_n.png"
+	specular "meshes/kitchen_cabinet/svkbg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbg_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbg_ao.png"
+}
+
+material texture "meshes/kitchen_cabinet/svkbh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet/svkbh_n.png"
+	specular "meshes/kitchen_cabinet/svkbh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet/svkbh_r.png"
+	texture aomap "meshes/kitchen_cabinet/svkbh_ao.png"
+}
+
 material texture "meshes/kitchen_chair/svkca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3141,6 +3240,39 @@ material texture "meshes/mop_bucket/svmpa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/mop_bucket/svmpa_r.png"
 	texture aomap "meshes/mop_bucket/svmpa_ao.png"
+}
+
+material texture "meshes/mop_bucket/svmpb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket/svmpb_n.png"
+	specular "meshes/mop_bucket/svmpb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket/svmpb_r.png"
+	texture aomap "meshes/mop_bucket/svmpb_ao.png"
+}
+
+material texture "meshes/mop_bucket/svmpc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket/svmpc_n.png"
+	specular "meshes/mop_bucket/svmpc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket/svmpc_r.png"
+	texture aomap "meshes/mop_bucket/svmpc_ao.png"
+}
+
+material texture "meshes/mop_bucket/svmpd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket/svmpd_n.png"
+	specular "meshes/mop_bucket/svmpd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket/svmpd_r.png"
+	texture aomap "meshes/mop_bucket/svmpd_ao.png"
 }
 
 material texture "meshes/office_chair/svoca.png"
@@ -4297,6 +4429,39 @@ material texture "meshes/wet_floor_sign/svwfa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/wet_floor_sign/svwfa_r.png"
 	texture aomap "meshes/wet_floor_sign/svwfa_ao.png"
+}
+
+material texture "meshes/wet_floor_sign/svwfb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign/svwfb_n.png"
+	specular "meshes/wet_floor_sign/svwfb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign/svwfb_r.png"
+	texture aomap "meshes/wet_floor_sign/svwfb_ao.png"
+}
+
+material texture "meshes/wet_floor_sign/svwfc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign/svwfc_n.png"
+	specular "meshes/wet_floor_sign/svwfc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign/svwfc_r.png"
+	texture aomap "meshes/wet_floor_sign/svwfc_ao.png"
+}
+
+material texture "meshes/wet_floor_sign/svwfd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign/svwfd_n.png"
+	specular "meshes/wet_floor_sign/svwfd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign/svwfd_r.png"
+	texture aomap "meshes/wet_floor_sign/svwfd_ao.png"
 }
 
 material texture "meshes/wiring/svwra.png"

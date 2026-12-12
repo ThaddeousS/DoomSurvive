@@ -39,7 +39,7 @@ WINDOW = 400
 
 # tools that read references/ when run (main() via runpy, as "python tools/<name>.py")
 TRACED = ["import_pistol", "import_wrench", "import_desert_floor", "import_lobby_floor",
-          "import_lobby_wall", "import_dead_marine", "import_portal", "import_nailboard"]
+          "import_lobby_wall", "import_dead_marine", "import_seated_marine", "import_portal", "import_nailboard"]
 # folders a traced tool may write into: snapshotted and restored around the runs
 GAME_DIRS = ["sprites", "textures", "materials", "meshes", "graphics"]
 # project files searched for named references

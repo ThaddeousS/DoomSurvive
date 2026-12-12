@@ -95,7 +95,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
                         rendered from the meshes (make_models.py ensure_sprites); Inventory.Icon = graphics/icons/<SPR>ICON
   hud/inventory.zs      SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
-  actors/breakable.zs   mixin SurvBreakable, used by SurvContainer and SurvProp: Health, `Drops` ("Class
+  actors/breakable.zs   mixin SurvBreakable, used by SurvContainer, SurvProp and SurvCraftingTable: Health, `Drops` ("Class
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
                         DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
@@ -109,10 +109,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         make_models.py progressive_cracks, tuned by its CRACK_* constants; Mesh.save(cracks="cde") for a new model, `make_models.py
                         cracks` rebuilds the older props' copies from LEGACY_CRACKS); CrackFrames ("AB": frames with copies) / CrackStart ("C"; empty = none) pick them
                         each tic (UpdateCracks keeps whatever frame the state / variant shows as the intact one).
-                        Breakable: crate, locker, desk, computer, trash can, military supply box, janitor cart,
+                        Breakable: crafting table (drops its kit, whole, plus what's on it), mop bucket, wet floor sign,
+                        crate, locker, desk, computer, trash can, military supply box, janitor cart,
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
                         MAP02 lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
-                        chairs, coffee table, potted plant; MAP02 kitchen counter segments, microwave, table and chairs. Not: kitchen cupboards.
+                        chairs, coffee table, potted plant; MAP02 kitchen counter segments, cupboards, microwave, table and chairs.
   actors/containers.zs  SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
@@ -284,15 +285,15 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvNPC.Hint = a line it says by itself when a player comes within .HintRange (320, distance only), again HINT_DELAY
                         (175 tics = 5 s) after each time it has faded while they stay there, until first talked to
                         SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against MAP02's front desk. Until first talked to he
-                        raises his pistol (SVMS A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs).
-                        Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMS E, surv/marinedeath); his body
-                        stays, solid, not searchable
+                        raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs).
+                        Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
+                        stays, solid, not searchable.
   actors/exit.zs        SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/door.zs        SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   world/aftermath.zs    SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
                         (unused: no map places them, see Aftermath);
-                        SurvDeadMarine (20109): Doom-corpse style, one image always facing the camera (SVDM A-I, frame 0).
+                        SurvDeadMarine (20109): Doom-corpse style, one image always facing the camera (SVDM A-I, frame 0), in the seated marine's look.
                         arg0 = variant 0-8 = position * 3 + skin tone (positions head toward the camera / feet toward it /
                         side; tones fair / olive / dark). Show(actor, v) sets the frame and its own scale (ScaleOf: SCALES,
                         printed by import_dead_marine.py, so every body is the same size in the world). Drawing only.
@@ -363,7 +364,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (SurvivorPlayer.cameFrom, set in PreTravelled) at night: WAVE_DELAY tics after the first wave (SpawnWave -> WaveCame) the
                         world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
                         he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
-                        SVMZ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
+                        SVMQ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
                         fall while frozen), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
                         (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
                         him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
@@ -418,7 +419,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: crafting by hand, a SurvTableMenu
                         with half the blocks), SurvRecipeMenu (Known Recipes), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game). All the others are non-pausing. Every one closes back to
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game; the weapon is out of view meanwhile: SurvivorPlayer.HideWeapon, back on the first tic after it). All the others are non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
@@ -460,7 +461,7 @@ graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELEC
                         pickup models (make_models.py Mesh.save(icon=True))
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
                         marker, defbinds.txt default keys (tools/make_standalone.py)
-dist/                   built packages (git-ignored)
+dist/                   built packages and the release folder / zip (git-ignored)
 recipes.txt  loot.txt  waves.txt  dialogue.txt   data-driven content (format documented at the top of each)
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
@@ -553,13 +554,13 @@ maps/MAP01.wad          the canyon outside the facility (start of the game), gen
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_map01.py,
-                        build_map02.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, check_assets.py,
-                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, make_seated_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        build_map02.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
+                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, import_seated_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
-                        (pure-stdlib Python, except make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
+                        (pure-stdlib Python, except import_seated_marine.py, import_dead_marine.py, make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_map01.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
                         build_ipk3.py leaves them out)
 ```
@@ -893,7 +894,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `SurvSkyPortalLayer`s, sizes in roof model units x scale: flat sprites (+FLATSPRITE, +BRIGHT) lying in its plane,
   each turning (angle += turn per tic): SVVX A main swirl (radius 1300), B fine filaments (1180, faster), C
   throbbing core glow (additive), D the dark cloud ring (1750, translucent, a little below). Lightning: every
-  STRIKE_MIN..STRIKE_MAX (9-32 s, first ~6 s in; a third of the time a second bolt right after) a
+  STRIKE_MIN..STRIKE_MAX (3-10 s, first ~4 s in; a third of the time a second bolt right after; the opening cutscene also calls
+  `SurvSkyPortal.StrikeNow` as it looks up: SurvIntro.LIGHTNING_TIC) a
   `SurvLightningBolt` (SVLZ A-D, random, mirrored, BOLT_THIN wide; additive billboard) reaches from the portal's
   plane down to the eave over a random spot of the roof (BOLT_HW x BOLT_D0..D1), so the roof hides it below where
   it hits; flickering through FLICKER, with a `SurvLightningGlow` (SVLZ E) at its top; each tic it raises
@@ -973,20 +975,16 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   head-on from ground level like the dead marines: create_image_pro keys (a point, the open rift, the open rift
   with hands pasted into its void), animate_image between them (opening point -> open, open -> hands reaching).
   grAb at the bottom centre (SVPU: the top).
-- Dead marines: SurvDeadMarine / SurvCorpse (SVDM sprites, sprites/dead_marine/): tools/import_dead_marine.py
-  cuts them from PixelLab art (references/marine/corpses/candidates/<position>_<tone>_<n>.png, git-ignored; SOURCES
-  picks the candidate, and the top / bottom body where PixelLab drew two) drawn from ground level, no downward tilt,
-  in the look of references/marine/marine.jpg. PixelLab was asked only for a fallen soldier (no gore in the
-  prompts); the script adds claw scratches (three parallel slashes) and bites (two arcs of tooth punctures, bruised),
-  a little blood running from some (no blood pools), in Freedoom's blood colours,
-  and warms yellow-green olive skin. Head- / feet-first views need a flat canvas and "camera lens resting flat on the
-  floor" (on a square canvas PixelLab drew them from ~45 degrees above; 128x64 was still too high: all six use a
-  128x48 try, the "*flat_*" stems, where only head, shoulders, arms and boot tips / boot soles and legs
-  show). The sprites now come from the hires_* candidates: create_image_pro 256x96 redraws of
-  those chosen images (each old body as the reference for pose / camera / colours, same prompt; ask for the body
-  to fill the canvas width or some come out at the old size). The script keeps only source pixels with alpha >=
-  ALPHA_MIN (fainter ones made ragged edges), fills pinholes, and sizes the scratches / bites by body width / 112. grAb y = the image's bottom (the body's lowest row): a sprite
-  reaching below the floor gets lifted and floats. Map builders give each one a variant
+- Dead marines: SurvDeadMarine / SurvCorpse (SVDM sprites, sprites/dead_marine/): tools/import_dead_marine.py (numpy + scipy)
+  builds them from references/marine/corpses/photo/<position>_<tone>.png (git-ignored): nine cut-outs made with Z-Image Turbo in
+  the local ComfyUI in the seated marine's uniform, bareheaded (only the seated marine wears a beret), seen from ground level.
+  Each is image-to-image (denoise 0.75-0.85) over the earlier PixelLab-drawn sprite with its beret painted out, which keeps the
+  nine poses; cut out with BiRefNet. Pixel size (PIXEL 0.38 map units, so every SCALES entry is 0.380), sharpening and outline are
+  import_seated_marine's (paint, palette); tone() shifts cloth to navy, skin_shine() tames burnt-out skin highlights, SQUASH flattens
+  the head- / feet-first bodies a little. No wounds in the pictures: the script adds claw scratches (three parallel slashes)
+  and bites (two arcs of tooth punctures, bruised), a little blood running from some (no blood pools), in Freedoom's blood
+  colours, at least APART pixels from each other where there is room and never on the face (HEADS). grAb y = the image's bottom
+  (the body's lowest row): a sprite reaching below the floor gets lifted and floats. Map builders give each one a variant
   (MAP01 marine_variants(): stepping by 4 of 9; TEST_BED corpses the same; MAP02 set by hand). Gibbed marines are
   SurvGibbedMarine (20110, the organ piles below; no map places Doom 10 / 12 any more; MAP01 marine_variants() and
   TEST_BED cycle their pile 0-2); pools of blood and flesh are SurvBloodFlesh (20111, SVBF A-C, from the same
@@ -994,16 +992,20 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   places any Freedoom gore thing (10, 12, 24, 79, 80, 81) any more; our builders cycle each one's image via arg0.
   The hacked-apart corpse (SurvCorpse's Broken state, SVDG A-C) is drawn locally, not by PixelLab (it's all
   gore): tools/make_gibbed_marine.py builds three piles (fixed seeds) of shaded pieces in a depth buffer (lumps:
-  liver, lung, stomach, heart; gut tubes; rib ends; scraps of fatigue / vest / beret) with the corpses' near-black
+  liver, lung, stomach, heart; gut tubes; rib ends; scraps of fatigue / vest) with the corpses' near-black
   outline, light from the upper left, Freedoom blood smeared on and running down, and a thin blood sliver on the
-  floor line (same floor-level view). 4 px per map unit like the dead marines (RES 2; G scales the pile), grAb at the bottom. It also draws
+  floor line (same floor-level view). 4 px per map unit (RES 2; G scales the pile), grAb at the bottom. It also draws
   SVBF A-C (build_pool: a few meat / gut scraps and a rib in a wider blood sliver), SVBP A-C (a plain blood
   sliver with wet shine) and SVBN A-B (build_brains: a brain lump with grooved folds, bits, a skull chip).
-- Seated marine (sprites/seated_marine/SVMS A-E; an NPC, SurvSeatedMarine in actors/npc.zs; E = dead, the head hanging lower): tools/make_seated_marine.py. Feet toward the
-  camera from floor level, sitting up, head slumped on the chest, olive skin, beret. The belt down, boots, forearms and hands are
-  references/marine/corpses/candidates/feetflat_olive_5.png (git-ignored) pixel for pixel; the upright torso and the head
-  (HEAD, a character map; TILT) are drawn by the script in that image's colours. Frames raise a pistol in his right hand (POSES: A on the floor, B lifted, C
-  coming up, D aimed at the viewer; one shared canvas, only that arm differs). No wounds. It also draws his muzzle flash SVMZ A-B (grab point = his own). grAb at the bottom centre.
+- Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc.zs, Scale 0.38, Height 36): tools/import_seated_marine.py
+  (numpy + scipy) from references/marine/seated/ (git-ignored): floor_rest.png (the marine of seated_a.png with his legs
+  repainted as seen from floor level, so seat, hands and heels are all on the ground) and arm_lift / arm_up / arm_aim.png, the earlier picture with
+  only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI,
+  described after references/marine/marine.jpg. A at rest (pistol held on the floor), B lifted (arm_lift's forearm turned at the elbow), C coming
+  up, D aimed, E dead (the head sunk and tilted). Outside the arm all frames take floor_rest.png's pixels; one canvas, one 32-colour palette, tone() shifts cloth
+  to navy and the beret to rust, LEG_SQUASH flattens the legs a little. A seated figure must be drawn from floor level: the sprite stands
+  on its lowest pixel and the floor hides anything under it, so one seen from above floats on its boots. If the seated scale changes, change
+  SurvMarineFlash's too.
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
@@ -1066,6 +1068,18 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `uzdoom.exe -iwad dist/aftermath.ipk3` (VS Code task "Build + Run Standalone"). The package = the mod
   folder minus dev files (tools/, references/, CLAUDE.md, README.md, *.py) + standalone/ at its root
   + `freedoom-assets.wad` + `licenses/freedoom-*.txt`.
+- **Release for players**: `python tools/build_release.py` (VS Code task "Build Release") rebuilds the package
+  (`--no-package`: keeps it) and writes `dist/Aftermath/` + `dist/Aftermath-<VERSION>-win64.zip` (VERSION in the script:
+  raise it per release; the names follow GAME_TITLE). The folder: `Aftermath.exe` (tools/launcher.cs, compiled with
+  Windows' own .NET Framework csc.exe, so C# 5 only; icon drawn from sprites/sky_portal/SVVXA0.png), the package, the
+  unmodified engine files from `UZDOOM_DIR` (default D:/UZDoom; an allowlist: no add-on pk3s, no updater), README.txt
+  and licenses/ (engine: GPLv3, with the link to its source; Freedoom). The launcher runs uzdoom.exe with -iwad, and
+  -config / -savedir / -shotdir in `userdata\` beside the game, or `%LOCALAPPDATA%\Aftermath` if that isn't
+  writable; it passes extra arguments on (`Aftermath.exe +map MAP02`), and stays until the game closes. A rebuild
+  keeps the `userdata/` (saves) of a copy played in dist/Aftermath; it never goes in the zip. If there are saves it asks first whether to delete them
+  (old saves may behave weirdly; default no, and no when run without a terminal).
+- Testing fullscreen: CopyFromScreen can keep returning the UZDoom boot logo while the title is really up. Check with
+  the engine's own screenshot (`+bind f8 screenshot`, press F8: lands in userdata/screenshots).
 - Before packaging, build_ipk3.py runs `tools/clean_meshes.py` (`clean(apply=True)`): it **deletes** from the
   working tree every image / mesh file under meshes/ (and its subfolders) the game doesn't use. Used = what
   MODELDEF.txt loads (each block's Path + Model / Skin / SurfaceSkin files), the maps meshes/gldefs.txt gives those
@@ -1144,5 +1158,5 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
 - `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level (MAP01)", "Run Reception Level (MAP02)"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
-  line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone",
+  line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

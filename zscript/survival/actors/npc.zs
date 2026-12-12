@@ -219,14 +219,15 @@ class SurvNPC : Actor
 		timesTalked++;
 		ClearSpeech();			// now: the talk screen pauses the game
 		p.openNPC = self;
+		p.HideWeapon();			// back once the talk screen closes
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTalkMenu');
 		return true;
 	}
 }
 
 // A survivor of the player's unit, slumped on the floor in front of MAP02's front desk.
-// One image that always faces the camera (tools/make_seated_marine.py). Until he has talked
-// to the player he raises his pistol (SVMS A-D) when they come near, and lowers it once
+// One image that always faces the camera (tools/import_seated_marine.py). Until he has talked
+// to the player he raises his pistol (SVMY A-D) when they come near, and lowers it once
 // they've talked (the talk screen pauses the game, so it stays up through the first talk)
 // or gone away again. He only ever fires in the cutscene of MAP02's first night
 // (marinescene.zs: RaiseGun, Shoot).
@@ -242,28 +243,28 @@ class SurvSeatedMarine : SurvNPC
 		Tag "Marine";
 		SurvNPC.Dialogue "marine";
 		SurvNPC.Hint "Hey, over here";
-		Height 32;			// about his head
-		Scale 0.464;			// 112 pixels wide -> 52 map units, like the dead marines seen feet first
+		Height 36;			// the top of his beret
+		Scale 0.38;			// 112 pixels from boot to hand -> 42 map units: shoulders as wide as a dead marine's
 	}
 	States
 	{
 	Spawn:
-		SVMS A -1;
+		SVMY A -1;
 		Stop;
 	Raise:
-		SVMS B 5;
-		SVMS C 5;
-		SVMS D -1;
+		SVMY B 5;
+		SVMY C 5;
+		SVMY D -1;
 		Stop;
 	Lower:
-		SVMS C 6;
-		SVMS B 6;
+		SVMY C 6;
+		SVMY B 6;
 		Goto Spawn;
 	Dying:					// the gun hand falls, the head sinks on his chest
-		SVMS C 3;
-		SVMS B 3;
-		SVMS A 12;
-		SVMS E -1;
+		SVMY C 3;
+		SVMY B 3;
+		SVMY A 12;
+		SVMY E -1;
 		Stop;
 	}
 
@@ -302,7 +303,7 @@ class SurvSeatedMarine : SurvNPC
 }
 
 // The flash of the seated marine's pistol: an image the size of his own, its grab point set so
-// that it sits on the raised gun's muzzle (tools/make_seated_marine.py), and a yellow light.
+// that it sits on the raised gun's muzzle (tools/import_seated_marine.py), and a yellow light.
 class SurvMarineFlash : Actor
 {
 	Default
@@ -314,14 +315,14 @@ class SurvMarineFlash : Actor
 		+NOTONAUTOMAP
 		Radius 1;
 		Height 1;
-		Scale 0.464;			// the marine's
+		Scale 0.38;			// the marine's
 		RenderStyle "Add";
 	}
 	States
 	{
 	Spawn:
-		SVMZ A 2 Bright NoDelay A_AttachLight('SurvMarineFlash', DynamicLight.PointLight, Color(255, 214, 70), 200, 200, DynamicLight.LF_ATTENUATE, (24, 0, 30));
-		SVMZ B 2 Bright;
+		SVMQ A 2 Bright NoDelay A_AttachLight('SurvMarineFlash', DynamicLight.PointLight, Color(255, 214, 70), 200, 200, DynamicLight.LF_ATTENUATE, (24, 0, 30));
+		SVMQ B 2 Bright;
 		Stop;
 	}
 }

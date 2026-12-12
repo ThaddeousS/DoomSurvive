@@ -32,6 +32,11 @@ class SurvivorPlayer : DoomPlayer
 	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
 	SurvHandCraft handCraft;	// what holds the C screen's items (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (npc.zs)
+	// The weapon's layers while it's out of view (HideWeapon), and what each showed.
+	Array<int> hiddenLayer;
+	Array<int> hiddenSprite;
+	Array<int> hiddenFrame;
+	int hiddenTic;
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
 	int nextFullMessage;
 	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
@@ -555,9 +560,53 @@ class SurvivorPlayer : DoomPlayer
 		if (introCam && player) player.viewz = pos.z + introEye;
 	}
 
+	// Takes the weapon (hand, flash, overlays) out of view for a conversation. The talk screen
+	// pauses the game, so the first tic after it brings the weapon back (Tick -> ShowWeapon).
+	void HideWeapon()
+	{
+		if (!player) return;
+		hiddenTic = level.maptime;
+		SpriteID none = GetSpriteIndex('TNT1');
+		for (let psp = player.psprites; psp; psp = psp.Next)
+		{
+			if (psp.Sprite == none) continue;
+			int i = hiddenLayer.Find(psp.ID);
+			if (i == hiddenLayer.Size())
+			{
+				hiddenLayer.Push(psp.ID);
+				hiddenSprite.Push(0);
+				hiddenFrame.Push(0);
+			}
+			hiddenSprite[i] = int(psp.Sprite);
+			hiddenFrame[i] = psp.Frame;
+			psp.Sprite = none;
+			psp.Frame = 0;
+		}
+	}
+
+	void ShowWeapon()
+	{
+		SpriteID none = GetSpriteIndex('TNT1');
+		for (int i = 0; i < hiddenLayer.Size(); i++)
+		{
+			let psp = player.FindPSprite(hiddenLayer[i]);
+			if (!psp || psp.Sprite != none) continue;	// it has moved on to another image
+			psp.Sprite = SpriteID(hiddenSprite[i]);
+			psp.Frame = hiddenFrame[i];
+		}
+		hiddenLayer.Clear();
+		hiddenSprite.Clear();
+		hiddenFrame.Clear();
+	}
+
 	override void Tick()
 	{
 		Super.Tick();
+		if (hiddenLayer.Size() && player && player.mo == self)
+		{
+			if (SurvMarineScene.Playing()) HideWeapon();	// it fades in on the conversation
+			else if (level.maptime > hiddenTic) ShowWeapon();
+		}
 		// Voodoo dolls and dead players don't get hungry.
 		if (player && player.mo == self && health <= 0) StopPlacing();
 		if (!player || player.mo != self || health <= 0) return;

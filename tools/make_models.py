@@ -1001,7 +1001,10 @@ LEGACY_CRACKS = {
     "svcfa": "b",                        # coffee table
     "svpla": "d", "svplb": "g", "svplc": "j",                 # potted plant alive / dead / fallen
     "svkna": "c", "svknb": "f",          # kitchen counter plain / sink
+    "svkba": "c", "svkbb": "f",          # kitchen cupboard closed / drawer out
     "svvca": "b",                        # vent cover
+    "svmpa": "b", "svwfa": "b",          # mop bucket, wet floor sign
+    "svcta": "b",                        # crafting table
     "svmwa": "c", "svmwb": "f",          # microwave off / running
     "svbta": "b",                        # break room table
     "svkca": "c", "svkcb": "f",          # kitchen chair upright / knocked over

@@ -190,11 +190,10 @@ class SurvDeadMancubus : SurvDeadBody { Default { SurvDeadBody.Monster "Fatso"; 
 class SurvDeadArachnotron : SurvDeadBody { Default { SurvDeadBody.Monster "Arachnotron"; } }
 
 // A dead marine (ednum 20109), Doom-corpse style: one image that always faces the camera
-// (SVDM, tools/import_dead_marine.py, from PixelLab art drawn from ground level, the
-// wounds and pool added by the script). arg0 = variant 0-8 = position * 3 + skin tone:
+// (SVDM, tools/import_dead_marine.py, from photo-like art drawn from ground level, the
+// wounds added by the script). arg0 = variant 0-8 = position * 3 + skin tone:
 // positions 0 head toward the camera, 1 feet toward it, 2 side; tones 0 fair, 1 olive,
-// 2 dark. Each image has its own scale (SCALES) so the bodies are the same size in the
-// world. Drawing only, like the SurvDead* bodies. SurvCorpse uses the same images.
+// 2 dark. SCALES = each image's scale in the world. Drawing only, like the SurvDead* bodies. SurvCorpse uses the same images.
 class SurvDeadMarine : Actor
 {
 	const VARIANTS = 9;
@@ -218,7 +217,7 @@ class SurvDeadMarine : Actor
 	// SVDM A-I: import_dead_marine.py's SCALES (its image's width -> the body's width in map units)
 	static double ScaleOf(int variant)
 	{
-		static const double SCALES[] = { 0.274, 0.234, 0.261, 0.203, 0.260, 0.210, 0.292, 0.304, 0.256 };
+		static const double SCALES[] = { 0.380, 0.380, 0.380, 0.380, 0.380, 0.380, 0.380, 0.380, 0.380 };
 		return SCALES[clamp(variant, 0, VARIANTS - 1)];
 	}
 

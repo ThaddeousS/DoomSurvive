@@ -1,5 +1,5 @@
-// Breakable world props: mixed into SurvContainer (loot containers) and SurvProp
-// (furniture). Every such prop has a Health, a Drops list and a BREAKABLE flag. A
+// Breakable world props: mixed into SurvContainer (loot containers), SurvProp
+// (furniture) and SurvCraftingTable. Every such prop has a Health, a Drops list and a BREAKABLE flag. A
 // breakable one can be smashed with a melee weapon (other damage does nothing;
 // bullets just stop on it). At 0 health it breaks apart (the class's Die calls
 // BreakApart): its Drops (a container: and its contents) spill onto the floor.
@@ -141,12 +141,14 @@ mixin class SurvBreakable
 			if (!it) return;
 			it.Amount = share;
 			it.bDropped = true;
-			// a breakable tool stored in a container keeps its durability
+			// a breakable tool stored in a container / on a crafting table keeps its durability
 			let tool = SurvWeapon(it);
-			let store = SurvContainer(self);
-			if (tool && store)
+			Actor me = self;
+			let store = SurvContainer(me);
+			let table = SurvCraftingTable(me);
+			if (tool && (store || table))
 			{
-				double d = store.PopWear(cls);
+				double d = store ? store.PopWear(cls) : table.PopWear(cls);
 				if (d >= 0) { tool.units.Clear(); for (int u = 0; u < share; u++) tool.units.Push(u == 0 ? d : tool.Default.durability); }
 			}
 			// Like Inventory.CreateTossable: no pickup for 30 tics, or whoever broke it, right
