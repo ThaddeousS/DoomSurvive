@@ -3,17 +3,17 @@
 //   [known] <output class> [count] = <input class> [count], <input class> [count] ... [table]
 //
 // Counts default to 1. Any Inventory class works as input or output (including Doom ammo
-// such as Clip and Shell). Order here = order in the crafting menu (C).
+// such as Clip and Shell). Order here = order in the crafting screens' browser.
 //
 // A crafting table (SurvCraftingTable) makes any recipe: the player puts items on it and
 // whatever recipe they match (exactly the recipe's item types, each amount at least the
 // recipe's) shows in its result slot; crafting makes as many as fit and leaves the rest
 // on the table. If two recipes use the same item types, the one using more items per
 // craft wins. Matching a recipe the player doesn't know
-// teaches it. "table": only on a crafting table; the C screen lists it but can't make it.
-// Without "table", a known recipe can also be made anywhere from the C screen.
+// teaches it. Crafting by hand (the C screen) works the same way anywhere, except for
+// "table" recipes: those are only made on a crafting table (the C screen still lists them).
 //
-// "known" recipes are known from the start. The rest are learned on a crafting table,
+// "known" recipes are known from the start. The rest are learned by combining items,
 // or from a machine that needs the item (SurvMachine.RequiredItems). Using a crafting
 // table teaches the recipe for its own kit (SurvCraftingTable.LearnOwnKit).
 
@@ -23,8 +23,8 @@
 known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        Clip 10              = SurvScrapMetal 1, SurvChemicals 1
        Shell 4              = SurvScrapMetal 2, SurvChemicals 1
-       SurvWoodPlank        = SurvWoodScrap 2
-       SurvMetalTubing      = SurvScrapMetal 2
+       SurvWoodPlank        = SurvWoodScrap 2 table
+       SurvMetalTubing      = SurvScrapMetal 2 table
        SurvWiring           = SurvPlasticScrap 1, SurvElectronicScrap 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
        SurvCraftingTableKit = SurvMetalTubing 2, SurvWoodPlank 2

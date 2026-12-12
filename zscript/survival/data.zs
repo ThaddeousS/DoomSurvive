@@ -11,30 +11,7 @@ class SurvRecipe
 	int outCount;
 	Array<class<Inventory> > inItems;
 	Array<int> inCounts;
-	bool needsTable;	// "table": only made on a crafting table (SurvCraftingTable's screen), not from C
-
-	// From what the player carries (the C screen): never for a table recipe.
-	clearscope bool CanCraft(Actor who) const
-	{
-		if (!who || needsTable) return false;
-		for (int i = 0; i < inItems.Size(); i++)
-		{
-			if (who.CountInv(inItems[i]) < inCounts[i]) return false;
-		}
-		return true;
-	}
-
-	// How many times this recipe can be made from what the actor carries.
-	clearscope int TimesCraftable(Actor who) const
-	{
-		if (!who || inItems.Size() == 0 || needsTable) return 0;
-		int times = int.Max;
-		for (int i = 0; i < inItems.Size(); i++)
-		{
-			times = min(times, who.CountInv(inItems[i]) / inCounts[i]);
-		}
-		return times;
-	}
+	bool needsTable;	// "table": only made on a crafting table (SurvCraftingTable's screen), not by hand (C)
 
 	// How many times the recipe can be made from these items: they must be exactly the
 	// recipe's item types, each amount at least the recipe's (extra is left over).
@@ -59,28 +36,8 @@ class SurvRecipe
 		return n;
 	}
 
-	// True if this recipe makes or uses the given item.
-	clearscope bool Involves(class<Inventory> cls) const
-	{
-		if (output == cls) return true;
-		return inItems.Find(cls) < inItems.Size();
-	}
-
-	// "2 Cloth, 1 Chemicals" for whatever the actor is short of, or "".
-	clearscope String Missing(Actor who) const
-	{
-		String s = "";
-		for (int i = 0; i < inItems.Size(); i++)
-		{
-			int short = inCounts[i] - (who ? who.CountInv(inItems[i]) : 0);
-			if (short <= 0) continue;
-			if (s.Length()) s = s .. ", ";
-			s = s .. short .. " " .. GetDefaultByType(inItems[i]).GetTag();
-		}
-		return s;
-	}
-
-	clearscope String Describe() const
+	// "4 Metal Scrap, on a Crafting Table" (where = false: without that)
+	clearscope String Describe(bool where = true) const
 	{
 		String s = "";
 		for (int i = 0; i < inItems.Size(); i++)
@@ -88,7 +45,7 @@ class SurvRecipe
 			if (i > 0) s = s .. ", ";
 			s = s .. inCounts[i] .. " " .. GetDefaultByType(inItems[i]).GetTag();
 		}
-		if (needsTable) s = s .. ", on a Crafting Table";
+		if (needsTable && where) s = s .. ", on a Crafting Table";
 		return s;
 	}
 
@@ -760,12 +717,13 @@ class SurvData : StaticEventHandler
 
 	// The recipe these items make (crafting table), and how many times; -1 = none. When
 	// several match (same item types, e.g. bullets and shells), the one using the most
-	// items per craft wins.
-	clearscope int, int MatchRecipe(Array<class<Inventory> > items, Array<int> amounts) const
+	// items per craft wins. byHand: leaves out the table-only ones.
+	clearscope int, int MatchRecipe(Array<class<Inventory> > items, Array<int> amounts, bool byHand = false) const
 	{
 		int best = -1, bestTimes = 0;
 		for (int i = 0; i < recipes.Size(); i++)
 		{
+			if (byHand && recipes[i].needsTable) continue;
 			int k = recipes[i].MatchTimes(items, amounts);
 			if (k > 0 && (best < 0 || recipes[i].TotalInput() > recipes[best].TotalInput()))
 			{
@@ -774,25 +732,5 @@ class SurvData : StaticEventHandler
 			}
 		}
 		return best, bestTimes;
-	}
-
-	// Returns a message for the player. Room is checked before the inputs are
-	// used up, so a full inventory can block a craft that would free space.
-	String Craft(int index, Actor who)
-	{
-		if (index < 0 || index >= recipes.Size()) return "";
-		let r = recipes[index];
-		let sp = SurvivorPlayer(who);
-		if (sp && !sp.KnowsRecipe(r)) return "\cgYou don't know how to make that yet.";
-		if (r.needsTable) return "\cgMake " .. r.OutputName() .. " on a Crafting Table: use one and put the materials on it.";
-		if (!r.CanCraft(who)) return "\cgMissing materials for " .. r.OutputName() .. ".";
-		if (SurvInvUtil.PlayerRoomFor(who, r.output) < r.outCount) return "\cgYou can't carry any more " .. GetDefaultByType(r.output).GetTag() .. ".";
-		for (int i = 0; i < r.inItems.Size(); i++)
-		{
-			who.TakeInventory(r.inItems[i], r.inCounts[i]);
-		}
-		who.GiveInventory(r.output, r.outCount);
-		who.A_StartSound("surv/craft", CHAN_ITEM, CHANF_UI);
-		return "\cdCrafted " .. r.OutputName() .. ".";
 	}
 }

@@ -64,7 +64,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         machines, items, monsters, portals); the core systems (data, player,
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
-  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, Craft(), MatchRecipe() (crafting table), RollLoot(),
+  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, MatchRecipe() (crafting table / by hand), RollLoot(),
                         EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult).
                         SurvWorldConfig: the World / Player Settings a game started with (dayMinutes, hungerMinutes,
                         thirstMinutes, stackSize; healthAtStart, blockCount, waterAtStart, foodAtStart), a STAT_STATIC
@@ -144,9 +144,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
                         SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber; `braked` (= the emergency
                         brake is on, !SurvGenerator.BrakeReleased(), checked every BRAKE_CHECK tics): every button red and
-                        refused ("EMERGENCY BRAKE ENGAGED"). Released: every floor but this one Works() (white);
-                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, any
-                        other for now ends the game: ExitLevel -> MAP02's Next = EndTitle (cluster 1's ExitText, then the title)).
+                        refused ("EMERGENCY BRAKE ENGAGED"). Released: only B1 and 2 Works() (white; `Answers`), 3-10 stay red ("dead");
+                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, B1 / 2
+                        for now end the game: ExitLevel -> MAP02's Next = EndTitle (cluster 1's ExitText, then the title)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -356,7 +356,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         roll with SPF_INTERPOLATE, the eye height through SurvivorPlayer.introCam / introEye, which its
                         CalcHeight override applies). Meanwhile players are CF_TOTALLYFROZEN, InputProcess eats every key
                         but Escape / menu, console, pause and screenshot, SurvStatusBar.Draw draws nothing (no HUD, no
-                        crosshair) and ProcessNotify holds console messages (introHeld), printed once it ends. Finish()
+                        crosshair) and ProcessNotify holds the messages (introHeld), shown once it ends. Finish()
                         restores the view and only then spawns the first-steps hint (ShowHint). SurvIntro.Playing()
                         (clearscope) = it is running
   marinescene.zs        SurvMarineScene (event handler): the seated marine's cutscene. The first load of MAP02, coming from MAP01
@@ -367,7 +367,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         fall while frozen), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
                         (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
                         him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
-                        Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, console messages held), grid screens close, hunger / thirst /
+                        Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst /
                         clock stand still (the skipped night costs none). Never by day or on a later visit. Started on MAP02 directly (dev): only
                         with +surv_forcemarine 1
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
@@ -416,18 +416,20 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         a SurvWorldConfig field filled in GetOrCreate (field names must not match a getter's:
                         identifiers ignore case) and a clearscope getter, and the code using it
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
-                        SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
-                        materials), SurvLootMenu (opens on searching a container: container grid +
+                        SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: crafting by hand, a SurvTableMenu
+                        with half the blocks), SurvRecipeMenu (Known Recipes), SurvLootMenu (opens on searching a container: container grid +
                         player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game). All the others are non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
                         above the inventory grid)
-  hud/hud.zs            SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
-                        ProcessNotify keeps them and DrawPickups shows them (BigFont x PICKUP_SCALE 0.64, gold) at
-                        the top centre (PICKUP_Y), newest on top
-                        sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX lines, each
-                        PICKUP_TICS then fading; the same message again within that time counts up on its line ("x3")
+  hud/hud.zs            SurvStatusBar. No message goes to the top-left notify lines (only chat): ProcessNotify keeps them
+                        all (pickups, SurvivorPlayer.Notify, any Console.Printf, the engine's own) and DrawPickups shows
+                        them (BigFont x PICKUP_SCALE 0.64, gold unless the text has its own \c colour) at the top
+                        centre (PICKUP_Y), wrapped at PICKUP_W of the screen's width, newest on top. On a grid screen
+                        SurvGridMenu.DrawNotices shows them in place of the title. Log-only: Console.PrintfEx(PRINT_HIGH | PRINT_NONOTIFY),
+                        sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX messages, each
+                        PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> EndTitle: its elevator ends the game for now); TEST_BED (only started directly), all in
@@ -654,12 +656,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (Mesh.save(ghost=(r, g, b)) in make_models.py writes a tinted, all-lit ghost copy;
   the crafting table's are meshes/crafting_table/svcga / svcgb).
-- Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (learned on a table, then made anywhere); no prop or
+- Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (`table`: only made on a crafting table); no prop or
   loot table gives them, only a few floor pickups placed in the maps do.
 - Cloth (`SurvCloth`, ednum 20011): crafted, 2 Fiber Scrap each (learned on a table, then made anywhere); no prop or loot
   table gives it, only a few floor pickups placed in the maps do.
-- Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (learned on a
-  table, then made anywhere). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins).
+- Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (`table`:
+  only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
 
@@ -679,22 +681,34 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   until the arrows move off it: `SurvTableMenu.newSeen` / `ShowsNew`) and "Learned recipe: X" shows as a pickup message
   when the table's screen closes (SurvTableMenu.OnDestroy -> netevent surv_table_closed -> AnnounceLearned). The table's
   own kit recipe (LearnOwnKit) is announced the same way.
-- recipes.txt `table` = only made on a table: the C screen lists it red ("Made on a Crafting Table") and
-  `SurvData.Craft` refuses it. Other known recipes can still be made anywhere from C.
+- **Crafting by hand (C)**: `SurvCraftMenu` is a `SurvTableMenu` with 4 blocks (half of `BLOCKS`), anywhere. Its store is
+  `SurvHandCraft` (placement.zs), an unseen `SurvCraftingTable` the player owns (`SurvivorPlayer.handCraft`), made
+  `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it; on closing
+  `ReturnAll` gives everything back (no room any more = dropped at the player's feet), also in PreTravelled. It discovers
+  recipes like a table, except the table-only ones. Its browser lists every known recipe (`Browses`), the table's only the table-only ones.
+- recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
+  learned; if the player knows it, its items show its ghost with "needs a Crafting Table".
+- **Known Recipes**: right-click on the result slot (both screens) opens `SurvRecipeMenu` over it: every known recipe, 20 a
+  page (`PAGE`), arrows at the sides when there are more; opened from the C screen, the table-only ones are red and
+  can't be picked; one click picks one (`SurvTableMenu.Pick`) and goes back, with it
+  in the result slot (its ghost, until the items here change; or the result, if they make it).
+- The recipe browsed to or picked (`browseRecipe`) beats the biggest match when the items make it (`surv_table_craft` arg =
+  recipe index + 1): e.g. Metal Tubing from 4+ Metal Scrap instead of Metal Cogs.
 - Recipe browser: while the result slot is empty (nothing on the table, or no known match), `<` / `>` arrows
   either side of it cycle through a "?" blank (`browse` 0, the default every time the table opens: no
   recipe, put items on and experiment) and ghosts (faint icons) of the known `table` recipes' outputs, "n / N"
   under them (`SurvTableMenu.browseList` = known table-only recipes, browse k = browseList[k - 1];
-  `BrowseCount`, `Browsing()`). Click an arrow, or Left / Right with the result slot focused (`CycleBrowse`,
+  `BrowseCount`, `Browsing()`). Click an arrow, the mouse wheel over the slot, or Left / Right with the result slot focused (`CycleBrowse`,
   wraps; arrows dim with no table recipe known). Pointing at a ghost (mouse, or keyboard focus on the slot:
   `GhostPointed`) shows its name, description and green "Recipe: ..." line in place of the item details,
-  like a machine's ghosted part.
+  like a machine's ghosted part. On this screen (and C) the item details stand under the result slot (`DetailY`, `TEXT_W`
+  wide; SurvGridMenu.detailX / detailW), not under the inventory.
 
 ## Recipe learning
 - Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
-- Learning: the right combination on a crafting table, using a crafting table (its own kit's recipe:
+- Learning: the right combination on a crafting table or by hand (C; not `table` recipes), using a crafting table (its own kit's recipe:
   `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
   using a machine that needs a specific part
   (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Picking items up teaches

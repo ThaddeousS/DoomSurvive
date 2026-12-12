@@ -55,10 +55,9 @@ class SurvEvents : EventHandler
 		let p = SurvivorPlayer(players[e.Player].mo);
 		if (!p || p.health <= 0) return;
 
-		if (e.Name ~== "surv_craft")
+		if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then the surv_table_* ones)
 		{
-			let data = SurvData.Get();
-			if (data) p.Notify(data.Craft(e.Args[0], p));
+			SurvHandCraft.Open(p);
 		}
 		else if (e.Name ~== "surv_take")		// loot screen: args = content index, amount (0 = all)
 		{
@@ -93,10 +92,10 @@ class SurvEvents : EventHandler
 			let t = p.ReachableTable();
 			if (t) t.TakeTo(p, e.Args[0], e.Args[1]);
 		}
-		else if (e.Name ~== "surv_table_craft")
+		else if (e.Name ~== "surv_table_craft")	// arg = the recipe shown + 1 (0 = best match)
 		{
 			let t = p.ReachableTable();
-			if (t) t.CraftFor(p);
+			if (t) t.CraftFor(p, e.Args[0] - 1);
 		}
 		else if (e.Name.Left(17) ~== "surv_machine_put:")	// machine screen: "surv_machine_put:<class>" (one item)
 		{
@@ -112,6 +111,11 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_machine_closed" || e.Name ~== "surv_table_closed")	// its screen closed:
 		{										// announce what was learned there
 			if (e.Name ~== "surv_machine_closed") p.openMachine = null;
+			else if (p.openTable && p.openTable == p.handCraft)
+			{
+				p.handCraft.ReturnAll(p);
+				p.openTable = null;
+			}
 			p.AnnounceLearned();
 		}
 		else if (e.Name ~== "surv_machine_learn")	// looking at a machine's ghosted part

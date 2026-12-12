@@ -503,7 +503,8 @@ class SurvElevatorPanel : SurvDeadFixture
 // wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, floor 1
 // (this one) lit. While the emergency brake is engaged (SurvGenerator.BrakeReleased: the
 // brake unit in the mechanical room not yet repaired) every button is locked (red). Once
-// it's released, every other floor answers, for now ending the game (MAP02's Next = EndTitle).
+// it's released, B1 and 2 answer (Answers), for now ending the game (MAP02's Next =
+// EndTitle); floor 1 only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
 	const CURRENT_FLOOR = 1;
@@ -529,8 +530,10 @@ class SurvElevatorButtons : SurvDeadFixture
 
 	// floor: 0 = B1, 1..10
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : String.Format("%d", floor); }
+	// The floors the elevator goes to.
+	static clearscope bool Answers(int floor) { return floor == 0 || floor == 2; }
 	// Does this floor's button answer now?
-	clearscope bool Works(int floor) const { return !braked && floor != CURRENT_FLOOR; }
+	clearscope bool Works(int floor) const { return !braked && floor != CURRENT_FLOOR && Answers(floor); }
 
 	override void PostBeginPlay()
 	{
@@ -565,6 +568,12 @@ class SurvElevatorButtons : SurvDeadFixture
 		{
 			A_StartSound("surv/locked", CHAN_AUTO);
 			p.Notify("The button blinks red. A panel above it reads: EMERGENCY BRAKE ENGAGED.");
+			return;
+		}
+		if (!Works(floor))
+		{
+			A_StartSound("surv/locked", CHAN_AUTO);
+			p.Notify("The button for floor " .. FloorName(floor) .. " is dead.");
 			return;
 		}
 		A_StartSound("surv/elevding", CHAN_AUTO);

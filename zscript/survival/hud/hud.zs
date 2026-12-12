@@ -8,17 +8,19 @@ class SurvStatusBar : BaseStatusBar
 	HUDFont mBig;
 	HUDFont mWatch, mWatchSmall;
 
-	// Pickup messages, taken from the notify area (ProcessNotify) and drawn big at the top
-	// centre of the screen instead: stored oldest first, each with its gametic and a repeat
+	// Every message (pickups, and whatever else the game prints) is taken from the engine's
+	// top-left notify lines (ProcessNotify) and drawn big at the top centre of the screen instead: stored oldest first, each with its gametic and a repeat
 	// count; drawn newest on top, sliding down in and pushing the older ones down.
-	const PICKUP_MAX = 3;		// lines shown at once
+	const PICKUP_MAX = 3;		// messages shown at once
 	const PICKUP_TICS = 70;		// how long one stays (2 s)
+	const PICKUP_READ = 30;		// longer than this many letters: it stays 1.5 tics more for each
+	const PICKUP_W = 0.6;		// widest line, as a part of the screen's width (longer ones wrap)
 	const PICKUP_FADE = 20;		// fading out over its last tics
 	const PICKUP_Y = 8;		// top line, from the top of the screen
 	const PICKUP_SCALE = 0.64;	// of the big font
 	const PICKUP_SLIDE = 6;		// tics a new line takes to slide down into place
 	Array<String> pickupText;
-	Array<String> introHeld;		// console messages held back while the opening cutscene plays
+	Array<String> introHeld;		// messages held back while the opening cutscene plays
 	Array<int> pickupTic;
 	Array<int> pickupCount;
 	Array<int> pickupAdded;		// gametic the line first appeared (its slide-in; repeats don't redo it)
@@ -38,7 +40,7 @@ class SurvStatusBar : BaseStatusBar
 	override void Draw(int state, double TicFrac)
 	{
 		if (SurvIntro.Playing()) return;		// the opening cutscene: no HUD, no crosshair
-		for (int i = 0; i < introHeld.Size(); i++) Console.Printf("%s", introHeld[i]);
+		for (int i = 0; i < introHeld.Size(); i++) AddNotice(introHeld[i]);
 		introHeld.Clear();
 		Super.Draw(state, TicFrac);
 		if (state == HUD_None || state == HUD_AltHud) return;
@@ -59,40 +61,70 @@ class SurvStatusBar : BaseStatusBar
 		DrawPickups();
 	}
 
-	// "Picked up ..." messages (PRINT_LOW) skip the top-left notify lines and show in the
-	// middle of the screen (DrawPickups). Everything else prints as usual.
+	// Nothing goes to the top-left notify lines: all messages show at the top centre
+	// (DrawPickups; on a grid screen SurvGridMenu.DrawNotices). Only chat prints as usual.
 	override bool ProcessNotify(EPrintLevel printlevel, String outline)
 	{
-		if (SurvIntro.Playing())		// printed once the opening cutscene ends (Draw)
-		{
-			String held = outline;
-			held.StripRight();
-			if (held.Length()) introHeld.Push(held);
-			return true;
-		}
-		if ((printlevel & PRINT_TYPES) != PRINT_LOW) return false;
+		int type = printlevel & PRINT_TYPES;
+		if (type == PRINT_CHAT || type == PRINT_TEAMCHAT) return false;
 		String s = outline;
 		s.StripRight();
 		if (s.Length() == 0) return true;
+		if (SurvIntro.Playing()) introHeld.Push(s);	// shown once the cutscene ends (Draw)
+		else AddNotice(s);
+		return true;
+	}
+
+	void AddNotice(String s)
+	{
 		int last = pickupText.Size() - 1;
-		if (last >= 0 && pickupText[last] == s && gametic - pickupTic[last] < PICKUP_TICS)
+		if (last >= 0 && pickupText[last] == s && TicsLeft(last) > 0)
 		{
-			pickupCount[last]++;		// the same pickup again: count it on one line
+			pickupCount[last]++;		// the same message again: count it on one line
 			pickupTic[last] = gametic;
-			return true;
+			return;
 		}
 		pickupText.Push(s);
 		pickupTic.Push(gametic);
 		pickupCount.Push(1);
 		pickupAdded.Push(gametic);
-		while (pickupText.Size() > PICKUP_MAX)
+		while (pickupText.Size() > PICKUP_MAX) DeleteNotice(0);
+	}
+
+	void DeleteNotice(int i)
+	{
+		pickupText.Delete(i);
+		pickupTic.Delete(i);
+		pickupCount.Delete(i);
+		pickupAdded.Delete(i);
+	}
+
+	int TicsLeft(int i)
+	{
+		int stay = PICKUP_TICS + max(0, int(pickupText[i].Length()) - PICKUP_READ) * 3 / 2;
+		return stay - (gametic - pickupTic[i]);
+	}
+
+	// The messages showing now as lines of at most `width` (of the big font, unscaled), newest
+	// message first, each line with its alpha. Returns how many lines the newest one takes.
+	int NoticeLines(int width, out Array<String> lines, out Array<double> alphas)
+	{
+		for (int i = pickupText.Size() - 1; i >= 0; i--) if (TicsLeft(i) <= 0) DeleteNotice(i);
+		int first = 0;
+		for (int i = pickupText.Size() - 1; i >= 0; i--)
 		{
-			pickupText.Delete(0);
-			pickupTic.Delete(0);
-			pickupCount.Delete(0);
-			pickupAdded.Delete(0);
+			String s = pickupText[i];
+			if (pickupCount[i] > 1) s = String.Format("%s  x%d", s, pickupCount[i]);
+			double alpha = clamp(TicsLeft(i) / double(PICKUP_FADE), 0., 1.);
+			let broken = mBig.mFont.BreakLines(s, width);
+			for (int k = 0; k < broken.Count(); k++)
+			{
+				lines.Push(broken.StringAt(k));
+				alphas.Push(alpha);
+			}
+			if (i == pickupText.Size() - 1) first = lines.Size();
 		}
-		return true;
+		return first;
 	}
 
 	override void FlushNotify()
@@ -105,29 +137,19 @@ class SurvStatusBar : BaseStatusBar
 
 	void DrawPickups()
 	{
-		while (pickupText.Size() && gametic - pickupTic[0] >= PICKUP_TICS)
-		{
-			pickupText.Delete(0);
-			pickupTic.Delete(0);
-			pickupCount.Delete(0);
-			pickupAdded.Delete(0);
-		}
-		int n = pickupText.Size();
-		if (n == 0) return;
+		Array<String> lines;
+		Array<double> alphas;
+		Vector2 hudScale = GetHUDScale();
+		int first = NoticeLines(int(Screen.GetWidth() / hudScale.x * PICKUP_W / PICKUP_SCALE), lines, alphas);
+		if (lines.Size() == 0) return;
 		double lineH = mBig.mFont.GetHeight() * PICKUP_SCALE + 2;
-		// The newest line slides down from above; the rest ease down with it.
-		double slide = clamp((gametic - pickupAdded[n - 1]) / double(PICKUP_SLIDE), 0., 1.);
-		double shift = (1 - slide) * lineH;
-		for (int i = n - 1; i >= 0; i--)
+		// The newest message slides down from above; the rest ease down with it.
+		double slide = clamp((gametic - pickupAdded[pickupAdded.Size() - 1]) / double(PICKUP_SLIDE), 0., 1.);
+		double shift = (1 - slide) * lineH * first;
+		for (int i = 0; i < lines.Size(); i++)
 		{
-			int row = n - 1 - i;			// 0 = newest, at the top
-			int left = PICKUP_TICS - (gametic - pickupTic[i]);
-			double alpha = clamp(left / double(PICKUP_FADE), 0., 1.);
-			if (row == 0) alpha *= slide;		// fades in as it slides down
-			String s = pickupText[i];
-			if (pickupCount[i] > 1) s = String.Format("%s  x%d", s, pickupCount[i]);
-			DrawString(mBig, s, (0, PICKUP_Y + row * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
-				alpha, scale: (PICKUP_SCALE, PICKUP_SCALE));
+			DrawString(mBig, lines[i], (0, PICKUP_Y + i * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
+				i < first ? alphas[i] * slide : alphas[i], scale: (PICKUP_SCALE, PICKUP_SCALE));
 		}
 	}
 

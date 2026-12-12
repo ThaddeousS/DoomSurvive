@@ -30,6 +30,7 @@ class SurvivorPlayer : DoomPlayer
 	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
 	Array<class<Inventory> > learnedNew;	// ... their outputs (the table marks them NEW RECIPE meanwhile)
 	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
+	SurvHandCraft handCraft;	// what holds the C screen's items (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (npc.zs)
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
 	int nextFullMessage;
@@ -472,6 +473,7 @@ class SurvivorPlayer : DoomPlayer
 	clearscope SurvCraftingTable ReachableTable() const
 	{
 		if (!openTable || health <= 0) return null;
+		if (openTable == handCraft) return openTable;	// crafting by hand: always in reach
 		if (Distance2D(openTable) > openTable.radius + radius + CONTAINER_REACH) return null;
 		return openTable;
 	}
@@ -759,11 +761,14 @@ class SurvivorPlayer : DoomPlayer
 	override void PreTravelled()
 	{
 		StopPlacing();		// the ghost belongs to the map being left
+		if (handCraft) handCraft.ReturnAll(self);	// so does this
+		handCraft = null;
+		openTable = null;
 		Super.PreTravelled();
 		cameFrom = level.MapName;
 	}
 
-	// Message in the notify area, only for this player.
+	// Message at the top centre of the screen (SurvStatusBar.ProcessNotify), only for this player.
 	void Notify(String msg)
 	{
 		if (PlayerNumber() == consoleplayer) Console.Printf("%s", msg);
