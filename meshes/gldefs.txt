@@ -2963,6 +2963,17 @@ material texture "meshes/metal_cogs/svcoa.png"
 	texture aomap "meshes/metal_cogs/svcoa_ao.png"
 }
 
+material texture "meshes/metal_tubing/svmta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/metal_tubing/svmta_n.png"
+	specular "meshes/metal_tubing/svmta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/metal_tubing/svmta_r.png"
+	texture aomap "meshes/metal_tubing/svmta_ao.png"
+}
+
 material texture "meshes/microwave/svmwa.png"
 {
 	shader "shaders/surv/surface.fp"

@@ -14,17 +14,20 @@
 // Without "table", a known recipe can also be made anywhere from the C screen.
 //
 // "known" recipes are known from the start. The rest are learned on a crafting table,
-// or from a machine that needs the item (SurvMachine.RequiredItem). Using a crafting
+// or from a machine that needs the item (SurvMachine.RequiredItems). Using a crafting
 // table teaches the recipe for its own kit (SurvCraftingTable.LearnOwnKit).
 
+       SurvCloth            = SurvFiberScrap 2
        SurvBandage          = SurvCloth 2
        SurvMedkit           = SurvBandage 2, SurvChemicals 1
 known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        Clip 10              = SurvScrapMetal 1, SurvChemicals 1
        Shell 4              = SurvScrapMetal 2, SurvChemicals 1
        SurvWoodPlank        = SurvWoodScrap 2
+       SurvMetalTubing      = SurvScrapMetal 2
+       SurvWiring           = SurvPlasticScrap 1, SurvElectronicScrap 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
-       SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
+       SurvCraftingTableKit = SurvMetalTubing 2, SurvWoodPlank 2
        SurvNailBoard        = SurvScrapMetal 1, SurvWoodPlank 1
        SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
        SurvMetalCogs        = SurvScrapMetal 4 table

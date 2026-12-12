@@ -279,7 +279,7 @@ class SurvComputer : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 40;
-		SurvContainer.Drops "SurvWiring 1-2, SurvScrapMetal 1, SurvElectronicScrap 1-2, SurvPlasticScrap 1, SurvBrokenGlass 1";
+		SurvContainer.Drops "SurvScrapMetal 1, SurvElectronicScrap 2-4, SurvPlasticScrap 1, SurvBrokenGlass 1";
 		SurvContainer.DebrisColor "170 166 150";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";

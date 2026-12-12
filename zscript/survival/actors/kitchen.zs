@@ -143,7 +143,7 @@ class SurvFridge : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 120;
-		SurvContainer.Drops "SurvScrapMetal 2-3, SurvWiring 1, SurvElectronicScrap 1, SurvPlasticScrap 1-2, SurvBrokenGlass 1";
+		SurvContainer.Drops "SurvScrapMetal 2-3, SurvElectronicScrap 2, SurvPlasticScrap 1-2, SurvBrokenGlass 1";
 		SurvContainer.DebrisColor "214 212 204";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";

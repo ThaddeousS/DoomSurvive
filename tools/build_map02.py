@@ -185,7 +185,7 @@ LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2     # SurvCeilingLight arg1 (LAMP_
 CRAFTING_TABLE = 20025
 SEATED_MARINE = 20118                                         # SurvSeatedMarine (NPC, dialogue.txt "marine")
 SCRAP = 20010
-TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
+TRASH_CAN, CORPSE, PLANKS, ELECTRONICS, FOOD = 20022, 20003, 20024, 20098, 20014
 GIBBED_MARINE, GIBS, BLOOD_POOL = 20110, 20111, 20112   # SurvGibbedMarine (organ pile), SurvBloodFlesh, SurvBloodPool
 
 
@@ -242,7 +242,7 @@ def build_things():
           (-500, 700, 0, GIBBED_MARINE, 0), (300, 230, 0, GIBS, 0), (40, 650, 0, CORPSE, 6),
           (-180, 120, 0, BLOOD_POOL, 2)]
     # a few pickups
-    t += [(520, 700, 0, PLANKS, 0), (-150, 660, 0, WIRING, 0), (560, 340, 0, FOOD, 0)]
+    t += [(520, 700, 0, PLANKS, 0), (-150, 660, 0, ELECTRONICS, 0), (560, 340, 0, FOOD, 0)]
     # signs over the two hallways (on the lobby's north wall, above the 128-high openings)
     t += [(sum(ELEV_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_ELEVATORS, 150),
           (sum(REST_HALL_X) // 2, LOBBY_N - 1, 270, SIGN, SIGN_RESTROOMS, 150)]

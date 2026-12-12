@@ -1066,9 +1066,9 @@ class SurvMachineMenu : SurvGridMenu
 		let mg = AddGrid(VW / 2 - (n * PITCH - GAP) / 2., MACHINE_Y, n, 1);
 		mg.fixedSlots = true;
 		AddPlayerGrid(GRID_X, PLAYER_Y, 8, 3);
-		// a machine that needs a specific part opens on its slot (the ghost and its recipe
+		// a machine that needs specific parts opens on its first slot (the ghost and its recipe
 		// show); others on the player's inventory
-		focus = m && m.requiredItem ? 0 : 1;
+		focus = m && m.NeedsParts() ? 0 : 1;
 	}
 
 	override void Rebuild()
@@ -1081,12 +1081,19 @@ class SurvMachineMenu : SurvGridMenu
 		pg.Clear();
 		playerClass.Clear();
 		if (!m) return;
-		TextureID ghost;
-		if (m.requiredItem) ghost = SurvInvUtil.IconFor(m.requiredItem);
 		for (int i = 0; i < m.SlotCount(); i++)
 		{
+			let part = m.RequiredFor(i);
+			if (part)		// this slot's own part: fitted, or its ghost
+			{
+				int at = m.contents.Find(part);
+				bool fitted = at != m.contents.Size();
+				mg.Add(SurvInvUtil.IconFor(part), fitted ? 1 : 0, fitted ? at : -1);
+				continue;
+			}
+			TextureID none;
 			if (i < m.contents.Size()) mg.Add(SurvInvUtil.IconFor(m.contents[i]), 1, i);
-			else mg.Add(ghost, 0, -1);
+			else mg.Add(none, 0, -1);
 		}
 		Array<Inventory> items;
 		SurvInvUtil.Collect(pmo, items);
@@ -1141,20 +1148,21 @@ class SurvMachineMenu : SurvGridMenu
 		let mg = grids[0];
 		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, mg.y + mg.Height() + 10, m.Status());
 
-		if (GhostSlot() < 0 || !m.requiredItem) return;
+		let part = m.RequiredFor(GhostSlot());
+		if (!part) return;
 		if (!learnSent)
 		{
 			learnSent = true;
 			EventHandler.SendNetworkEvent("surv_machine_learn");
 		}
-		let def = GetDefaultByType(m.requiredItem);
+		let def = GetDefaultByType(part);
 		double y = grids[1].y + grids[1].Height() + 12;
 		let data = SurvData.Get();
 		let pmo = SurvivorPlayer(players[consoleplayer].mo);
 		String how = "";
 		for (int i = 0; data && i < data.recipes.Size(); i++)
 		{
-			if (data.recipes[i].output == m.requiredItem) { how = data.recipes[i].Describe(); break; }
+			if (data.recipes[i].output == part) { how = data.recipes[i].Describe(); break; }
 		}
 		DetailLines(y, def.GetTag() .. "  (needed here)", SurvInvUtil.Describe(def), how.Length() ? "Recipe: " .. how : "");
 	}

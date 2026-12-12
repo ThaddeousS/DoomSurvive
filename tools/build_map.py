@@ -52,7 +52,7 @@ T = {
     "crate": 20001, "locker": 20002, "corpse": 20003, "watertank": 20004,
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
-    "exitswitch": 20006, "ceilinglight": 20107, "wiring": 20019, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
+    "exitswitch": 20006, "ceilinglight": 20107, "electronics": 20098, "desk": 20007, "computer": 20008, "trashcan": 20022, "pipe": 20023, "planks": 20024,
     # aftermath: our gore decorations (aftermath.zs; no monster bodies: monsters, alive or dead, leave at dawn)
     "gibbedmarine": 20110, "gibs": 20111, "colongibs": 20112, "bloodpool": 20112, "brainstem": 20113,
 }
@@ -92,8 +92,8 @@ THINGS = [
     # Breach zone
     (12, 20, "corpse", 0, 0, 0), (5, 20, "crate", 0, 0, 0), (28, 24, "crate", 0, 0, 0),
     (19, 19, "chem", 0, 0, 0),
-    # Wiring (also in crates/lockers) for the exit switch
-    (30, 5, "wiring", 0, 0, 0), (17, 6, "wiring", 0, 0, 0), (6, 20, "wiring", 0, 0, 0),
+    # Electronic scrap (also in crates/lockers): makes the wiring for the exit switch
+    (30, 5, "electronics", 0, 0, 0), (17, 6, "electronics", 0, 0, 0), (6, 20, "electronics", 0, 0, 0),
     # Desks and computers
     (5, 7, "desk", 90, 0, -8), (6, 7, "computer", 90, 8, -10),          # barracks
     (16, 7, "desk", 90, 0, -8), (17, 7, "computer", 90, 8, -10),        # medbay

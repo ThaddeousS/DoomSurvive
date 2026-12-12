@@ -1929,6 +1929,16 @@ Model SurvMetalCogs
 	FrameIndex SVCO A 0 0
 }
 
+Model SurvMetalTubing
+{
+	Path "meshes/metal_tubing"
+	Model 0 "svmta.obj"
+	Skin 0 "svmta.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMT A 0 0
+}
+
 Model SurvMicrowave
 {
 	Path "meshes/microwave"

@@ -84,7 +84,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         found and from breaking props) and, from breaking props, SurvWoodScrap 20119 (crate, desk, supply box, kitchen
                         counter / table, reception counter / drawers, coffee table; also crate / desk / trash can loot; 2 make a Wood Plank; model by
                         make_models.py wood_scrap), SurvElectronicScrap
-                        20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
+                        20098 (computer, desk monitor, fridge, microwave; also most loot tables and floor pickups in the maps; with Plastic Scrap it makes Wiring), SurvFiberScrap 20099 (potted plants, office / lobby chairs, janitor cart; also most loot tables; 2 make a Cloth; model by make_models.py fiber_scrap), SurvPlasticScrap
                         20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
                         rain tank), SurvBrokenGlass 20101
                         (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
@@ -175,9 +175,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SVVC E; drawing only)
   actors/machines.zs    SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
                         item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
-                        RequiredItem = only that part, drawn ghosted in the empty slot: pointing at the ghost (mouse or
-                        keyboard) shows it and its recipe (such a machine's screen opens with its slot selected, so it shows at once; others open on the player's grid); using the machine (or pointing at the ghost, netevent
-                        surv_machine_learn) teaches that recipe (LearnRequired), announced when its screen closes (SurvMachineMenu.OnDestroy ->
+                        RequiredItems "Class, Class" = only those parts, one per slot (RequiredFor(slot)), in any order, each drawn ghosted in its own empty slot: pointing at a ghost (mouse or
+                        keyboard) shows it and its recipe (such a machine's screen opens with its first slot selected, so it shows at once; others open on the player's grid); using the machine (or pointing at the ghost, netevent
+                        surv_machine_learn) teaches all its parts' recipes (LearnRequired), announced when its screen closes (SurvMachineMenu.OnDestroy ->
                         netevent surv_machine_closed: "Learned recipe: X" as a pickup message, Inventory.PrintPickupMessage;
                         SurvivorPlayer.LearnAtScreen / learnedPending hold them meanwhile, AnnounceLearned prints them).
                         +SURVMACHINE.LOCKSIN = what goes in can't come out. OnInserted / OnRemoved hooks; breakable ones
@@ -185,7 +185,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         facility's power is on; the generator model is reused, Tag "Elevator Emergency Brake"; MAP02
                         mechanical room, 48x96, not solid, not breakable; two SurvTruckBlockers along its length proxy
                         use / prompt to it; ReachRadius = half its length): brake engaged, sparks + surv/hum until Metal
-                        Cogs are fitted (RequiredItem, LOCKSIN), then runs (surv/genstart, surv/genrun loop) and the brake
+                        Cogs and Metal Tubing are both fitted (2 slots, RequiredItems, LOCKSIN), then runs (surv/genstart, surv/genrun loop) and the brake
                         is released: SurvGenerator.BrakeReleased() = any brake unit in the map running (the elevator's
                         floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
@@ -245,8 +245,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crosshair, the hit at SWIPE_HIT_TIC, leans left at most +45 so the cut forearm never points
                         up, off the left edge, ready rises), Damage 24 / Reach 160 (double the wrench's), breakable (WearAmount 5), wooden sounds
                         surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Metal Scrap + 1 Wood Plank (not
-                        `table`: learned by putting those on a crafting table, then made anywhere from C; with
-                        4+ scrap and 2+ planks on the table the Crafting Table Kit wins, it uses more). Sprites
+                        `table`: learned by putting those on a crafting table, then made anywhere from C). Sprites
                         SVNB A-C / SVNP (pickup + icon), cut by tools/import_nailboard.py from PixelLab edit_image
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
                         git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
@@ -657,7 +656,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the crafting table's are meshes/crafting_table/svcga / svcgb).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (learned on a table, then made anywhere); no prop or
   loot table gives them, only a few floor pickups placed in the maps do.
-  Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 4 Metal Scrap + 2 Wood Planks.
+- Cloth (`SurvCloth`, ednum 20011): crafted, 2 Fiber Scrap each (learned on a table, then made anywhere); no prop or loot
+  table gives it, only a few floor pickups placed in the maps do.
+- Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (learned on a
+  table, then made anywhere). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins).
+- Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
 
 ## Crafting table
@@ -938,8 +941,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - TEST_BED has an exit room east of the courtyard (EXITDOOR door) with a `SurvExitSwitch` (ednum 20006).
 - It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned in play, recipe:
   3 Metal Scrap, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
-  follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) comes from crates/lockers/corpses
-  and a few floor pickups.
+  follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) is only crafted: 1 Plastic Scrap + 1
+  Electronic Scrap (learned on a table, then made anywhere).
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
   the next map deeper in when there is one (the switch actor works in any map). The ExitText
   is written for MAP02's elevator, which ends the game the same way: the car goes deeper, to be continued.

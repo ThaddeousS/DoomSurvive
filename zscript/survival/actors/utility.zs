@@ -10,7 +10,7 @@ class SurvJanitorCart : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 60;
-		SurvContainer.Drops "SurvScrapMetal 1-2, SurvCloth 1, SurvPlasticScrap 1-2";
+		SurvContainer.Drops "SurvScrapMetal 1-2, SurvFiberScrap 2, SurvPlasticScrap 1-2";
 		SurvContainer.DebrisColor "96 98 100";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";

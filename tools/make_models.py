@@ -1125,7 +1125,115 @@ def wood_scrap():
     m.save("svwsa", sprite=True, icon=True)
 
 
+# --- Metal Tubing (SurvMetalTubing, item pickup) ---------------------------------------
+# Three cut lengths of steel tube, hollow, two side by side and one across them, with threaded ends.
+def tube_surface(colour, seed, length, thread=1.5):
+    def fn(fu, fv, p):
+        x = (fu - 0.5) * length
+        end = length / 2 - abs(x)
+        c = shade(colour, 1 + 0.06 * math.sin(x * 2.3 + seed) + 0.05 * math.sin(fv * 9 + seed))
+        if end < thread:                                     # cut thread: bright crests, dark grooves
+            return shade(c, 1.22 if int(end * 4) % 2 else 0.62)
+        if math.sin(x * 1.7 + seed * 2.1) + math.sin(p[1] * 2.9 + p[2] * 2.3 + seed) > 1.45:
+            return lerp(c, (124, 78, 48), 0.6)               # rust bloom
+        return c
+    return Surface(colour, fn=fn, noise=5, spec=0.6, seed=seed)
+
+
+def tube(m, length, r, wall, colour, seed, sides=12):
+    """A hollow tube along x, its middle at the origin."""
+    bore = Surface(shade(colour, 0.32), noise=4, spec=0.15, seed=seed)
+    rim = Surface(shade(colour, 1.3), noise=5, spec=0.75, seed=seed)
+    h = length / 2
+    ring = [(math.cos(2 * math.pi * i / sides), math.sin(2 * math.pi * i / sides)) for i in range(sides)]
+    for i in range(sides):
+        (ay, az), (by, bz) = ring[i], ring[(i + 1) % sides]
+        n = (0, ay + by, az + bz)
+        # (the engine lights a model evenly: the roundness is in the skin, a bright line along the top)
+        lit = 0.5 + 0.28 * (n[2] / 2 + 1) + (0.3 if n[2] > 1.6 and n[1] > 0 else 0)
+        out = tube_surface(shade(colour, lit), seed, length)
+        ri = r - wall
+        m.quad((-h, ay * r, az * r), (h, ay * r, az * r), (h, by * r, bz * r), (-h, by * r, bz * r), out, n)
+        m.quad((-h, ay * ri, az * ri), (h, ay * ri, az * ri), (h, by * ri, bz * ri), (-h, by * ri, bz * ri),
+               bore, (0, -n[1], -n[2]))
+        for x in (-h, h):
+            m.quad((x, ay * ri, az * ri), (x, ay * r, az * r), (x, by * r, bz * r), (x, by * ri, bz * ri), rim, (x, 0, 0))
+
+
+def metal_tubing():
+    m = Mesh(density=8)
+    r = 1.6
+    for n, (length, colour, yaw, at) in enumerate((
+            (14.0, (138, 142, 146), 4, (0.6, 2.5, r)),
+            (12.5, (118, 124, 134), -5, (-0.8, -2.3, r)),
+            (13.0, (156, 158, 158), 32, (0.2, 0.0, 3 * r)))):
+        start = len(m.quads)
+        tube(m, length, r, 0.4, colour, n + 1)
+        m.rotate(start, "z", yaw)
+        m.move(start, *at)
+    m.save("svmta", sprite=True, icon=True)
+
+
+# --- Fiber Scrap (SurvFiberScrap, item pickup) ----------------------------------------
+# A hank of rough brown fibres: strands gathered in the middle, twisted and fraying out at both
+# ends, a few more wound round its waist and loose ones curling off onto the floor.
+FS_BROWNS = ((146, 102, 60), (112, 74, 42), (178, 134, 84), (88, 58, 34), (160, 114, 66), (198, 156, 104))
+
+
+def strand(m, pts, r, colour, seed):
+    """A three-sided fibre along a polyline, thinning to its ends."""
+    n = len(pts)
+    rings = []
+    for i, p in enumerate(pts):
+        d = norm(sub(pts[min(i + 1, n - 1)], pts[max(i - 1, 0)]))
+        side = norm(cross(d, (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0)))
+        up = cross(side, d)
+        w = r * (0.45 + 0.55 * math.sin(math.pi * (i + 0.5) / n))
+        rings.append([tuple(p[k] + w * (math.cos(a) * side[k] + math.sin(a) * up[k]) for k in range(3))
+                      for a in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)])
+    for i in range(n - 1):
+        mid = tuple((pts[i][k] + pts[i + 1][k]) / 2 for k in range(3))
+        for j in range(3):
+            q = (rings[i][j], rings[i + 1][j], rings[i + 1][(j + 1) % 3], rings[i][(j + 1) % 3])
+            c = tuple(sum(v[k] for v in q) / 4 for k in range(3))
+            lit = 0.62 + 0.09 * min(c[2], 4.5)               # darker down in the heap
+            m.quad(*q, Surface(shade(colour, lit), noise=12, spec=0.04, seed=seed), sub(c, mid))
+
+
+def fiber_scrap():
+    m = Mesh(density=8)
+    rng = random.Random(7)
+    for n in range(34):                                      # the hank
+        a, rad = rng.uniform(0, 2 * math.pi), math.sqrt(rng.random())
+        twist, ends = rng.uniform(0.7, 1.3), (rng.uniform(5.5, 8), rng.uniform(5.5, 8))
+        pts = []
+        for i in range(8):
+            t = i / 7 * 2 - 1
+            spread = 1.0 + 2.5 * abs(t) ** 1.5
+            b = a + twist * t
+            y = math.cos(b) * rad * spread + rng.uniform(-0.25, 0.25)
+            z = 1.7 - 0.5 * abs(t) + math.sin(b) * rad * spread * 0.62 + rng.uniform(-0.2, 0.2)
+            pts.append((t * ends[t > 0], y, max(z, 0.25)))
+        strand(m, pts, rng.uniform(0.26, 0.42), rng.choice(FS_BROWNS), n)
+    for n in range(4):                                       # wound round the waist
+        x = -0.75 + 0.5 * n
+        pts = [(x + 0.35 * math.sin(i), 1.55 * math.cos(2 * math.pi * i / 9), max(1.7 + 1.35 * math.sin(2 * math.pi * i / 9), 0.2))
+               for i in range(10)]
+        strand(m, pts, 0.36, FS_BROWNS[(3, 1)[n % 2]], 50 + n)
+    for n in range(7):                                       # loose ones
+        x, y, d = rng.uniform(-6, 6), rng.choice((-1, 1)) * rng.uniform(2, 3.6), rng.uniform(0, 2 * math.pi)
+        turn, pts = rng.uniform(-0.7, 0.7), []
+        for i in range(7):
+            pts.append((x, y, 0.25 + 0.5 * math.sin(math.pi * i / 6)))
+            x, y, d = x + 0.95 * math.cos(d), y + 0.95 * math.sin(d), d + turn
+        strand(m, pts, 0.28, rng.choice(FS_BROWNS), 70 + n)
+    m.rotate(0, "z", 12)
+    m.save("svfba", sprite=True, icon=True)
+
+
 MODELS = {
+    "fiber_scrap": fiber_scrap,
+    "metal_tubing": metal_tubing,
     "wood_scrap": wood_scrap,
     "lobby_light": lobby_lights,
     "search_hint": search_arrow,         # first-search hint arrow + its "SEARCH" label sprite

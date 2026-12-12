@@ -1,8 +1,8 @@
 // Machines: props that work once the right item is put in them. Using one opens
 // SurvMachineMenu: the machine's slots on top, your inventory below; drag items
 // in and out. Each machine decides what it takes (Refuses). One that needs a
-// specific part (RequiredItem) shows that part's icon ghosted in its empty slot;
-// looking at the ghost tells you what it is and teaches its recipe.
+// specific parts (RequiredItems, one per slot) shows each one's icon ghosted in its empty slot;
+// looking at a ghost tells you what it is; using the machine teaches their recipes.
 // Breakable machines (+SURVPROP.BREAKABLE: the microwave) spill what's inside.
 //
 // The facility's power is on (the microwave just works). MAP02's SurvGenerator asset is
@@ -12,13 +12,13 @@
 class SurvMachine : SurvProp
 {
 	int slots;
-	class<Inventory> requiredItem;
+	String requiredItems;
 	String prompt;
 	int machineFlags;
 	property Slots: slots;
-	property RequiredItem: requiredItem;
+	property RequiredItems: requiredItems;	// "Class, Class": the part for each slot
 	property Prompt: prompt;
-	flagdef LocksIn: machineFlags, 0;	// what goes in stays in (the generator's cogs)
+	flagdef LocksIn: machineFlags, 0;	// what goes in stays in (the generator's parts)
 
 	Array<class<Inventory> > contents;	// one item per slot
 
@@ -34,12 +34,45 @@ class SurvMachine : SurvProp
 	// How far the machine reaches out from its position (long ones override).
 	virtual clearscope double ReachRadius() const { return radius; }
 
+	// The part slot 'slot' needs, or null.
+	clearscope class<Inventory> RequiredFor(int slot) const
+	{
+		Array<String> names;
+		requiredItems.Split(names, ",", TOK_SKIPEMPTY);
+		if (slot < 0 || slot >= names.Size()) return null;
+		String n = names[slot];
+		n.StripLeftRight();
+		class<Inventory> cls = n;
+		return cls;
+	}
+
+	clearscope bool NeedsParts() const { return RequiredFor(0) != null; }
+	clearscope bool HasPart(class<Inventory> cls) const { return contents.Find(cls) != contents.Size(); }
+
+	// "Metal Cogs and Metal Tubing": the parts it needs (missingOnly: that aren't in it yet).
+	clearscope String PartNames(bool missingOnly) const
+	{
+		String s;
+		for (int i = 0; i < SlotCount(); i++)
+		{
+			let cls = RequiredFor(i);
+			if (!cls || (missingOnly && HasPart(cls))) continue;
+			if (s.Length()) s = s .. " and ";
+			s = s .. GetDefaultByType(cls).GetTag();
+		}
+		return s;
+	}
+
 	// Why this item can't go in, or "" if it can.
 	virtual clearscope String Refuses(class<Inventory> cls) const
 	{
-		if (requiredItem && cls != requiredItem)
-			return "Only " .. GetDefaultByType(requiredItem).GetTag() .. " fit the " .. GetTag() .. ".";
-		return "";
+		if (!NeedsParts()) return "";
+		for (int i = 0; i < SlotCount(); i++)
+		{
+			if (RequiredFor(i) != cls) continue;
+			return HasPart(cls) ? "Already fitted: " .. GetDefaultByType(cls).GetTag() .. "." : "";
+		}
+		return "The " .. GetTag() .. " only takes " .. PartNames(false) .. ".";
 	}
 
 	// Line under the machine's slots on its screen.
@@ -53,7 +86,7 @@ class SurvMachine : SurvProp
 		let p = SurvivorPlayer(user);
 		if (!p || health <= 0) return false;
 		p.openMachine = self;
-		if (contents.Size() == 0) LearnRequired(p);	// seeing what it needs teaches how to make it
+		if (contents.Size() < SlotCount()) LearnRequired(p);	// seeing what it needs teaches how to make it
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvMachineMenu');
 		return true;
 	}
@@ -86,7 +119,7 @@ class SurvMachine : SurvProp
 		let cls = contents[index];
 		if (bLocksIn)
 		{
-			p.Notify("\cgThe " .. GetDefaultByType(cls).GetTag() .. " are fitted in the " .. GetTag() .. " now.");
+			p.Notify("\cgAlready fitted: " .. GetDefaultByType(cls).GetTag() .. " can't come out again.");
 			return false;
 		}
 		if (SurvInvUtil.PlayerRoomFor(p, cls) < 1)
@@ -100,16 +133,19 @@ class SurvMachine : SurvProp
 		return true;
 	}
 
-	// Looking at the ghosted part teaches the recipes that make it.
+	// Teaches the recipes that make the parts it needs (using it, or looking at a ghosted part).
 	void LearnRequired(SurvivorPlayer p)
 	{
 		let data = SurvData.Get();
-		if (!data || !requiredItem) return;
-		for (int i = 0; i < data.recipes.Size(); i++)
+		if (!data) return;
+		for (int s = 0; s < SlotCount(); s++)
 		{
-			let r = data.recipes[i];
-			if (r.output != requiredItem || p.KnowsRecipe(r)) continue;
-			p.LearnAtScreen(r);	// announced when its screen closes
+			let cls = RequiredFor(s);
+			for (int i = 0; cls && i < data.recipes.Size(); i++)
+			{
+				let r = data.recipes[i];
+				if (r.output == cls && !p.KnowsRecipe(r)) p.LearnAtScreen(r);	// announced when its screen closes
+			}
 		}
 	}
 
@@ -132,8 +168,9 @@ class SurvMachine : SurvProp
 // ---------------------------------------------------------------------------
 // MAP02 mechanical room: the elevators' emergency brake unit (the generator-on-a-skid
 // model), 48 wide x 96 long (front = the actor's angle). The brake is engaged: the unit's
-// drive gear's teeth are stripped and its control panel spits sparks, so the elevator's
-// floor buttons are locked out. Fitting Metal Cogs gets it running and releases the brake
+// drive gear's teeth are stripped, its hydraulic line has burst and its control panel spits sparks,
+// so the elevator's floor buttons are locked out. Fitting Metal Cogs and Metal Tubing (a slot each,
+// either order) gets it running and releases the brake
 // (BrakeReleased). Not solid itself: two SurvTruckBlockers along its length give it a long
 // footprint and forward use / the look prompt to it. Not breakable.
 // ---------------------------------------------------------------------------
@@ -154,7 +191,8 @@ class SurvGenerator : SurvMachine
 		Height 60;
 		-SOLID
 		+SURVMACHINE.LOCKSIN
-		SurvMachine.RequiredItem "SurvMetalCogs";
+		SurvMachine.Slots 2;
+		SurvMachine.RequiredItems "SurvMetalCogs, SurvMetalTubing";
 		SurvMachine.Prompt "Repair Emergency Brake";
 	}
 	States
@@ -182,7 +220,8 @@ class SurvGenerator : SurvMachine
 	override String Status() const
 	{
 		if (running) return "\cdRunning. The elevator brake is released.";
-		return "Brake engaged: the elevators are locked. Its drive gear's teeth are stripped: it needs new Metal Cogs.";
+		if (contents.Size()) return "Brake still engaged: the elevators are locked. It still needs " .. PartNames(true) .. ".";
+		return "Brake engaged: the elevators are locked. It needs " .. PartNames(true) .. ".";
 	}
 
 	override void PostBeginPlay()
@@ -202,6 +241,12 @@ class SurvGenerator : SurvMachine
 
 	override void OnInserted(SurvivorPlayer p, class<Inventory> cls)
 	{
+		if (contents.Size() < SlotCount())	// one part in, the other still missing
+		{
+			A_StartSound("surv/wrenchmetal", CHAN_6, 0, 0.7, ATTN_STATIC);
+			p.Notify(GetDefaultByType(cls).GetTag() .. " fitted. The brake unit still needs " .. PartNames(true) .. ".");
+			return;
+		}
 		running = true;
 		A_StopSound(CHAN_7);
 		A_StartSound("surv/genstart", CHAN_6, 0, 1.0, ATTN_STATIC);
@@ -270,7 +315,7 @@ class SurvMicrowave : SurvMachine
 	{
 		+SURVPROP.BREAKABLE
 		Health 40;
-		SurvProp.Drops "SurvScrapMetal 1-2, SurvElectronicScrap 1-2, SurvWiring 1, SurvBrokenGlass 1, SurvPlasticScrap 1";
+		SurvProp.Drops "SurvScrapMetal 1-2, SurvElectronicScrap 2-3, SurvBrokenGlass 1, SurvPlasticScrap 1";
 		SurvProp.DebrisColor "60 60 64";
 		SurvProp.CrackFrames "AB";		// off, running
 		SurvProp.CrackStart "C";

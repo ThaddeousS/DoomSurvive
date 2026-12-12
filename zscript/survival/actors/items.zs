@@ -37,6 +37,7 @@ class SurvScrapMetal : SurvResource
 	}
 }
 
+// Cloth: crafted from Fiber Scrap; no prop or container gives it.
 class SurvCloth : SurvResource
 {
 	Default
@@ -87,6 +88,7 @@ class SurvWoodPlank : SurvResource
 	}
 }
 
+// Wiring: crafted from Plastic Scrap and Electronic Scrap; no prop, container or map gives it.
 class SurvWiring : SurvResource
 {
 	Default
@@ -122,6 +124,24 @@ class SurvSwitchPart : SurvResource
 	}
 }
 
+// Metal Tubing: crafted from Metal Scrap; no prop or container gives it. Also one of the parts
+// the elevator brake unit needs (SurvGenerator, machines.zs).
+class SurvMetalTubing : SurvResource
+{
+	Default
+	{
+		Tag "Metal Tubing";
+		Inventory.Icon "SVMTICON";
+		Inventory.PickupMessage "Picked up some metal tubing.";
+	}
+	States
+	{
+	Spawn:
+		SVMT A -1;
+		Stop;
+	}
+}
+
 // Wood Scrap: splintered bits of board (searching and breaking wooden furniture and crates gives
 // it). Two make a SurvWoodPlank (recipes.txt).
 class SurvWoodScrap : SurvResource
@@ -140,7 +160,8 @@ class SurvWoodScrap : SurvResource
 	}
 }
 
-// Electronic Scrap: circuit boards and components (broken electronics drop them).
+// Electronic Scrap: circuit boards and components (broken electronics drop them, containers
+// hold them). With Plastic Scrap it makes SurvWiring (recipes.txt).
 class SurvElectronicScrap : SurvResource
 {
 	Default
@@ -157,14 +178,15 @@ class SurvElectronicScrap : SurvResource
 	}
 }
 
-// Fiber Scrap: stems, leaves and fibre (broken plants drop it).
+// Fiber Scrap: a hank of rough brown fibres (broken plants and upholstery drop it, containers hold
+// it). Two make a SurvCloth (recipes.txt).
 class SurvFiberScrap : SurvResource
 {
 	Default
 	{
 		Tag "Fiber Scrap";
 		Inventory.Icon "SVFBICON";
-		Inventory.PickupMessage "Picked up plant fiber.";
+		Inventory.PickupMessage "Picked up fiber scrap.";
 	}
 	States
 	{
@@ -209,7 +231,7 @@ class SurvBrokenGlass : SurvResource
 }
 
 // Metal Cogs: cut from scrap at a crafting table. A machine part: the elevator brake unit needs
-// them to run (SurvGenerator, machines.zs).
+// them and Metal Tubing to run (SurvGenerator, machines.zs).
 class SurvMetalCogs : SurvResource
 {
 	Default

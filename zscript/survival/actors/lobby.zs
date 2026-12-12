@@ -123,7 +123,7 @@ class SurvDeskMonitor : SurvProp
 		Health 30;
 		Radius 10;
 		Height 20;
-		SurvProp.Drops "SurvWiring 1, SurvScrapMetal 1, SurvElectronicScrap 1-2, SurvPlasticScrap 1, SurvBrokenGlass 1";
+		SurvProp.Drops "SurvScrapMetal 1, SurvElectronicScrap 2-3, SurvPlasticScrap 1, SurvBrokenGlass 1";
 		SurvProp.DebrisColor "50 50 56";
 		SurvProp.CrackFrames "A";
 		SurvProp.CrackStart "B";
@@ -171,7 +171,7 @@ class SurvOfficeChair : SurvProp
 	{
 		+SURVPROP.BREAKABLE
 		Health 50;
-		SurvProp.Drops "SurvScrapMetal 1, SurvCloth 1, SurvPlasticScrap 1";
+		SurvProp.Drops "SurvScrapMetal 1, SurvFiberScrap 2, SurvPlasticScrap 1";
 		SurvProp.DebrisColor "40 40 44";
 		SurvProp.CrackFrames "AB";
 		SurvProp.CrackStart "C";
@@ -205,7 +205,7 @@ class SurvLobbyChair : SurvProp
 	{
 		+SURVPROP.BREAKABLE
 		Health 60;
-		SurvProp.Drops "SurvCloth 1-2, SurvScrapMetal 1, SurvPlasticScrap 1";
+		SurvProp.Drops "SurvFiberScrap 2-4, SurvScrapMetal 1, SurvPlasticScrap 1";
 		SurvProp.DebrisColor "70 80 110";
 		SurvProp.CrackFrames "ABCD";
 		SurvProp.CrackStart "E";

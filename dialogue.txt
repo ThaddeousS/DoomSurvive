@@ -16,7 +16,7 @@ npc marine
 
 node start
 say Thank god, one of ours.
-ask squad    What happened to the rest of your squad?
+ask squad    Where is the rest of your squad?
 ask happened What happened here?
 
 // Whichever of the two is asked first leads only to the other one; the "2" nodes say the
@@ -27,7 +27,7 @@ ask happened2 What happened here?
 
 node happened
 say Whoa, you must have hit your head pretty hard eh? We were called in to stop some sort of invasion and assist the crew here already.
-ask squad2   What happened to the rest of your squad?
+ask squad2   Where is the rest of your squad?
 
 node squad2
 say Half of them went to the basement to try and fix the backup generator, and the other half went to floor 5 to try and get into the security systems up there.

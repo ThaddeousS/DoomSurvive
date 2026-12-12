@@ -8,22 +8,22 @@
 table crate 2 3
 	SurvScrapMetal   40 1 3
 	SurvWoodScrap    25 2 4
-	SurvCloth        20 1 2
+	SurvFiberScrap   20 2 4
 	SurvChemicals    15 1 1
-	SurvWiring       14 1 2
+	SurvElectronicScrap 14 1 2
 	SurvCannedFood   12 1 1
 	Clip             10 5 10
 	Shell             5 2 4
 	none             10
 
 table locker 1 3
-	SurvCloth        30 1 2
+	SurvFiberScrap   30 2 4
 	SurvCannedFood   18 1 1
 	SurvDirtyWater   15 1 1
 	SurvCleanWater    8 1 1
 	SurvBandage      12 1 1
 	SurvChemicals     8 1 1
-	SurvWiring       12 1 2
+	SurvElectronicScrap 12 1 2
 	Clip             12 5 10
 	none             15
 
@@ -31,44 +31,44 @@ table corpse 1 2
 	Clip             30 4 8
 	SurvBandage      20 1 1
 	SurvCannedFood   15 1 1
-	SurvCloth        15 1 1
-	SurvWiring        6 1 1
+	SurvFiberScrap   15 2 2
+	SurvElectronicScrap  6 1 1
 	Shell            10 2 4
 	none             20
 
 table desk 1 3
-	SurvCloth        15 1 2
+	SurvFiberScrap   15 2 4
 	SurvWoodScrap    10 2 2
 	SurvCannedFood   15 1 1
 	SurvBandage      12 1 1
 	SurvCleanWater    8 1 1
 	SurvChemicals     8 1 1
-	SurvWiring        8 1 1
+	SurvElectronicScrap  8 1 1
 	Clip             15 4 8
 	none             20
 
 table computer 1 3
-	SurvWiring       45 1 3
+	SurvElectronicScrap 45 1 3
 	SurvScrapMetal   30 1 2
 	SurvChemicals     8 1 1
 
 table trashcan 1 2
-	SurvCloth        25 1 1
+	SurvFiberScrap   25 2 2
 	SurvWoodScrap     8 2 2
 	SurvScrapMetal   20 1 1
-	SurvWiring       12 1 1
+	SurvElectronicScrap 12 1 1
 	SurvCannedFood   10 1 1
 	SurvChemicals     8 1 1
 	SurvDirtyWater    8 1 1
 	none             30
 
 table reception 1 3
-	SurvWiring       22 1 2
+	SurvElectronicScrap 22 1 2
 	SurvBandage      14 1 1
 	SurvCannedFood   12 1 1
 	SurvCleanWater   10 1 1
 	SurvChemicals     8 1 1
-	SurvCloth         8 1 1
+	SurvFiberScrap    8 2 2
 	Clip             12 4 8
 	none             20
 
@@ -79,7 +79,7 @@ table watertank 1 1
 table toilet 1 1
 	SurvDirtyWater   70 1 2
 	SurvChemicals     6 1 1
-	SurvWiring        6 1 1
+	SurvElectronicScrap  6 1 1
 	Clip              4 5 10
 	none             14
 
@@ -98,7 +98,7 @@ table fridge 1 2
 	none             25
 
 table kitchen 1 2
-	SurvCloth        25 1 2
+	SurvFiberScrap   25 2 4
 	SurvChemicals    20 1 1
 	SurvCannedFood   12 1 1
 	SurvScrapMetal   10 1 1
@@ -107,7 +107,7 @@ table kitchen 1 2
 // MAP02 mechanical / janitor room: cart and supply shelf
 table janitor 1 3
 	SurvChemicals    35 1 2
-	SurvCloth        30 1 2
+	SurvFiberScrap   30 2 4
 	SurvDirtyWater   10 1 1
 	SurvScrapMetal    8 1 1
 	none             15

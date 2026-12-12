@@ -342,7 +342,7 @@ GIB_VARIANTS = 3
 MARINE_VARIANTS = 9                      # SurvDeadMarine / SurvCorpse arg0: position * 3 + skin tone
 TUNNEL_HEADWALL = 20082
 BLOOD_POOL = BLOOD_FLESH = 20112   # SurvBloodPool (was Freedoom's pools of blood 80 / 79)
-SCRAP, CLOTH, CHEMICALS, WIRING, PLANKS = 20010, 20011, 20012, 20019, 20024
+SCRAP, CLOTH, CHEMICALS, ELECTRONICS, PLANKS = 20010, 20011, 20012, 20098, 20024
 TRUCK_BURNT, TRUCK_STRIPPED, TRUCK_ON_SIDE = 0, 1, 2
 # (x, y, angle, variant): on the canyon floor, clear of the path from the start to the door
 TRUCKS = [(-560, 160, 35, TRUCK_BURNT), (520, -240, 160, TRUCK_ON_SIDE),
@@ -578,8 +578,8 @@ def convoy_things():
     ]
     # salvage thrown around the wrecks
     t += [
-        (-430, 250, 0, SCRAP), (-680, 60, 0, WIRING), (-600, 280, 0, CLOTH),
-        (430, -60, 0, SCRAP), (680, -220, 0, CHEMICALS), (600, -400, 0, SCRAP), (380, -230, 0, WIRING),
+        (-430, 250, 0, SCRAP), (-680, 60, 0, ELECTRONICS), (-600, 280, 0, CLOTH),
+        (430, -60, 0, SCRAP), (680, -220, 0, CHEMICALS), (600, -400, 0, SCRAP), (380, -230, 0, ELECTRONICS),
         (250, 420, 0, PLANKS), (420, 250, 0, CLOTH), (360, 470, 0, SCRAP),
         (-280, -440, 0, CHEMICALS), (-460, -540, 0, PLANKS), (-330, -700, 0, SCRAP),
     ]

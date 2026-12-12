@@ -117,6 +117,7 @@ DoomEdNums
 	20117 = SurvSkyRoof
 	20118 = SurvSeatedMarine
 	20119 = SurvWoodScrap
+	20120 = SurvMetalTubing
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;
