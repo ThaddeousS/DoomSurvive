@@ -1556,7 +1556,7 @@ class SurvElevatorMenu : SurvGridMenu
 		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 ? "Basement level B1" : "Floor " .. name, 1);
 		String s = floor == SurvElevatorButtons.CURRENT_FLOOR ? "\cdYou are here."
 			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
-			: Works(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
+			: "\cdPress to go there.";
 		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, s);
 	}
 }

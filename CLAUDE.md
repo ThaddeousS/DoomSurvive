@@ -141,9 +141,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
                         SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber; `braked` (= the emergency
                         brake is on, !SurvGenerator.BrakeReleased(), checked every BRAKE_CHECK tics): every button red and
-                        refused ("EMERGENCY BRAKE ENGAGED"). Released: Works() = FloorWorks = B1 / 2 (white), the rest red;
-                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, red
-                        ones refuse, B1 / 2 ChangeLevel(DEST_MAP = TEST_BED for now)).
+                        refused ("EMERGENCY BRAKE ENGAGED"). Released: every floor but this one Works() (white);
+                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, any
+                        other for now ends the game: ExitLevel -> MAP02's Next = EndTitle (cluster 1's ExitText, then the title)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -428,7 +428,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts MAP01),
-                        MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
+                        MAP01 -> MAP02 (-> EndTitle: its elevator ends the game for now); TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
@@ -938,7 +938,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   and a few floor pickups.
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
   the next map deeper in when there is one (the switch actor works in any map). The ExitText
-  has the doors open deeper into the facility.
+  is written for MAP02's elevator, which ends the game the same way: the car goes deeper, to be continued.
 
 ## Aftermath (the battle at the facility)
 - `SurvAftermath` sprays clusters of decals (gunfire chips, blood, imp/rocket/plasma/caco scorches)
