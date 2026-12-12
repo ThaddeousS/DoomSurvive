@@ -7,6 +7,8 @@ picks up by folder name:
   fonts/smallfont/    SmallFont: 5x7 glyphs (descenders below), 1 px drop shadow
   fonts/bigfont/      BigFont: the same glyphs doubled, bevelled, 2 px shadow
   fonts/survhudnum/   SurvHudNum: bold digits, % and - for the HUD numbers
+  graphics/npctext/   BigFont in yellow, one image per character: the letters of the lines
+                      NPCs say in the world (zscript/survival/actors/npc.zs, SurvSpeechGlyph)
 
 Glyphs are grey ramps (light at the top) so the engine's text colours (Font.CR_*)
 can tint them; the HUD digits are amber and are drawn untranslated by default.
@@ -14,6 +16,8 @@ can tint them; the HUD digits are amber and are drawn untranslated by default.
 import os
 import struct
 import zlib
+
+from pngio import read_png, write_png
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "fonts")
@@ -130,5 +134,19 @@ def main():
                space=12, spacing=2)
 
 
+def npc_text():
+    """BigFont's glyphs in yellow; the grab point is the left end of the line's bottom."""
+    src, out = os.path.join(OUT, "bigfont"), os.path.join(ROOT, "graphics", "npctext")
+    os.makedirs(out, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        if not name.endswith(".png"):
+            continue
+        w, h, px = read_png(os.path.join(src, name))
+        img = [[(0, 0, 0, 0) if p[3] < 128 else (255, 232, 64, 255) if p[0] > 200 else (232, 168, 28, 255) if p[0] > 100
+                else (36, 24, 6, 255) for p in row] for row in px]
+        write_png(os.path.join(out, name), img, alpha=True, grab=(0, h))
+
+
 if __name__ == "__main__":
     main()
+    npc_text()

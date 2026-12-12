@@ -1,5 +1,3 @@
-// Show the digital clock on the HUD (toggled with the clock key, T by default).
-user bool surv_showclock = false;
 // Debug: show the player's map position (x, y, z, facing) in the HUD's top right corner.
 user bool surv_showpos = true;
 // Debug: show the first-search hint (arrow over MAP01's nearest supply box) in dev runs too;
@@ -21,3 +19,5 @@ server int surv_player_health = 100;	// starting health (25-200)
 server int surv_player_invsize = 24;	// inventory blocks (4-25)
 server int surv_player_water = 2;		// clean water at the start (0-12)
 server int surv_player_food = 2;		// canned food at the start (0-12)
+// Debug: MAP02's seated marine cutscene (marinescene.zs) also when the game starts on MAP02.
+server noarchive bool surv_forcemarine = false;

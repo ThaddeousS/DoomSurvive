@@ -1,0 +1,327 @@
+// People the player can talk to. Using one opens SurvTalkMenu with its conversation from
+// dialogue.txt (SurvData.dialogues). They can't be searched, broken or hurt, and monsters
+// ignore them.
+//
+// Short lines without a conversation: Say("...") puts yellow text in the world over the NPC's
+// head (SurvSpeechGlyph: whatever stands in front hides it) that fades away after a moment.
+// SurvNPC.Hint is one it says by itself when a player comes within HintRange, again HINT_DELAY
+// tics after each time it has faded while they stay there, until they first talk.
+//
+// A new NPC: a SurvNPC with a Tag (its name on the screen), SurvNPC.Dialogue (its id in
+// dialogue.txt), SurvNPC.Hint (optional), a sprite and an ednum in MAPINFO.
+
+// One thing an NPC says, and the player's replies.
+class SurvDialogueNode
+{
+	Name key;
+	String text;				// what the NPC says
+	Array<String> replies;
+	bool dies;					// its last words: the screen closes by itself and the NPC dies
+	Array<Name> targets;		// the node each reply leads to ('end' = close)
+}
+
+// One NPC's conversation.
+class SurvDialogue
+{
+	Name key;
+	Array<SurvDialogueNode> nodes;
+
+	clearscope SurvDialogueNode Find(Name node) const
+	{
+		for (int i = 0; i < nodes.Size(); i++) if (nodes[i].key == node) return nodes[i];
+		return null;
+	}
+}
+
+// One letter of a line an NPC says (SurvNPC.Say): a sprite that always faces the camera. All
+// of a line's letters stand at the same point over its head, each shifted sideways along the
+// view (SpriteOffset), so the line reads left to right from any side. The images are
+// graphics/npctext/<hex code>.png, the big font in yellow (tools/make_fonts.py).
+class SurvSpeechGlyph : Actor
+{
+	double lineX;				// its left edge from the line's middle, in font pixels
+
+	Default
+	{
+		+NOINTERACTION
+		+NOGRAVITY
+		+NOBLOCKMAP
+		+DONTSPLASH
+		+NOTONAUTOMAP
+		+FORCEXYBILLBOARD
+		Radius 8;
+		Height 12;
+	}
+	States
+	{
+	Spawn:
+		SVHT A -1 Bright;		// any image: picnum is drawn instead
+		Stop;
+	}
+
+	static TextureID Find(int c)
+	{
+		return TexMan.CheckForTexture(String.Format("graphics/npctext/%04X.png", c), TexMan.Type_Any);
+	}
+
+	void Place(Vector3 at, double size, double a)
+	{
+		if (at != pos) SetOrigin(at, true);
+		scale = (size, size);
+		SpriteOffset = (lineX * size, 0);
+		A_SetRenderStyle(a, a < 1 ? STYLE_Translucent : STYLE_Normal);
+	}
+}
+
+class SurvNPC : Actor
+{
+	Name dialogue;
+	bool dying;					// its last words are on the talk screen: dies when the game goes on
+	bool dead;					// can't be talked to any more
+	int timesTalked;			// conversations opened so far (saved, kept through the hub)
+	String hint;				// said by itself to a player nearby who hasn't talked to it yet
+	double hintRange;
+	property Dialogue: dialogue;
+	property Hint: hint;
+	property HintRange: hintRange;
+
+	const CHECK_TICS = 5;		// how often it looks for players
+	const SAY_TICS = 105;		// a line stays this long ...
+	const SAY_FADE = 35;		// ... then fades over this long
+	const HINT_DELAY = 175;		// from a hint fading away to the next one
+	const SAY_SCALE = 0.55;		// the line's text size, map units per font pixel
+	const SAY_SPACE = 8;		// a space, in font pixels (the big font has none)
+	const SAY_LIFT = 14;		// the line's bottom above the NPC's height
+
+	Array<SurvSpeechGlyph> glyphs;	// the line over its head
+	int sayLeft;				// tics until it's gone
+	int hintWait;				// tics until the hint may come again
+
+	Default
+	{
+		Radius 20;
+		Height 40;
+		+SOLID
+		+DONTTHRUST
+		+NOTAUTOAIMED
+		+NOTELEFRAG
+		SurvNPC.HintRange 320;
+	}
+
+	// Says a short line: yellow text over its head for a moment.
+	void Say(String text)
+	{
+		ClearSpeech();
+		double w = 0;
+		for (uint i = 0; i < text.Length(); i++)
+		{
+			int c = text.ByteAt(i);
+			let tex = c > 32 ? SurvSpeechGlyph.Find(c) : TexMan.CheckForTexture("");
+			if (!tex.IsValid()) { w += SAY_SPACE; continue; }
+			let g = SurvSpeechGlyph(Spawn("SurvSpeechGlyph", pos));
+			g.picnum = tex;
+			g.lineX = w;
+			glyphs.Push(g);
+			w += TexMan.GetSize(tex) - 1;	// the last column is blank
+		}
+		for (int i = 0; i < glyphs.Size(); i++) glyphs[i].lineX -= w / 2;
+		sayLeft = SAY_TICS + SAY_FADE;
+		UpdateSpeech();
+	}
+
+	void ClearSpeech()
+	{
+		for (int i = 0; i < glyphs.Size(); i++) if (glyphs[i]) glyphs[i].Destroy();
+		glyphs.Clear();
+		sayLeft = 0;
+	}
+
+	// Keeps the line over its head and fades it.
+	void UpdateSpeech()
+	{
+		for (int i = 0; i < glyphs.Size(); i++)
+		{
+			if (glyphs[i]) glyphs[i].Place((pos.xy, pos.z + height + SAY_LIFT), SAY_SCALE, min(1., double(sayLeft) / SAY_FADE));
+		}
+	}
+
+	override void OnDestroy()
+	{
+		ClearSpeech();
+		Super.OnDestroy();
+	}
+
+	// Is a living player within range?
+	bool PlayerNear(double range)
+	{
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			let mo = players[i].mo;
+			if (mo && mo.health > 0 && Distance3D(mo) <= range) return true;
+		}
+		return false;
+	}
+
+	// Is a living player within range and in sight?
+	bool SeesPlayer(double range)
+	{
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			let mo = players[i].mo;
+			if (mo && mo.health > 0 && Distance2D(mo) <= range && CheckSight(mo)) return true;
+		}
+		return false;
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (isFrozen()) return;
+		if (dying && !dead)
+		{
+			dead = true;
+			ClearSpeech();
+			Perish();
+		}
+		if (dead) return;
+		if (sayLeft > 0)
+		{
+			if (--sayLeft > 0) UpdateSpeech();
+			else ClearSpeech();
+		}
+		else if (hintWait > 0) hintWait--;
+		else if (timesTalked == 0 && hint.Length() && level.maptime % CHECK_TICS == 0 && !SurvIntro.Playing() && PlayerNear(hintRange))
+		{
+			Say(hint);
+			hintWait = HINT_DELAY;
+		}
+	}
+
+	// It has just died (a `dies` node of its conversation): show it.
+	virtual void Perish() {}
+
+	clearscope String GetPrompt() const { return dead ? "" : "Talk to " .. GetTag(); }
+
+	// Where the conversation opens.
+	clearscope Name FirstNode() const
+	{
+		let data = SurvData.Get();
+		let d = data ? data.FindDialogue(dialogue) : null;
+		return timesTalked > 1 && d && d.Find('again') ? 'again' : 'start';
+	}
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p || p.health <= 0 || dead) return false;
+		timesTalked++;
+		ClearSpeech();			// now: the talk screen pauses the game
+		p.openNPC = self;
+		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTalkMenu');
+		return true;
+	}
+}
+
+// A survivor of the player's unit, slumped on the floor in front of MAP02's front desk.
+// One image that always faces the camera (tools/make_seated_marine.py). Until he has talked
+// to the player he raises his pistol (SVMS A-D) when they come near, and lowers it once
+// they've talked (the talk screen pauses the game, so it stays up through the first talk)
+// or gone away again. He only ever fires in the cutscene of MAP02's first night
+// (marinescene.zs: RaiseGun, Shoot).
+class SurvSeatedMarine : SurvNPC
+{
+	const RAISE_RANGE = 288;
+	const LOWER_RANGE = 448;
+
+	bool aiming;
+
+	Default
+	{
+		Tag "Marine";
+		SurvNPC.Dialogue "marine";
+		SurvNPC.Hint "Hey, over here";
+		Height 32;			// about his head
+		Scale 0.464;			// 112 pixels wide -> 52 map units, like the dead marines seen feet first
+	}
+	States
+	{
+	Spawn:
+		SVMS A -1;
+		Stop;
+	Raise:
+		SVMS B 5;
+		SVMS C 5;
+		SVMS D -1;
+		Stop;
+	Lower:
+		SVMS C 6;
+		SVMS B 6;
+		Goto Spawn;
+	Dying:					// the gun hand falls, the head sinks on his chest
+		SVMS C 3;
+		SVMS B 3;
+		SVMS A 12;
+		SVMS E -1;
+		Stop;
+	}
+
+	// At the end of his conversation: he stays sitting there, dead.
+	override void Perish()
+	{
+		aiming = false;
+		A_StartSound("surv/marinedeath", CHAN_VOICE);
+		SetStateLabel("Dying");
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (dead || dying || isFrozen() || SurvMarineScene.Playing() || level.maptime % CHECK_TICS != 0) return;
+		bool want = timesTalked == 0 && SeesPlayer(aiming ? LOWER_RANGE : RAISE_RANGE);
+		if (want == aiming) return;
+		aiming = want;
+		if (want) SetStateLabel("Raise");
+		else SetStateLabel("Lower");
+	}
+
+	void RaiseGun()
+	{
+		if (aiming) return;
+		aiming = true;
+		SetStateLabel("Raise");
+	}
+
+	// One shot (his gun is up): the bang and a yellow flash at the muzzle. Hurts nothing itself.
+	void Shoot()
+	{
+		A_StartSound("surv/pistol", CHAN_WEAPON, CHANF_OVERLAP);
+		Spawn("SurvMarineFlash", pos + (AngleToVector(angle, 2), 0));	// just in front of him
+	}
+}
+
+// The flash of the seated marine's pistol: an image the size of his own, its grab point set so
+// that it sits on the raised gun's muzzle (tools/make_seated_marine.py), and a yellow light.
+class SurvMarineFlash : Actor
+{
+	Default
+	{
+		+NOINTERACTION
+		+NOGRAVITY
+		+NOBLOCKMAP
+		+NOTIMEFREEZE
+		+NOTONAUTOMAP
+		Radius 1;
+		Height 1;
+		Scale 0.464;			// the marine's
+		RenderStyle "Add";
+	}
+	States
+	{
+	Spawn:
+		SVMZ A 2 Bright NoDelay A_AttachLight('SurvMarineFlash', DynamicLight.PointLight, Color(255, 214, 70), 200, 200, DynamicLight.LF_ATTENUATE, (24, 0, 30));
+		SVMZ B 2 Bright;
+		Stop;
+	}
+}

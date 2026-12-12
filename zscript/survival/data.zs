@@ -1,5 +1,5 @@
-// Data-driven content: crafting recipes (recipes.txt), loot tables (loot.txt)
-// and night demon waves (waves.txt). The lumps are parsed once at startup by
+// Data-driven content: crafting recipes (recipes.txt), loot tables (loot.txt), NPC
+// conversations (dialogue.txt) and night demon waves (waves.txt). The lumps are parsed once at startup by
 // SurvData, a StaticEventHandler.
 // Every lump with the same name is read, so add-ons can append recipes/loot.
 
@@ -292,6 +292,7 @@ class SurvData : StaticEventHandler
 {
 	Array<SurvRecipe> recipes;
 	Array<SurvLootTable> lootTables;
+	Array<SurvDialogue> dialogues;	// npc.zs
 	SurvWorldConfig config;		// this game's world settings (SurvWorldConfig.Get)
 
 	// waves.txt
@@ -364,6 +365,12 @@ class SurvData : StaticEventHandler
 		{
 			ParseLoot(Wads.ReadLump(lump));
 		}
+		lump = -1;
+		while ((lump = Wads.FindLump("DIALOGUE", lump + 1)) != -1)
+		{
+			ParseDialogue(Wads.ReadLump(lump));
+		}
+		CheckDialogue();
 
 		firstWave = 20;
 		maxAlive = 30;
@@ -422,6 +429,92 @@ class SurvData : StaticEventHandler
 		class<Inventory> cls = clsName;
 		if (!cls) Console.Printf("\cg%s line %d: '%s' is not an inventory class", where, lineNo, clsName);
 		return cls;
+	}
+
+	// ---------------------------------------------------------------------
+	// dialogue.txt: npc <id> / node <name> / say <text> / ask <node> <text>
+	// ---------------------------------------------------------------------
+
+	clearscope SurvDialogue FindDialogue(Name key) const
+	{
+		for (int i = 0; i < dialogues.Size(); i++) if (dialogues[i].key == key) return dialogues[i];
+		return null;
+	}
+
+	// The first word of s, and the rest after it.
+	static String, String SplitWord(String s)
+	{
+		s.StripLeft();
+		s.StripRight();
+		int cut = s.IndexOf(" ");
+		if (cut < 0) return s, "";
+		String rest = s.Mid(cut + 1);
+		rest.StripLeft();
+		return s.Left(cut), rest;
+	}
+
+	void ParseDialogue(String text)
+	{
+		Array<String> lines;
+		text.Split(lines, "\n");
+		SurvDialogue d;
+		SurvDialogueNode node;
+		for (int ln = 0; ln < lines.Size(); ln++)
+		{
+			String word, rest;
+			[word, rest] = SplitWord(CleanLine(lines[ln]));
+			if (word.Length() == 0) continue;
+			if (word ~== "npc" && rest.Length())
+			{
+				d = new("SurvDialogue");
+				d.key = rest;
+				dialogues.Push(d);
+				node = null;
+			}
+			else if (word ~== "node" && rest.Length() && d)
+			{
+				node = new("SurvDialogueNode");
+				node.key = rest;
+				d.nodes.Push(node);
+			}
+			else if (word ~== "say" && node)
+			{
+				node.text = node.text .. (node.text.Length() ? "\n" : "") .. rest;
+			}
+			else if (word ~== "dies" && node) node.dies = true;
+			else if (word ~== "ask" && node)
+			{
+				String target, reply;
+				[target, reply] = SplitWord(rest);
+				node.targets.Push(target);
+				node.replies.Push(reply);
+			}
+			else Console.Printf("\cgdialogue.txt line %d: can't read '%s'", ln + 1, word);
+		}
+	}
+
+	// Every reply must lead somewhere; a node without any gets a way out.
+	void CheckDialogue()
+	{
+		for (int i = 0; i < dialogues.Size(); i++)
+		{
+			let d = dialogues[i];
+			if (!d.Find('start')) Console.Printf("\cgdialogue.txt: npc '%s' has no node 'start'", d.key);
+			for (int j = 0; j < d.nodes.Size(); j++)
+			{
+				let node = d.nodes[j];
+				if (node.replies.Size() == 0 && !node.dies)
+				{
+					node.replies.Push("Leave.");
+					node.targets.Push('end');
+				}
+				for (int k = 0; k < node.targets.Size(); k++)
+				{
+					if (node.targets[k] != 'end' && !d.Find(node.targets[k]))
+						Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no node '%s'", d.key, node.key, node.targets[k]);
+				}
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------------

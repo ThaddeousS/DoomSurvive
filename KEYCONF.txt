@@ -1,7 +1,6 @@
 alias surv_inventory "openmenu SurvInventoryMenu"
 alias surv_crafting "openmenu SurvCraftMenu"
 alias surv_drinkkey "netevent surv_drink"
-alias surv_clockkey "toggle surv_showclock"
 alias surv_nightkey "netevent surv_night"
 alias surv_daykey "netevent surv_day"
 alias surv_hourfwd "netevent surv_hourshift 1"
@@ -11,7 +10,6 @@ addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory
 addmenukey "Crafting" surv_crafting
 addmenukey "Drink" surv_drinkkey
-addmenukey "Show / hide clock" surv_clockkey
 addmenukey "Test: skip to night" surv_nightkey
 addmenukey "Test: skip to day" surv_daykey
 addmenukey "Test: time +1 hour" surv_hourfwd
@@ -20,7 +18,6 @@ addmenukey "Test: time -1 hour" surv_hourback
 defaultbind tab surv_inventory
 defaultbind c surv_crafting
 defaultbind h surv_drinkkey
-defaultbind t surv_clockkey
 defaultbind r +reload
 defaultbind "=" surv_nightkey
 defaultbind kp+ surv_nightkey

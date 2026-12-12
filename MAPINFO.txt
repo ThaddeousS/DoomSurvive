@@ -10,7 +10,7 @@ GameInfo
 	QuitMessages = "Leave the facility?"
 	PlayerClasses = "SurvivorPlayer"
 	StatusBarClass = "SurvStatusBar"
-	AddEventHandlers = "SurvData", "SurvEvents", "SurvIntro", "SurvDayNight", "SurvWaves", "SurvAftermath"
+	AddEventHandlers = "SurvData", "SurvEvents", "SurvIntro", "SurvDayNight", "SurvWaves", "SurvMarineScene", "SurvAftermath"
 }
 
 // Editor numbers for Ultimate Doom Builder (20000+ is ours).
@@ -115,6 +115,7 @@ DoomEdNums
 	20115 = SurvNailBoard
 	20116 = SurvFacility
 	20117 = SurvSkyRoof
+	20118 = SurvSeatedMarine
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

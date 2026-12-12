@@ -183,6 +183,7 @@ LOBBY_LIGHT = 20108                                           # SurvLobbyLight: 
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2     # SurvCeilingLight arg1 (LAMP_OFF: until switched on)
 CRAFTING_TABLE = 20025
+SEATED_MARINE = 20118                                         # SurvSeatedMarine (NPC, dialogue.txt "marine")
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, WIRING, FOOD = 20022, 20003, 20024, 20019, 20014
 GIBBED_MARINE, GIBS, BLOOD_POOL = 20110, 20111, 20112   # SurvGibbedMarine (organ pile), SurvBloodFlesh, SurvBloodPool
@@ -217,6 +218,8 @@ def build_things():
     t.append((0, 546, 270, SIGN, SIGN_RECEPTION, 8))   # on the desk's front face, middle, under the band
     t += [(-144, 604, 265, OFFICE_CHAIR, 0), (-16, 600, 280, OFFICE_CHAIR, 0),
           (112, 620, 200, OFFICE_CHAIR, 1), (190, 606, 250, OFFICE_CHAIR, 0)]
+    # a survivor to talk to, slumped on the floor against the front of the desk
+    t.append((-112, 516, 270, SEATED_MARINE, 0))
     # lobby seating: a group either side of the aisle, two rows facing each other
     for side in (-1, 1):
         xs = -560 if side < 0 else 488

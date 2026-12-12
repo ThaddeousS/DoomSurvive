@@ -36,11 +36,11 @@ class SurvIntro : EventHandler
 		return SurvIntro(EventHandler.Find("SurvIntro"));
 	}
 
-	// Is the cutscene playing? (HUD, input, notify)
+	// Is a cutscene playing, this one or the seated marine's (marinescene.zs)? (HUD, input, notify)
 	static clearscope bool Playing()
 	{
 		let h = Get();
-		return h && h.tic >= 0;
+		return (h && h.tic >= 0) || SurvMarineScene.Playing();
 	}
 
 	static void Start(bool hint)
@@ -154,7 +154,12 @@ class SurvIntro : EventHandler
 	// no game keys while it plays; the menu, console, pause and screenshots still work
 	override bool InputProcess(InputEvent e)
 	{
-		if (tic < 0 || e.Type != InputEvent.Type_KeyDown) return false;
+		return tic >= 0 && EatsKey(e);
+	}
+
+	static ui bool EatsKey(InputEvent e)
+	{
+		if (e.Type != InputEvent.Type_KeyDown) return false;
 		if (e.KeyScan == InputEvent.Key_Escape) return false;
 		String b = Bindings.GetBinding(e.KeyScan);
 		if (b ~== "menu_main" || b ~== "toggleconsole" || b ~== "pause" || b ~== "screenshot") return false;

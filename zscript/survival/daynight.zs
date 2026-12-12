@@ -96,10 +96,13 @@ class SurvClock : Thinker
 		return int(floor((TotalSeconds() - DUSK_HOUR * 3600.) / SECONDS_PER_DAY)) + 1;
 	}
 
+	// Whole minutes since midnight. The epsilon: 7:59.9999 shows as 8:00.
+	clearscope int MinuteOfDay() const { return int(HourOfDay() * 60 + 0.001) % (24 * 60); }
+
 	// "8:05 PM"
 	clearscope String Format12h() const
 	{
-		int minutes = int(HourOfDay() * 60 + 0.001) % (24 * 60);	// epsilon: 7:59.9999 shows as 8:00
+		int minutes = MinuteOfDay();
 		int hour = minutes / 60;
 		int minute = minutes % 60;
 		String ampm = hour < 12 ? "AM" : "PM";
@@ -244,7 +247,7 @@ class SurvDayNight : EventHandler
 	override void WorldTick()
 	{
 		if (!clock) return;
-		clock.elapsedTics++;
+		if (!SurvMarineScene.Playing()) clock.elapsedTics++;
 		if (flash > 0 || level.time % UPDATE_TICS == 0) ApplyLight();
 		flash = flash < 0.01 ? 0 : flash * 0.5;
 

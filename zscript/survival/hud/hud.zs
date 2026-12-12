@@ -1,4 +1,4 @@
-// Survival HUD: health/armor, hunger/thirst bars, ammo, the hotbar (keys 1-9),
+// Survival HUD: health, hunger/thirst bars, the watch, ammo, the hotbar (keys 1-9),
 // selected item and the "press Use" prompt for containers.
 
 class SurvStatusBar : BaseStatusBar
@@ -6,6 +6,7 @@ class SurvStatusBar : BaseStatusBar
 	HUDFont mNumFont;
 	HUDFont mSmall;
 	HUDFont mBig;
+	HUDFont mWatch, mWatchSmall;
 
 	// Pickup messages, taken from the notify area (ProcessNotify) and drawn big at the top
 	// centre of the screen instead: stored oldest first, each with its gametic and a repeat
@@ -14,7 +15,6 @@ class SurvStatusBar : BaseStatusBar
 	const PICKUP_TICS = 70;		// how long one stays (2 s)
 	const PICKUP_FADE = 20;		// fading out over its last tics
 	const PICKUP_Y = 8;		// top line, from the top of the screen
-	const PICKUP_Y_CLOCK = 36;	// ... below the clock when it's shown
 	const PICKUP_SCALE = 0.64;	// of the big font
 	const PICKUP_SLIDE = 6;		// tics a new line takes to slide down into place
 	Array<String> pickupText;
@@ -31,6 +31,8 @@ class SurvStatusBar : BaseStatusBar
 		mNumFont = HUDFont.Create(fnt, fnt.GetCharWidth("0"), Mono_CellLeft, 1, 1);
 		mSmall = HUDFont.Create(SmallFont);
 		mBig = HUDFont.Create(BigFont);
+		mWatch = HUDFont.Create("SurvWatch");
+		mWatchSmall = HUDFont.Create("SurvWatchSm");
 	}
 
 	override void Draw(int state, double TicFrac)
@@ -45,7 +47,7 @@ class SurvStatusBar : BaseStatusBar
 		let p = SurvivorPlayer(CPlayer.mo);
 		bool gridOpen = Menu.GetCurrentMenu() is "SurvGridMenu";	// screens draw their own item info
 		DrawVitals();
-		DrawClock();
+		DrawWatch();
 		DrawPosition();
 		if (p) DrawSurvivalBars(p);
 		DrawAmmo();
@@ -112,8 +114,6 @@ class SurvStatusBar : BaseStatusBar
 		}
 		int n = pickupText.Size();
 		if (n == 0) return;
-		let cv = CVar.GetCVar("surv_showclock", CPlayer);
-		double top = cv && cv.GetBool() ? PICKUP_Y_CLOCK : PICKUP_Y;
 		double lineH = mBig.mFont.GetHeight() * PICKUP_SCALE + 2;
 		// The newest line slides down from above; the rest ease down with it.
 		double slide = clamp((gametic - pickupAdded[n - 1]) / double(PICKUP_SLIDE), 0., 1.);
@@ -126,25 +126,18 @@ class SurvStatusBar : BaseStatusBar
 			if (row == 0) alpha *= slide;		// fades in as it slides down
 			String s = pickupText[i];
 			if (pickupCount[i] > 1) s = String.Format("%s  x%d", s, pickupCount[i]);
-			DrawString(mBig, s, (0, top + row * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
+			DrawString(mBig, s, (0, PICKUP_Y + row * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
 				alpha, scale: (PICKUP_SCALE, PICKUP_SCALE));
 		}
 	}
 
-	const VITALS_SCALE = 0.7;      // health / armor numbers, relative to the HUD number font
+	const VITALS_SCALE = 0.7;      // the health number, relative to the HUD number font
 
 	void DrawVitals()
 	{
 		DrawString(mSmall, "HEALTH", (6, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
 		int hcol = CPlayer.health <= (CPlayer.mo ? CPlayer.mo.GetMaxHealth(true) : 100) / 4 ? Font.CR_RED : Font.CR_UNTRANSLATED;
 		DrawString(mNumFont, FormatNumber(CPlayer.health, 3), (6, -20), DI_SCREEN_LEFT_BOTTOM, hcol, scale: (VITALS_SCALE, VITALS_SCALE));
-
-		let armor = CPlayer.mo.FindInventory("BasicArmor", true);
-		if (armor && armor.Amount > 0)
-		{
-			DrawString(mSmall, "ARMOR", (66, -30), DI_SCREEN_LEFT_BOTTOM, Font.CR_GRAY);
-			DrawString(mNumFont, FormatNumber(armor.Amount, 3), (66, -20), DI_SCREEN_LEFT_BOTTOM, scale: (VITALS_SCALE, VITALS_SCALE));
-		}
 	}
 
 	// Debug: the player's map position and facing, top right (cvar surv_showpos).
@@ -179,22 +172,34 @@ class SurvStatusBar : BaseStatusBar
 			(-6, 31), flags, Font.CR_ORANGE);
 	}
 
-	// Digital 12-hour clock, top center. Toggled with the clock key (surv_showclock).
-	void DrawClock()
+	// The watch, right of the health number under the food and water bars: the day, the time
+	// (12 hours), AM / PM, DAY or NIGHT with a sun or a moon. Always on. Its images and fonts are
+	// made by tools/make_watch.py at WATCH_RES texels per HUD unit.
+	const WATCH_D = 33;
+	const WATCH_X = 88.;		// its centre
+	const WATCH_Y = -17.5;
+	const WATCH_RES = 6.;
+
+	void DrawWatch()
 	{
-		let cv = CVar.GetCVar("surv_showclock", CPlayer);
-		if (!cv || !cv.GetBool()) return;
 		let dn = SurvDayNight.Get();
 		if (!dn || !dn.clock) return;
 		let clock = dn.clock;
 		bool night = clock.IsNight();
+		int minutes = clock.MinuteOfDay();
+		int hour = minutes / 60 % 12;
+		if (hour == 0) hour = 12;
 
-		int flags = DI_SCREEN_CENTER_TOP;
-		Fill(Color(60, 90, 60), -47, 2, 94, 32, flags);			// bezel
-		Fill(Color(255, 6, 12, 6), -46, 3, 92, 30, flags);		// LCD
-		DrawString(mBig, clock.Format12h(), (0, 6), flags | DI_TEXT_ALIGN_CENTER, Font.CR_GREEN);
-		DrawString(mSmall, String.Format("DAY %d  %s", clock.Day(), night ? "NIGHT" : "DAY"), (0, 23),
-			flags | DI_TEXT_ALIGN_CENTER, night ? Font.CR_LIGHTBLUE : Font.CR_GOLD);
+		int flags = DI_SCREEN_LEFT_BOTTOM;
+		int mid = flags | DI_TEXT_ALIGN_CENTER;
+		Vector2 sc = (1 / WATCH_RES, 1 / WATCH_RES);
+		DrawImage("SVWFACE", (WATCH_X, WATCH_Y), flags | DI_ITEM_CENTER, 1., (-1, -1), sc);
+		DrawImage(night ? "SVWMOON" : "SVWSUN", (WATCH_X, WATCH_Y - 13.2), flags | DI_ITEM_CENTER, 1., (-1, -1), sc * 0.9);
+		DrawString(mWatchSmall, String.Format("DAY %d", clock.Day()), (WATCH_X, WATCH_Y - 10.6), mid, scale: sc);
+		DrawString(mWatch, String.Format("%02d", hour), (WATCH_X - 0.9, WATCH_Y - 4.6), flags | DI_TEXT_ALIGN_RIGHT, scale: sc);
+		DrawString(mWatch, String.Format("%02d", minutes % 60), (WATCH_X + 0.3, WATCH_Y - 4.6), flags, scale: sc);
+		DrawString(mWatchSmall, minutes < 12 * 60 ? "AM" : "PM", (WATCH_X, WATCH_Y + 5.4), mid, scale: sc * 0.85);
+		DrawString(mWatchSmall, night ? "NIGHT" : "DAY", (WATCH_X, WATCH_Y + 10.3), mid, night ? Font.CR_LIGHTBLUE : Font.CR_GOLD, scale: sc * 0.68);
 	}
 
 	void DrawSurvivalBars(SurvivorPlayer p)

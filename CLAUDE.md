@@ -268,6 +268,23 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvWolfensteinSS (Clip) and SurvShotgunGuy (Shell) replace the engine's to set DropItem
                         (24 / 255, ~9%; a subclass's DropItem replaces the inherited list). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
+  actors/npc.zs         People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
+                        breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
+                        conversation named by SurvNPC.Dialogue from dialogue.txt (SurvData.dialogues: SurvDialogue /
+                        SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
+                        saved) on "again" if it has one. Replies only move between nodes; a node marked `dies` is the NPC's last words: no replies,
+                        the screen closes by itself (LAST_WORDS 4 s, or Enter / click) and it dies once the game goes on (netevent surv_npc_dies ->
+                        dying -> dead, virtual Perish()): no prompt, no talk, no hint any more.
+                        Short lines without a conversation: Say("...") = yellow text in the world over its head (SAY_LIFT above its Height), SAY_TICS
+                        then fading over SAY_FADE: one SurvSpeechGlyph actor per letter, all at the same point, each shifted sideways with
+                        SpriteOffset (so it always faces the camera) and drawing picnum = graphics/npctext/<hex>.png. Real sprites: monsters,
+                        props and walls in front hide it. Used clears it at once (the talk screen pauses the game).
+                        SurvNPC.Hint = a line it says by itself when a player comes within .HintRange (320, distance only), again HINT_DELAY
+                        (175 tics = 5 s) after each time it has faded while they stay there, until first talked to
+                        SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against MAP02's front desk. Until first talked to he
+                        raises his pistol (SVMS A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs).
+                        Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMS E, surv/marinedeath); his body
+                        stays, solid, not searchable
   actors/exit.zs        SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/door.zs        SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
@@ -340,6 +357,17 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crosshair) and ProcessNotify holds console messages (introHeld), printed once it ends. Finish()
                         restores the view and only then spawns the first-steps hint (ShowHint). SurvIntro.Playing()
                         (clearscope) = it is running
+  marinescene.zs        SurvMarineScene (event handler): the seated marine's cutscene. The first load of MAP02, coming from MAP01
+                        (SurvivorPlayer.cameFrom, set in PreTravelled) at night: WAVE_DELAY tics after the first wave (SpawnWave -> WaveCame) the
+                        world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
+                        he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
+                        SVMZ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
+                        fall while frozen), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
+                        (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
+                        him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
+                        Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, console messages held), grid screens close, hunger / thirst /
+                        clock stand still (the skipped night costs none). Never by day or on a later visit. Started on MAP02 directly (dev): only
+                        with +surv_forcemarine 1
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
@@ -388,25 +416,25 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: learned recipes, red = missing
                         materials), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons). All non-pausing. Every one closes back to
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game). All the others are non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
                         above the inventory grid)
   hud/hud.zs            SurvStatusBar. Pickup messages (PRINT_LOW) don't go to the top-left notify lines:
                         ProcessNotify keeps them and DrawPickups shows them (BigFont x PICKUP_SCALE 0.64, gold) at
-                        the top centre (PICKUP_Y, or PICKUP_Y_CLOCK below the clock when it's on), newest on top
+                        the top centre (PICKUP_Y), newest on top
                         sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX lines, each
                         PICKUP_TICS then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts MAP01),
                         MAP01 -> MAP02 (-> TEST_BED: MAP02's Next, but nothing in MAP02 exits there now), all in
                         hub cluster 1 (map state persists going back and forth)
-KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), T clock, R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
+KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
                         _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
-                        then the hint, in dev runs), surv_showclock (user cvar toggled by T), surv_showpos (debug: HUD top right shows the
+                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on MAP02), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
@@ -415,7 +443,8 @@ MENUDEF.txt             main menu (SVLOGO, SVSELECT, BigFont text items; no Doom
                         screen; all DontDim, so the
                         title art shows undimmed behind them
 fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
-                        survhudnum (HUD numbers)
+                        survhudnum (HUD numbers); survwatch / survwatchsm (the HUD watch, tools/make_watch.py)
+graphics/npctext/       the big font's letters in yellow, for NPC lines in the world (tools/make_fonts.py)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
                         (tools/make_standalone.py). SVTITLE (640x400, the title page and the menus' background) =
                         TITLE_ART, a PixelLab drawing of MAP01's facility and sky portal
@@ -428,7 +457,7 @@ graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELEC
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
                         marker, defbinds.txt default keys (tools/make_standalone.py)
 dist/                   built packages (git-ignored)
-recipes.txt  loot.txt  waves.txt   data-driven content (format documented at the top of each)
+recipes.txt  loot.txt  waves.txt  dialogue.txt   data-driven content (format documented at the top of each)
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
                         to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
@@ -520,8 +549,8 @@ maps/MAP01.wad          the canyon outside the facility (start of the game), gen
 maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_map01.py,
-                        build_map02.py, make_fonts.py, make_standalone.py, build_ipk3.py, check_assets.py,
-                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        build_map02.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, check_assets.py,
+                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, make_gibbed_marine.py, make_seated_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
@@ -713,7 +742,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
   falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (MAP01: the canyon is safe).
-- HUD clock: T toggles `surv_showclock`; the HUD draws a 12-hour LCD clock + "DAY n DAY/NIGHT".
+- HUD watch (`SurvStatusBar.DrawWatch`): always on, right of the health number under the food / water bars (the old T
+  clock is gone, key and cvar too): a round black watch face after references/watch/watch_face.png with a sun / moon,
+  DAY n, the 12-hour time, AM / PM and DAY / NIGHT. Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
+  thin green digits, fonts/survwatchsm the small lettering: only the characters it needs) are drawn by
+  tools/make_watch.py at 6 texels per HUD unit (WATCH_RES). The game has no armor: no armor items, nothing on the HUD.
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 9 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`). They replaced the screen-size keys in the user ini.
@@ -862,7 +895,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Map-change lines in hub maps must be `repeatspecial`: a walk-over line clears its special after
   firing once, and the hub keeps that, so going back the way you came would do nothing. Vestibule -> 1280x896 lobby (pillars, flat
   CEIL3_5 ceiling with SurvLobbyLight fixtures at PANELS, two shot-up / flickering) with seating groups, coffee tables, plants ->
-  14-segment front desk on an 8-unit staff platform. Behind the desk, in the lobby's north wall, an
+  14-segment front desk on an 8-unit staff platform, the seated marine NPC (SEATED_MARINE, (-112, 516)) on the floor against its front. Behind the desk, in the lobby's north wall, an
   EMPLOYEES ONLY swing door (KITCHEN_DOOR, the restroom door again, line id 3; its doorway is D/G too)
   opens on the staff break room ("K", KITCHEN_X / KITCHEN_S..KITCHEN_N, `kitchen_things()`): counter run
   along the north wall with a sink, two searchable cupboards and the microwave, the fridge in the
@@ -945,6 +978,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   floor line (same floor-level view). 4 px per map unit like the dead marines (RES 2; G scales the pile), grAb at the bottom. It also draws
   SVBF A-C (build_pool: a few meat / gut scraps and a rib in a wider blood sliver), SVBP A-C (a plain blood
   sliver with wet shine) and SVBN A-B (build_brains: a brain lump with grooved folds, bits, a skull chip).
+- Seated marine (sprites/seated_marine/SVMS A-E; an NPC, SurvSeatedMarine in actors/npc.zs; E = dead, the head hanging lower): tools/make_seated_marine.py. Feet toward the
+  camera from floor level, sitting up, head slumped on the chest, olive skin, beret. The belt down, boots, forearms and hands are
+  references/marine/corpses/candidates/feetflat_olive_5.png (git-ignored) pixel for pixel; the upright torso and the head
+  (HEAD, a character map; TILT) are drawn by the script in that image's colours. Frames raise a pistol in his right hand (POSES: A on the floor, B lifted, C
+  coming up, D aimed at the viewer; one shared canvas, only that arm differs). No wounds. It also draws his muzzle flash SVMZ A-B (grab point = his own). grAb at the bottom centre.
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
@@ -1046,8 +1084,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   gate its netevent the same way (`netevent surv_learnall` is gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
   build_ipk3.py also writes MAPINFO.txt with `DisableCheats` on every skill (`standalone_mapinfo`): god, noclip,
-  give, summon and cheat codes answer "sv_cheats must be true". DEFBINDS ends with `unbind` for CONSOLE_KEYS
-  (the engine's ` -> toggleconsole; only an IWAD's DEFBINDS can unbind an engine default), so the package has no
+  give, summon and cheat codes answer "sv_cheats must be true". DEFBINDS ends with `unbind` for UNBIND_KEYS
+  (the engine's ` -> toggleconsole and t -> messagemode; only an IWAD's DEFBINDS can unbind an engine default), so the package has no
   console key (a new config / "Reset to defaults"; a key saved in [Aftermath.Bindings] still wins; Options >
   Customize Controls can still bind one). Dev runs keep the console, cheats and dev commands.
 - Don't set GameInfo `ForceTextInMenus`: it swaps our MainMenu for the engine's MainMenuTextOnly.

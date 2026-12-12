@@ -138,6 +138,11 @@ class SurvEvents : EventHandler
 			let def = cls ? GetDefaultByType(cls) : null;
 			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls, e.Args[1]);	// arg 2 = which grid block of a tool
 		}
+		else if (e.Name ~== "surv_npc_dies")			// the talk screen shows a `dies` node (dialogue.txt)
+		{
+			let npc = p.ReachableNPC();
+			if (npc) npc.dying = true;
+		}
 		else if (e.Name ~== "surv_elevator")			// arg = floor (0 = B1, 1..10)
 		{
 			let b = p.ReachableButtons();

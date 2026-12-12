@@ -52,7 +52,7 @@ class SurvWaves : EventHandler
 
 	override void WorldTick()
 	{
-		if (!clock || off) return;
+		if (!clock || off || SurvMarineScene.Playing()) return;
 		bool night = clock.IsNight();
 		if (night != wasNight)
 		{
@@ -129,12 +129,20 @@ class SurvWaves : EventHandler
 		// distance_step further out, up to max_distance
 		pickedDistance = data.minDistance;
 		int spawned = 0;
+		Array<Actor> came;
 		for (int i = 0; i < count; i++)
 		{
 			class<Actor> cls = data.PickWaveMonster(typeMult);
-			if (cls && TeleportIn(cls, data.minDistance, data.maxDistance, pickedDistance)) spawned++;
+			let mo = cls ? TeleportIn(cls, data.minDistance, data.maxDistance, pickedDistance) : null;
+			if (mo)
+			{
+				spawned++;
+				came.Push(mo);
+			}
 			pickedDistance = min(data.maxDistance, pickedDistance + Random[SurvWave](data.stepMin, data.stepMax));
 		}
+
+		SurvMarineScene.WaveCame(came);		// MAP02's first: the seated marine's cutscene
 
 		int night = clock.NightNumber();
 		if (spawned > 0 && announcedNight != night)

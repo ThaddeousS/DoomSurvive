@@ -2,6 +2,7 @@
 // Code plays the logical names (A_StartSound("surv/pistol")).
 
 surv/pistol         svpist      // SurvPistol shot
+surv/marinedeath    dspldeth    // the seated marine's last breath (Freedoom's)
 surv/pistoldry      svpdry      // SurvPistol fired with no ammo
 surv/cylopen        svcylop     // SurvPistol reload: cylinder swings out
 surv/roundin        svround     // SurvPistol reload: one round thumbed in

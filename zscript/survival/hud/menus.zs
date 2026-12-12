@@ -227,7 +227,7 @@ class SurvGridMenu : GenericMenu
 	{
 		Super.Ticker();
 		let pmo = players[consoleplayer].mo;
-		if (!pmo || pmo.health <= 0 || !StillValid())
+		if (!pmo || pmo.health <= 0 || !StillValid() || SurvIntro.Playing())
 		{
 			Close();
 			return;
@@ -1558,5 +1558,144 @@ class SurvElevatorMenu : SurvGridMenu
 			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
 			: Works(floor) ? "\cdPress to go there." : "\cgLocked out. The button won't stay lit.";
 		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, s);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Talking to an NPC (npc.zs, dialogue.txt): what it says and the player's replies, in a
+// panel at the top, clear of the NPC and the HUD's bars.
+// Unlike the other screens it pauses the game: nobody gets hurt, hungry or thirsty mid-conversation. Up / Down + Enter, the mouse or keys 1-9.
+// ---------------------------------------------------------------------------
+
+class SurvTalkMenu : SurvGridMenu
+{
+	const PANEL_X = 60;
+	const PANEL_W = 360;
+	const PANEL_Y = 10;
+	const PAD = 10;
+	const REPLY_H = 13;
+
+	SurvDialogue talk;
+	SurvDialogueNode node;
+	int sel;
+	double repliesY;			// top of the reply list, as last drawn
+	int nodeTics;				// how long this node has been up
+	const LAST_WORDS = 140;		// a `dies` node closes by itself after this ...
+	const LAST_WORDS_MIN = 20;	// ... and on Enter or a click after this
+
+	SurvNPC Speaker()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.ReachableNPC() : null;
+	}
+
+	override void Init(Menu parent)
+	{
+		Super.Init(parent);
+		menuactive = Menu.On;		// pauses (the base screen's OnNoPause doesn't)
+	}
+
+	override bool StillValid() { return node != null && Speaker() != null; }
+
+	override void Setup()
+	{
+		let npc = Speaker();
+		let data = SurvData.Get();
+		if (!npc || !data) return;
+		talk = data.FindDialogue(npc.dialogue);
+		if (talk) node = talk.Find(npc.FirstNode());
+	}
+
+	override void Ticker()
+	{
+		Super.Ticker();
+		if (!node) return;
+		if (++nodeTics >= LAST_WORDS && node.dies) Close();
+	}
+
+	void Choose(int i)
+	{
+		if (node && node.dies)
+		{
+			if (nodeTics >= LAST_WORDS_MIN) Close();
+			return;
+		}
+		if (!node || i < 0 || i >= node.targets.Size()) return;
+		MenuSound("menu/choose");
+		let next = talk.Find(node.targets[i]);
+		if (!next)
+		{
+			Close();
+			return;
+		}
+		node = next;
+		sel = 0;
+		nodeTics = 0;
+		if (node.dies) EventHandler.SendNetworkEvent("surv_npc_dies");	// it happens once the game goes on
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		int n = node ? node.replies.Size() : 0;
+		if (n > 0 && (mkey == MKEY_Up || mkey == MKEY_Down))
+		{
+			sel = (sel + (mkey == MKEY_Up ? n - 1 : 1)) % n;
+			MenuSound("menu/cursor");
+			return true;
+		}
+		if (mkey == MKEY_Enter)
+		{
+			Choose(sel);
+			return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+
+	override bool OnKey(int ch)
+	{
+		if (ch < 49 || ch > 57) return false;		// 1-9
+		Choose(ch - 49);
+		return true;
+	}
+
+	override bool MouseEvent(int type, int mx, int my)
+	{
+		mouseX = mx / scale - offX;
+		mouseY = my / scale - offY;
+		if (node && node.dies)
+		{
+			if (type == MOUSE_Click) Choose(0);
+			return true;
+		}
+		if (!node || mouseX < PANEL_X || mouseX > PANEL_X + PANEL_W || mouseY < repliesY) return true;
+		int i = int((mouseY - repliesY) / REPLY_H);
+		if (i >= node.replies.Size()) return true;
+		if (i != sel) MenuSound("menu/cursor");
+		sel = i;
+		if (type == MOUSE_Click) Choose(i);
+		return true;
+	}
+
+	override void Drawer()
+	{
+		UpdateTransform();
+		let npc = Speaker();
+		if (!npc || !node) return;
+		double textW = PANEL_W - 2 * PAD;
+		int lines = SmallFont.BreakLines(node.text, int(textW)).Count();
+		double h = 2 * PAD + 16 + lines * DETAIL_LINE + 8 + node.replies.Size() * REPLY_H;
+		double y = PANEL_Y;
+		Rect(PANEL_X, y, PANEL_W, h, Color(20, 18, 15), 0.85);
+		Frame(PANEL_X, y, PANEL_W, h, Color(90, 84, 70));
+		y += PAD;
+		Text(SmallFont, Font.CR_GOLD, PANEL_X + PAD, y, npc.GetTag());
+		y = TextWrapped(SmallFont, Font.CR_WHITE, PANEL_X + PAD, y + 16, node.text, 0, textW) + 8;
+		repliesY = y;
+		for (int i = 0; i < node.replies.Size(); i++)
+		{
+			if (i == sel) Rect(PANEL_X + 4, y - 2, PANEL_W - 8, REPLY_H, Color(78, 72, 62), 0.9);
+			Text(SmallFont, i == sel ? Font.CR_GOLD : Font.CR_GRAY, PANEL_X + PAD, y, node.replies[i] == "End" ? node.replies[i] : String.Format("%d. %s", i + 1, node.replies[i]));
+			y += REPLY_H;
+		}
 	}
 }

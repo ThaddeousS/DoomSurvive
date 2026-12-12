@@ -3,8 +3,8 @@
 tab surv_inventory
 c surv_crafting
 h surv_drinkkey
-t surv_clockkey
 r +reload
-// No console key (the engine binds ` to toggleconsole): players don't get the console.
+// No console or chat key (the engine binds ` and t): players don't get the console.
 // Only an IWAD's DEFBINDS may unbind an engine default. Dev runs keep it.
 unbind "`"
+unbind "t"

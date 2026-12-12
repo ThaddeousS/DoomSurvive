@@ -19,6 +19,7 @@ class SurvivorPlayer : DoomPlayer
 	double thirst;
 	// the opening cutscene (intro.zs) holds the eye introEye above the feet while introCam is set
 	bool introCam;
+	String cameFrom;		// the map the player was in before this one (marinescene.zs)
 	double introEye;
 	int hungerBand;
 	int thirstBand;
@@ -29,6 +30,7 @@ class SurvivorPlayer : DoomPlayer
 	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
 	Array<class<Inventory> > learnedNew;	// ... their outputs (the table marks them NEW RECIPE meanwhile)
 	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
+	SurvNPC openNPC;			// who the player is talking to (npc.zs)
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
 	int nextFullMessage;
 	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
@@ -482,6 +484,14 @@ class SurvivorPlayer : DoomPlayer
 		return openButtons;
 	}
 
+	// The NPC being talked to, or null if out of reach.
+	clearscope SurvNPC ReachableNPC() const
+	{
+		if (!openNPC || openNPC.dead || health <= 0) return null;
+		if (Distance2D(openNPC) > openNPC.radius + radius + CONTAINER_REACH) return null;
+		return openNPC;
+	}
+
 	// The open machine, or null if it's gone, broken or out of reach.
 	clearscope SurvMachine ReachableMachine() const
 	{
@@ -551,6 +561,7 @@ class SurvivorPlayer : DoomPlayer
 		if (!player || player.mo != self || health <= 0) return;
 
 		if (!startApplied) ApplyStart();
+		if (SurvMarineScene.Playing()) return;	// the world stands still
 		ClearEmptyHotbarSlots();
 		let att = Attachment();
 		if (!att && attachedName != 'None') attachedName = 'None';	// it's gone (taken away, used up)
@@ -628,7 +639,9 @@ class SurvivorPlayer : DoomPlayer
 			let fixture = SurvDeadFixture(blocker ? blocker.proxy : t.HitActor);
 			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);
+			let npc = SurvNPC(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
+			else if (npc) lookPrompt = npc.GetPrompt();
 			else if (sdoor) lookPrompt = sdoor.GetPrompt();
 			else if (machine) lookPrompt = machine.GetPrompt();
 			else if (fixture) lookPrompt = fixture.GetPrompt();
@@ -747,6 +760,7 @@ class SurvivorPlayer : DoomPlayer
 	{
 		StopPlacing();		// the ghost belongs to the map being left
 		Super.PreTravelled();
+		cameFrom = level.MapName;
 	}
 
 	// Message in the notify area, only for this player.

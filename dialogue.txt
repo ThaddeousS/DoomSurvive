@@ -1,0 +1,42 @@
+// Conversations with NPCs, read at startup (SurvNPC, zscript/survival/actors/npc.zs).
+//
+//   npc  <id>             starts an NPC's conversation; the id is the actor's SurvNPC.Dialogue
+//   node <name>           one thing the NPC says, and the player's replies to it:
+//   say  <text>             what the NPC says (several lines: each starts a new paragraph)
+//   ask  <node> <text>      a reply; picking it goes to that node ("end" closes the screen)
+//                           ("End" as the text: shown without a number)
+//   dies                    these are its last words: no replies, the screen closes by itself
+//                           after a moment and the NPC dies (it can't be talked to any more)
+//
+// The first conversation opens on node "start", later ones on "again" if there is one.
+// A node without any reply gets a plain "Leave." Up to 9 replies a node (keys 1-9).
+// Text can't contain # or two slashes in a row (they start a comment).
+
+npc marine
+
+node start
+say Thank god, one of ours.
+ask squad    What happened to the rest of your squad?
+ask happened What happened here?
+
+// Whichever of the two is asked first leads only to the other one; the "2" nodes say the
+// same, once both have been asked, and lead to his last words.
+node squad
+say Half of them went to the basement to try and fix the backup generator, and the other half went to floor 5 to try and get into the security systems up there.
+ask happened2 What happened here?
+
+node happened
+say Whoa, you must have hit your head pretty hard eh? We were called in to stop some sort of invasion and assist the crew here already.
+ask squad2   What happened to the rest of your squad?
+
+node squad2
+say Half of them went to the basement to try and fix the backup generator, and the other half went to floor 5 to try and get into the security systems up there.
+ask dying    End
+
+node happened2
+say Whoa, you must have hit your head pretty hard eh? We were called in to stop some sort of invasion and assist the crew here already.
+ask dying    End
+
+node dying
+say Night time....monsters....elevator.....ahhh
+dies
