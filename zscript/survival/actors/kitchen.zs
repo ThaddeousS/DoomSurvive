@@ -3,14 +3,14 @@
 // tools/make_models.py); arg0 picks a variant (SurvProp).
 
 // Square break-room table (48x48), a few mugs and papers left on it. Breakable:
-// laminated particleboard top (planks, plastic), steel pedestal.
+// laminated particleboard top (wood scrap, plastic), steel pedestal.
 class SurvBreakTable : SurvProp
 {
 	Default
 	{
 		+SURVPROP.BREAKABLE
 		Health 70;
-		SurvProp.Drops "SurvWoodPlank 1-2, SurvPlasticScrap 1, SurvScrapMetal 1";
+		SurvProp.Drops "SurvWoodScrap 2-4, SurvPlasticScrap 1, SurvScrapMetal 1";
 		SurvProp.DebrisColor "186 176 152";
 		SurvProp.CrackFrames "A";
 		SurvProp.CrackStart "B";
@@ -60,7 +60,7 @@ class SurvKitchenChair : SurvProp
 
 // One 32-unit segment of the kitchen counter (cupboard doors under a drawer row, dark
 // worktop); segments side by side make the run, back against the wall. arg0: 1 = the sink.
-// Breakable: particleboard carcass (planks), laminate worktop (plastic), steel pulls and
+// Breakable: particleboard carcass (wood scrap), laminate worktop (plastic), steel pulls and
 // hinges; the sink segment adds its steel basin and tap.
 class SurvKitchenCounter : SurvProp
 {
@@ -68,7 +68,7 @@ class SurvKitchenCounter : SurvProp
 	{
 		+SURVPROP.BREAKABLE
 		Health 100;
-		SurvProp.Drops "SurvWoodPlank 1-2, SurvPlasticScrap 1, SurvScrapMetal 1";
+		SurvProp.Drops "SurvWoodScrap 2-4, SurvPlasticScrap 1, SurvScrapMetal 1";
 		SurvProp.DebrisColor "150 130 100";
 		SurvProp.CrackFrames "AB";
 		SurvProp.CrackStart "C";

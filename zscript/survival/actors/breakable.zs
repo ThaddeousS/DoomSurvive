@@ -4,7 +4,7 @@
 // bullets just stop on it). At 0 health it breaks apart (the class's Die calls
 // BreakApart): its Drops (a container: and its contents) spill onto the floor.
 //   +SURVCONTAINER.BREAKABLE / +SURVPROP.BREAKABLE
-//   SurvContainer.Drops "SurvWoodPlank 1-2, SurvScrapMetal 1";   // class [n | min-max], ...
+//   SurvContainer.Drops "SurvWoodScrap 2-4, SurvScrapMetal 1";   // class [n | min-max], ...
 //   SurvContainer.DebrisColor "88 64 40";                         // splinters when it breaks
 //   SurvContainer.BreakSound "surv/break";
 // As it takes damage it shows cracked models: health <= 75 % slight cracks, <= 50 %

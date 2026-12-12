@@ -1059,7 +1059,74 @@ def legacy_cracks():
         print("cracks %s -> %s" % (intact, "".join(chr(ord(first) + k) for k in range(3))))
 
 
+# --- Wood Scrap (SurvWoodScrap, item pickup) ------------------------------------------
+# A little heap of snapped boards: short pieces with jagged, pale broken ends lying across
+# each other, loose splinters round them and a bent nail still in one.
+WS_WOODS = ((172, 120, 66), (122, 80, 44), (158, 142, 116), (190, 140, 82))      # board colours
+WS_BREAK = (236, 206, 150)       # fresh wood where it snapped
+
+
+def wood_surface(colour, seed, broken=False):
+    def fn(fu, fv, p):
+        if broken:                                           # a tip: pale, darkening back to the board
+            return lerp(colour, WS_BREAK, 0.35 + 0.65 * fu)
+        wave = math.sin(fv * 17 + seed + 1.3 * math.sin(fu * 5 + seed * 2))
+        streak = math.sin(fv * 41 + seed * 3 + 0.8 * math.sin(fu * 9))
+        return shade(colour, 0.94 + 0.13 * wave + (-0.2 if streak > 0.86 else 0))
+    return Surface(colour, fn=fn, noise=5, spec=0.06, seed=seed)
+
+
+def broken_board(m, rng, length, width, thick, colour, seed, strips=3):
+    """A snapped piece of board along x, its middle at the origin, bottom at z 0: strips side by
+    side, each ending in its own splinter at both ends."""
+    wood, tip = wood_surface(colour, seed), wood_surface(colour, seed + 5, broken=True)
+    cuts = [-width / 2] + sorted(rng.uniform(-0.3, 0.3) * width / strips + width * (i / strips - 0.5)
+                                 for i in range(1, strips)) + [width / 2]
+    for y0, y1 in zip(cuts, cuts[1:]):
+        ends = [length / 2 + rng.uniform(-0.12, 0.06) * length for _ in (0, 1)]
+        xa, xb = -ends[0], ends[1]
+        m.quad((xa, y0, thick), (xb, y0, thick), (xb, y1, thick), (xa, y1, thick), wood, (0, 0, 1))
+        # (corners in the order that faces out, so u runs along the board and the grain with it)
+        m.quad((xa, y1, 0), (xb, y1, 0), (xb, y0, 0), (xa, y0, 0), wood, (0, 0, -1))
+        m.quad((xb, y1, 0), (xa, y1, 0), (xa, y1, thick), (xb, y1, thick), wood, (0, 1, 0))
+        m.quad((xa, y0, 0), (xb, y0, 0), (xb, y0, thick), (xa, y0, thick), wood, (0, -1, 0))
+        for x, s in ((xa, -1), (xb, 1)):                     # the splinter: four sides to a point
+            t = (x + s * rng.uniform(0.8, 2.6), rng.uniform(y0, y1), rng.uniform(0.15, 0.95) * thick)
+            for a, b, out in (((x, y0, thick), (x, y1, thick), (s, 0, 2)), ((x, y0, 0), (x, y1, 0), (s, 0, -2)),
+                              ((x, y1, 0), (x, y1, thick), (s, 2, 0)), ((x, y0, 0), (x, y0, thick), (s, -2, 0))):
+                q = Quad([a, t, t, b], tip)
+                m.quad(*((a, t, t, b) if dot(q.normal(), out) > 0 else (b, t, t, a)), tip)
+
+
+def wood_scrap():
+    m = Mesh(density=8)
+    rng = random.Random(2)
+    # length, width, thickness, colour, turn, tilt along it, where (x, y, z)
+    for n, (ln, wd, th, col, yaw, pitch, at) in enumerate((
+            (11.5, 3.2, 1.1, 0, 12, 0, (-1.0, 2.6, 0)),
+            (9.5, 2.8, 1.0, 1, -24, 0, (0.8, -2.2, 0)),
+            (8.5, 2.6, 0.9, 2, 62, 4, (-2.6, 0.4, 1.4)),
+            (7.0, 2.2, 0.9, 3, -50, -5, (2.8, 1.2, 1.5)),
+            (4.2, 0.8, 0.5, 3, 20, 0, (5.6, -3.4, 0)),
+            (3.6, 0.7, 0.5, 0, -50, 0, (-6.2, -2.4, 0)),
+            (3.0, 0.7, 0.5, 3, 75, 0, (6.6, 2.6, 0)))):
+        start = len(m.quads)
+        broken_board(m, rng, ln, wd, th, WS_WOODS[col], n, strips=3 if wd > 2 else 1)
+        if n == 2:                                           # the bent nail
+            rust = Surface((112, 92, 78), noise=6, spec=0.45)
+            m.box(1.6, -0.15, th, 1.9, 0.15, th + 1.5, rust)
+            k = len(m.quads)
+            m.box(1.6, -0.15, th + 1.3, 1.9, 0.15, th + 2.4, rust)
+            m.box(1.4, -0.35, th + 2.3, 2.1, 0.35, th + 2.5, rust)
+            m.rotate(k, "y", 48, origin=(1.75, 0, th + 1.4))
+        m.rotate(start, "y", pitch)
+        m.rotate(start, "z", yaw)
+        m.move(start, *at)
+    m.save("svwsa", sprite=True, icon=True)
+
+
 MODELS = {
+    "wood_scrap": wood_scrap,
     "lobby_light": lobby_lights,
     "search_hint": search_arrow,         # first-search hint arrow + its "SEARCH" label sprite
     "cracks": legacy_cracks,             # damage frames of the older breakable props

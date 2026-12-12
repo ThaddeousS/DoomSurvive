@@ -4309,3 +4309,14 @@ material texture "meshes/wood_planks/svwda.png"
 	texture roughmap "meshes/wood_planks/svwda_r.png"
 	texture aomap "meshes/wood_planks/svwda_ao.png"
 }
+
+material texture "meshes/wood_scrap/svwsa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wood_scrap/svwsa_n.png"
+	specular "meshes/wood_scrap/svwsa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wood_scrap/svwsa_r.png"
+	texture aomap "meshes/wood_scrap/svwsa_ao.png"
+}

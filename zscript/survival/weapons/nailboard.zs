@@ -1,6 +1,6 @@
 // The nail board (SurvMeleeWeapon).
 
-// A wooden plank with rusty nails hammered through its end: crafted (1 Scrap Metal + 1
+// A wooden plank with rusty nails hammered through its end: crafted (1 Metal Scrap + 1
 // Wood Plank, learned by putting those on a crafting table, then made anywhere). Twice
 // the wrench's damage and reach, sounds of wood, and a side swipe instead of the chop.
 // Sprites (tools/import_nailboard.py): SVNB A-C the poses, SVNP the pickup.

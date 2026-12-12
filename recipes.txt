@@ -22,6 +22,7 @@
 known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        Clip 10              = SurvScrapMetal 1, SurvChemicals 1
        Shell 4              = SurvScrapMetal 2, SurvChemicals 1
+       SurvWoodPlank        = SurvWoodScrap 2
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
        SurvCraftingTableKit = SurvScrapMetal 4, SurvWoodPlank 2
        SurvNailBoard        = SurvScrapMetal 1, SurvWoodPlank 1

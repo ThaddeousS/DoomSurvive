@@ -25,9 +25,9 @@ class SurvScrapMetal : SurvResource
 {
 	Default
 	{
-		Tag "Scrap Metal";
+		Tag "Metal Scrap";
 		Inventory.Icon "SVSCICON";
-		Inventory.PickupMessage "Picked up scrap metal.";
+		Inventory.PickupMessage "Picked up metal scrap.";
 	}
 	States
 	{
@@ -70,6 +70,7 @@ class SurvChemicals : SurvResource
 	}
 }
 
+// Wood Planks: crafted from Wood Scrap; no prop or container gives them.
 class SurvWoodPlank : SurvResource
 {
 	Default
@@ -117,6 +118,24 @@ class SurvSwitchPart : SurvResource
 	{
 	Spawn:
 		SVSP A -1;
+		Stop;
+	}
+}
+
+// Wood Scrap: splintered bits of board (searching and breaking wooden furniture and crates gives
+// it). Two make a SurvWoodPlank (recipes.txt).
+class SurvWoodScrap : SurvResource
+{
+	Default
+	{
+		Tag "Wood Scrap";
+		Inventory.Icon "SVWSICON";
+		Inventory.PickupMessage "Picked up wood scrap.";
+	}
+	States
+	{
+	Spawn:
+		SVWS A -1;
 		Stop;
 	}
 }

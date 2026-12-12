@@ -64,7 +64,7 @@ class SurvReceptionCounter : SurvProp
 		SurvProp.CrackFrames "ABC";
 		+SURVPROP.BREAKABLE
 		Health 120;
-		SurvProp.Drops "SurvWoodPlank 1-2";
+		SurvProp.Drops "SurvWoodScrap 2-4";
 		SurvProp.DebrisColor "120 96 70";
 		SurvProp.CrackStart "E";
 		Tag "Reception Desk";
@@ -143,7 +143,7 @@ class SurvReceptionDrawers : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 100;
-		SurvContainer.Drops "SurvWoodPlank 1, SurvScrapMetal 1-2";
+		SurvContainer.Drops "SurvWoodScrap 2-3, SurvScrapMetal 1-2";
 		SurvContainer.DebrisColor "120 96 70";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";
@@ -247,7 +247,7 @@ class SurvCoffeeTable : SurvProp
 	{
 		+SURVPROP.BREAKABLE
 		Health 50;
-		SurvProp.Drops "SurvWoodPlank 1-2";
+		SurvProp.Drops "SurvWoodScrap 2-4";
 		SurvProp.DebrisColor "110 80 50";
 		SurvProp.CrackFrames "A";
 		SurvProp.CrackStart "B";

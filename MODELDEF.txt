@@ -3268,3 +3268,13 @@ Model SurvWoodPlank
 	AngleOffset 90
 	FrameIndex SVWD A 0 0
 }
+
+Model SurvWoodScrap
+{
+	Path "meshes/wood_scrap"
+	Model 0 "svwsa.obj"
+	Skin 0 "svwsa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVWS A 0 0
+}

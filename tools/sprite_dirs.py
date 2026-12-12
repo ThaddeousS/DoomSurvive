@@ -73,6 +73,7 @@ ITEM_DIRS = {
     "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
     "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade", "SVRM": "raw_meat",
     "SVEC": "electronic_scrap", "SVFB": "fiber_scrap", "SVPT": "plastic_scrap", "SVGL": "broken_glass",
+    "SVWS": "wood_scrap",
     "SVCO": "metal_cogs", "SVKM": "cooked_meat",
 }
 

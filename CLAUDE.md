@@ -80,7 +80,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/attachments.zs SurvAttachment (: Inventory): permanent boosts for the attachment slot (see "Attachment slot");
                         none are made yet
   actors/items.zs       SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
-                        (20096, edible, from breaking corpses). Salvage scraps, only from breaking props: SurvElectronicScrap
+                        (20096, edible, from breaking corpses). Scrap kinds: Metal Scrap (SurvScrapMetal 20010,
+                        found and from breaking props) and, from breaking props, SurvWoodScrap 20119 (crate, desk, supply box, kitchen
+                        counter / table, reception counter / drawers, coffee table; also crate / desk / trash can loot; 2 make a Wood Plank; model by
+                        make_models.py wood_scrap), SurvElectronicScrap
                         20098 (computer, desk monitor, fridge, microwave), SurvFiberScrap 20099 (potted plants), SurvPlasticScrap
                         20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
                         rain tank), SurvBrokenGlass 20101
@@ -241,7 +244,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         left (SWIPE_* keys: drawn back to the right, A turned -70, sweeps through B to C at the
                         crosshair, the hit at SWIPE_HIT_TIC, leans left at most +45 so the cut forearm never points
                         up, off the left edge, ready rises), Damage 24 / Reach 160 (double the wrench's), breakable (WearAmount 5), wooden sounds
-                        surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Scrap Metal + 1 Wood Plank (not
+                        surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Metal Scrap + 1 Wood Plank (not
                         `table`: learned by putting those on a crafting table, then made anywhere from C; with
                         4+ scrap and 2+ planks on the table the Crafting Table Kit wins, it uses more). Sprites
                         SVNB A-C / SVNP (pickup + icon), cut by tools/import_nailboard.py from PixelLab edit_image
@@ -652,9 +655,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (Mesh.save(ghost=(r, g, b)) in make_models.py writes a tinted, all-lit ghost copy;
   the crafting table's are meshes/crafting_table/svcga / svcgb).
-- Wood Planks (`SurvWoodPlank`, ednum 20024): crates, desks, trash cans, a few TEST_BED floor pickups.
-  Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 4 Scrap Metal + 2 Wood Planks.
-  Nail Board (weapons.zs): 1 Scrap Metal + 1 Wood Plank, learned on a table, then made anywhere.
+- Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (learned on a table, then made anywhere); no prop or
+  loot table gives them, only a few floor pickups placed in the maps do.
+  Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 4 Metal Scrap + 2 Wood Planks.
+  Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
@@ -933,7 +937,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 ## Exit switch
 - TEST_BED has an exit room east of the courtyard (EXITDOOR door) with a `SurvExitSwitch` (ednum 20006).
 - It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned in play, recipe:
-  3 Scrap Metal, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
+  3 Metal Scrap, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
   follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) comes from crates/lockers/corpses
   and a few floor pickups.
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at

@@ -58,14 +58,14 @@ class SurvWallPipe : Actor
 		int n = min(random[SurvSalvage](SCRAP_MIN, SCRAP_MAX), SurvInvUtil.PlayerRoomFor(p, "SurvScrapMetal"));
 		if (n <= 0)
 		{
-			p.Notify("\cgNo room in your inventory for Scrap Metal.");
+			p.Notify("\cgNo room in your inventory for Metal Scrap.");
 			return true;
 		}
 		broken = true;
 		SetStateLabel("Broken");
 		A_StartSound("surv/wrenchmetal", CHAN_BODY);
 		p.GiveInventory("SurvScrapMetal", n);	// counts as receiving it (recipe unlock rolls)
-		p.Notify(String.Format("You break down the pipes. +%d Scrap Metal", n));
+		p.Notify(String.Format("You break down the pipes. +%d Metal Scrap", n));
 		return true;
 	}
 }

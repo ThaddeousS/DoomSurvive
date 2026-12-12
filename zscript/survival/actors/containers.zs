@@ -199,7 +199,7 @@ class SurvCrate : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 60;
-		SurvContainer.Drops "SurvWoodPlank 1-2";
+		SurvContainer.Drops "SurvWoodScrap 2-4";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";
 		Tag "Supply Crate";
@@ -251,7 +251,7 @@ class SurvDesk : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 90;
-		SurvContainer.Drops "SurvScrapMetal 1-2, SurvWoodPlank 1";
+		SurvContainer.Drops "SurvScrapMetal 1-2, SurvWoodScrap 2-3";
 		SurvContainer.DebrisColor "110 108 100";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";

@@ -137,7 +137,7 @@ class SurvMilitarySupplyBox : SurvContainer
 	{
 		+SURVCONTAINER.BREAKABLE
 		Health 60;
-		SurvContainer.Drops "SurvWoodPlank 1-2, SurvScrapMetal 1";
+		SurvContainer.Drops "SurvWoodScrap 2-4, SurvScrapMetal 1";
 		SurvContainer.DebrisColor "80 88 52";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";
