@@ -32,6 +32,7 @@ surv/knock          svknock     // melee hit on a breakable container
 surv/break          svbreak     // a container smashed apart
 surv/pickup         svpkup      // picking up an item; using one with no sound of its own
 surv/craft          svcraft     // crafting something
+surv/cook           svcook      // cooking on the cooking table (references/sfx/cook_2: sizzle in a pan)
 surv/eat            sveat       // eating
 surv/drink          svdrink     // drinking
 surv/portalopen     svptlop     // SurvPortal opening (night creatures arriving / leaving)

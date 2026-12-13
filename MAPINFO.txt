@@ -125,6 +125,9 @@ DoomEdNums
 	20125 = SurvProteinBar
 	20126 = SurvChairKit
 	20127 = SurvChair
+	20128 = SurvCookingTableKit
+	20129 = SurvCookingTable
+	20130 = SurvMeatStew
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

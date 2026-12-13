@@ -1200,7 +1200,11 @@ class SurvTableMenu : SurvGridMenu
 	virtual int Blocks() { return SurvCraftingTable.BLOCKS; }
 	virtual String BlocksLabel() { return "On the table"; }
 
-	virtual bool Makes(SurvRecipe r) { return true; }	// can it be made here?
+	virtual bool Makes(SurvRecipe r)	// can it be made here?
+	{
+		let t = Table();
+		return t ? t.CanMake(r) : !r.needsCook;
+	}
 
 	// Right-click on the result slot: the Known Recipes screen, over this one.
 	override void RightClicked(int gi, int index)
@@ -1532,7 +1536,7 @@ class SurvTableMenu : SurvGridMenu
 		else if (browse > 0) line = String.Format("%d / %d", browse, browseList.Size());
 		if (ShowsNew(rec.output)) line = line .. (line.Length() ? "   " : "") .. "\cfNEW RECIPE";
 		Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., ly, line, 1);
-		if (!matching && !Makes(rec)) Text(SmallFont, Font.CR_RED, rg.x + SLOT / 2., ly + DETAIL_LINE, "needs a Crafting Table", 1);
+		if (!matching && !Makes(rec)) Text(SmallFont, Font.CR_RED, rg.x + SLOT / 2., ly + DETAIL_LINE, "needs a " .. rec.Station(), 1);
 		if (!GhostPointed()) return;
 		let def = GetDefaultByType(rec.output);
 		String name = makes > 1 ? String.Format("%s  x%d", def.GetTag(), makes) : def.GetTag();
@@ -1590,7 +1594,6 @@ class SurvCraftMenu : SurvTableMenu
 	override String ToggleCommand() { return "surv_crafting"; }
 	override String Title() { return "CRAFTING"; }
 	override bool Browses(SurvRecipe r) { return true; }
-	override bool Makes(SurvRecipe r) { return !r.needsTable; }
 	override int Blocks() { return SurvCraftingTable.BLOCKS / 2; }
 	override String BlocksLabel() { return "Crafting"; }
 
@@ -1605,6 +1608,18 @@ class SurvCraftMenu : SurvTableMenu
 		if (unknown > 0) Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 24,
 			String.Format("%d recipe%s still to discover", unknown, unknown == 1 ? "" : "s"), 1);
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Cooking table (SurvCookingTable): the crafting table's screen for the "cook" recipes.
+// ---------------------------------------------------------------------------
+
+class SurvCookingMenu : SurvTableMenu
+{
+	override SurvCraftingTable Table() { return SurvCookingTable(Super.Table()); }
+	override String Title() { return "COOKING TABLE"; }
+	override bool Browses(SurvRecipe r) { return r.needsCook; }
+	override String BlocksLabel() { return "On the stove"; }
 }
 
 // ---------------------------------------------------------------------------

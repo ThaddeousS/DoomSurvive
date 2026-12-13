@@ -730,6 +730,13 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it. Leaving a map,
   `ReturnAll` gives everything back (no room = dropped at the player's feet: the store stays in that map). It discovers
   recipes like a table, except the table-only ones. Its browser lists every known recipe (`Browses`), the table's only the table-only ones.
+- **Cooking table** (placement.zs `SurvCookingTable` 20129, a SurvCraftingTable; kit `SurvCookingTableKit` 20128, recipe 1 Metal
+  Tubing + 1 Wood Plank + 2 Chemicals + 2 Metal Scrap `table`; model SVKT / ghost SVKG / kit SVKI, make_props.py cooking_table): the same screen
+  (`SurvCookingMenu`, "COOKING TABLE", "On the stove", sound surv/cook = svcook, gen_sfx take references/sfx/cook_2) for the
+  recipes marked `cook` (`SurvRecipe.needsCook`, `Station()`), which are made only there; it makes nothing else (`CanMake`: the
+  crafting table and C refuse `cook`, their ghosts say "needs a Cooking Table"). Cook recipes now: Cooked Meat = 1 Raw Meat, Clean
+  Water = 1 Dirty Water (known: shares Clean Water's key), Meat Stew (`SurvMeatStew` 20130, SVSW: +70 food, +20 water, +25 health) =
+  2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens; LearnOwnKit matches the exact class.
 - recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
   learned; if the player knows it, its items show its ghost with "needs a Crafting Table".
 - **Known Recipes**: right-click on the result slot (both screens) opens `SurvRecipeMenu` over it: every known recipe, 20 a
@@ -1104,7 +1111,8 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
-  SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair).
+  SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
+  SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew).
 - **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
   music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow
   above. Every sound in sounds/ comes from the sound-effects workflow now (make_sounds.py, the old procedural generator, is gone).

@@ -1,6 +1,6 @@
 // Crafting recipes, read at startup. One recipe per line:
 //
-//   [known] <output class> [count] = <input class> [count], <input class> [count] ... [table]
+//   [known] <output class> [count] = <input class> [count], <input class> [count] ... [table | cook]
 //
 // Counts default to 1. Any Inventory class works as input or output (including Doom ammo
 // such as Clip and Shell). Order here = order in the crafting screens' browser.
@@ -12,6 +12,8 @@
 // craft wins. Matching a recipe the player doesn't know
 // teaches it. Crafting by hand (the C screen) works the same way anywhere, except for
 // "table" recipes: those are only made on a crafting table (the C screen still lists them).
+//
+// "cook" recipes are only made on a cooking table (SurvCookingTable), and that table makes only them.
 //
 // "known" recipes are known from the start. The rest are learned by combining items,
 // or from a machine that needs the item (SurvMachine.RequiredItems). Using a crafting
@@ -31,6 +33,12 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvCraftingTableKit = SurvMetalTubing 2, SurvWoodPlank 2
        SurvChairKit         = SurvMetalTubing 2, SurvCloth 2, SurvWoodPlank 1 table
        SurvBackpack         = SurvCloth 3, SurvWiring 2 table
+       SurvCookingTableKit  = SurvMetalTubing 1, SurvWoodPlank 1, SurvChemicals 2, SurvScrapMetal 2 table
+
+// cooking table
+       SurvCookedMeat       = SurvRawMeat 1 cook
+       SurvCleanWater       = SurvDirtyWater 1 cook
+       SurvMeatStew         = SurvRawMeat 2, SurvCannedFood 1, SurvDirtyWater 1 cook
        SurvNailBoard        = SurvScrapMetal 1, SurvWoodPlank 1
        SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
        SurvMetalCogs        = SurvScrapMetal 4 table

@@ -167,7 +167,7 @@ class SurvCraftingTable : Actor
 		if (!p) return false;
 		LearnOwnKit(p);
 		p.openTable = self;
-		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTableMenu');
+		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu(ScreenMenu());
 		return true;
 	}
 
@@ -191,10 +191,23 @@ class SurvCraftingTable : Actor
 	{
 		let data = SurvData.Get();
 		if (!data) return -1, 0;
-		int r, times;
-		[r, times] = data.MatchRecipe(contentClass, contentAmount);
-		return r, times;
+		int best = -1, bestTimes = 0;
+		for (int i = 0; i < data.recipes.Size(); i++)
+		{
+			let rec = data.recipes[i];
+			if (!CanMake(rec)) continue;
+			int k = rec.MatchTimes(contentClass, contentAmount);
+			if (k > 0 && (best < 0 || rec.TotalInput() > data.recipes[best].TotalInput()))
+			{
+				best = i;
+				bestTimes = k;
+			}
+		}
+		return best, bestTimes;
 	}
+
+	virtual clearscope Name ScreenMenu() const { return 'SurvTableMenu'; }
+	virtual String CraftSound() const { return "surv/craft"; }
 
 	virtual clearscope String FullText() const { return "The crafting table is full."; }
 
@@ -256,13 +269,13 @@ class SurvCraftingTable : Actor
 		{
 			let r = data.recipes[i];
 			let kit = SurvPlaceableItem(GetDefaultByType(r.output));
-			if (!kit || !(GetClass() is kit.placeClass) || p.KnowsRecipe(r)) continue;
+			if (!kit || GetClass() != kit.placeClass || p.KnowsRecipe(r)) continue;
 			p.LearnAtScreen(r);	// announced when the table's screen closes
 		}
 	}
 
-	// Can this recipe be made here at all?
-	virtual clearscope bool CanMake(SurvRecipe r) const { return true; }
+	// Can this recipe be made here at all? (the cooking table's are made only there)
+	virtual clearscope bool CanMake(SurvRecipe r) const { return !r.needsCook; }
 
 	// The right combination of an unknown recipe teaches it (by hand: not the table-only ones). Every
 	// recipe the items make is learned (3 Fiber Scrap: the Protein Bar and Cloth), so the result slot's
@@ -320,7 +333,7 @@ class SurvCraftingTable : Actor
 		if (left) p.Notify("\cg" .. LeftText());
 	}
 
-	virtual String LeftText() const { return "No room in your inventory: the rest stays on the crafting table."; }
+	virtual String LeftText() const { return "No room in your inventory: the rest stays on the " .. GetTag().MakeLower() .. "."; }
 
 	// The crafted result into the player's inventory (as much as fits; the rest stays).
 	void TakeResult(SurvivorPlayer p)
@@ -374,7 +387,7 @@ class SurvCraftingTable : Actor
 		}
 		resultClass = rec.output;
 		resultAmount += n;
-		A_StartSound("surv/craft", CHAN_ITEM);
+		A_StartSound(CraftSound(), CHAN_ITEM);
 		p.Notify(String.Format("\cdCrafted %d %s.", n, GetDefaultByType(rec.output).GetTag()));
 	}
 }
@@ -413,18 +426,9 @@ class SurvHandCraft : SurvCraftingTable
 	}
 
 	override int BlockCount() const { return BLOCKS / 2; }
-	override bool CanMake(SurvRecipe r) const { return !r.needsTable; }
+	override bool CanMake(SurvRecipe r) const { return !r.needsTable && !r.needsCook; }
 	override String FullText() const { return "The crafting spots are full."; }
 	override String LeftText() const { return "No room in your inventory: the rest stays in your crafting spots (C)."; }
-
-	override int, int Match() const
-	{
-		let data = SurvData.Get();
-		if (!data) return -1, 0;
-		int r, times;
-		[r, times] = data.MatchRecipe(contentClass, contentAmount, true);
-		return r, times;
-	}
 
 	// Leaving the map (PreTravelled): everything back to the player; what there's no room for
 	// lies at their feet (this store stays in the map being left).
@@ -463,4 +467,57 @@ class SurvHandCraft : SurvCraftingTable
 		contentClass.Clear();
 		contentAmount.Clear();
 	}
+}
+
+// --- cooking table ----------------------------------------------------------------
+
+// A camp stove on a table (recipes.txt, on a crafting table). Works like the crafting table
+// (items on it, a recipe ghost, click to cook, take the result) but makes only the recipes
+// marked "cook": grilled meat, boiled water and dishes. Using it teaches its own kit.
+class SurvCookingTableKit : SurvPlaceableItem
+{
+	Default
+	{
+		Tag "Cooking Table";
+		Inventory.Icon "SVKIICON";
+		Inventory.PickupMessage "Picked up a cooking table (flat-packed).";
+		SurvPlaceableItem.PlaceClass "SurvCookingTable";
+		SurvPlaceableItem.GhostClass "SurvCookingTableGhost";
+	}
+	States
+	{
+	Spawn:
+		SVKI A -1;
+		Stop;
+	}
+}
+
+class SurvCookingTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:		// frame A = fits (green), B = blocked (red); set by the player
+		SVKG A -1;
+		Stop;
+	}
+}
+
+class SurvCookingTable : SurvCraftingTable
+{
+	Default
+	{
+		Tag "Cooking Table";
+		SurvCraftingTable.Drops "SurvCookingTableKit 1";
+		SurvCraftingTable.DebrisColor "120 100 80";
+	}
+	States
+	{
+	Spawn:
+		SVKT A -1;
+		Stop;
+	}
+
+	override bool CanMake(SurvRecipe r) const { return r.needsCook; }
+	override Name ScreenMenu() const { return 'SurvCookingMenu'; }
+	override String CraftSound() const { return "surv/cook"; }
 }

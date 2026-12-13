@@ -491,6 +491,85 @@ material texture "meshes/cooked_meat/svkma.png"
 	texture aomap "meshes/cooked_meat/svkma_ao.png"
 }
 
+material texture "meshes/cooking_table/svkga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svkga_n.png"
+	specular "meshes/cooking_table/svkga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svkga_r.png"
+	texture aomap "meshes/cooking_table/svkga_ao.png"
+	brightmap "meshes/cooking_table/svkga_b.png"
+}
+
+material texture "meshes/cooking_table/svkgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svkgb_n.png"
+	specular "meshes/cooking_table/svkgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svkgb_r.png"
+	texture aomap "meshes/cooking_table/svkgb_ao.png"
+	brightmap "meshes/cooking_table/svkgb_b.png"
+}
+
+material texture "meshes/cooking_table/svkia.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svkia_n.png"
+	specular "meshes/cooking_table/svkia_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svkia_r.png"
+	texture aomap "meshes/cooking_table/svkia_ao.png"
+}
+
+material texture "meshes/cooking_table/svkta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svkta_n.png"
+	specular "meshes/cooking_table/svkta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svkta_r.png"
+	texture aomap "meshes/cooking_table/svkta_ao.png"
+}
+
+material texture "meshes/cooking_table/svktb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svktb_n.png"
+	specular "meshes/cooking_table/svktb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svktb_r.png"
+	texture aomap "meshes/cooking_table/svktb_ao.png"
+}
+
+material texture "meshes/cooking_table/svktc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svktc_n.png"
+	specular "meshes/cooking_table/svktc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svktc_r.png"
+	texture aomap "meshes/cooking_table/svktc_ao.png"
+}
+
+material texture "meshes/cooking_table/svktd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooking_table/svktd_n.png"
+	specular "meshes/cooking_table/svktd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooking_table/svktd_r.png"
+	texture aomap "meshes/cooking_table/svktd_ao.png"
+}
+
 material texture "meshes/crafting_table/svcga.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3192,6 +3271,17 @@ material texture "meshes/locker/svlkh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/locker/svlkh_r.png"
 	texture aomap "meshes/locker/svlkh_ao.png"
+}
+
+material texture "meshes/meat_stew/svswa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/meat_stew/svswa_n.png"
+	specular "meshes/meat_stew/svswa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/meat_stew/svswa_r.png"
+	texture aomap "meshes/meat_stew/svswa_ao.png"
 }
 
 material texture "meshes/medkit/svmka.png"

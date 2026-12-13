@@ -287,6 +287,10 @@ def placed_ghosts(s, front):
     return ghosts
 
 
+def cooking_table():
+    return scan("cooking_table", (-24, 24), (0, 46), (-15, 15))
+
+
 def camp_chair():
     return scan("camp_chair", (-12, 12), (0, 34), (-12, 12))
 
@@ -476,6 +480,8 @@ SCANNED = {
     "barricade": ("SVBR", barricade, {}), "military_truck": ("SVTK", truck, {}),
     "boulder": ("SVBO", boulders, {}), "rocks": ("SVRK", rocks, {}), "bush": ("SVBU", bush, {}), "scrub_grass": ("SVGR", scrub_grass, {}),
     "camp_chair": ("SVCJ", lambda: {"A": camp_chair()}, {"A": "B"}), "camp_chair_ghost": ("SVCU", lambda: placed_ghosts(camp_chair(), 14), {}),
+    "cooking_table": ("SVKT", lambda: {"A": cooking_table()}, {"A": "B"}), "cooking_table_ghost": ("SVKG", lambda: placed_ghosts(cooking_table(), 17), {}),
+    "cooking_table_kit": ("SVKI", lambda: {"A": cooking_table().moved(scale=0.5)}, {}),
     "camp_chair_kit": ("SVCY", lambda: {"A": camp_chair().moved(scale=0.5)}, {}),
     "dead_tree": ("SVDT", single("dead_tree", (-30, 30), (0, 88), (-26, 26), tint=(0.7, 0.8, 0.78, 0.76)), {}),
     "barrel": ("SVDR", single("barrel", (-10, 10), (0, 29), (-10, 10)), {}), "work_lamp": ("SVWL", work_lamp, {}),
@@ -501,6 +507,7 @@ SCANNED = {
     "wood_planks": ("SVWD", single("wood_planks", (-11, 11), (0, 5), (-5, 5)), {}),
     "wiring": ("SVWR", single("wiring", (-8, 8), (0, 4), (-8, 8)), {}),
     "backpack": ("SVBX", single("backpack", (-7, 7), (0, 16), (-5, 5)), {}),
+    "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),
 }

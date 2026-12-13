@@ -358,6 +358,28 @@ class SurvProteinBar : SurvConsumable
 	}
 }
 
+// A bowl of meat stew, cooked on a cooking table (recipes.txt "cook"): food, water and health.
+class SurvMeatStew : SurvConsumable
+{
+	Default
+	{
+		Tag "Meat Stew";
+		Inventory.Icon "SVSWICON";
+		Inventory.PickupMessage "Picked up a bowl of meat stew.";
+		SurvConsumable.HungerGain 70;
+		SurvConsumable.ThirstGain 20;
+		SurvConsumable.HealAmount 25;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Hot, thick and salty. You feel human again.";
+	}
+	States
+	{
+	Spawn:
+		SVSW A -1;
+		Stop;
+	}
+}
+
 // Raw meat, hacked from a corpse (breakable SurvCorpse drops it). Edible as it is.
 class SurvRawMeat : SurvConsumable
 {

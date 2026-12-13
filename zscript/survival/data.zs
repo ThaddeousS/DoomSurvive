@@ -12,6 +12,10 @@ class SurvRecipe
 	Array<class<Inventory> > inItems;
 	Array<int> inCounts;
 	bool needsTable;	// "table": only made on a crafting table (SurvCraftingTable's screen), not by hand (C)
+	bool needsCook;		// "cook": only made on a cooking table (SurvCookingTable), nowhere else
+
+	// where it is made, for "needs a ..." lines
+	clearscope String Station() const { return needsCook ? "Cooking Table" : "Crafting Table"; }
 
 	// How many times the recipe can be made from these items: they must be exactly the
 	// recipe's item types, each amount at least the recipe's (extra is left over).
@@ -45,7 +49,7 @@ class SurvRecipe
 			if (i > 0) s = s .. ", ";
 			s = s .. inCounts[i] .. " " .. GetDefaultByType(inItems[i]).GetTag();
 		}
-		if (needsTable && where) s = s .. ", on a Crafting Table";
+		if ((needsTable || needsCook) && where) s = s .. ", on a " .. Station();
 		return s;
 	}
 
@@ -516,6 +520,12 @@ class SurvData : StaticEventHandler
 				if (tok[i] ~== "table")
 				{
 					r.needsTable = true;
+					i++;
+					continue;
+				}
+				if (tok[i] ~== "cook")
+				{
+					r.needsCook = true;
 					i++;
 					continue;
 				}

@@ -79,6 +79,7 @@ PROPS = {
     "dead_tree": (None, "A small dead burnt desert tree, bare twisted charred trunk with a few broken thick branches, no leaves.", {"look": False, "faces": 4000}),
     "barrel": (None, "A steel oil drum painted dark red, a faded yellow band without text around its middle, two ribs, dents, rust, greenish chemical stains on the lid."),
     "camp_chair": (None, "A sturdy handmade chair: a frame of welded bare steel pipes with four straight legs, a seat of one flat pale wooden plank, a backrest of olive canvas cloth stretched between two upright pipes and lashed on with cord, seen from its front.", {"faces": 4000}),
+    "cooking_table": (None, "A sturdy makeshift camp kitchen table: a worn wooden plank top on a frame of welded bare steel pipes with four legs, a two burner steel camp stove standing on the top with a blackened cooking pot on one burner, two small fuel canisters on a lower shelf, seen from its front.", {"faces": 4500}),
     "work_lamp": (None, "A portable construction site work light: one square LED floodlight head with a wire guard on a short yellow steel tube stand with a wide sturdy base, seen from the front."),
     "bush_a": ("svbua", "A dry desert sagebrush shrub with grey green dense small leaves and twisted brown woody stems.", {"look": False, "faces": 5000, "strength": 0.5}),
     "bush_b": ("svbub", "A low dense round desert saltbush shrub with grey green small leaves.", {"look": False, "faces": 5000, "strength": 0.5}),
@@ -114,6 +115,7 @@ PROPS = {
     "wiring": ("svwra", "A coil of red and blue insulated electrical wire, its copper ends sticking out.", {"faces": 4000}),
     "backpack": (None, "A worn olive green canvas military rucksack, full, a flap closed with two buckled straps, a side pocket, padded shoulder straps, patched and dusty, standing upright."),
     "protein_bar": (None, "One rectangular protein bar in a plain silver and brown foil wrapper without text, one end torn open showing the brown oat bar, lying flat.", {"look": False}),
+    "meat_stew": (None, "A dented steel camping bowl full of thick brown meat stew with chunks of meat and vegetables, a steel spoon resting in it."),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"
