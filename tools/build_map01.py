@@ -45,6 +45,9 @@ RING_NOISE = 56               # how ragged the cliff edges are
 SEGMENTS = 72                 # vertices per ring
 SAND, SAND_LIGHT = "SVDESERT", 232   # canyon floor: cracked desert earth (tools/gen_textures.py)
 CLIFF_FLOOR, CLIFF_WALL = "SVROCKF", "SVROCKW"
+CLIFF_WALLS = ["SVROCKW", "SVROCKW2", "SVROCKW3", "SVROCKW4", "SVROCKW5"]   # the cliff faces run_cliffs mixes
+CLIFF_W = 1024                # their width in map units
+CLIFF_END = 128               # each is SVROCKW's rock this far either side of its seam (gen_textures.py ROCK_END)
 
 # --- road tunnel (behind the player start) ------------------------------------------
 # A road runs south from the canyon floor through a cutting in the first cliff band and
@@ -634,19 +637,32 @@ def main():
         return sd
 
     def run_cliffs():
-        """The rock runs on round each cliff instead of starting anew at every line; every cliff starts elsewhere in it."""
+        """The rock runs on round each cliff instead of starting anew at every line; every cliff starts elsewhere in it.
+        Its face changes among CLIFF_WALLS on the way, at random: all of them are the same rock within CLIFF_END of
+        their seam, so the face may change at a vertex there (once per seam) without a break in the rock."""
+        rng = random.Random(29)
+        longest = 0
         for k, sides in enumerate(cliffs.values()):
             start = {a: (sd, a, b) for sd, a, b in sides}
             ends = {b for _, _, b in sides}
             while start:
                 first = next((a for a in start if a not in ends), next(iter(start)))
                 u = 211 * k
+                tex, seam = rng.randrange(len(CLIFF_WALLS)), None
                 while first in start:
                     sd, a, b = start.pop(first)
-                    sd["offsetx"] = int(round(u)) % 1024
+                    near = round(u / CLIFF_W)            # the nearest seam
+                    if abs(u - near * CLIFF_W) <= CLIFF_END and near != seam:
+                        seam = near
+                        tex = rng.choice([t for t in range(len(CLIFF_WALLS)) if t != tex])
+                    sd["texturebottom"] = CLIFF_WALLS[tex]
+                    sd["offsetx"] = int(round(u)) % CLIFF_W
                     sd["offsety"] = 173 * k % 512
-                    u += math.hypot(b[0] - a[0], b[1] - a[1])
+                    length = math.hypot(b[0] - a[0], b[1] - a[1])
+                    longest = max(longest, length)
+                    u += length
                     first = b
+        print("cliff lines: longest %d units (a face changes only if a vertex falls within %d of a seam)" % (longest, 2 * CLIFF_END))
 
     for key, uses in edges.items():
         assert len(uses) <= 2, "edge used by more than two sectors"

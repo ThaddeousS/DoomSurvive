@@ -1,0 +1,122 @@
+{
+ "u": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "acestep_v1.5_turbo.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "m": {
+  "class_type": "ModelSamplingAuraFlow",
+  "inputs": {
+   "model": [
+    "u",
+    0
+   ],
+   "shift": 3.0
+  }
+ },
+ "c": {
+  "class_type": "DualCLIPLoader",
+  "inputs": {
+   "clip_name1": "qwen_0.6b_ace15.safetensors",
+   "clip_name2": "qwen_1.7b_ace15.safetensors",
+   "type": "ace",
+   "device": "default"
+  }
+ },
+ "v": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "ace_1.5_vae.safetensors"
+  }
+ },
+ "p": {
+  "class_type": "TextEncodeAceStepAudio1.5",
+  "inputs": {
+   "clip": [
+    "c",
+    0
+   ],
+   "tags": "dark ambient, low drones, tense",
+   "lyrics": "[Instrumental]",
+   "seed": 1,
+   "bpm": 120,
+   "duration": 60.0,
+   "timesignature": "4",
+   "language": "en",
+   "keyscale": "E minor",
+   "generate_audio_codes": true,
+   "cfg_scale": 2.0,
+   "temperature": 0.85,
+   "top_p": 0.9,
+   "top_k": 0,
+   "min_p": 0.0
+  }
+ },
+ "n": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "p",
+    0
+   ]
+  }
+ },
+ "l": {
+  "class_type": "EmptyAceStep1.5LatentAudio",
+  "inputs": {
+   "seconds": 60.0,
+   "batch_size": 1
+  }
+ },
+ "k": {
+  "class_type": "KSampler",
+  "inputs": {
+   "model": [
+    "m",
+    0
+   ],
+   "positive": [
+    "p",
+    0
+   ],
+   "negative": [
+    "n",
+    0
+   ],
+   "latent_image": [
+    "l",
+    0
+   ],
+   "seed": 1,
+   "steps": 8,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0
+  }
+ },
+ "d": {
+  "class_type": "VAEDecodeAudio",
+  "inputs": {
+   "samples": [
+    "k",
+    0
+   ],
+   "vae": [
+    "v",
+    0
+   ]
+  }
+ },
+ "o": {
+  "class_type": "PreviewAudio",
+  "inputs": {
+   "audio": [
+    "d",
+    0
+   ]
+  }
+ }
+}

@@ -18,6 +18,7 @@
 // table teaches the recipe for its own kit (SurvCraftingTable.LearnOwnKit).
 
        SurvCloth            = SurvFiberScrap 2
+       SurvProteinBar       = SurvFiberScrap 3
        SurvBandage          = SurvCloth 2
        SurvMedkit           = SurvBandage 2, SurvChemicals 1
 known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
@@ -28,6 +29,8 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvWiring           = SurvPlasticScrap 1, SurvElectronicScrap 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
        SurvCraftingTableKit = SurvMetalTubing 2, SurvWoodPlank 2
+       SurvChairKit         = SurvMetalTubing 2, SurvCloth 2, SurvWoodPlank 1 table
+       SurvBackpack         = SurvCloth 3, SurvWiring 2 table
        SurvNailBoard        = SurvScrapMetal 1, SurvWoodPlank 1
        SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
        SurvMetalCogs        = SurvScrapMetal 4 table

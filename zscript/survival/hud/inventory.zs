@@ -95,6 +95,17 @@ class SurvInvUtil
 		}
 	}
 
+	// The player's inventory blocks: the Player Settings size plus the equipped attachment's
+	// bonus (SurvAttachment.InvBlockBonus: the backpack).
+	static clearscope int Capacity(Actor p)
+	{
+		int n = SurvWorldConfig.InvBlocks();
+		let sp = SurvivorPlayer(p);
+		let att = sp ? sp.Attachment() : null;
+		if (att) n += att.invBlockBonus;
+		return max(1, n);
+	}
+
 	static clearscope String Describe(readonly<Inventory> item)
 	{
 		let c = SurvConsumable(item);
@@ -199,7 +210,7 @@ class SurvInvUtil
 		int grid = item ? GridAmount(p, item) : 0;	// leaves out the hotbar's and the attachment slot's
 		// new items go onto the stacks, not the split-off singles
 		int room = max(0, hotCap - have)
-			+ RoomIn(grid - LooseIn(p, cls, grid), stack, int.Max, SurvWorldConfig.InvBlocks() - BlocksUsed(p));
+			+ RoomIn(grid - LooseIn(p, cls, grid), stack, int.Max, Capacity(p) - BlocksUsed(p));
 		// a new weapon goes straight to a free hotbar slot (SurvivorPlayer.HasReceived)
 		if (have == 0 && GetDefaultByType(cls) is "Weapon" && sp.hotbar.Find('None') < sp.hotbar.Size()) room = max(room, 1);
 		return max(0, min(room, maxAmount - have));

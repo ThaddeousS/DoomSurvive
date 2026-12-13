@@ -528,10 +528,6 @@ def build():
         a, b = sorted((sx * DOOR_HW, sx * (DOOR_HW + 40)))
         m.box(a, b, -SKIN - 10, -SKIN, 0, DOOR_H + 32, "met", "fweu")
     m.box(-DOOR_HW - 40, DOOR_HW + 40, -SKIN - 10, -SKIN, DOOR_H, DOOR_H + 32, "met", "fud")
-    # utility cabinets right of the door, flush (the player stops 16 from the wall anyway)
-    for x in (230, 330):
-        m.box(x, x + 92, -SKIN - 12, -SKIN, 0, 150, "met", "fweu", None, {"f": "vent"})
-    m.box(-300, -230, -SKIN - 10, -SKIN, 70, 150, "met", "fweud")      # a junction box on the left
 
     # --- the main hall ------------------------------------------------------------------------
     m.box(-MAIN_HW, MAIN_HW, 0, MAIN_D, BASE, EAVE, "con", "fbwe", (0, 0))

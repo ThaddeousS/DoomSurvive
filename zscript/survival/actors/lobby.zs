@@ -774,19 +774,22 @@ class SurvSwingDoor : Actor
 	{
 		if (targetSwing != 0) return;
 		if (swing != 0) targetSwing = swing > 0 ? 90 : -90;		// caught while closing
-		else
-		{
-			targetSwing = FrontDist(by.pos.xy) >= 0 ? 90 : -90;		// away from them
-			A_StartSound("surv/creak", CHAN_BODY, volume: 0.6);
-		}
+		else targetSwing = FrontDist(by.pos.xy) >= 0 ? 90 : -90;		// away from them
+		A_StartSound("surv/creak", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// (cuts a closing squeal short)
 		if (doorLine) doorLine.flags &= ~Line.ML_BLOCKING;
 		clearTics = 0;
 	}
 
 	void Shut()
 	{
+		if (targetSwing == 0) return;
 		targetSwing = 0;
+		// squeaks as it swings back; the thud comes when it gets there (Tick)
+		A_StartSound("surv/doorsqueak", CHAN_BODY, volume: 0.6, pitch: HingePitch());
 	}
+
+	// The steel service door's heavier leaf squeals lower.
+	double HingePitch() const { return (args[1] & STEEL) ? 0.88 : frandom[door](0.95, 1.05); }
 
 	override bool Used(Actor user)
 	{
@@ -841,7 +844,7 @@ class SurvSwingDoor : Actor
 			if (swing == 0)
 			{
 				if (doorLine) doorLine.flags |= Line.ML_BLOCKING;
-				A_StartSound("doors/dr1_clos", CHAN_BODY, volume: 0.5);
+				A_StartSound("surv/doorshut", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// cuts the squeak: it's in the frame
 			}
 		}
 		if (leaf) leaf.angle = angle + swing;

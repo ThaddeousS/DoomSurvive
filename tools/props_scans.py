@@ -269,6 +269,28 @@ def sink():
     return {"A": s, "B": c}
 
 
+def placed_ghosts(s, front):
+    """A placeable prop's ghosts: A green (fits), B red (blocked), all lit, with an arrow on the floor in front (from z = front)."""
+    arrow = Build()
+    y = 0.5
+    arrow.box((-3, 3), (0, y), (front, front + 9), (235, 205, 70), glow=1.0)
+    for k in range(5):
+        w = 7.5 - k * 1.5
+        arrow.box((-w, w), (0, y), (front + 9 + k * 1.5, front + 10.5 + k * 1.5), (235, 205, 70), glow=1.0)
+    ghosts = {}
+    for f, c in (("A", (90, 235, 120)), ("B", (240, 80, 70))):
+        g = s.copy()
+        lum = (g.colour @ (0.3, 0.59, 0.11) / 255)[..., None]
+        g.colour = np.clip(np.array(c) * (0.35 + 0.95 * lum), 0, 255)
+        g.glow = np.where(g.used, 1.0, 0)
+        ghosts[f] = [g, arrow.shape(colours=4)]
+    return ghosts
+
+
+def camp_chair():
+    return scan("camp_chair", (-12, 12), (0, 34), (-12, 12))
+
+
 def crafting_table():
     s = scan("crafting_table", (-24, 24), (0, 58), (-14, 16))
     arrow = Build()
@@ -453,6 +475,8 @@ SCANNED = {
     "generator": ("SVGN", generator, {}), "water_tank": ("SVWT", water_tank, {}), "exit_switch": ("SVXS", exit_switch, {}),
     "barricade": ("SVBR", barricade, {}), "military_truck": ("SVTK", truck, {}),
     "boulder": ("SVBO", boulders, {}), "rocks": ("SVRK", rocks, {}), "bush": ("SVBU", bush, {}), "scrub_grass": ("SVGR", scrub_grass, {}),
+    "camp_chair": ("SVCJ", lambda: {"A": camp_chair()}, {"A": "B"}), "camp_chair_ghost": ("SVCU", lambda: placed_ghosts(camp_chair(), 14), {}),
+    "camp_chair_kit": ("SVCY", lambda: {"A": camp_chair().moved(scale=0.5)}, {}),
     "dead_tree": ("SVDT", single("dead_tree", (-30, 30), (0, 88), (-26, 26), tint=(0.7, 0.8, 0.78, 0.76)), {}),
     "barrel": ("SVDR", single("barrel", (-10, 10), (0, 29), (-10, 10)), {}), "work_lamp": ("SVWL", work_lamp, {}),
     # pickups
@@ -476,5 +500,7 @@ SCANNED = {
     "switch_part": ("SVSP", single("switch_part", (-6, 6), (0, 14), (-5, 5)), {}),
     "wood_planks": ("SVWD", single("wood_planks", (-11, 11), (0, 5), (-5, 5)), {}),
     "wiring": ("SVWR", single("wiring", (-8, 8), (0, 4), (-8, 8)), {}),
+    "backpack": ("SVBX", single("backpack", (-7, 7), (0, 16), (-5, 5)), {}),
+    "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),
 }

@@ -3,6 +3,16 @@
 // sprite (materials in meshes/gldefs.txt). Meshes are in map units; Scale z = the
 // 1.2 pixel stretch sprites get, AngleOffset turns the OBJ's front (z) to the actor's angle.
 
+Model SurvBackpack
+{
+	Path "meshes/backpack"
+	Model 0 "svbxa.obj"
+	Skin 0 "svbxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBX A 0 0
+}
+
 Model SurvBandage
 {
 	Path "meshes/bandage"
@@ -201,6 +211,76 @@ Model SurvCannedFood
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVFD A 0 0
+}
+
+Model SurvChair
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcja.obj"
+	Skin 0 "svcja.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCJ A 0 0
+}
+
+Model SurvChair
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcjb.obj"
+	Skin 0 "svcjb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCJ B 0 0
+}
+
+Model SurvChair
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcjc.obj"
+	Skin 0 "svcjc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCJ C 0 0
+}
+
+Model SurvChair
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcjd.obj"
+	Skin 0 "svcjd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCJ D 0 0
+}
+
+Model SurvChairGhost
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcua.obj"
+	Skin 0 "svcua.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCU A 0 0
+}
+
+Model SurvChairGhost
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcub.obj"
+	Skin 0 "svcub.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCU B 0 0
+}
+
+Model SurvChairKit
+{
+	Path "meshes/camp_chair"
+	Model 0 "svcya.obj"
+	Skin 0 "svcya.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCY A 0 0
 }
 
 Model SurvChemicals
@@ -907,19 +987,18 @@ Model SurvFacility
 {
 	Path "meshes/facility"
 	Model 0 "svfcd.obj"
-	SurfaceSkin 0 0 "svfc_vent_f0.png"
-	SurfaceSkin 0 1 "svfc_vent_f1.png"
-	SurfaceSkin 0 2 "svfc_vent_f2.png"
-	SurfaceSkin 0 3 "svfc_vent_f3.png"
-	SurfaceSkin 0 4 "svfc_vent_f4.png"
-	SurfaceSkin 0 5 "svfc_vent_w3.png"
-	SurfaceSkin 0 6 "svfc_vent_w4.png"
-	SurfaceSkin 0 7 "svfc_vent_e3.png"
-	SurfaceSkin 0 8 "svfc_vent_e4.png"
-	SurfaceSkin 0 9 "svfc_vent_b3.png"
-	SurfaceSkin 0 10 "svfc_vent_b4.png"
-	SurfaceSkin 0 11 "svfc_vent_u3.png"
-	SurfaceSkin 0 12 "svfc_vent_u4.png"
+	SurfaceSkin 0 0 "svfc_vent_f1.png"
+	SurfaceSkin 0 1 "svfc_vent_f2.png"
+	SurfaceSkin 0 2 "svfc_vent_f3.png"
+	SurfaceSkin 0 3 "svfc_vent_f4.png"
+	SurfaceSkin 0 4 "svfc_vent_w3.png"
+	SurfaceSkin 0 5 "svfc_vent_w4.png"
+	SurfaceSkin 0 6 "svfc_vent_e3.png"
+	SurfaceSkin 0 7 "svfc_vent_e4.png"
+	SurfaceSkin 0 8 "svfc_vent_b3.png"
+	SurfaceSkin 0 9 "svfc_vent_b4.png"
+	SurfaceSkin 0 10 "svfc_vent_u3.png"
+	SurfaceSkin 0 11 "svfc_vent_u4.png"
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVFC D 0 0
@@ -1065,19 +1144,18 @@ Model SurvFacilityPart
 {
 	Path "meshes/facility"
 	Model 0 "svfcd.obj"
-	SurfaceSkin 0 0 "svfc_vent_f0.png"
-	SurfaceSkin 0 1 "svfc_vent_f1.png"
-	SurfaceSkin 0 2 "svfc_vent_f2.png"
-	SurfaceSkin 0 3 "svfc_vent_f3.png"
-	SurfaceSkin 0 4 "svfc_vent_f4.png"
-	SurfaceSkin 0 5 "svfc_vent_w3.png"
-	SurfaceSkin 0 6 "svfc_vent_w4.png"
-	SurfaceSkin 0 7 "svfc_vent_e3.png"
-	SurfaceSkin 0 8 "svfc_vent_e4.png"
-	SurfaceSkin 0 9 "svfc_vent_b3.png"
-	SurfaceSkin 0 10 "svfc_vent_b4.png"
-	SurfaceSkin 0 11 "svfc_vent_u3.png"
-	SurfaceSkin 0 12 "svfc_vent_u4.png"
+	SurfaceSkin 0 0 "svfc_vent_f1.png"
+	SurfaceSkin 0 1 "svfc_vent_f2.png"
+	SurfaceSkin 0 2 "svfc_vent_f3.png"
+	SurfaceSkin 0 3 "svfc_vent_f4.png"
+	SurfaceSkin 0 4 "svfc_vent_w3.png"
+	SurfaceSkin 0 5 "svfc_vent_w4.png"
+	SurfaceSkin 0 6 "svfc_vent_e3.png"
+	SurfaceSkin 0 7 "svfc_vent_e4.png"
+	SurfaceSkin 0 8 "svfc_vent_b3.png"
+	SurfaceSkin 0 9 "svfc_vent_b4.png"
+	SurfaceSkin 0 10 "svfc_vent_u3.png"
+	SurfaceSkin 0 11 "svfc_vent_u4.png"
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVFC D 0 0
@@ -2607,6 +2685,16 @@ Model SurvPottedPlant
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVPL L 0 0
+}
+
+Model SurvProteinBar
+{
+	Path "meshes/protein_bar"
+	Model 0 "svpna.obj"
+	Skin 0 "svpna.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPN A 0 0
 }
 
 Model SurvRawMeat

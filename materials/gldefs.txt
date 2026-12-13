@@ -331,6 +331,50 @@ material texture SVROCKW
 	texture aomap "materials/cliff/svrockw_ao.png"
 }
 
+material texture SVROCKW2
+{
+	normal "materials/cliff/svrockw2_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/cliff/svrockw2_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/cliff/svrockw2_r.png"
+	texture aomap "materials/cliff/svrockw2_ao.png"
+}
+
+material texture SVROCKW3
+{
+	normal "materials/cliff/svrockw3_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/cliff/svrockw3_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/cliff/svrockw3_r.png"
+	texture aomap "materials/cliff/svrockw3_ao.png"
+}
+
+material texture SVROCKW4
+{
+	normal "materials/cliff/svrockw4_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/cliff/svrockw4_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/cliff/svrockw4_r.png"
+	texture aomap "materials/cliff/svrockw4_ao.png"
+}
+
+material texture SVROCKW5
+{
+	normal "materials/cliff/svrockw5_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/cliff/svrockw5_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/cliff/svrockw5_r.png"
+	texture aomap "materials/cliff/svrockw5_ao.png"
+}
+
 material texture SVSLIME
 {
 	normal "materials/slime/svslime_n.png"

@@ -99,6 +99,9 @@ class SurvCraftingTable : Actor
 
 	Array<class<Inventory> > contentClass;
 	Array<int> contentAmount;
+	// what was crafted, waiting in the result slot until the player takes it (TakeResult)
+	class<Inventory> resultClass;
+	int resultAmount;
 
 	Default
 	{
@@ -143,6 +146,12 @@ class SurvCraftingTable : Actor
 		Array<int> amt;
 		cls.Move(contentClass);
 		amt.Move(contentAmount);
+		if (resultAmount > 0)	// the crafted result spills too
+		{
+			cls.Push(resultClass);
+			amt.Push(resultAmount);
+			resultAmount = 0;
+		}
 		ParseDrops(BreakDrops(), cls, amt);
 		BreakApart(cls, amt);
 	}
@@ -255,18 +264,82 @@ class SurvCraftingTable : Actor
 	// Can this recipe be made here at all?
 	virtual clearscope bool CanMake(SurvRecipe r) const { return true; }
 
-	// The right combination of an unknown recipe teaches it (by hand: not the table-only ones).
+	// The right combination of an unknown recipe teaches it (by hand: not the table-only ones). Every
+	// recipe the items make is learned (3 Fiber Scrap: the Protein Bar and Cloth), so the result slot's
+	// arrows can step from the biggest to the cheaper ones.
 	void Discover(SurvivorPlayer p)
 	{
-		int r, times;
-		[r, times] = Match();
 		let data = SurvData.Get();
-		if (r < 0 || !data || p.KnowsRecipe(data.recipes[r])) return;
-		p.LearnAtScreen(data.recipes[r]);	// NEW RECIPE under the result; announced when the screen closes
-		p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
+		if (!data) return;
+		bool learned = false;
+		for (int i = 0; i < data.recipes.Size(); i++)
+		{
+			let rec = data.recipes[i];
+			if (!CanMake(rec) || p.KnowsRecipe(rec) || rec.MatchTimes(contentClass, contentAmount) <= 0) continue;
+			p.LearnAtScreen(rec);	// NEW RECIPE under the result; announced when the screen closes
+			learned = true;
+		}
+		if (learned) p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
 	}
 
-	// Makes what the table shows (as many as the items allow); leftovers stay on the table.
+	// Its screen closed: the result and everything on it back into the player's inventory, as
+	// far as it fits (the result first); what doesn't stays here for next time.
+	void ReturnToPlayer(SurvivorPlayer p)
+	{
+		bool left = false;
+		if (resultAmount > 0 && resultClass)
+		{
+			int n = min(resultAmount, SurvInvUtil.PlayerRoomFor(p, resultClass));
+			if (n > 0)
+			{
+				p.GiveInventory(resultClass, n);
+				resultAmount -= n;
+			}
+			if (resultAmount > 0) left = true;
+			else resultClass = null;
+		}
+		for (int i = 0; i < contentClass.Size(); )
+		{
+			let cls = contentClass[i];
+			int n = min(contentAmount[i], SurvInvUtil.PlayerRoomFor(p, cls));
+			if (n > 0)
+			{
+				p.GiveInventory(cls, n);
+				GiveWear(p, cls, n);
+				contentAmount[i] -= n;
+			}
+			if (contentAmount[i] <= 0)
+			{
+				contentClass.Delete(i);
+				contentAmount.Delete(i);
+				continue;
+			}
+			left = true;
+			i++;
+		}
+		if (left) p.Notify("\cg" .. LeftText());
+	}
+
+	virtual String LeftText() const { return "No room in your inventory: the rest stays on the crafting table."; }
+
+	// The crafted result into the player's inventory (as much as fits; the rest stays).
+	void TakeResult(SurvivorPlayer p)
+	{
+		if (resultAmount <= 0 || !resultClass) return;
+		int n = min(resultAmount, SurvInvUtil.PlayerRoomFor(p, resultClass));
+		if (n <= 0)
+		{
+			p.Notify("\cgNo room in your inventory for " .. GetDefaultByType(resultClass).GetTag() .. ".");
+			return;
+		}
+		p.GiveInventory(resultClass, n);
+		resultAmount -= n;
+		if (resultAmount <= 0) resultClass = null;
+		p.A_StartSound("surv/pickup", CHAN_ITEM, CHANF_UI);
+	}
+
+	// Makes what the table shows (as many as the items allow) into the result slot, where it waits
+	// for the player to take it (TakeResult); leftovers stay on the table.
 	// want: the recipe shown (SurvData.recipes index), if the items make it; else the best match.
 	void CraftFor(SurvivorPlayer p, int want = -1)
 	{
@@ -283,9 +356,9 @@ class SurvCraftingTable : Actor
 		let rec = data.recipes[r];
 		if (!p.KnowsRecipe(rec)) return;
 		int n = rec.outCount * times;
-		if (SurvInvUtil.PlayerRoomFor(p, rec.output) < n)
+		if (resultAmount > 0 && resultClass != rec.output)
 		{
-			p.Notify("\cgNo room in your inventory for " .. n .. " " .. GetDefaultByType(rec.output).GetTag() .. ".");
+			p.Notify("\cgTake the result first.");
 			return;
 		}
 		for (int i = 0; i < rec.inItems.Size(); i++)
@@ -299,7 +372,8 @@ class SurvCraftingTable : Actor
 				contentAmount.Delete(idx);
 			}
 		}
-		p.GiveInventory(rec.output, n);
+		resultClass = rec.output;
+		resultAmount += n;
 		A_StartSound("surv/craft", CHAN_ITEM);
 		p.Notify(String.Format("\cdCrafted %d %s.", n, GetDefaultByType(rec.output).GetTag()));
 	}
@@ -341,6 +415,7 @@ class SurvHandCraft : SurvCraftingTable
 	override int BlockCount() const { return BLOCKS / 2; }
 	override bool CanMake(SurvRecipe r) const { return !r.needsTable; }
 	override String FullText() const { return "The crafting spots are full."; }
+	override String LeftText() const { return "No room in your inventory: the rest stays in your crafting spots (C)."; }
 
 	override int, int Match() const
 	{
@@ -351,9 +426,17 @@ class SurvHandCraft : SurvCraftingTable
 		return r, times;
 	}
 
-	// Everything back to the player; what there's no room for any more lies at their feet.
+	// Leaving the map (PreTravelled): everything back to the player; what there's no room for
+	// lies at their feet (this store stays in the map being left).
 	void ReturnAll(SurvivorPlayer p)
 	{
+		if (resultAmount > 0)	// a result not taken goes back too
+		{
+			contentClass.Push(resultClass);
+			contentAmount.Push(resultAmount);
+			resultClass = null;
+			resultAmount = 0;
+		}
 		for (int i = 0; i < contentClass.Size(); i++)
 		{
 			let cls = contentClass[i];

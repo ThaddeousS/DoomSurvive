@@ -259,6 +259,34 @@ Texture "SVROCKW", 2048, 1024
 	WorldPanning
 	Patch "textures/cliff/svrockw.png", 0, 0
 }
+Texture "SVROCKW2", 2048, 1024
+{
+	XScale 2
+	YScale 2
+	WorldPanning
+	Patch "textures/cliff/svrockw2.png", 0, 0
+}
+Texture "SVROCKW3", 2048, 1024
+{
+	XScale 2
+	YScale 2
+	WorldPanning
+	Patch "textures/cliff/svrockw3.png", 0, 0
+}
+Texture "SVROCKW4", 2048, 1024
+{
+	XScale 2
+	YScale 2
+	WorldPanning
+	Patch "textures/cliff/svrockw4.png", 0, 0
+}
+Texture "SVROCKW5", 2048, 1024
+{
+	XScale 2
+	YScale 2
+	WorldPanning
+	Patch "textures/cliff/svrockw5.png", 0, 0
+}
 Sprite "CLIPA0", 42, 32
 {
 	XScale 2.625

@@ -1,4 +1,5 @@
-// Sound definitions: logical name -> lump (sounds/<lump>.wav, made by tools/make_sounds.py).
+// Sound definitions: logical name -> lump (sounds/<lump>.wav, made by tools/gen_sfx.py from Stable Audio 3 takes in
+// references/sfx/; references/sfx/all/PICKS.txt = which take, prompt and seed for each of the older sounds).
 // Code plays the logical names (A_StartSound("surv/pistol")).
 
 surv/pistol         svpist      // SurvPistol shot
@@ -21,7 +22,10 @@ surv/elevding       sveldng     // elevator chime (doors open, button pressed)
 surv/elevslide      svelsld     // elevator doors sliding apart
 surv/genstart       svgenst     // SurvGenerator starting up (metal cogs fitted)
 surv/genrun         svgenrun    // SurvGenerator running (loop)
-surv/creak          svcreak     // swing door opening
+surv/fire           svfire      // SurvFire crackling (loop, 11 s; gen_sfx.py fire_3, --loop 1.5 --highpass 400 --squash 9)
+surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
+surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)
+surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latch click (door_thud_3)
 surv/locked         svlockd     // locked swing door: latch rattle
 surv/search         svsrch      // first search of a container
 surv/knock          svknock     // melee hit on a breakable container
@@ -32,6 +36,34 @@ surv/eat            sveat       // eating
 surv/drink          svdrink     // drinking
 surv/portalopen     svptlop     // SurvPortal opening (night creatures arriving / leaving)
 surv/portalclose    svptlcl     // SurvPortal closing
-surv/thunder1       svthndr1    // lightning in the storm over MAP01's facility (SurvSkyPortal)
-surv/thunder2       svthndr2
+surv/thunder1       svthndr1    // lightning in the storm over MAP01's facility (SurvSkyPortal): crack + rumble (gen_sfx.py thunder_near_4)
+surv/thunder2       svthndr2    // far rumble (thunder_far_2)
 $random surv/thunder { surv/thunder1 surv/thunder2 }
+surv/lightning1     svltng1     // the strike itself, as the bolt flashes (SurvLightningBolt; gen_sfx.py references/sfx/ltng_b6 / _b2)
+surv/lightning2     svltng2
+$random surv/lightning { surv/lightning1 surv/lightning2 }
+
+// menus (the engine's own and our grid screens): soft electronic interface sounds (svm*), tools/gen_sfx.py takes in references/sfx/ui/.
+// They replace Freedoom's (pistol shot, oof, switches); $volume keeps them quiet, the cursor tick quietest.
+menu/cursor         svmcur
+menu/change         svmchg
+menu/choose         svmchse
+menu/activate       svmopen
+menu/backup         svmback
+menu/clear          svmclose
+menu/prompt         svmprmt
+menu/dismiss        svmdism
+menu/invalid        svminval
+menu/quit1          svmquit
+menu/quit2          svmquit
+$volume menu/cursor     0.35
+$volume menu/change     0.45
+$volume menu/choose     0.5
+$volume menu/activate   0.5
+$volume menu/backup     0.5
+$volume menu/clear      0.5
+$volume menu/prompt     0.5
+$volume menu/dismiss    0.5
+$volume menu/invalid    0.5
+$volume menu/quit1      0.6
+$volume menu/quit2      0.6

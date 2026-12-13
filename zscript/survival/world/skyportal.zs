@@ -198,6 +198,8 @@ class SurvLightningBolt : Actor
 			Destroy();
 			return;
 		}
+		if (t == 0)			// the strike itself, faint: far off in the storm (thunder follows: SurvSkyPortal)
+			S_StartSound("surv/lightning", CHAN_AUTO, CHANF_DEFAULT, frandom[sky](0.25, 0.4), ATTN_NONE);
 		double a = FLICKER[t++];
 		alpha = a;
 		if (glow) glow.alpha = a * 0.5;

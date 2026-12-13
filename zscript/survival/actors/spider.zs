@@ -1,13 +1,13 @@
 // The mutant spider: eight clawed legs, a twisted torn body, and a face that is all teeth. Ours, in place of the
-// stand-in imp (waves.txt, tier 1) with the imp's strength: it bites up close and from afar spits a clot of blood
-// and broken teeth. Drops nothing.
+// stand-in imp (waves.txt, tier 1) with the imp's strength. Melee only, like the zombies: no Missile state, so it can
+// only run up and bite. Drops nothing.
 //
 // Sprites (tools/make_spider.py): SVQA, 8 rotations: A-F idle, G-N walk, O-S bite, T-W spit, X pain; SVQX, one
 // image: A-G death (over on its back), H-O torn apart; SVQR A-J climbing out of a floor portal (climber.zs);
-// SVQS A-B the spit, C-F its burst.
+// SVQS A-B the spit, C-F its burst. The spit frames (SVQA T-W, SVQS) are unused since it lost its spit.
 //
 // The walk: a full cycle of steps is 16 tics and 40 units of floor, which is Speed every 2 tics, so the feet
-// stay where they stand. Only every other A_Chase may spit, or it would spit more often than the imp did.
+// stay where they stand.
 
 class SurvSpider : SurvClimber replaces DoomImp
 {
@@ -29,14 +29,6 @@ class SurvSpider : SurvClimber replaces DoomImp
 		ActiveSound "imp/active";
 		Tag "Mutant Spider";
 		HitObituary "%o was chewed apart by a mutant spider.";
-		Obituary "%o was spat full of teeth by a mutant spider.";
-	}
-
-	// The throat empties: from the mouth, which is low and in front.
-	void Spit()
-	{
-		A_FaceTarget();
-		A_SpawnProjectile("SurvSpiderSpit", 30, 0, 0);
 	}
 
 	States
@@ -45,14 +37,7 @@ class SurvSpider : SurvClimber replaces DoomImp
 		SVQA ABCDEF 6 A_Look;
 		Loop;
 	See:
-		SVQA G 2 A_Chase;
-		SVQA H 2 A_Chase("Melee", null);
-		SVQA I 2 A_Chase;
-		SVQA J 2 A_Chase("Melee", null);
-		SVQA K 2 A_Chase;
-		SVQA L 2 A_Chase("Melee", null);
-		SVQA M 2 A_Chase;
-		SVQA N 2 A_Chase("Melee", null);
+		SVQA GHIJKLMN 2 A_Chase;
 		Loop;
 	Melee:
 		SVQA O 5 A_FaceTarget;
@@ -60,12 +45,6 @@ class SurvSpider : SurvClimber replaces DoomImp
 		SVQA Q 3 Lunge(5);
 		SVQA R 5 Claw(3, 24);
 		SVQA S 5;
-		Goto See;
-	Missile:
-		SVQA T 7 A_FaceTarget;
-		SVQA U 8 A_FaceTarget;
-		SVQA V 5 Spit();
-		SVQA W 6;
 		Goto See;
 	Pain:
 		SVQA X 2;
@@ -108,41 +87,5 @@ class SurvSpider : SurvClimber replaces DoomImp
 	Raise:
 		SVQX GFEDCBA 5;
 		Goto See;
-	}
-}
-
-// The clot it spits: the imp's ball in speed and damage. Bright, so it can be seen coming in the dark.
-class SurvSpiderSpit : Actor
-{
-	Default
-	{
-		Radius 6;
-		Height 8;
-		Speed 10;
-		FastSpeed 20;
-		Damage 3;
-		Scale 0.38;
-		Projectile;
-		+RANDOMIZE
-		SeeSound "imp/attack";
-		DeathSound "misc/gibbed";
-		Decal "BloodSplat";
-		Obituary "%o was spat full of teeth by a mutant spider.";
-	}
-
-	void Drip()
-	{
-		A_SpawnParticle("7A0C0A", 0, 18, 2.5, 0, FRandom(-3, 3), FRandom(-3, 3), FRandom(-2, 3), 0, 0, 0, 0, 0, -0.12);
-	}
-
-	States
-	{
-	Spawn:
-		SVQS AABB 2 Bright Drip();
-		Loop;
-	Death:
-		SVQS C 4 Bright;
-		SVQS DEF 4;
-		Stop;
 	}
 }

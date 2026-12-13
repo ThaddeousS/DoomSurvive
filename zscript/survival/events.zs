@@ -92,6 +92,11 @@ class SurvEvents : EventHandler
 			let t = p.ReachableTable();
 			if (t) t.TakeTo(p, e.Args[0], e.Args[1]);
 		}
+		else if (e.Name ~== "surv_table_result")	// the crafted result into the inventory
+		{
+			let t = p.ReachableTable();
+			if (t) t.TakeResult(p);
+		}
 		else if (e.Name ~== "surv_table_craft")	// arg = the recipe shown + 1 (0 = best match)
 		{
 			let t = p.ReachableTable();
@@ -111,9 +116,9 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_machine_closed" || e.Name ~== "surv_table_closed")	// its screen closed:
 		{										// announce what was learned there
 			if (e.Name ~== "surv_machine_closed") p.openMachine = null;
-			else if (p.openTable && p.openTable == p.handCraft)
+			else if (p.openTable)	// what's on the table / crafting spots and the result back, as far as it fits
 			{
-				p.handCraft.ReturnAll(p);
+				p.openTable.ReturnToPlayer(p);
 				p.openTable = null;
 			}
 			p.AnnounceLearned();

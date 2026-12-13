@@ -17,6 +17,7 @@ class SurvAttachment : Inventory
 	double thirstMult;		// water drains this much as fast
 	double speedMult;		// movement speed
 	double damageTakenMult;	// damage taken (0.8 = 20% less)
+	int invBlockBonus;		// inventory blocks added (SurvInvUtil.Capacity)
 
 	property Desc: desc;
 	property MaxHealthBonus: maxHealthBonus;
@@ -24,6 +25,7 @@ class SurvAttachment : Inventory
 	property ThirstMult: thirstMult;
 	property SpeedMult: speedMult;
 	property DamageTakenMult: damageTakenMult;
+	property InvBlockBonus: invBlockBonus;
 
 	Default
 	{
@@ -63,6 +65,7 @@ class SurvAttachment : Inventory
 	clearscope String Boosts() const
 	{
 		Array<String> parts;
+		if (invBlockBonus) parts.Push(String.Format("%+d inventory blocks", invBlockBonus));
 		if (maxHealthBonus) parts.Push(String.Format("%+d max health", maxHealthBonus));
 		if (hungerMult != 1. && hungerMult > 0) parts.Push(String.Format("food lasts %.2gx", 1. / hungerMult));
 		if (thirstMult != 1. && thirstMult > 0) parts.Push(String.Format("water lasts %.2gx", 1. / thirstMult));
@@ -78,5 +81,27 @@ class SurvAttachment : Inventory
 		String b = Boosts();
 		if (!desc.Length()) return b.Length() ? b : "Attachment.";
 		return b.Length() ? desc .. " " .. b .. "." : desc;
+	}
+}
+
+// --- the attachments --------------------------------------------------------------
+
+// A rucksack sewn from cloth, wired into its frame: 4 more inventory blocks while worn.
+// Taking it off is refused when what's carried wouldn't fit without it (SetAttachment).
+class SurvBackpack : SurvAttachment
+{
+	Default
+	{
+		Tag "Backpack";
+		Inventory.Icon "SVBXICON";
+		Inventory.PickupMessage "Picked up a backpack.";
+		SurvAttachment.Desc "A patched canvas rucksack.";
+		SurvAttachment.InvBlockBonus 4;
+	}
+	States
+	{
+	Spawn:
+		SVBX A -1;
+		Stop;
 	}
 }

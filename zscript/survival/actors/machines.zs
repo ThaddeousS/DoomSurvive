@@ -341,7 +341,7 @@ class SurvMicrowave : SurvMachine
 		let food = (class<SurvConsumable>)(cls);
 		let def = food ? GetDefaultByType(food) : null;
 		if (!def || def.hungerGain <= 0) return "Only food goes in the microwave.";
-		if (def.bMetal) return "Not in a metal can: that goes nowhere near a microwave.";
+		if (def.bMetal) return "Metal can or foil: that goes nowhere near a microwave.";
 		return "";
 	}
 

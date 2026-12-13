@@ -77,8 +77,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
                         food, 2 clean water (StartItem), then on its first tic ApplyStart (once per game: startApplied,
                         saved, travels through the hub) sets the Player Settings health, canned food and clean water
-  actors/attachments.zs SurvAttachment (: Inventory): permanent boosts for the attachment slot (see "Attachment slot");
-                        none are made yet
+  actors/attachments.zs SurvAttachment (: Inventory): permanent boosts for the attachment slot (see "Attachment slot").
+                        SurvBackpack 20124 (SVBX, make_props.py backpack): +4 inventory blocks (InvBlockBonus); recipe 3 Cloth +
+                        2 Wiring, `table`
   actors/items.zs       SurvResource (materials) and SurvConsumable (food/water/heal) classes; SurvRawMeat
                         (20096, edible, from breaking corpses). Scrap kinds: Metal Scrap (SurvScrapMetal 20010,
                         found and from breaking props) and, from breaking props, SurvWoodScrap 20119 (crate, desk, supply box, kitchen
@@ -90,6 +91,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
                         Food heals too (HealAmount): canned food +35 food / +10 health, raw meat +25 / +5, cooked meat +50 / +15.
+                        SurvProteinBar 20125 (SVPN): +25 food / +15 health, foil wrapped (+METAL: no microwave); recipe 3 Fiber Scrap
+                        by hand (Cloth is 2 Fiber Scrap: 3+ show the bar first, the arrows step to Cloth)
                         SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
                         microwave). Their pickups
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
@@ -127,6 +130,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
                         workbench model; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
+  actors/chair.zs       SurvChairKit 20126 (SVCY, placeable; recipe 2 Metal Tubing + 2 Cloth + 1 Wood Plank, `table`) -> SurvChair 20127
+                        (SVCJ, a SurvProp: breakable into its kit, cracks B-D; ghost SurvChairGhost SVCU, make_props.py camp_chair /
+                        _ghost / _kit, props_scans.placed_ghosts). Use = sit (SurvivorPlayer.SitOn): held on the seat (chair not solid
+                        meanwhile), facing its way, eye eased down to SIT_EYE 30 (sitBlend, CalcHeight); moving, jumping or use
+                        (once let go) gets up (UpdateSeat -> StandUp: in front, else left / right / back, TryMove with no wall
+                        between; no room = stays seated). Map change / chair broken: LeaveSeat
   actors/lobby.zs       MAP02 furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
@@ -156,7 +165,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, model
                         SVSD pivoted on the hinge, and turns it +-90 away from whoever opens it: use, a player
                         walking into it, or a monster bumping it; swings shut after CLOSE_DELAY with nobody
-                        within NEAR). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
+                        within NEAR). Sounds (tools/gen_sfx.py, references/sfx/): surv/creak (svcreak: latch, hinge squeak) as it opens,
+                        surv/doorsqueak (svdrsqk) as it starts swinging back, surv/doorshut (svdrshut: soft thud + latch) the tic it
+                        meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
   actors/kitchen.zs     MAP02 staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
@@ -277,9 +288,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/climber.zs     SurvClimber (: Actor, abstract): what our own monsters share: climbing out of a floor portal (Rise / LowDeath states:
                         ClimbStart, ClimbExposed, ClimbUp, ClimbEnd), Claw(low, high), Lunge(speed). SurvZombie and SurvSpider derive from it
   actors/spider.zs      SurvSpider "Mutant Spider" (`replaces DoomImp`; waves.txt tier 1, weight 40): eight legs, a face of teeth; the imp's
-                        strength (Health 60, bite 3-24, GibHealth 10), Radius 24, Speed 5 every 2 tics = its steps. From afar it spits
-                        SurvSpiderSpit, a clot of blood and teeth (the imp ball's speed / damage, Bright). Every other A_Chase can't spit, so
-                        it spits about as often as the imp did. Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
+                        strength (Health 60, bite 3-24, GibHealth 10), Radius 24, Speed 5 every 2 tics = its steps. Melee only (no Missile
+                        state: it runs up and bites, like the zombies); the spit it had is gone (its sprites stay, unused). Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
   actors/monsters.zs    No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
                         crafted (recipes.txt Clip / Shell). SurvShotgunGuy / SurvChaingunGuy / SurvWolfensteinSS replace
                         the engine's just to empty the drop list (DropItem "None"). Reaches map things and
@@ -337,7 +347,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   world/effects.zs      SurvSmokeEmitter (ednum 20050): textured particle smoke (sprite SVSMA0), no map places one now.
                         SurvFire (20051, arg0 size 0-2): additive flame particles (SVFLA0), embers, dark smoke,
                         a flickering light (LF_DONTLIGHTACTORS: a model takes the light as a whole, so a fire on a truck
-                        would light the entire truck), crackle loop (vile/firecrkl) unless `quiet`
+                        would light the entire truck), crackling loop, no roar (surv/fire = svfire, 11 s: gen_sfx.py take references/sfx/fire_3, --loop 1.5 --highpass 400 --squash 9; volume 1.0) unless `quiet`
   world/vehicles.zs     SurvMilitaryTruck (20080): 224-long cargo truck model (SVTK; arg0 0 burnt, 1 canvas
                         burnt away, 2 on its side; arg1 1 = not burning). Not solid: spawns 3 SurvTruckBlockers
                         (solid, shootable, invulnerable, invisible) along its length, and its own SurvFires
@@ -484,13 +494,17 @@ sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, 
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
                         to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
                         refuses a prefix not in its DIRS: add new prefixes there
-sounds/                 generated sound effects (tools/make_sounds.py, 22050 Hz 16-bit mono .wav, SV* lump
+music/                  our music (tools/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (MAP01, MAP02)
+sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 takes, 22050 Hz 16-bit mono .wav, SV* lump
                         names <= 8 chars, fixed seed per name; --list shows them)
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door creak / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far).
-                        New sound: add it to make_sounds.py, run it, add a line here
+                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), lightning strikes (surv/lightning), fire crackle (surv/fire). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
+                        kept quiet with SNDINFO $volume lines; our grid screens use the same names.
+                        New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
+                        the take, prompt and seed of each sound regenerated in one batch)
 textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
                         facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
                         restroom_tiles, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
@@ -532,7 +546,9 @@ materials/<object>/     material maps for every textures/ texture except the ski
                         both. Default --workflow specular (its blocks also name shaders/surv/surface.fp, which builds on the
                         specular model); --workflow pbr names the PBR maps and no shader (darker: PBR conserves energy).
                         Rerun it after changing or adding a texture (~2 s; new prefix -> add a PROFILES entry). Concrete
-                        profiles (SVCONC / SVCONP / SVLOBBY / SVPAVE / SVSTACK) are rough with strong normals and AO
+                        profiles (SVCONC / SVCONP / SVPAVE / SVSTACK) are rough with strong normals and AO; SVLOBBY (the lobby's clean
+                        cast concrete) is smooth: roughness 0.55 (under the shader's SURV_ROUGH_FROM) and PROFILES' 7th value `smooth` 0.85
+                        takes the fine grain and pitting out of its normals / AO, keeping the panel seams and tie holes
 shaders/surv/surface.fp the surface shader on every material make_models.py (meshes/gldefs.txt, SHADER) and make_materials.py
                         (materials/gldefs.txt) write: on the engine's specular light model, a small parallax offset
                         (height = texel brightness; SURV_DEPTH_WALL / _MODEL texels), cavity darkening (darker than the
@@ -575,16 +591,17 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, make_zombies.py, make_spider.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
-                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, make_sounds.py, sprite_dirs.py (sprite / mesh folder map),
+                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, gen_sfx.py / gen_music.py / finish_music.py (ComfyUI's .venv Python), sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
-                        (pure-stdlib Python, except make_zombies.py, make_spider.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sounds.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
+                        (pure-stdlib Python, except make_zombies.py, make_spider.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_map01.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
                         build_ipk3.py leaves them out)
 ```
 
 ## Inventory blocks
-- Player has `SurvWorldConfig.InvBlocks()` blocks (Player Settings "Inventory size", 4-25, default
-  INV_BLOCKS 24), containers `SurvContainer.BLOCKS` (16). The grid screens build the player's grid with
+- Player has `SurvInvUtil.Capacity(player)` blocks = `SurvWorldConfig.InvBlocks()` (Player Settings "Inventory size", 4-25, default
+  INV_BLOCKS 24) + the equipped attachment's `InvBlockBonus` (the backpack's 4); use Capacity, never InvBlocks, for
+  the player's room. The grid screens resize the player's grid to it on every rebuild (`SurvGridMenu.FitPlayerGrid`). Containers have `SurvContainer.BLOCKS` (16). The grid screens build the player's grid with
   `SurvGridMenu.AddPlayerGrid(x, y, cols, maxRows)`: that many cells (`SurvGrid.capacity`; fewer than a row =
   a narrower row, centred), at most 3 rows of 8 (the crafting table: 4 of 6); more scrolls.
 - Each item type fills blocks of `SurvInvUtil.StackSize`: every SurvResource / SurvConsumable /
@@ -654,7 +671,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   hotbar slot) is refused with the invalid sound, and the netevent ignores a class that isn't one (class<SurvAttachment> cast). `SurvivorPlayer.SetAttachment(cls / null)`: the one replaced
   goes back to the grid, refused with "No room" if it doesn't fit; health over the new max is cut down to it.
 - HUD: a box right of the water: the icon, purple frame; empty = dim frame with a small square socket.
-- Boosts, as properties (applied only while equipped): `SurvAttachment.MaxHealthBonus` (GetMaxHealth),
+- Boosts, as properties (applied only while equipped): `SurvAttachment.InvBlockBonus` (inventory blocks, SurvInvUtil.Capacity;
+  taking it off is refused when what's carried wouldn't fit without it), `.MaxHealthBonus` (GetMaxHealth),
   `.HungerMult` / `.ThirstMult` (drain rate: 0.5 = lasts twice as long), `.SpeedMult` (GetSpeedFactor,
   which the engine multiplies into movement), `.DamageTakenMult` (ModifyDamage, passive; after the skill's
   DamageFactor). `.Desc` + `Boosts()` make the item text. Anything else: override `Attached` / `Detached` /
@@ -682,6 +700,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
+- Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
+  Scrap (by hand). From the user's list references/recipies.txt (name : recipe : type : description).
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
@@ -692,17 +712,23 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - `SurvData.MatchRecipe` / `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are
   exactly its item types (no other type), each amount at least the recipe's; k = the smallest
   amount / count, so k crafts at once. When several recipes match (Clip and Shell share item types), the
-  one with the most inputs per craft (`TotalInput`) wins. The result slot shows a known match; taking it
-  (`CraftFor`) uses k x each input and leaves the rest on the table. A match the player doesn't know is
-  learned at once (`Discover`): the result slot
+  one with the most inputs per craft (`TotalInput`) wins. The result slot, labelled "Recipes", shows a known match as a
+  ghost (faint icon, `SurvTableMenu.craftRecipe` / `craftTimes`); one click on it (or Enter; `OneClick`) crafts
+  (`surv_table_craft` -> `CraftFor`): k x each input used, the rest left on the table, the output held on the table
+  (`SurvCraftingTable.resultClass` / `resultAmount`, `holdsResult`) and the slot labelled "Result". A click or a drag into the
+  inventory takes it (`surv_table_result` -> `TakeResult`, as much as fits); then the ghost of whatever the items left make
+  comes back. Closing either screen (`surv_table_closed` -> `ReturnToPlayer`) puts the result (first) and everything on the
+  table / crafting spots back into the inventory as far as it fits; the rest stays there for next time ("the rest stays on the
+  crafting table" / "in your crafting spots (C)", `LeftText`). A result not taken spills when the table breaks. Every match the player doesn't know is
+  learned at once (`Discover`: all of them, so 3 Fiber Scrap teaches the Protein Bar and Cloth): the result slot
   shows NEW RECIPE in gold under it (`SurvivorPlayer.LearnedJustNow`; also under that recipe's browse ghost,
   until the arrows move off it: `SurvTableMenu.newSeen` / `ShowsNew`) and "Learned recipe: X" shows as a pickup message
   when the table's screen closes (SurvTableMenu.OnDestroy -> netevent surv_table_closed -> AnnounceLearned). The table's
   own kit recipe (LearnOwnKit) is announced the same way.
 - **Crafting by hand (C)**: `SurvCraftMenu` is a `SurvTableMenu` with 4 blocks (half of `BLOCKS`), anywhere. Its store is
   `SurvHandCraft` (placement.zs), an unseen `SurvCraftingTable` the player owns (`SurvivorPlayer.handCraft`), made
-  `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it; on closing
-  `ReturnAll` gives everything back (no room any more = dropped at the player's feet), also in PreTravelled. It discovers
+  `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it. Leaving a map,
+  `ReturnAll` gives everything back (no room = dropped at the player's feet: the store stays in that map). It discovers
   recipes like a table, except the table-only ones. Its browser lists every known recipe (`Browses`), the table's only the table-only ones.
 - recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
   learned; if the player knows it, its items show its ghost with "needs a Crafting Table".
@@ -710,8 +736,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   page (`PAGE`), arrows at the sides when there are more; opened from the C screen, the table-only ones are red and
   can't be picked; one click picks one (`SurvTableMenu.Pick`) and goes back, with it
   in the result slot (its ghost, until the items here change; or the result, if they make it).
-- The recipe browsed to or picked (`browseRecipe`) beats the biggest match when the items make it (`surv_table_craft` arg =
-  recipe index + 1): e.g. Metal Tubing from 4+ Metal Scrap instead of Metal Cogs.
+- Several known matches (`SurvTableMenu.matchList`, most items per craft first): the result slot always shows the biggest
+  first (`matchSel` 0, reset whenever the items change); `<` / `>` arrows beside the filled slot, the wheel over it or Left /
+  Right with it focused step to the cheaper ones (`CycleMatch`, wraps, "n / N" under it), e.g. Metal Tubing from 4+ Metal
+  Scrap instead of Metal Cogs, Cloth instead of the Protein Bar. A recipe picked on Known Recipes that the items make is
+  shown (`pickWant`). Clicking the ghost crafts the one shown (`surv_table_craft` arg = recipe index + 1).
 - Recipe browser: while the result slot is empty (nothing on the table, or no known match), `<` / `>` arrows
   either side of it cycle through a "?" blank (`browse` 0, the default every time the table opens: no
   recipe, put items on and experiment) and ghosts (faint icons) of the known `table` recipes' outputs, "n / N"
@@ -814,7 +843,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   a cantilevered entrance canopy with rounded corners (z 300-360, over the door; no ground supports, the model
   isn't solid), long low wings to x +-2750 with ribbon windows, a pipe run along the facade (PIPE_Z) and setback
   plant blocks, taller outer blocks with tanks and the four smoke stacks behind the cliffs, a back block, rooftop
-  plant and masts; utility cabinets flush beside the door. ~4.6k triangles.
+  plant and masts; nothing on the plinth beside the door but its steel frame. ~4.6k triangles.
   The map is flat there: one "site" sector (floor SITE_FLOOR 320 = make_facility BASE, x +-SITE_HW, y Y0..Y0 +
   SITE_D, user_nospawn) notched for the recess / hall, with LIP strips (low sky) along its sides and back. Its
   front wall (0..320 at Y0, SVCONP1) is covered by the model's plinth skin (D -4..0, a hole for the door); below
@@ -918,7 +947,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   it hits; flickering through FLICKER, with a `SurvLightningGlow` (SVLZ E) at its top; each tic it raises
   `SurvDayNight.flash`, which pushes the outdoor sector colour toward FLASH_R / G / B (ApplyLight runs every tic
   while it lasts, halving it), and thunder (surv/thunder, ATTN_NONE, random volume) follows THUNDER_MIN..MAX tics
-  later. Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
+  later. As each bolt first shows, a faint strike plays at once (surv/lightning: $random of svltng1 / 2, gen_sfx.py takes references/sfx/ltng_b6 /
+  ltng_b2: a far electric crackle and sizzle; ATTN_NONE, volume 0.25-0.4). Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
   Move or resize it: edit ROOF_* / PORTAL_* / ROOM there, then rerun make_facility_sky.py (the clouds follow
   PORTAL_DIR) and build_map01.py.
 - Skybox, unused for now (kept for later): tools/make_skybox.py (~1 min) ray-casts cube faces SVKD* (day) /
@@ -1034,7 +1064,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   one palette per zombie; the gibs are the body's own parts flying apart (gibbed()) over the marines' organ pile.
   references/zombie/zombie.jpg (another studio's sculpt) is a guide to the general look only: never copy it.
 - Spider sprites (sprites/spider/): SVQA A-F idle, G-N walk, O-S bite, T-W spit, X pain, 8 rotations; SVQX A-G death (onto its back),
-  H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst. tools/make_spider.py (numpy + scipy, ~10 min;
+  H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst (spit frames unused). tools/make_spider.py (numpy + scipy, ~10 min;
   `--sheet DIR` = contact sheets only) from references/spider/models/body.glb + leg.glb (git-ignored; pictures in concept/, made into
   meshes with comfy.model(figure=True) = a colour per vertex). Body: head, jaw, abdomen; the script grows TOOTH extra teeth and the eyes
   onto the face. Legs: one leg's thigh / shin / claw as rigid pieces, eight times, posed by where each claw stands (Pose, Pose.bones).
@@ -1061,7 +1091,9 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   its scale; also the SPRITES of the engine's own actors). Then `tools/make_materials.py`. SURFACES = flat pictures for the modular
   props; FACILITY = the five materials make_facility.py reads (references/facility/gen/). Ours in place of Freedoom's:
   SVCEILA-C, SVFLOOR1-3, SVTRIM, SVPLATE, SVSTEP, SVGRAVEL, SVROCKF / W (cliffs; build_map01 run_cliffs keeps the rock running on
-  round each cliff), SVDOOR1 / 2, SVSLIME. No map uses a Freedoom texture any more.
+  round each cliff), SVROCKW2-5 (more cliff faces: hollows, blocks, varnish streaks, ledges; option `ends` colours each like SVROCKW and
+  makes it SVROCKW's rock within ROCK_END 128 units of its seam, so run_cliffs (CLIFF_WALLS) switches the face at random at a vertex
+  near a seam, at most once per 1024 units, without a break), SVDOOR1 / 2, SVSLIME. No map uses a Freedoom texture any more.
 - **Models**: `tools/gen_props.py concept|model [names]` (PROPS: prompt + the old model's depth picture as guide) draws a prop and turns it into
   a mesh in references/props/; `tools/make_props.py [names] [--dry --sheet PREFIX]` builds meshes/, sprites and icons from it.
   props_scans.py (SCANNED) = generated shapes, their states (a lid, door or drawer is cut loose and turned) and cracked frames;
@@ -1071,8 +1103,34 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - **Sprites**: `tools/redraw_sprites.py draw|build [group or lump]`: held weapons, reload, fire, smoke, portals, drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
-- New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs).
-- Still Freedoom: the monsters other than our zombies and the spider, sounds, music. Sky images and title art are the earlier ones.
+- New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
+  SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair).
+- **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
+  music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow
+  above. Every sound in sounds/ comes from the sound-effects workflow now (make_sounds.py, the old procedural generator, is gone).
+- **Sound effects from text**: `tools/gen_sfx.py` (run with ComfyUI's .venv Python: numpy + PyAV) `"prompt" --seconds 3 --takes 4
+  --out references/sfx/<name>.flac`, then `--finish <take>.flac sounds/<lump>.wav [--loop S]` (22050 Hz mono WAV:
+  silence trimmed, faded or loop-crossfaded, peak 0.89) and a SNDINFO line. `comfy.sfx()` / `sfx_graph()`: Stable Audio 3 Small-SFX
+  (stable_audio_3_small_sfx in models/checkpoints, distilled: 8 steps, cfg 1, lcm) + t5gemma_b_b_ul2 text encoder (CLIPLoader type
+  stable_audio), from Comfy-Org/stable-audio-3. ~1-3 s a take. `--export tools/workflows/text_to_sfx_api.json` = the graph for the UI.
+  **Licence: Stability AI Community License, free commercial use only under USD 1M annual revenue** (the user accepted this,
+  2026-12-13; above it the game needs Stability's Enterprise licence); outputs are ours; text encoder under the Gemma Terms of Use.
+  Every sound in sounds/ is from it (PICKS.txt in references/sfx/all/ and the SNDINFO comments say which take); finish options:
+  --loop S, --highpass HZ, --squash DB (quiet parts up), --length S (keep the start only).
+- **Music**: `tools/gen_music.py "style words" [--seconds --bpm --key --meter --seed --takes N --lyrics FILE
+  --no-lm --out references/music/<name>.flac]` -> FLAC (the engine plays FLAC / OGG). `comfy.music()` / `music_graph()`: ACE-Step 1.5
+  turbo (MIT; output usable commercially), text encoders qwen_0.6b_ace15 + qwen_1.7b_ace15 (from Qwen3, Apache 2.0; the 4B LM of
+  ComfyUI's own template doesn't fit beside the rest in 12 GB), ace_1.5_vae; files from Comfy-Org/ACE-Step-1.5 (Hugging Face) in
+  D:/ComfyUI's models/. ~12 s for 30 s of music. `--export tools/workflows/text_to_music_api.json` writes the graph for ComfyUI's UI.
+  Then `<ComfyUI .venv python> tools/finish_music.py <take>.flac music/<lump>.flac [--target dB] [--fade s]` (numpy + PyAV, so ComfyUI's
+  own D:/ComfyUI/ComfyUI/.venv Python): cuts silence, levels it slowly toward --target RMS, lets the level rise at most RISE 6 dB/s (no
+  sudden entries), soft-limits peaks, cross-fades the tail over the start for a seamless loop. Pick takes by measurement: few onsets,
+  even level (prompts asking for no drums still get beats in most takes). In the game: music/svmus01.flac (MAP01 and MAP02, from
+  references/music/map01b_1.flac: --seconds 180 --bpm 60 --key "A minor" --seed 31, prompt "slow dark ambient synthesizer music,
+  long sustained warm analog synth pads, soft low drones, slowly evolving chords, gentle swells, melancholic and eerie, lonely desert at
+  night, no drums, no percussion, no beat, no vocals, soft and steady volume"; finished with --target -21); TEST_BED still plays Freedoom's.
+  Open question: the VAE's provenance (asked upstream whether it holds Stable Audio Open weights, unanswered): settle before shipping music.
+- Still Freedoom: the monsters other than our zombies and the spider, sounds, the music of TEST_BED. Sky images and title art are the earlier ones.
 - references/props, textures, sprites and facility/gen are git-ignored sources (~1 GB), kept by clean_references.py (KEEP).
 
 ## 3D models (props and item pickups)

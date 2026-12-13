@@ -68,6 +68,7 @@ DIRS = {
     "SVSM": "smoke", "SVFL": "fire",
     # hints
     "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
+    "SVCJ": "camp_chair", "SVCU": "camp_chair",         # crafted chair, its placement ghost
 }
 
 # item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are
@@ -82,6 +83,7 @@ ITEM_DIRS = {
     "SVEC": "electronic_scrap", "SVFB": "fiber_scrap", "SVPT": "plastic_scrap", "SVGL": "broken_glass",
     "SVWS": "wood_scrap", "SVMT": "metal_tubing",
     "SVCO": "metal_cogs", "SVKM": "cooked_meat",
+    "SVBX": "backpack", "SVPN": "protein_bar", "SVCY": "camp_chair",
 }
 
 MESHES = os.path.join(ROOT, "meshes")

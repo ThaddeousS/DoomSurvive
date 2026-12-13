@@ -336,6 +336,28 @@ class SurvCannedFood : SurvConsumable
 	}
 }
 
+// A protein bar pressed from fibre scrap (recipes.txt, by hand). Foil wrapped: no microwave.
+class SurvProteinBar : SurvConsumable
+{
+	Default
+	{
+		Tag "Protein Bar";
+		+SURVCONSUMABLE.METAL		// foil wrapper
+		Inventory.Icon "SVPNICON";
+		Inventory.PickupMessage "Picked up a protein bar.";
+		SurvConsumable.HungerGain 25;
+		SurvConsumable.HealAmount 15;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "You chew the dry, dense bar. It keeps you going.";
+	}
+	States
+	{
+	Spawn:
+		SVPN A -1;
+		Stop;
+	}
+}
+
 // Raw meat, hacked from a corpse (breakable SurvCorpse drops it). Edible as it is.
 class SurvRawMeat : SurvConsumable
 {

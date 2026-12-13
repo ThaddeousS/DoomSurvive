@@ -38,6 +38,13 @@ class SurvivorPlayer : DoomPlayer
 	Array<int> hiddenFrame;
 	int hiddenTic;
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
+	// sitting on a chair (chair.zs): seated until StandUp; seat = the chair (null once it's gone)
+	bool seated;
+	SurvChair seat;
+	int seatTic;			// when they sat down
+	bool seatUseUp;			// the use key let go since sitting down: pressing it again stands up
+	double sitBlend;		// 0 standing eye .. 1 seated eye (eases both ways)
+	bool sitHinted;
 	int nextFullMessage;
 	// Hotbar: class name per slot ('None' = empty). Keys 1-9 use / select these
 	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
@@ -143,7 +150,7 @@ class SurvivorPlayer : DoomPlayer
 		Name old = hotbar[slot];
 		int before = SurvInvUtil.BlocksUsed(self);
 		hotbar[slot] = cls ? cls.GetClassName() : 'None';
-		if (SurvInvUtil.BlocksUsed(self) > max(before, SurvWorldConfig.InvBlocks()))
+		if (SurvInvUtil.BlocksUsed(self) > max(before, SurvInvUtil.Capacity(self)))
 		{
 			hotbar[slot] = old;
 			Notify("\cgNo room in your inventory for that.");
@@ -265,7 +272,7 @@ class SurvivorPlayer : DoomPlayer
 		Name before = attachedName;
 		int used = SurvInvUtil.BlocksUsed(self);
 		attachedName = cls ? cls.GetClassName() : 'None';
-		if (SurvInvUtil.BlocksUsed(self) > max(used, SurvWorldConfig.InvBlocks()))
+		if (SurvInvUtil.BlocksUsed(self) > max(used, SurvInvUtil.Capacity(self)))
 		{
 			attachedName = before;
 			Notify("\cgNo room in your inventory for that.");
@@ -368,7 +375,7 @@ class SurvivorPlayer : DoomPlayer
 		int loose = min(LooseCount(cls), grid);
 		if (grid - loose < 2) return;		// no stack of two or more left to split
 		SetLoose(cls, loose + 1);
-		if (SurvInvUtil.BlocksUsed(self) > SurvWorldConfig.InvBlocks())
+		if (SurvInvUtil.BlocksUsed(self) > SurvInvUtil.Capacity(self))
 		{
 			SetLoose(cls, loose);
 			Notify("\cgNo room in your inventory to split that.");
@@ -558,6 +565,89 @@ class SurvivorPlayer : DoomPlayer
 	{
 		Super.CalcHeight();
 		if (introCam && player) player.viewz = pos.z + introEye;
+		else if (sitBlend > 0 && player)
+		{
+			double t = sitBlend * sitBlend * (3 - 2 * sitBlend);
+			player.viewz += (pos.z + SurvChair.SIT_EYE - player.viewz) * t;
+		}
+	}
+
+	// --- sitting on a chair (chair.zs) ------------------------------------------------
+
+	const SIT_EASE = 1. / 8;		// sitBlend per tic
+
+	void SitOn(SurvChair c)
+	{
+		if (!c || seated) return;
+		StopPlacing();
+		seated = true;
+		seat = c;
+		seatTic = level.maptime;
+		seatUseUp = false;
+		c.sitter = self;
+		c.bSolid = false;		// the player stands inside its box meanwhile
+		SetOrigin((c.pos.xy, c.floorz), true);
+		vel = (0, 0, 0);
+		angle = c.angle;
+		A_StartSound("surv/creak", CHAN_BODY, CHANF_DEFAULT, 0.5);
+		if (!sitHinted) Notify("You sit down. Move, jump or use to get up.");
+		sitHinted = true;
+	}
+
+	// Gets up: in front of the chair, else to its left, right or back, wherever there's room.
+	// Stays seated if there's none.
+	void StandUp()
+	{
+		let c = seat;
+		if (!c || c.health <= 0)
+		{
+			LeaveSeat();
+			return;
+		}
+		double d = c.radius + radius + 2;
+		static const double turns[] = { 0, 90, -90, 180 };
+		for (int i = 0; i < 4; i++)
+		{
+			double a = c.angle + turns[i];
+			FLineTraceData t;		// no wall between the seat and the spot
+			if (LineTrace(a, d + radius, 0, TRF_THRUACTORS, 20, data: t) && t.HitType != TRACE_HitNone) continue;
+			if (TryMove(c.pos.xy + AngleToVector(a, d), 1))
+			{
+				LeaveSeat();
+				return;
+			}
+		}
+		Notify("\cgNo room to get up.");
+	}
+
+	void LeaveSeat()
+	{
+		if (seat)
+		{
+			seat.sitter = null;
+			seat.bSolid = true;
+		}
+		seat = null;
+		seated = false;
+	}
+
+	// Every tic while seated: held on the seat; moving, jumping or using again gets up.
+	void UpdateSeat()
+	{
+		if (seated && (!seat || seat.health <= 0)) LeaveSeat();	// the chair is gone
+		sitBlend = clamp(sitBlend + (seated ? SIT_EASE : -SIT_EASE), 0., 1.);
+		if (!seated || !player) return;
+		int buttons = player.cmd.buttons;
+		if (!(buttons & BT_USE)) seatUseUp = true;
+		bool wantsUp = player.cmd.forwardmove || player.cmd.sidemove || (buttons & BT_JUMP)
+			|| (seatUseUp && (buttons & BT_USE));
+		if (wantsUp && level.maptime > seatTic + 4)
+		{
+			StandUp();
+			if (!seated) return;
+		}
+		SetOrigin((seat.pos.xy, pos.z), true);
+		vel.xy = (0, 0);
 	}
 
 	// Takes the weapon (hand, flash, overlays) out of view for a conversation. The talk screen
@@ -619,6 +709,7 @@ class SurvivorPlayer : DoomPlayer
 		if (att) att.AttachedTick(self);
 		UpdateLoose();
 		UpdatePlacement();
+		UpdateSeat();
 		double hungerMult = att ? att.hungerMult : 1.;
 		double thirstMult = att ? att.thirstMult : 1.;
 		hunger = max(0., hunger - hungerMult * STAT_MAX / (SurvWorldConfig.HungerSeconds() * TICRATE));
@@ -691,6 +782,7 @@ class SurvivorPlayer : DoomPlayer
 			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);
 			let npc = SurvNPC(t.HitActor);
+			let chair = SurvChair(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
 			else if (npc) lookPrompt = npc.GetPrompt();
 			else if (sdoor) lookPrompt = sdoor.GetPrompt();
@@ -700,6 +792,7 @@ class SurvivorPlayer : DoomPlayer
 			else if (table) lookPrompt = table.GetPrompt();
 			else if (sw) lookPrompt = sw.GetPrompt(self);
 			else if (door) lookPrompt = door.GetPrompt();
+			else if (chair) lookPrompt = chair.GetPrompt();
 		}
 	}
 
@@ -810,6 +903,8 @@ class SurvivorPlayer : DoomPlayer
 	override void PreTravelled()
 	{
 		StopPlacing();		// the ghost belongs to the map being left
+		LeaveSeat();		// so does the chair
+		sitBlend = 0;
 		if (handCraft) handCraft.ReturnAll(self);	// so does this
 		handCraft = null;
 		openTable = null;

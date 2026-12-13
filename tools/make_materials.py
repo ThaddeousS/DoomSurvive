@@ -48,14 +48,15 @@ GLDEFS = os.path.join(ROOT, "GLDEFS.txt")
 INCLUDE = '#include "materials/gldefs.txt"'
 SKIP = ("SVKD", "SVKN", "SVSKYP", "SVYD", "SVYN")   # skybox faces, plain skies: never lit
 
-# name prefix -> (metallic, roughness, normal strength, AO strength, glass?, grout?)
+# name prefix -> (metallic, roughness, normal strength, AO strength, glass?, grout?[, smooth 0..1])
 #   glass: windows (blue-grey, darker than the wall) are smooth
 #   grout: texels clearly darker than their tile are grout (rough)
+#   smooth: how much fine grain / pitting leaves the relief (normals, AO): a clean face keeping only its larger forms
 PROFILES = [
     # concrete: rough, strong relief and AO (shaders/surv/surface.fp exaggerates the roughest more)
     ("SVCONC", (0.0, 0.88, 4.2, 1.8, True, False)),      # facility concrete with windows
     ("SVCONP", (0.0, 0.9, 4.2, 1.8, False, False)),      # plain facility concrete
-    ("SVLOBBY", (0.0, 0.86, 3.2, 2.0, False, False)),    # cast concrete panels, deep seams
+    ("SVLOBBY", (0.0, 0.55, 1.8, 1.4, False, False, 0.85)),   # clean cast concrete panels: smooth face, the seams kept
     ("SVPAVE", (0.0, 0.9, 3.8, 1.7, False, False)),      # paving slabs
     ("SVSTACK", (0.0, 0.92, 3.5, 1.5, False, False)),     # smoke stack rim
     ("SVSOOT", (0.0, 1.0, 1.5, 0.8, False, False)),      # sooty flue
@@ -114,12 +115,15 @@ def hsv(c):
 
 def maps(name, c, texels):
     """c: the texture (h, w, 3); texels per map unit."""
-    metal0, rough0, nstr, aostr, glass, grout = profile(name)
+    metal0, rough0, nstr, aostr, glass, grout, *more = profile(name)
+    smooth = more[0] if more else 0                          # 0..1: how much of the fine grain and pitting leaves the relief
     c = c.astype(float)
     lum = c @ (0.3, 0.59, 0.11) / 255
     soft = lambda f, r: ndimage.uniform_filter(f, 2 * r + 1, mode="wrap")
     k = max(1, round(texels))
     height = 0.35 * lum + 0.35 * soft(lum, 1) + 0.3 * soft(lum, k)      # grain, detail and the larger forms
+    if smooth:                                              # a clean face: only the larger forms (panel seams, tie holes)
+        height = height * (1 - smooth) + (0.5 * soft(lum, k) + 0.5 * soft(lum, 2 * k)) * smooth
     around = soft(soft(height, AO_R * k // 2 + 1), AO_R * k // 2 + 1)
     dx = np.roll(height, -1, 1) - np.roll(height, 1, 1)
     dy = np.roll(height, -1, 0) - np.roll(height, 1, 0)
