@@ -16,10 +16,134 @@ MODELS = os.path.join(ROOT, "references", "props", "models")
 CUTS = os.path.join(ROOT, "references", "props", "cut")
 
 
-def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, **finish):
-    """A generated mesh fitted into the box of ranges. turn: its quarter turn (None: found by comparing with its picture)."""
+TURN_CAR = 0       # the parked cars' quarter turn: their pictures all show the same corner (gen_props CAR_SHAPES)
+
+
+def debadge(s, half=10.0, depth=14.0, side=(12.0, 18.0), low=6.0):
+    """Wipes what sits on the centre line of the nose and the tail (badges, emblems, number plates, lettering): each texel
+    there takes the colour at its own height a little to either side, so what runs across (lamps, grilles, trim) runs on."""
+    from scipy.spatial import cKDTree
+    used = s.used
+    p, c = s.point[used], s.colour[used].copy()
+    zmax, zmin = p[:, 2].max(), p[:, 2].min()
+    for end in (1, -1):
+        at_end = (p[:, 2] - zmax > -depth) if end > 0 else (p[:, 2] - zmin < depth)
+        target = at_end & (np.abs(p[:, 0]) < half) & (p[:, 1] > low)
+        source = at_end & (np.abs(p[:, 0]) >= side[0]) & (np.abs(p[:, 0]) <= side[1])
+        if not target.any() or not source.any():
+            continue
+        q = p[source][:, 1:]                                # (height, length): matched without x
+        tree = cKDTree(q * (1.0, 0.5))
+        _, i = tree.query(p[target][:, 1:] * (1.0, 0.5), k=6)
+        c[target] = np.median(c[source][i], axis=1)
+    s.colour[used] = c
+    return s
+
+
+def smooth_paint(s, cell=3.0, tol=40.0, keep=0.15):
+    """Clean paint: a texel close to the average of its neighbourhood (same facing, within a cell in space) moves to that
+    average, so blotches and grain go while edges (lamps, windows, trim) stay."""
+    used = s.used
+    p, c = s.point[used], s.colour[used].copy()
+    ax = s.axis[np.maximum(s.face, 0)][used]
+    out = np.zeros_like(c)
+    for shift in (0.0, 0.5):                                # two offset grids, averaged: no blocks
+        key = np.floor(p / cell + shift).astype(np.int64)
+        key = np.concatenate([key, ax[:, None]], 1)
+        _, inv = np.unique(key, axis=0, return_inverse=True)
+        inv = inv.ravel()
+        n = np.bincount(inv)
+        mean = np.stack([np.bincount(inv, c[:, k]) / n for k in range(3)], -1)[inv]
+        out += mean / 2
+    near = np.linalg.norm(c - out, axis=1) < tol
+    c[near] = out[near] * (1 - keep) + c[near] * keep
+    s.colour[used] = c
+    return s
+
+
+CAR_PAINTS = {"white": (232, 233, 230), "blue": (34, 66, 138), "red": (150, 22, 26), "gray": (112, 115, 120),
+              "black": (22, 23, 26)}
+
+
+def wheel_mask(p, n, H, W):
+    """The wheels: on the sides, low, round the axles (found from the dark tyre texels on each half)."""
+    side = (np.abs(n[:, 0]) > 0.5) & (np.abs(p[:, 0]) > W - 12) & (p[:, 1] < 0.5 * H)
+    out = np.zeros(len(p), bool)
+    for half in (1, -1):
+        m = side & (np.sign(p[:, 2]) == half)
+        if m.sum() < 20:
+            continue
+        lo = m & (p[:, 1] < 0.18 * H)                       # the tyre's bottom: under the sills, so wheel only
+        zc = np.median(p[lo, 2]) if lo.sum() > 5 else np.median(p[m, 2])
+        r = 0.28 * H                                        # a wheel: about half the car's height across
+        out |= (np.abs(p[:, 0]) > W - 10) & (np.hypot(p[:, 1] - r, p[:, 2] - zc) < r)
+    return out
+
+
+def paint_mask(s, by="colour"):
+    """The body paint's texels. by "colour": near the paint's own colour (measured on the doors), for a light or mid paint;
+    "shape": everything but the glasshouse above the belt, the wheels and the grille / plate, for a dark one."""
+    used = s.used
+    p, n, c = s.point[used], s.normal[used], s.colour[used]
+    H, W, L = p[:, 1].max(), np.abs(p[:, 0]).max(), np.abs(p[:, 2]).max()
+    lum = c @ (0.3, 0.59, 0.11)
+    sat = c.max(1) - c.min(1)
+    doors = (np.abs(n[:, 0]) > 0.8) & (p[:, 1] > 0.3 * H) & (p[:, 1] < 0.5 * H) & (np.abs(p[:, 2]) < 0.25 * L)
+    ref = np.median(c[doors], 0)
+    ref_l = ref @ (0.3, 0.59, 0.11)
+    if by == "colour":
+        m = (sat < max(28, (ref.max() - ref.min()) * 1.5 + 18)) & (lum > ref_l * 0.45) & (lum < ref_l * 1.25 + 20)
+    else:
+        belt = 0.70 * H                                     # the glasshouse: above the belt, over the cabin's length
+        cabin = (p[:, 1] > belt) & (p[:, 2] > -0.62 * L) & (p[:, 2] < 0.38 * L)
+        glass = cabin & ((n[:, 1] < 0.88) | (p[:, 1] < 0.93 * H))   # windows and the laid-back screens; the roof is paint
+        grille = (np.abs(n[:, 2]) > 0.55) & (p[:, 1] < 0.5 * H) & (np.abs(p[:, 0]) < 0.6 * W)
+        m = ~glass & ~grille & (sat < 60) & (lum < ref_l * 2.2 + 25)
+    m &= ~wheel_mask(p, n, H, W)
+    return m, ref_l
+
+
+def repaint(s, rgb, by="colour"):
+    """A copy of s with its body paint changed to rgb, keeping the shading and the highlights."""
+    import copy
+    out = copy.deepcopy(s)
+    m, ref_l = paint_mask(s, by)
+    c = out.colour[out.used]
+    lum = c @ (0.3, 0.59, 0.11)
+    k = np.clip(lum / max(ref_l, 1.0), 0.35, 1.6)[:, None]
+    if by == "shape":                                       # a dark paint's shading is mostly noise: keep a little of it
+        k = np.clip(k, 0.5, 1.6) ** 0.35
+    shine = np.clip(lum - ref_l * 1.15, 0, None)[:, None] * 0.7
+    new = np.clip(np.array(rgb, float) * np.minimum(k, 1.15) + shine, 0, 255)
+    c[m] = new[m]
+    out.colour[out.used] = c
+    return out
+
+
+# the parked cars: body (SurvParkedCar arg0), its own paint (kept as drawn), how its paint is found, its box (LENGTHS)
+CAR_BODIES = (("car_coupe", "white", "colour", (-32, 32), (0, 38), (-80, 80)),
+              ("car_sport", "gray", "colour", (-33, 33), (0, 42), (-84, 84)),
+              ("car_luxury", "black", "shape", (-34, 34), (0, 43), (-88, 88)))
+CAR_COLOURS = ("white", "blue", "red", "gray", "black")      # SurvParkedCar arg1; frame = A + body * 5 + colour
+
+
+def car_frames():
+    out = {}
+    for b, (name, own, by, x, y, z) in enumerate(CAR_BODIES):
+        s = scan(name, x, y, z, turn=TURN_CAR, clean=True)
+        for k, col in enumerate(CAR_COLOURS):
+            out[chr(ord("A") + b * len(CAR_COLOURS) + k)] = s if col == own else repaint(s, CAR_PAINTS[col], by)
+    return out
+
+
+def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, clean=False, **finish):
+    """A generated mesh fitted into the box of ranges. turn: its quarter turn (None: found by comparing with its picture).
+    clean: a clean, smooth painted thing with no badges (debadge, smooth_paint), finished without grain or few colours."""
     s = Scan(MODELS, name, (x[1] - x[0], y[1] - y[0], z[1] - z[0]), turn, y[0], ((x[0] + x[1]) / 2, (z[0] + z[1]) / 2))
     s = scanned(s, density)
+    if clean:
+        s = smooth_paint(smooth_paint(smooth_paint(debadge(s))))
+        colours, finish = 0, {"sharp": 0.1, **finish}
     if tint:                                               # (life, red, green, blue)
         c = s.colour[s.used]
         g = (c @ (0.3, 0.59, 0.11))[:, None]
@@ -507,6 +631,9 @@ SCANNED = {
     "wood_planks": ("SVWD", single("wood_planks", (-11, 11), (0, 5), (-5, 5)), {}),
     "wiring": ("SVWR", single("wiring", (-8, 8), (0, 4), (-8, 8)), {}),
     "backpack": ("SVBX", single("backpack", (-7, 7), (0, 16), (-5, 5)), {}),
+    # BASEMENT01's parking garage: three bodies, each in five colours (car_frames, CAR_BODIES / CAR_COLOURS); long axis front / back (z)
+    "car": ("SVCV", lambda: car_frames(), {}),
+    "pay_station": ("SVPY", single("pay_station", (-11, 11), (0, 60), (-9, 9), turn=0), {}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),

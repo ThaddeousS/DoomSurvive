@@ -280,6 +280,7 @@ def elevator_things():
         t.append((px, ELEV_N - 1, 270, ELEV_PANEL, 0, 40))
         t.append((px - 96, ELEV_S + 1, 90, ELEV_PANEL, 0, 40))                   # (right as seen from the north)
     t.append((ELEV_CAR_X + 63, ELEV_N + 48, 180, ELEV_BUTTONS, 0, 36))         # on the car's east wall, by the door
+    t.append((ELEV_CAR_X + 32, ELEV_N + 64, 270, PLAYER, 2))                  # back up from BASEMENT01 (SurvElevatorButtons.LOBBY_CAR_START)
     t += [(-592, ELEV_N - 16, 315, PLANT, 1), (-592, ELEV_S + 16, 45, PLANT, 2), (-224, ELEV_N - 16, 270, TRASH_CAN, 0)]
     t += [(-548, ELEV_S + 44, 120, CORPSE, 1), (-530, ELEV_S + 70, 0, BLOOD_POOL, 0)]
     return t

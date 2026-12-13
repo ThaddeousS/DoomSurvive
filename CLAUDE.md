@@ -150,13 +150,17 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         blocking while shut. The player opens it by using it ("Open Elevator"): its doors slide apart
                         (Opening SVEL D-H, Open I: leaves gone, floor display lit), surv/elevding + surv/elevslide, the
                         line is cleared, the car sector's light set to CAR_LIGHT, its SurvCeilingLight switched on
-                        (SwitchOnIn) and the door leaves the blockmap; stays open. The others only give a message), SurvElevatorPanel
+                        (SwitchOnIn) and the door leaves the blockmap; stays open. A player standing in the shut car (just
+                        arrived by elevator: the car is a player start) gets them opened after ARRIVAL_OPEN tics (Tick,
+                        PlayerInCar). The others only give a message), SurvElevatorPanel
                         20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, 1-10 in two columns, CURRENT_FLOOR 1 lit amber; `braked` (= the emergency
-                        brake is on, !SurvGenerator.BrakeReleased(), checked every BRAKE_CHECK tics): every button red and
-                        refused ("EMERGENCY BRAKE ENGAGED"). Released: only B1 and 2 Works() (white; `Answers`), 3-10 stay red ("dead");
-                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, B1 / 2
-                        for now end the game: ExitLevel -> LOBBY's Next = EndTitle (cluster 1's ExitText, then the title)).
+                        SurvElevatorMenu: B1, 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1); `braked` (= the emergency
+                        brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
+                        BRAKE_CHECK tics; a map without a brake unit is never braked): every button red and
+                        refused ("EMERGENCY BRAKE ENGAGED"). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
+                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
+                        B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car), 2
+                        for now ends the game: ExitLevel -> the map's Next = EndTitle (cluster 1's ExitText, then the title)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -202,6 +206,26 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
+  actors/garage.zs      BASEMENT01's parking garage (after references/garage/entrance.jpg, its look only), models by make_props.py:
+                        SurvParkedCar 20131 (SVCV, a SurvContainer, loot "car": arg0 the body, 0 two door coupe / 1 compact saloon /
+                        2 long saloon; arg1 the paint, 0 white / 1 blue / 2 red / 3 gray / 4 black: frame A + arg0 * 5 + arg1, 15 frames
+                        (props_scans car_frames: each body scanned once, kept as drawn in its own colour (white / gray / black), the
+                        rest repaint(): paint_mask finds the paint by its colour, or for the black one by shape (not the glasshouse,
+                        wheels, grille), and recolours it keeping shading and highlights; build_basement01 picks each car's paint at
+                        random); clean, made-up designs, no badges (only the kind of car and its finish from references/cars/
+                        car1-3.jpg); not solid: three SurvTruckBlockers along its LENGTHS (160 / 168 / 176) proxy use / prompt to it;
+                        gen_props car_coupe / _sport / _luxury: the image model draws real cars from words alone, so each follows a body
+                        shape of our own (gen_props CAR_SHAPES, option "shape": a depth guide) and is asked for a made-up car; seeds
+                        picked for no emblem; props_scans scan(clean=True): debadge wipes the nose's and tail's centre line (badges, plates,
+                        lettering TRELLIS invents on the unseen rear) from beside it, smooth_paint evens the paint; build_basement01 puts
+                        each nose CAR_*_NOSE in its bay),
+                        SurvPayStation 20132 (SVPY, searchable, loot "pay_station"), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
+                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1; lettering on both faces,
+                        the back's arrows swapped so they point the same way in the world; props_exact.hanging_sign), SurvRailing 20134 (SVRL,
+                        64 units of yellow pipe railing, drawing only: the map's blocking line is the collision), SurvBollard 20135 (SVBL),
+                        SurvTubeLight 20136 (SVTL, a SurvCeilingLight: fluorescent batten, A lit / B off / C, D shot up, like SurvLobbyLight),
+                        SurvAmbience 20137 (looping sound where it stands: arg0 0 surv/garagehum), SurvJammedShutter 20138 (invisible
+                        SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge")
   actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -459,7 +483,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
-                        CANYON -> LOBBY (-> EndTitle: its elevator ends the game for now); TEST_BED (only started directly), all in
+                        CANYON -> LOBBY (-> EndTitle: its elevator's floor 2 ends the game for now); BASEMENT01 (LOBBY's elevator B1); TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
@@ -507,7 +531,7 @@ SNDINFO.txt             logical names surv/* -> those lumps; code plays the logi
                         the take, prompt and seed of each sound regenerated in one batch)
 textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
                         facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
-                        restroom_tiles, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
+                        restroom_tiles, garage, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
                         finds them by file name anywhere under textures/. Generators write through
                         sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
                         (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
@@ -585,9 +609,10 @@ GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, el
                         skyboxes SVSKYF / SVSKYFN (CANYON: the giant facility roof) and SVSKYD / SVSKYN (unused)
 maps/CANYON.wad          the canyon outside the facility (start of the game), generated by tools/build_canyon.py
 maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build_lobby.py
+maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build_basement01.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
-                        build_lobby.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
+                        build_lobby.py, build_basement01.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, make_zombies.py, make_spider.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -813,7 +838,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
   6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
   "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
-  bonus, per-wave count, type mult and interval. Now: LOBBY 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
+  bonus, per-wave count, type mult and interval. Now: LOBBY 3 / 0 / 15 s, BASEMENT01 4 / 1 / 18 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
   falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
@@ -1002,6 +1027,24 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).
+- BASEMENT01 "Parking Garage" (cluster 1, LevelNum 102): level B1 under the lobby (tools/build_basement01.py, the lobby's
+  16-unit region grid; things as there). LOBBY's elevator B1 brings the player down into the car (player start 0, ELEV_CAR_X
+  -80 behind the hall's north wall; its doors open by themselves); floor 1 goes back up (LOBBY player start 2, in its car).
+  The hall ("E", floor 8, SVPKORA orange walls, the plain garage concrete SVPKBASE underfoot like its alcoves and the landing, four elevators: notice / pried / shut) opens onto a raised landing ("P", 8
+  high, yellow SurvRailings on its edge, blocking P/L lines; the gap LANDING_GAP leads onto the crosswalk "X"), two pay
+  stations, the after references/garage/entrance.jpg view south over the plaza. West of it the garage office ("O" behind a
+  SurvSwingDoor, line id 1, from the aisle; back office "M"), with WINDOWS onto the garage: two in its front wall
+  (onto the aisle) and one in its west wall (onto the west deck), sill 40 / head 88, each the wall's two cells as "V" (garage side) /
+  "U" (office side), every line blocking; the pane is the V/U line's mid texture (SVPKGLS dusty, SVPKGLC cracked round a bullet
+  hole; translucent, GLASS_ALPHA 0.55; None = shot out, broken glass on the floor). The drive aisle ("L", y 0..192, painted walkway strips "W")
+  runs from x -1440 to 1440: the plaza between DECK_W / DECK_E, a parking deck either side. Stall rows ("T", SVPKSTL:
+  96 x 192 tile, bay line on x = 0, world-aligned, so rows start on multiples of 192 and bays on 96) north and south of
+  it, orange columns ("|" cells, SOLID texture) at the rows' front edges, parked cars (SurvParkedCar) in about half the bays (fixed
+  seed). Straight south the vehicle exit: ramp "R" rising 64 (Plane_Align, special 181 on its line with "Q", both floor and
+  ceiling) to "Q" and its roller shutter (SVPKSHT, SurvJammedShutter); both floors turned 90 (SECTOR_EXTRA rotationfloor) so the
+  concrete's tyre marks run with the ramp. Tube lights along the aisle and rows (some
+  flickering, some dead), SurvAmbience hum, dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
+  BASEMENT01 4 / 1 / 18 s.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1111,7 +1154,15 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
-  SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew).
+  SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
+  BASEMENT01's garage: SurvParkedCar 20131 .. SurvJammedShutter 20138 (actors/garage.zs; gen_props.py car_* / pay_station,
+  props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
+  over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
+  are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no
+  band repeats per tile; tone: its mean grey), and copies of it with paint on (option "over": no picture of
+  their own, built by paint_over from the base's finished texture: SVPKFLR dashed centre line (gaps where the crosswalk's edges meet it), SVPKSTL bay lines, SVPKXWK
+  zebra (16-wide stripes, bare concrete at its edges), SVPKWLK orange), all 192 units square and world-aligned, so the concrete runs on across their edges; sound svgarhum: gen_sfx.py take
+  references/sfx/garagehum_2, --length 10 --loop 2).
 - **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
   music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow
   above. Every sound in sounds/ comes from the sound-effects workflow now (make_sounds.py, the old procedural generator, is gone).
@@ -1284,7 +1335,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - OS: Windows 11
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
-- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level"
+- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

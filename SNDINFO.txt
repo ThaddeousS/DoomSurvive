@@ -22,6 +22,7 @@ surv/elevding       sveldng     // elevator chime (doors open, button pressed)
 surv/elevslide      svelsld     // elevator doors sliding apart
 surv/genstart       svgenst     // SurvGenerator starting up (metal cogs fitted)
 surv/genrun         svgenrun    // SurvGenerator running (loop)
+surv/garagehum      svgarhum    // BASEMENT01 parking garage: ventilation fan hum (loop, SurvAmbience; references/sfx/garagehum_2, seed 3001)
 surv/fire           svfire      // SurvFire crackling (loop, 11 s; gen_sfx.py fire_3, --loop 1.5 --highpass 400 --squash 9)
 surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
 surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)

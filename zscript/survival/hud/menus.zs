@@ -1791,7 +1791,7 @@ class SurvElevatorMenu : SurvGridMenu
 		g.fixedSlots = true;
 		g.label = "Floor";
 		Rebuild();
-		g.sel = g.ref.Find(SurvElevatorButtons.CURRENT_FLOOR);
+		g.sel = g.ref.Find(SurvElevatorButtons.CurrentFloor());
 	}
 
 	override void Rebuild()
@@ -1805,7 +1805,7 @@ class SurvElevatorMenu : SurvGridMenu
 			for (int c = 0; c < 2; c++)
 			{
 				int floor = 9 - row * 2 + c;
-				g.Add(none, 0, floor, !Works(floor) && floor != SurvElevatorButtons.CURRENT_FLOOR);
+				g.Add(none, 0, floor, !Works(floor) && floor != SurvElevatorButtons.CurrentFloor());
 			}
 		}
 		g.Add(none, 0, 0, !Works(0));
@@ -1835,7 +1835,7 @@ class SurvElevatorMenu : SurvGridMenu
 		if (!g.Filled(index)) return;
 		int floor = g.ref[index];
 		EventHandler.SendNetworkEvent("surv_elevator", floor);
-		if (floor != SurvElevatorButtons.CURRENT_FLOOR && Works(floor))
+		if (floor != SurvElevatorButtons.CurrentFloor() && Works(floor))
 		{
 			MenuSound("menu/choose");
 			Close();
@@ -1852,7 +1852,7 @@ class SurvElevatorMenu : SurvGridMenu
 			int floor = g.ref[i];
 			double x = g.x + (i % g.cols) * PITCH;
 			double y = g.y + (i / g.cols) * PITCH;
-			bool current = floor == SurvElevatorButtons.CURRENT_FLOOR;
+			bool current = floor == SurvElevatorButtons.CurrentFloor();
 			if (current) Rect(x + 2, y + 2, SLOT - 4, SLOT - 4, Color(255, 176, 40), 0.55);
 			int col = current ? Font.CR_GOLD : g.disabled[i] ? Font.CR_RED : Font.CR_WHITE;
 			Text(BigFont, col, x + SLOT / 2., y + SLOT / 2. - BigFont.GetHeight() / 2., SurvElevatorButtons.FloorName(floor), 1);
@@ -1864,7 +1864,7 @@ class SurvElevatorMenu : SurvGridMenu
 		int floor = grids[gi].ref[index];
 		String name = SurvElevatorButtons.FloorName(floor);
 		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 ? "Basement level B1" : "Floor " .. name, 1);
-		String s = floor == SurvElevatorButtons.CURRENT_FLOOR ? "\cdYou are here."
+		String s = floor == SurvElevatorButtons.CurrentFloor() ? "\cdYou are here."
 			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
 			: !Works(floor) ? "\cgThe button is dead."
 			: "\cdPress to go there.";

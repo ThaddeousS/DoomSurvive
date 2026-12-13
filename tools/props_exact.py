@@ -380,6 +380,87 @@ def lobby_light():
     return out
 
 
+# ---------------------------------------------------------------- BASEMENT01's parking garage (after references/garage/entrance.jpg)
+
+HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"))
+HANG = 36           # a hanging sign's height, rods included: the plate is y 0..15, the rods reach the ceiling at HANG
+
+
+def hanging_sign():
+    """Dark plates with a red top band and white lettering on both faces, on two rods from the ceiling. On the back the
+    arrows are swapped, so from either side < / > point the same way in the world."""
+    out = {}
+    for f, text in HANGING_SIGNS:
+        w = len(text) * 3.2 + 6
+        b = Build()
+        b.box((-w, w), (1, 14), (-0.8, 0.8), "sign_dark", span=60)
+        for y in ((14, 15), (0, 1)):
+            b.box((-w, w), y, (-1, 1), "steel_brushed", span=50)
+        for x in (-w + 6, w - 6):
+            b.tube((x, 15, 0), (x, HANG, 0), 0.5, "steel_grey", sides=6)
+        s = b.shape(seed=ord(f))
+        for face in ("z+", "z-"):
+            paint(s, on(s, face, lambda p: (p[..., 1] > 1) & (p[..., 1] <= 11.6)), (50, 52, 56), 0.8)   # the drawn plate's own stripes away
+            paint(s, on(s, face, lambda p: (p[..., 1] > 11.6) & (p[..., 1] < 14)), (178, 34, 30), 0.92)
+            t = text if face == "z+" else text.translate(str.maketrans("<>", "><"))
+            write_text(s, face, t, (0, 6.4), 6.8, (236, 236, 232), 0.55, gap=1.6, wide=0.84, worn=0.18,
+                       limit=lambda p: (p[..., 1] > 1) & (p[..., 1] < 11.4))
+        out[f] = blot(s, (w * 0.6, 3, 0.8), 6, (24, 22, 20), 0.4, ord(f))
+    return out
+
+
+def railing():
+    """64 units of yellow steel pipe railing: a post at each end, a top and a middle rail."""
+    b = Build()
+    for x in (-31, 31):
+        b.tube((x, 0, 0), (x, 36, 0), 1.2, "paint_yellow", sides=8)
+        b.disc((x, 0.2, 0), (0, 1, 0), 2.6, "steel_grey", sides=10)
+    b.tube((-32, 36, 0), (32, 36, 0), 1.4, "paint_yellow", sides=8, span=40)
+    b.tube((-31, 18, 0), (31, 18, 0), 1.0, "paint_yellow", sides=8, span=40)
+    s = b.shape(seed=5)
+    for k in range(4):
+        blot(s, (-24 + k * 16, 36, 0), 3, (60, 44, 24), 0.5, k)
+    return {"A": s}
+
+
+def bollard():
+    """A yellow steel bollard with a black band near the top."""
+    b = Build()
+    b.tube((0, 0, 0), (0, 34, 0), 4, "paint_yellow", sides=14)
+    b.tube((0, 34, 0), (0, 36, 0), 4, "paint_yellow", r2=2.6, sides=14)
+    s = b.shape(seed=7)
+    paint(s, s.used & (s.point[..., 1] > 27) & (s.point[..., 1] < 30), (22, 22, 22), 0.9)
+    blot(s, (3, 4, 3), 4, (60, 40, 22), 0.6, 2)
+    return {"A": s}
+
+
+def tube_light():
+    """A fluorescent batten fixture under the ceiling: a steel housing, two tubes. A lit / B off; C / D shot up (lit / off):
+    one tube gone, the housing bent."""
+    lit, off = (236, 244, 255), (184, 188, 190)
+    out = {}
+    for f, glow, shot in (("A", True, False), ("B", False, False), ("C", True, True), ("D", False, True)):
+        b = Build()
+        b.box((-26, 26), (2.4, 4), (-4, 4), "steel_grey", span=40)
+        b.box((-26, 26), (1.4, 2.4), (-4, -3.2), "steel_grey", span=40)
+        b.box((-26, 26), (1.4, 2.4), (3.2, 4), "steel_grey", span=40)
+        for z, gone in ((-1.6, False), (1.6, shot)):
+            if gone:
+                continue
+            b.tube((-24, 1.2, z), (24, 1.2, z), 0.9, "acrylic_lit", sides=8, span=30,
+                   tint=np.array(lit if glow else off) / 255, glow=1.0 if glow else 0)
+            for x in (-24.6, 24.6):
+                b.box((x - 0.6, x + 0.6), (0.6, 2.4), (z - 1.1, z + 1.1), "steel_black")
+        s = b.shape(colours=48)
+        if shot:
+            rng = np.random.default_rng(4)
+            for k in range(5):
+                blot(s, (rng.uniform(-24, 24), 2.4, rng.uniform(-4, 4)), 1.4, (12, 11, 10), 1, k)
+            s = s.moved(turn("z", 6))
+        out[f] = s
+    return out
+
+
 # ---------------------------------------------------------------- the canyon's man-made things
 
 def tunnel_headwall():
@@ -469,5 +550,7 @@ EXACT = {
     "kitchen_counter": ("SVKN", kitchen_counter, {"A": "C", "B": "F"}), "kitchen_cabinet": ("SVKB", kitchen_cabinet, {"A": "C", "B": "F"}),
     "toilet_stall": ("SVST", toilet_stall, {}), "mirror": ("SVMR", mirror, {}), "sign": ("SVRS", sign, {}),
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
+    "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "bollard": ("SVBL", bollard, {}),
+    "tube_light": ("SVTL", tube_light, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

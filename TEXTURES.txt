@@ -287,6 +287,83 @@ Texture "SVROCKW5", 2048, 1024
 	WorldPanning
 	Patch "textures/cliff/svrockw5.png", 0, 0
 }
+Texture "SVPKWHT", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkwht.png", 0, 0
+}
+Texture "SVPKORA", 160, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkora.png", 0, 0
+}
+Texture "SVPKBASE", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkbase.png", 0, 0
+}
+Texture "SVPKFLR", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkflr.png", 0, 0
+}
+Texture "SVPKSTL", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkstl.png", 0, 0
+}
+Texture "SVPKXWK", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkxwk.png", 0, 0
+}
+Texture "SVPKWLK", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkwlk.png", 0, 0
+}
+Texture "SVPKGLS", 160, 120
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkgls.png", 0, 0
+}
+Texture "SVPKGLC", 160, 120
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkglc.png", 0, 0
+}
+Texture "SVPKCEI", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpkcei.png", 0, 0
+}
+Texture "SVPKSHT", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpksht.png", 0, 0
+}
 Sprite "CLIPA0", 42, 32
 {
 	XScale 2.625

@@ -41,6 +41,10 @@ enemies_per_wave  LOBBY     3     // the reception / lobby
 enemy_type_mult   LOBBY     0     // tier 1 only: the weakest monsters
 enemy_wave_inter  LOBBY    15
 
+enemies_per_wave  BASEMENT01  4     // the parking garage, level B1
+enemy_type_mult   BASEMENT01  1
+enemy_wave_inter  BASEMENT01 18
+
 enemies_per_wave  TEST_BED  3
 enemy_type_mult   TEST_BED  1
 enemy_wave_inter  TEST_BED 27

@@ -76,6 +76,21 @@ TEXTURES = {
     "SVROCKW3": ((1024, 512), "A wide cliff face of weathered brown desert sandstone broken into big angular blocks by deep vertical and diagonal cracks, small ledges of rubble, rough broken rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 13, "ends": "SVROCKW"}),
     "SVROCKW4": ((1024, 512), "A wide cliff face of weathered brown desert sandstone with long dark desert varnish streaks running down it, fine horizontal layered strata, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 14, "ends": "SVROCKW"}),
     "SVROCKW5": ((1024, 512), "A wide cliff face of weathered brown desert sandstone with jutting ledges of harder rock layers and crumbling softer bands between them, scattered pits, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 15, "ends": "SVROCKW"}),
+    # BASEMENT01's parking garage (after references/garage/entrance.jpg: its look only)
+    "SVPKWHT": ((128, 128), "A wall of smooth painted concrete, off white paint, faint horizontal formwork board lines, scuffs and grey dirt near the bottom, a few chips." + OLD, {"level": 0.75}),
+    "SVPKORA": ((64, 128), "A wall of smooth concrete painted bright safety orange, even colour, scuffs, chips showing grey concrete, dirt near the bottom.", {"level": 0.8}),
+    # the garage floors: one plain concrete base (also the landing and the exit ramp), the others are it with paint on
+    # ("over": built from the base's finished texture by paint_over, no picture of their own). All repeat every 192 units,
+    # world-aligned, so the concrete runs on across every edge between them and only the paint changes.
+    "SVPKBASE": ((192, 192), "A smooth, clean, evenly sealed light grey concrete floor seen from straight above, one even colour all over, very fine uniform grain, no stains, no tyre marks, no cracks, no patches, no painted lines, no markings, no text.", {"level": 1.0, "seed": 31, "despeck": 18, "calm": 0.45, "tone": 158}),
+    "SVPKFLR": ((192, 192), None, {"over": "SVPKBASE", "mark": "dashes"}),       # the drive aisle: a dashed white centre line on y = 96, gaps where the crosswalk meets it
+    "SVPKSTL": ((192, 192), None, {"over": "SVPKBASE", "mark": "bays"}),         # stall rows: a bay line every 96 units, on x = 0 and 96
+    "SVPKXWK": ((192, 192), None, {"over": "SVPKBASE", "mark": "zebra"}),        # crosswalk: 16-unit white stripes every 32, bare at its edges
+    "SVPKWLK": ((192, 192), None, {"over": "SVPKBASE", "mark": "orange"}),       # the walkway, painted orange all over
+    "SVPKGLS": ((64, 48), "A pane of plain window glass seen straight on, smooth pale blue grey, a film of dust, faint smudges and finger marks, soft diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 7}),
+    "SVPKGLC": ((64, 48), "A pane of window glass seen straight on, smooth pale blue grey and dusty, a bullet hole in it with a white spiderweb of long thin cracks running out from it across the whole pane, no frame.", {"level": 0.9, "seed": 8}),
+    "SVPKCEI": ((128, 128), "A parking garage ceiling seen from straight below: smooth light grey painted concrete slab with faint formwork board lines and water stains." + OLD, {"level": 0.7}),
+    "SVPKSHT": ((128, 128), "A closed corrugated steel roller shutter door seen straight on, many narrow horizontal slats, grey galvanised steel, dents, rust streaks, dirt.", {"plan": 0.55}),
 }
 # the facility model's materials (tools/make_facility.py reads references/facility/gen/): name: (its plan, prompt, options)
 FACILITY = {
@@ -129,6 +144,8 @@ SURFACES = {
     "locker_inside": ((20, 52), "The inside of a narrow dark olive green steel locker seen straight from the front: three steel shelves, a small brown cardboard box on the top shelf, dust, darkness at the back."),
     "box_rations": ((36, 20), "The inside of an open military supply crate seen from straight above, filled with brown ration boxes, a blue water bottle and brown packing paper."),
     "crate_inside": ((36, 36), "The inside of an open wooden crate seen from straight above, filled with dark brown straw and wood wool."),
+    "sign_dark": ((64, 16), "Plain dark charcoal grey painted aluminium sign plate without any text, a thin red stripe along its top edge, scratched, dusty."),
+    "paint_yellow": ((64, 64), "Plain bright safety yellow painted steel, scuffed, chipped paint, scratches, small rust spots."),
     "drawer_inside": ((14, 18), "The inside of an open steel desk drawer seen from straight above, a few crumpled papers, a pencil, dust."),
 }
 
@@ -210,10 +227,58 @@ def loop(a, margin=MARGIN):
     return a
 
 
+PAINT_WHITE, PAINT_ORANGE = (226, 226, 218), (222, 110, 36)
+
+
+def paint_over(name, o):
+    """A texture that is another's finished texture with markings painted on it: worn paint that keeps the concrete's
+    grain (shading follows the base's brightness, scuffed thin in noisy patches). Sizes in map units, SCALE texels each."""
+    a = load(texture_path(o["over"].lower()))
+    h, w = a.shape[:2]
+    k = w / TEXTURES[name][0][0]
+    x, y = np.meshgrid(np.arange(w) / k, np.arange(h) / k)            # map units across the tile
+    rng = np.random.default_rng(sum(map(ord, name)))
+    wear = ndimage.gaussian_filter(rng.random((h, w)), 3 * k, mode="wrap") + 0.5 * ndimage.gaussian_filter(rng.random((h, w)), 0.8 * k, mode="wrap")
+    wear = (wear - wear.min()) / np.ptp(wear)
+    edge = lambda d: np.clip(d * k + 0.5, 0, 1)                         # inside a shape by d units: soft one-texel edge
+    mark, colour = o["mark"], PAINT_WHITE
+    if mark == "dashes":
+        d = (x + 48) % 96                                               # gaps on x = 24..72 (mod 96): the crosswalk's edges (+-64)
+        cover = edge(2 - abs(y - 96)) * edge(np.minimum(d - 24, 72 - d))
+    elif mark == "bays":
+        cover = edge(2 - np.minimum(x % 96, 96 - x % 96))
+    elif mark == "zebra":
+        d = x % 32                                                      # 16-wide stripes on x = 8..24 (mod 32): bare concrete
+        cover = edge(np.minimum(d - 8, 24 - d))                         #   at the crosswalk's edges (+-64), none cut there
+    else:
+        cover, colour = np.ones((h, w)), PAINT_ORANGE
+    cover = cover * np.clip(1.25 - wear * 0.9, 0, 0.94)
+    lum = a @ (0.3, 0.59, 0.11)
+    shade = (lum / lum.mean()) ** 0.7
+    painted = np.array(colour, float) * shade[..., None]
+    out = a * (1 - cover[..., None]) + painted * cover[..., None]
+    save(texture_path(name.lower()), out)
+    return w, h
+
+
 def build(name):
     size = TEXTURES[name][0]
     o = TEXTURES[name][2] if len(TEXTURES[name]) > 2 else {}
+    if o.get("over"):
+        return paint_over(name, o)
     a = loop(load(where("gen", name.lower())))
+    if o.get("despeck"):                                   # blemishes: texels far brighter or darker than the floor round them
+        lum = a @ (0.3, 0.59, 0.11)
+        spot = ndimage.binary_dilation(abs(lum - ndimage.gaussian_filter(lum, 12, mode="wrap")) > o["despeck"], iterations=4)
+        fill = ndimage.median_filter(a, size=(25, 25, 1), mode="wrap")
+        a = np.where(spot[..., None], fill, a)
+    if o.get("calm"):                                      # an even surface: no large blotches, the fine grain toned down
+        low = ndimage.gaussian_filter(a, (min(a.shape[:2]) / 6,) * 2 + (0,), mode="wrap")
+        a = low.mean((0, 1)) + (a - low) * o["calm"]
+        for axis in (0, 1):                                # no streaks or bands running across the whole tile
+            a = a - (a.mean(axis, keepdims=True) - a.mean((0, 1)))
+    if o.get("tone"):                                      # its brightness (mean grey level)
+        a = a * (o["tone"] / (a @ (0.3, 0.59, 0.11)).mean())
     lum = a @ (0.3, 0.59, 0.11)
     if o.get("level"):
         s = min(a.shape[:2]) / 7
@@ -305,11 +370,14 @@ if __name__ == "__main__":
     kind = "surface" if what == "surface" else "gen"
     if what != "build":
         for n in names or [n for n in table if not os.path.exists(where(kind, n.lower()))]:
+            if what != "surface" and len(table[n]) > 2 and table[n][2].get("over"):
+                continue                                   # painted over another: nothing to draw
             t = time.time()
             (surface if what == "surface" else draw)(n, seed)
             print(what, n, round(time.time() - t), "s", flush=True)
     if what != "surface":
         for n in names or TEXTURES:
-            if os.path.exists(where("gen", n.lower())):
+            o = TEXTURES[n][2] if len(TEXTURES[n]) > 2 else {}
+            if os.path.exists(where("gen", n.lower())) or o.get("over") and os.path.exists(texture_path(o["over"].lower())):
                 build(n)
         definitions()

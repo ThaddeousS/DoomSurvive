@@ -28,7 +28,8 @@ LOOK = (" A worn, real, used object from an abandoned military research facility
         " muted natural colours. Photograph of the single object alone, seen from slightly above its front left corner, whole object"
         " in frame, plain flat mid grey studio background, soft even light, no strong shadows, sharp focus, realistic, highly detailed.")
 
-# name: (the old model that gives its shape, what it is[, options])  options: faces, strength, yaw, seed, look=False,
+CAR_LOOK = (' Clean, freshly washed, glossy and undamaged, no dirt, no dust, no rust, no dents. No badges, no logos, no emblems, no lettering, no number plates. Photograph of the whole car alone, seen from slightly above its front left corner, plain flat mid grey studio background, soft even light, no strong shadows, sharp focus, realistic, highly detailed.')
+# name: (the old model that gives its shape, what it is[, options])  options: faces, strength, yaw, seed, look=False (plain view) / None (the prompt gives its own look),
 # card=True (only cut out, not modelled)
 PROPS = {
     # containers and furniture
@@ -116,6 +117,17 @@ PROPS = {
     "backpack": (None, "A worn olive green canvas military rucksack, full, a flap closed with two buckled straps, a side pocket, padded shoulder straps, patched and dusty, standing upright."),
     "protein_bar": (None, "One rectangular protein bar in a plain silver and brown foil wrapper without text, one end torn open showing the brown oat bar, lying flat.", {"look": False}),
     "meat_stew": (None, "A dented steel camping bowl full of thick brown meat stew with chunks of meat and vegetables, a steel spoon resting in it."),
+    # BASEMENT01's parking garage
+    # the garage's parked cars: only the kind of car and its finish come from references/cars/car1-3.jpg. The image model draws real
+    # cars from words alone, so each follows a body shape of our own (CAR_SHAPES) and is called a made up car for a video game;
+    # seeds picked for no badge or emblem anywhere
+    "car_coupe": (None, "A generic unbranded made up modern 2020s two door sports coupe designed for a video game, smooth rounded body, one long door on each side and no rear doors, slim straight LED headlight strips, a plain smooth nose with a low wide black air intake, a thin LED light bar across the tail, five spoke silver alloy wheels, glossy pearl white paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
+             {"faces": 6000, "look": None, "shape": "coupe", "strength": 0.8, "seed": 43}),
+    "car_sport": (None, "A generic unbranded made up modern 2020s compact four door saloon car designed for a video game, a sharply creased bonnet, narrow angular LED headlights, one wide low black mesh grille shaped like a flat rectangle with cut corners, black five spoke wheels, matte graphite grey paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
+             {"faces": 6000, "look": None, "shape": "sport", "strength": 0.8, "seed": 43}),
+    "car_luxury": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy deep black metallic paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
+             {"faces": 6000, "look": None, "shape": "long", "strength": 0.8, "seed": 51}),
+    "pay_station": (None, "A freestanding parking garage pay machine: a tall grey steel cabinet on a plinth with a slanted front panel, a small dark screen, a coin slot, a card slot, a few square buttons, a small receipt slot, a yellow top cap, no text, scratched and dusty.", {"faces": 4000}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"
@@ -168,12 +180,63 @@ def depth_picture(tris, size=1024, fill=0.80, yaw=YAW):
     return np.where(solid, 70 + 185 * d, 0)
 
 
+def shape_guide(name, shape):
+    path = where("guide", name + ".png")
+    g = depth_picture(car_triangles(CAR_SHAPES[shape]), yaw=YAW)
+    write_png(path, [[(int(v),) * 3 for v in row] for row in g])
+    return path
+
+
 def guide(name):
     path = where("guide", name + ".png")
     if not os.path.exists(path):
         g = depth_picture(old_triangles(PROPS[name][0]), yaw=options(name).get("yaw", YAW))
         write_png(path, [[(int(v),) * 3 for v in row] for row in g])
     return path
+
+
+# body shapes for props with no old model to follow (option "shape"): a car's side profile, z (back -> front) and its height,
+# for the body (belt line) and the glasshouse, and the half widths; drawn as a smooth height field, so the picture gets the
+# proportions of our own design and not those of a car the image model has seen
+CAR_SHAPES = {
+    # a two door coupe: long low nose, fastback roof running down into a short tail
+    "coupe": {"len": 80, "w": 32, "cab_w": 24,
+              "body": ((-80, 22), (-74, 26), (-40, 27), (20, 25), (60, 21), (76, 17), (80, 12)),
+              "cab": ((-62, 26), (-30, 33), (-8, 38), (6, 38), (34, 26))},
+    # a compact sports saloon: short boot, upright cabin, short sharp nose
+    "sport": {"len": 84, "w": 33, "cab_w": 26,
+              "body": ((-84, 26), (-78, 31), (-50, 31), (30, 29), (66, 26), (80, 22), (84, 16)),
+              "cab": ((-52, 31), (-34, 40), (-24, 43), (14, 43), (40, 30))},
+    # a long saloon: long bonnet, long flat roof, long boot
+    "long": {"len": 92, "w": 34, "cab_w": 27,
+             "body": ((-92, 27), (-86, 32), (-60, 32), (30, 31), (72, 28), (88, 24), (92, 18)),
+             "cab": ((-58, 32), (-40, 41), (-26, 44), (16, 44), (36, 31))},
+}
+
+
+def car_triangles(s, step=2.0):
+    """The car shape as a height field over its footprint (x right, y up, z front), rounded across."""
+    def prof(pts, z):
+        zs, hs = zip(*pts)
+        return np.interp(z, zs, hs, left=0, right=0)
+    xs = np.arange(-s["w"] - 6, s["w"] + 6 + step, step)
+    zs = np.arange(-s["len"] - 6, s["len"] + 6 + step, step)
+    X, Z = np.meshgrid(xs, zs)
+    def round_off(half):
+        r = np.clip(1 - (np.abs(X) / half) ** 6, 0, 1)
+        return np.sqrt(r)
+    body = prof(s["body"], Z) * round_off(s["w"])
+    zc = np.array([p[0] for p in s["cab"]])
+    cab = np.where((Z > zc.min()) & (Z < zc.max()), prof(s["cab"], Z), 0) * round_off(s["cab_w"])
+    H = np.maximum(body, cab)
+    P = np.stack([X, H, Z], -1)
+    t = []
+    for i in range(len(zs) - 1):
+        for j in range(len(xs) - 1):
+            a, b_, c, d = P[i, j], P[i, j + 1], P[i + 1, j], P[i + 1, j + 1]
+            if max(a[1], b_[1], c[1], d[1]) > 0.5:          # the car only, not the ground round it
+                t += [(a, b_, d), (a, d, c)]
+    return np.array(t)
 
 
 def options(name):
@@ -183,8 +246,8 @@ def options(name):
 
 def concept(name, seed=1):
     o = options(name)
-    g = guide(name) if PROPS[name][0] else None
-    text = PROPS[name][1] + (CARD if o.get("card") and o.get("look") is not False else PLAIN if o.get("look") is False else LOOK)
+    g = guide(name) if PROPS[name][0] else shape_guide(name, o["shape"]) if o.get("shape") else None
+    text = PROPS[name][1] + ("" if "look" in o and o["look"] is None else CARD if o.get("card") and o.get("look") is not False else PLAIN if o.get("look") is False else LOOK)
     data = comfy.picture(text, seed=o.get("seed", seed), control=g, strength=o.get("strength", 0.7), end=0.8)
     open(where("concept", name + ".png"), "wb").write(data)
 

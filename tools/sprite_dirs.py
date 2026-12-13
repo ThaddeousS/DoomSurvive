@@ -70,6 +70,9 @@ DIRS = {
     "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
     "SVCJ": "camp_chair", "SVCU": "camp_chair",         # crafted chair, its placement ghost
     "SVKT": "cooking_table", "SVKG": "cooking_table",   # cooking table, its placement ghost
+    # BASEMENT01 parking garage
+    "SVHS": "hanging_sign", "SVRL": "railing", "SVBL": "bollard", "SVTL": "tube_light",
+    "SVCV": "car", "SVPY": "pay_station",
 }
 
 # item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are
@@ -127,6 +130,7 @@ TEXTURE_DIRS = {
     "SVROAD": "road",            # road with painted lines
     "SVASPH": "road",            # plain asphalt (the lot's lane)
     "SVPARK": "parking_lot",     # parking stalls
+    "SVPK": "garage",            # BASEMENT01 parking garage: walls, floor, stalls, crosswalk, walkway, ceiling, shutter
     "SVPAVE": "walkway",         # paving slabs from the front door
     "SVSTACK": "smoke_stack",    # stack rim
     "SVSOOT": "smoke_stack",     # sooty flue

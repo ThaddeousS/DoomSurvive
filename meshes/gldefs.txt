@@ -67,6 +67,17 @@ material texture "meshes/blast_door/svdoa.png"
 	texture aomap "meshes/blast_door/svdoa_ao.png"
 }
 
+material texture "meshes/bollard/svbla.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/bollard/svbla_n.png"
+	specular "meshes/bollard/svbla_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/bollard/svbla_r.png"
+	texture aomap "meshes/bollard/svbla_ao.png"
+}
+
 material texture "meshes/boulder/svboa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -309,6 +320,171 @@ material texture "meshes/canned_food/svfda.png"
 	specularlevel 0.6
 	texture roughmap "meshes/canned_food/svfda_r.png"
 	texture aomap "meshes/canned_food/svfda_ao.png"
+}
+
+material texture "meshes/car/svcva.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcva_n.png"
+	specular "meshes/car/svcva_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcva_r.png"
+	texture aomap "meshes/car/svcva_ao.png"
+}
+
+material texture "meshes/car/svcvb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvb_n.png"
+	specular "meshes/car/svcvb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvb_r.png"
+	texture aomap "meshes/car/svcvb_ao.png"
+}
+
+material texture "meshes/car/svcvc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvc_n.png"
+	specular "meshes/car/svcvc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvc_r.png"
+	texture aomap "meshes/car/svcvc_ao.png"
+}
+
+material texture "meshes/car/svcvd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvd_n.png"
+	specular "meshes/car/svcvd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvd_r.png"
+	texture aomap "meshes/car/svcvd_ao.png"
+}
+
+material texture "meshes/car/svcve.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcve_n.png"
+	specular "meshes/car/svcve_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcve_r.png"
+	texture aomap "meshes/car/svcve_ao.png"
+}
+
+material texture "meshes/car/svcvf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvf_n.png"
+	specular "meshes/car/svcvf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvf_r.png"
+	texture aomap "meshes/car/svcvf_ao.png"
+}
+
+material texture "meshes/car/svcvg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvg_n.png"
+	specular "meshes/car/svcvg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvg_r.png"
+	texture aomap "meshes/car/svcvg_ao.png"
+}
+
+material texture "meshes/car/svcvh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvh_n.png"
+	specular "meshes/car/svcvh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvh_r.png"
+	texture aomap "meshes/car/svcvh_ao.png"
+}
+
+material texture "meshes/car/svcvi.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvi_n.png"
+	specular "meshes/car/svcvi_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvi_r.png"
+	texture aomap "meshes/car/svcvi_ao.png"
+}
+
+material texture "meshes/car/svcvj.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvj_n.png"
+	specular "meshes/car/svcvj_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvj_r.png"
+	texture aomap "meshes/car/svcvj_ao.png"
+}
+
+material texture "meshes/car/svcvk.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvk_n.png"
+	specular "meshes/car/svcvk_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvk_r.png"
+	texture aomap "meshes/car/svcvk_ao.png"
+}
+
+material texture "meshes/car/svcvl.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvl_n.png"
+	specular "meshes/car/svcvl_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvl_r.png"
+	texture aomap "meshes/car/svcvl_ao.png"
+}
+
+material texture "meshes/car/svcvm.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvm_n.png"
+	specular "meshes/car/svcvm_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvm_r.png"
+	texture aomap "meshes/car/svcvm_ao.png"
+}
+
+material texture "meshes/car/svcvn.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvn_n.png"
+	specular "meshes/car/svcvn_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvn_r.png"
+	texture aomap "meshes/car/svcvn_ao.png"
+}
+
+material texture "meshes/car/svcvo.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/car/svcvo_n.png"
+	specular "meshes/car/svcvo_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/car/svcvo_r.png"
+	texture aomap "meshes/car/svcvo_ao.png"
 }
 
 material texture "meshes/chemicals/svcha.png"
@@ -2523,6 +2699,72 @@ material texture "meshes/generator/svgna.png"
 	texture aomap "meshes/generator/svgna_ao.png"
 }
 
+material texture "meshes/hanging_sign/svhsa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsa_n.png"
+	specular "meshes/hanging_sign/svhsa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsa_r.png"
+	texture aomap "meshes/hanging_sign/svhsa_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsb_n.png"
+	specular "meshes/hanging_sign/svhsb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsb_r.png"
+	texture aomap "meshes/hanging_sign/svhsb_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsc_n.png"
+	specular "meshes/hanging_sign/svhsc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsc_r.png"
+	texture aomap "meshes/hanging_sign/svhsc_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsd_n.png"
+	specular "meshes/hanging_sign/svhsd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsd_r.png"
+	texture aomap "meshes/hanging_sign/svhsd_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhse.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhse_n.png"
+	specular "meshes/hanging_sign/svhse_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhse_r.png"
+	texture aomap "meshes/hanging_sign/svhse_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsf_n.png"
+	specular "meshes/hanging_sign/svhsf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsf_r.png"
+	texture aomap "meshes/hanging_sign/svhsf_ao.png"
+}
+
 material texture "meshes/janitor_cart/svjca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3607,6 +3849,17 @@ material texture "meshes/office_chair/svoch.png"
 	texture aomap "meshes/office_chair/svoch_ao.png"
 }
 
+material texture "meshes/pay_station/svpya.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/pay_station/svpya_n.png"
+	specular "meshes/pay_station/svpya_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/pay_station/svpya_r.png"
+	texture aomap "meshes/pay_station/svpya_ao.png"
+}
+
 material texture "meshes/plastic_scrap/svpta.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3759,6 +4012,17 @@ material texture "meshes/protein_bar/svpna.png"
 	specularlevel 0.6
 	texture roughmap "meshes/protein_bar/svpna_r.png"
 	texture aomap "meshes/protein_bar/svpna_ao.png"
+}
+
+material texture "meshes/railing/svrla.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/railing/svrla_n.png"
+	specular "meshes/railing/svrla_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/railing/svrla_r.png"
+	texture aomap "meshes/railing/svrla_ao.png"
 }
 
 material texture "meshes/raw_meat/svrma.png"
@@ -4574,6 +4838,52 @@ material texture "meshes/trash_can/svtcl.png"
 	specularlevel 0.6
 	texture roughmap "meshes/trash_can/svtcl_r.png"
 	texture aomap "meshes/trash_can/svtcl_ao.png"
+}
+
+material texture "meshes/tube_light/svtla.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/tube_light/svtla_n.png"
+	specular "meshes/tube_light/svtla_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/tube_light/svtla_r.png"
+	texture aomap "meshes/tube_light/svtla_ao.png"
+	brightmap "meshes/tube_light/svtla_b.png"
+}
+
+material texture "meshes/tube_light/svtlb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/tube_light/svtlb_n.png"
+	specular "meshes/tube_light/svtlb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/tube_light/svtlb_r.png"
+	texture aomap "meshes/tube_light/svtlb_ao.png"
+}
+
+material texture "meshes/tube_light/svtlc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/tube_light/svtlc_n.png"
+	specular "meshes/tube_light/svtlc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/tube_light/svtlc_r.png"
+	texture aomap "meshes/tube_light/svtlc_ao.png"
+	brightmap "meshes/tube_light/svtlc_b.png"
+}
+
+material texture "meshes/tube_light/svtld.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/tube_light/svtld_n.png"
+	specular "meshes/tube_light/svtld_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/tube_light/svtld_r.png"
+	texture aomap "meshes/tube_light/svtld_ao.png"
 }
 
 material texture "meshes/tunnel_headwall/svtha.png"

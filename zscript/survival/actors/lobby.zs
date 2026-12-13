@@ -384,8 +384,10 @@ class SurvElevatorDoor : SurvDeadFixture
 {
 	const OPEN_TICS = 42;		// the slide, over the frames D..I
 	const CAR_LIGHT = 144;	// plus its SurvCeilingLight, switched on as the doors open
+	const ARRIVAL_OPEN = 35;	// tics a player stands in the shut car (just arrived) before the doors open
 
 	int openTic;				// 0 = shut; level.maptime the slide started
+	int arrivalWait;			// tics a player has been in the shut car
 
 	Default
 	{
@@ -421,6 +423,35 @@ class SurvElevatorDoor : SurvDeadFixture
 	}
 
 	bool IsOpen() const { return openTic > 0; }
+
+	// The working one: a player in its car while the doors are shut has just arrived by elevator
+	// (the car is a player start); the doors slide open for them after ARRIVAL_OPEN tics.
+	override void Tick()
+	{
+		Super.Tick();
+		if (openTic || !args[1]) return;
+		if (PlayerInCar()) { if (++arrivalWait >= ARRIVAL_OPEN) SlideOpen(); }
+		else arrivalWait = 0;
+	}
+
+	bool PlayerInCar()
+	{
+		let it = level.CreateLineIdIterator(args[1]);
+		int n = it.Next();
+		if (n < 0) return false;
+		let l = level.lines[n];
+		Sector car = null;
+		for (int s = 0; s < 2; s++)
+		{
+			let sec = l.sidedef[s] ? l.sidedef[s].sector : null;
+			if (sec && sec != CurSector) car = sec;
+		}
+		for (int i = 0; car && i < MAXPLAYERS; i++)
+		{
+			if (playeringame[i] && players[i].mo && players[i].mo.health > 0 && players[i].mo.CurSector == car) return true;
+		}
+		return false;
+	}
 
 	override String GetPrompt() const
 	{
@@ -500,14 +531,16 @@ class SurvElevatorPanel : SurvDeadFixture
 }
 
 // Floor buttons inside the working elevator's car (back at its position on the car's
-// wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, floor 1
-// (this one) lit. While the emergency brake is engaged (SurvGenerator.BrakeReleased: the
-// brake unit in the mechanical room not yet repaired) every button is locked (red). Once
-// it's released, B1 and 2 answer (Answers), for now ending the game (LOBBY's Next =
-// EndTitle); floor 1 only says you're there and the rest stay dead (red).
+// wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, this map's floor
+// (CurrentFloor: LOBBY 1, BASEMENT01 B1) lit. While the emergency brake is engaged
+// (SurvGenerator.BrakeReleased: the brake unit in LOBBY's mechanical room not yet repaired)
+// every button is locked (red); a map without a brake unit has none to wait for. Once it's
+// released, B1, 1 and 2 answer (Answers): B1 = BASEMENT01 (its start in the car), 1 = LOBBY
+// (player start 2, in its car), 2 for now ends the game (the map's Next = EndTitle). The
+// current floor only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
-	const CURRENT_FLOOR = 1;
+	const LOBBY_CAR_START = 2;	// LOBBY's player start (arg0) in its elevator car
 	const BRAKE_CHECK = 17;		// tics between brake checks
 
 	bool braked;				// the emergency brake is on: every button locked
@@ -528,23 +561,31 @@ class SurvElevatorButtons : SurvDeadFixture
 		Stop;
 	}
 
+	// The floor this map is on (0 = B1).
+	static clearscope int CurrentFloor() { return level.MapName == "BASEMENT01" ? 0 : 1; }
 	// floor: 0 = B1, 1..10
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : String.Format("%d", floor); }
 	// The floors the elevator goes to.
-	static clearscope bool Answers(int floor) { return floor == 0 || floor == 2; }
+	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2; }
 	// Does this floor's button answer now?
-	clearscope bool Works(int floor) const { return !braked && floor != CURRENT_FLOOR && Answers(floor); }
+	clearscope bool Works(int floor) const { return !braked && floor != CurrentFloor() && Answers(floor); }
+
+	static bool BrakeEngaged()
+	{
+		let it = ThinkerIterator.Create("SurvGenerator");
+		return it.Next() && !SurvGenerator.BrakeReleased();
+	}
 
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
-		braked = !SurvGenerator.BrakeReleased();
+		braked = BrakeEngaged();
 	}
 
 	override void Tick()
 	{
 		Super.Tick();
-		if (braked && level.maptime % BRAKE_CHECK == 0) braked = !SurvGenerator.BrakeReleased();
+		if (braked && level.maptime % BRAKE_CHECK == 0) braked = BrakeEngaged();
 	}
 
 	override bool Used(Actor user)
@@ -559,9 +600,9 @@ class SurvElevatorButtons : SurvDeadFixture
 	// A button pressed (netevent surv_elevator).
 	void Press(SurvivorPlayer p, int floor)
 	{
-		if (floor == CURRENT_FLOOR)
+		if (floor == CurrentFloor())
 		{
-			p.Notify("You're on floor 1 already.");
+			p.Notify(floor == 0 ? "You're on level B1 already." : "You're on floor " .. FloorName(floor) .. " already.");
 			return;
 		}
 		if (braked)
@@ -577,8 +618,10 @@ class SurvElevatorButtons : SurvDeadFixture
 			return;
 		}
 		A_StartSound("surv/elevding", CHAN_AUTO);
-		p.Notify(String.Format("The doors close. The car lurches %s.", floor == 0 ? "down" : "up"));
-		level.ExitLevel(0, false);		// LOBBY's Next: the end of the game, until there are more floors
+		p.Notify(String.Format("The doors close. The car lurches %s.", floor < CurrentFloor() ? "down" : "up"));
+		if (floor == 0) level.ChangeLevel("BASEMENT01", 0, CHANGELEVEL_NOINTERMISSION);
+		else if (floor == 1) level.ChangeLevel("LOBBY", LOBBY_CAR_START, CHANGELEVEL_NOINTERMISSION);
+		else level.ExitLevel(0, false);		// the map's Next: the end of the game, until there are more floors
 	}
 }
 

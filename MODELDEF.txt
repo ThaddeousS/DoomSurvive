@@ -63,6 +63,16 @@ Model SurvBlastDoor
 	FrameIndex SVDO A 0 0
 }
 
+Model SurvBollard
+{
+	Path "meshes/bollard"
+	Model 0 "svbla.obj"
+	Skin 0 "svbla.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBL A 0 0
+}
+
 Model SurvBoulder
 {
 	Path "meshes/boulder"
@@ -1617,6 +1627,66 @@ Model SurvHandCraft
 	FrameIndex SVCT D 0 0
 }
 
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsa.obj"
+	Skin 0 "svhsa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS A 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsb.obj"
+	Skin 0 "svhsb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS B 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsc.obj"
+	Skin 0 "svhsc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS C 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsd.obj"
+	Skin 0 "svhsd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS D 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhse.obj"
+	Skin 0 "svhse.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS E 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsf.obj"
+	Skin 0 "svhsf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS F 0 0
+}
+
 Model SurvJanitorCart
 {
 	Path "meshes/janitor_cart"
@@ -2677,6 +2747,166 @@ Model SurvOfficeChair
 	FrameIndex SVOC H 0 0
 }
 
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcva.obj"
+	Skin 0 "svcva.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV A 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvb.obj"
+	Skin 0 "svcvb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV B 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvc.obj"
+	Skin 0 "svcvc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV C 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvd.obj"
+	Skin 0 "svcvd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV D 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcve.obj"
+	Skin 0 "svcve.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV E 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvf.obj"
+	Skin 0 "svcvf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV F 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvg.obj"
+	Skin 0 "svcvg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV G 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvh.obj"
+	Skin 0 "svcvh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV H 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvi.obj"
+	Skin 0 "svcvi.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV I 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvj.obj"
+	Skin 0 "svcvj.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV J 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvk.obj"
+	Skin 0 "svcvk.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV K 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvl.obj"
+	Skin 0 "svcvl.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV L 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvm.obj"
+	Skin 0 "svcvm.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV M 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvn.obj"
+	Skin 0 "svcvn.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV N 0 0
+}
+
+Model SurvParkedCar
+{
+	Path "meshes/car"
+	Model 0 "svcvo.obj"
+	Skin 0 "svcvo.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCV O 0 0
+}
+
+Model SurvPayStation
+{
+	Path "meshes/pay_station"
+	Model 0 "svpya.obj"
+	Skin 0 "svpya.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPY A 0 0
+}
+
 Model SurvPlasticScrap
 {
 	Path "meshes/plastic_scrap"
@@ -2815,6 +3045,16 @@ Model SurvProteinBar
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVPN A 0 0
+}
+
+Model SurvRailing
+{
+	Path "meshes/railing"
+	Model 0 "svrla.obj"
+	Skin 0 "svrla.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVRL A 0 0
 }
 
 Model SurvRawMeat
@@ -3595,6 +3835,46 @@ Model SurvTrashCan
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVTC L 0 0
+}
+
+Model SurvTubeLight
+{
+	Path "meshes/tube_light"
+	Model 0 "svtla.obj"
+	Skin 0 "svtla.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTL A 0 0
+}
+
+Model SurvTubeLight
+{
+	Path "meshes/tube_light"
+	Model 0 "svtlb.obj"
+	Skin 0 "svtlb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTL B 0 0
+}
+
+Model SurvTubeLight
+{
+	Path "meshes/tube_light"
+	Model 0 "svtlc.obj"
+	Skin 0 "svtlc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTL C 0 0
+}
+
+Model SurvTubeLight
+{
+	Path "meshes/tube_light"
+	Model 0 "svtld.obj"
+	Skin 0 "svtld.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTL D 0 0
 }
 
 Model SurvTunnelHeadwall

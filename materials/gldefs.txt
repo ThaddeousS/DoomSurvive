@@ -287,6 +287,127 @@ material texture SVPAVE
 	texture aomap "materials/walkway/svpave_ao.png"
 }
 
+material texture SVPKBASE
+{
+	normal "materials/garage/svpkbase_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkbase_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkbase_r.png"
+	texture aomap "materials/garage/svpkbase_ao.png"
+}
+
+material texture SVPKCEI
+{
+	normal "materials/garage/svpkcei_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkcei_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkcei_r.png"
+	texture aomap "materials/garage/svpkcei_ao.png"
+}
+
+material texture SVPKFLR
+{
+	normal "materials/garage/svpkflr_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkflr_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkflr_r.png"
+	texture aomap "materials/garage/svpkflr_ao.png"
+}
+
+material texture SVPKGLC
+{
+	normal "materials/garage/svpkglc_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkglc_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkglc_r.png"
+	texture aomap "materials/garage/svpkglc_ao.png"
+}
+
+material texture SVPKGLS
+{
+	normal "materials/garage/svpkgls_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkgls_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkgls_r.png"
+	texture aomap "materials/garage/svpkgls_ao.png"
+}
+
+material texture SVPKORA
+{
+	normal "materials/garage/svpkora_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkora_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkora_r.png"
+	texture aomap "materials/garage/svpkora_ao.png"
+}
+
+material texture SVPKSHT
+{
+	normal "materials/garage/svpksht_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpksht_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpksht_r.png"
+	texture aomap "materials/garage/svpksht_ao.png"
+}
+
+material texture SVPKSTL
+{
+	normal "materials/garage/svpkstl_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkstl_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkstl_r.png"
+	texture aomap "materials/garage/svpkstl_ao.png"
+}
+
+material texture SVPKWHT
+{
+	normal "materials/garage/svpkwht_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkwht_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkwht_r.png"
+	texture aomap "materials/garage/svpkwht_ao.png"
+}
+
+material texture SVPKWLK
+{
+	normal "materials/garage/svpkwlk_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkwlk_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkwlk_r.png"
+	texture aomap "materials/garage/svpkwlk_ao.png"
+}
+
+material texture SVPKXWK
+{
+	normal "materials/garage/svpkxwk_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpkxwk_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpkxwk_r.png"
+	texture aomap "materials/garage/svpkxwk_ao.png"
+}
+
 material texture SVPLATE
 {
 	normal "materials/steel_wall/svplate_n.png"
