@@ -618,7 +618,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, make_zombies.py, make_spider.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
-                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, gen_sfx.py / gen_music.py / finish_music.py (ComfyUI's .venv Python), sprite_dirs.py (sprite / mesh folder map),
+                        use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), clean_textures.py / clean_sounds.py /
+                        clean_sprites.py (the same for textures/, sounds/, sprites/; shared code in clean_common.py), make_materials.py, make_mesh_maps.py, gen_sfx.py / gen_music.py / finish_music.py (ComfyUI's .venv Python), sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
                         (pure-stdlib Python, except make_zombies.py, make_spider.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_canyon.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
@@ -1268,6 +1269,15 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   facility's .skins sidecars) stay. If it deleted anything it reruns `make_models.py --defs-only` so gldefs.txt
   names no deleted file. `python tools/clean_meshes.py` alone is a dry run (lists them; `--apply` deletes). Deleted
   git-tracked files come back from git; untracked ones only by rerunning their generator.
+- It runs `clean_textures.py`, `clean_sounds.py` and `clean_sprites.py` the same way (dry run alone, `--apply` deletes;
+  clean_common.py gathers every word of the game text files and the maps' TEXTMAP, upper-cased). A texture is used when
+  its lump name is named there, not counting the generated lists TEXTURES.txt and materials/gldefs.txt; after deleting it
+  drops their TEXTURES.txt blocks and reruns make_materials.py. A sound is used when SNDINFO gives it to a played
+  logical name (a surv/ name named in another game file or a used $random's member; every non-surv/ name is the
+  engine's, so used) or its lump is named elsewhere; the run lists SNDINFO surv/ names nothing plays. Only our SV sprites
+  are checked (the others replace engine / Freedoom ones), by prefix: any frame of a prefix named in a game file (not
+  MODELDEF.txt, which is generated) or of a full sprite lump named there keeps all its frames (code picks frames at
+  run time). A tool that reads a texture or sprite as its starting picture (gen_textures plan) loses it with the file.
 - Freedoom 0.13.0 lives in `D:\Freedoom` (freedoom2.wad, COPYING.txt, CREDITS*.txt); override with the
   FREEDOOM_WAD env var. build_ipk3.py embeds it as a PWAD minus its maps, DEHACKED, demos, ENDOOM,
   DBIGFONT, and **minus any lump name we provide ourselves**: an embedded wad mounts after the package and
@@ -1299,6 +1309,9 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
   gate its netevent the same way (`netevent surv_learnall` is gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
+- Test maps stay out of the package: build_ipk3.py skips every maps/ wad whose name starts with TEST (`is_test_map`,
+  TEST_MAP_PREFIX: TEST_BED) and `standalone_mapinfo` drops their Map blocks (with the comment lines above them) from
+  MAPINFO.txt; it asserts none is left. Name any new dev-only map TEST_... and it stays out too.
   build_ipk3.py also writes MAPINFO.txt with `DisableCheats` on every skill (`standalone_mapinfo`): god, noclip,
   give, summon and cheat codes answer "sv_cheats must be true". DEFBINDS ends with `unbind` for UNBIND_KEYS
   (the engine's ` -> toggleconsole and t -> messagemode; only an IWAD's DEFBINDS can unbind an engine default), so the package has no

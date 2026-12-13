@@ -56,39 +56,6 @@ material texture SVCEILC
 	texture aomap "materials/ceiling/svceilc_ao.png"
 }
 
-material texture SVCONC1
-{
-	normal "materials/facility_wall/svconc1_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/facility_wall/svconc1_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/facility_wall/svconc1_r.png"
-	texture aomap "materials/facility_wall/svconc1_ao.png"
-}
-
-material texture SVCONC2
-{
-	normal "materials/facility_wall/svconc2_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/facility_wall/svconc2_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/facility_wall/svconc2_r.png"
-	texture aomap "materials/facility_wall/svconc2_ao.png"
-}
-
-material texture SVCONC3
-{
-	normal "materials/facility_wall/svconc3_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/facility_wall/svconc3_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/facility_wall/svconc3_r.png"
-	texture aomap "materials/facility_wall/svconc3_ao.png"
-}
-
 material texture SVCONP1
 {
 	normal "materials/facility_wall/svconp1_n.png"
@@ -98,17 +65,6 @@ material texture SVCONP1
 	specularlevel 0.5
 	texture roughmap "materials/facility_wall/svconp1_r.png"
 	texture aomap "materials/facility_wall/svconp1_ao.png"
-}
-
-material texture SVCONP2
-{
-	normal "materials/facility_wall/svconp2_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/facility_wall/svconp2_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/facility_wall/svconp2_r.png"
-	texture aomap "materials/facility_wall/svconp2_ao.png"
 }
 
 material texture SVCONP3
@@ -505,28 +461,6 @@ material texture SVSLIME
 	specularlevel 0.5
 	texture roughmap "materials/slime/svslime_r.png"
 	texture aomap "materials/slime/svslime_ao.png"
-}
-
-material texture SVSOOT
-{
-	normal "materials/smoke_stack/svsoot_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/smoke_stack/svsoot_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/smoke_stack/svsoot_r.png"
-	texture aomap "materials/smoke_stack/svsoot_ao.png"
-}
-
-material texture SVSTACK
-{
-	normal "materials/smoke_stack/svstack_n.png"
-	shader "shaders/surv/surface.fp"
-	specular "materials/smoke_stack/svstack_s.png"
-	glossiness 10
-	specularlevel 0.5
-	texture roughmap "materials/smoke_stack/svstack_r.png"
-	texture aomap "materials/smoke_stack/svstack_ao.png"
 }
 
 material texture SVSTEP

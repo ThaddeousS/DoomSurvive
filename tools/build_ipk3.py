@@ -10,7 +10,9 @@ freedoom-assets.wad in the package root (the engine mounts a wad there). Freedoo
 licence and credits go in licenses/ (its BSD licence requires shipping the notice).
 KEYCONF.txt goes in without the dev-only test keys (make_standalone.DEV_COMMANDS), MAPINFO.txt
 with DisableCheats on every skill (no god / noclip / give / summon ... in the console).
-First it deletes every image / mesh under meshes/ the game doesn't use (tools/clean_meshes.py).
+Test maps (maps/TEST*.wad, TEST_BED) are left out, and their Map blocks out of MAPINFO.txt.
+First it deletes every file the game doesn't use: images / meshes under meshes/ (tools/clean_meshes.py),
+textures (clean_textures.py), sounds (clean_sounds.py) and sprites (clean_sprites.py).
 """
 import os
 import re
@@ -18,6 +20,9 @@ import struct
 import zipfile
 
 import clean_meshes
+import clean_sounds
+import clean_sprites
+import clean_textures
 from make_standalone import FREEDOOM_WAD, IWAD_FILE, standalone_keyconf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,6 +33,7 @@ MAP_LUMPS = {"THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "
              "REJECT", "BLOCKMAP", "BEHAVIOR", "SCRIPTS", "TEXTMAP", "ZNODES", "DIALOGUE", "ENDMAP"}
 # Freedoom's own game content: its levels and demos, its DeHackEd text / PrBoom data, its
 # quit screen and big font (we have our own fonts).
+TEST_MAP_PREFIX = "TEST"    # maps/TEST*.wad (TEST_BED ...) are dev-only: not in the package
 DROP_LUMPS = {"DEHACKED", "PRBOOM", "ENDOOM", "DBIGFONT", "DEMO1", "DEMO2", "DEMO3", "DEMO4", "FREEDOOM"}
 
 
@@ -42,6 +48,8 @@ def files():
         for n in sorted(names):
             if rel == "." and n in SKIP_FILES or n.endswith(".py"):
                 continue
+            if rel == "maps" and is_test_map(n):
+                continue
             path = os.path.join(base, n)
             yield path, os.path.relpath(path, ROOT).replace(os.sep, "/")
     sroot = os.path.join(ROOT, "standalone")
@@ -49,6 +57,12 @@ def files():
         for n in sorted(names):
             path = os.path.join(base, n)
             yield path, os.path.relpath(path, sroot).replace(os.sep, "/")
+
+
+
+def is_test_map(name):
+    """A dev-only map (file or map name starting with TEST_MAP_PREFIX)."""
+    return name.upper().startswith(TEST_MAP_PREFIX)
 
 
 OWN_LUMP_DIRS = ("", "graphics", "sprites", "textures", "flats", "patches", "music", "sounds")
@@ -97,11 +111,19 @@ def standalone_mapinfo():
     text = open(os.path.join(ROOT, "MAPINFO.txt"), encoding="utf-8").read()
     out, n = re.subn(r"(?mi)^(\s*Skill\s+\w+\s*\n\s*\{[ \t]*\n)", r"\1\tDisableCheats\n", text)
     assert n == text.lower().count("\nskill "), "a Skill block didn't get DisableCheats"
+    # the dev-only test maps aren't in the package: drop their Map blocks (and the comment lines above them)
+    out, n = re.subn(r'(?mi)(^[ \t]*//[^\n]*\n)*^[ \t]*Map[ \t]+(\w+)[^\n]*\n[ \t]*\{.*?^\}[ \t]*\n\s*',
+                     lambda m: "" if is_test_map(m.group(2)) else m.group(0), out, flags=re.S)
+    assert not re.search(r'(?mi)^\s*Map\s+' + TEST_MAP_PREFIX, out), "a test map's MAPINFO block is left"
     return out
 
 
 def main():
-    clean_meshes.clean(apply=True)       # unused meshes / images out of meshes/ first
+    # unused files out of the working tree first
+    clean_meshes.clean(apply=True)       # meshes / images under meshes/
+    clean_textures.clean(apply=True)     # textures/ (+ their TEXTURES.txt blocks and material maps)
+    clean_sounds.clean(apply=True)       # sounds/
+    clean_sprites.clean(apply=True)      # our SV sprites under sprites/
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, IWAD_FILE)
     seen = set()

@@ -119,7 +119,8 @@ PROPS = {
     "protein_bar": (None, "One rectangular protein bar in a plain silver and brown foil wrapper without text, one end torn open showing the brown oat bar, lying flat.", {"look": False}),
     "meat_stew": (None, "A dented steel camping bowl full of thick brown meat stew with chunks of meat and vegetables, a steel spoon resting in it."),
     # BASEMENT01's parking garage
-    # the garage's parked cars: only the kind of car and its finish come from references/cars/car1-3.jpg. The image model draws real
+    # the garage's parked cars: only the kind of car and its finish come from references/cars/car1.jpg,
+    # references/cars/car2.jpg and references/cars/car3.jpg. The image model draws real
     # cars from words alone, so each follows a body shape of our own (CAR_SHAPES) and is called a made up car for a video game;
     # seeds picked for no badge or emblem anywhere. Every car is modelled white (the paints are repainted from it,
     # props_scans car_frames): a car first drawn in another colour (_ref, not modelled) is drawn again in white over its
