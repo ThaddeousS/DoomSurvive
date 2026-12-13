@@ -41,6 +41,7 @@ DIRS = {
     "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
     "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie",   # ... and their deaths
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie",   # ... climbing out of the floor
+    "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine",                            # seated marine + muzzle flash (tools/import_seated_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
     "SVBP": "dead_marine",                              # pool of blood (tools/import_gibbed_marine.py)
@@ -59,8 +60,11 @@ DIRS = {
     "SVTK": "military_truck", "SVTH": "tunnel_headwall", "SVFN": "fence", "SVFG": "fence",
     "SVFC": "facility",                                 # MAP01 facility (tools/make_facility.py)
     "SVSR": "facility",                                 # its sloped roof alone, for the 3D skybox (same file)
+    "SVDT": "dead_tree", "SVDR": "barrel", "SVWL": "work_lamp",
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",
     # effects
+    "CLIP": "ammo", "SHEL": "ammo",                     # the engine's ammo pickups, our pictures
+    "PUFF": "impact", "BLUD": "impact",                 # the engine's bullet puff and blood, our pictures
     "SVSM": "smoke", "SVFL": "fire",
     # hints
     "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
@@ -132,6 +136,15 @@ TEXTURE_DIRS = {
     "SVTILEF": "restroom_tiles", # floor tiles (restrooms, break room)
     "SVDESERT": "desert_floor",  # MAP01 canyon floor (tools/import_desert_floor.py)
     "SVCARPET": "lobby_floor",   # MAP02 lobby carpet (tools/import_lobby_floor.py)
+    "SVCEIL": "ceiling",         # plain ceilings: A office tiles, B dark concrete, C tunnel
+    "SVFLOOR": "floor",          # plain floors: 1 linoleum, 2 terrazzo, 3 industrial concrete
+    "SVTRIM": "trim",            # door jambs
+    "SVPLATE": "steel_wall",     # riveted plates (the halls behind the blast doors)
+    "SVSTEP": "trim",            # step fronts
+    "SVGRAVEL": "roof",          # flat roofs
+    "SVDOOR": "door",            # sliding doors (test bed): 1 grey, 2 red (exit)
+    "SVSLIME": "slime",          # chemical waste (test bed)
+    "SVROCK": "cliff",           # MAP01 cliffs: W wall, F ground
     "SVSKYP": "sky",             # MAP01 plain sky, day / night (tools/make_plain_sky.py)
     "SVYD": "facility_sky",      # MAP01 skybox with the giant facility roof, day (tools/make_facility_sky.py)
     "SVYN": "facility_sky",      # ... night

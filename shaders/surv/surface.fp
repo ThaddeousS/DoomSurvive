@@ -14,13 +14,13 @@
 // declared from those lines): make_mesh_maps.py / make_materials.py write them.
 // Paths under shaders/glsl/ and shaders/pp/ are the engine's: keep ours in shaders/surv/.
 
-const float SURV_DEPTH_WALL = 5.0;		// parallax, in texels at a 45 degree view, map textures
+const float SURV_DEPTH_WALL = 4.0;		// parallax, in texels at a 45 degree view, map textures
 const float SURV_DEPTH_MODEL = 1.0;		// the same, model skins (atlas patches: keep inside them)
-const float SURV_CAVITY = 1.6;			// cavity darkening strength
+const float SURV_CAVITY = 0.7;			// cavity darkening strength
 const float SURV_SPEC_BOOST = 1.6;		// overall specular level x
 const float SURV_FRESNEL = 2.5;			// extra specular at grazing angles
-const float SURV_AO_POW = 1.4;			// AO map contrast
-const float SURV_ROUGH_RELIEF = 1.2;	// extra normal-map relief on the roughest faces (x 1 + this)
+const float SURV_AO_POW = 1.0;			// AO map contrast
+const float SURV_ROUGH_RELIEF = 0.5;	// extra normal-map relief on the roughest faces (x 1 + this)
 const float SURV_ROUGH_FROM = 0.7;		// roughness where that starts
 const float SURV_GLOSS_SMOOTH = 2.2;	// glossiness x at roughness 0
 const float SURV_GLOSS_ROUGH = 0.3;		// and at roughness 1
@@ -73,7 +73,7 @@ void SetupMaterial(inout Material material)
 	material.Normal = normalize(n + (material.Normal - n) * relief);
 
 	// cavity: darker than the blurred neighbourhood = recessed; with the AO map, seams and grooves
-	float lod = level ? 3.0 : 2.0;
+	float lod = level ? 4.0 : 2.5;
 	float here = SurvLum(material.Base.rgb);
 	float around = SurvLum(textureLod(tex, uv, lod).rgb);
 	float cavity = clamp(1.0 + (here - around) * SURV_CAVITY, 0.7, 1.08) * ao;

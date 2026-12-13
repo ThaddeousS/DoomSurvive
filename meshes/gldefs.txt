@@ -12,6 +12,17 @@ material texture "meshes/bandage/svbda.png"
 	texture aomap "meshes/bandage/svbda_ao.png"
 }
 
+material texture "meshes/barrel/svdra.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/barrel/svdra_n.png"
+	specular "meshes/barrel/svdra_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/barrel/svdra_r.png"
+	texture aomap "meshes/barrel/svdra_ao.png"
+}
+
 material texture "meshes/barricade/svbka.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -21,6 +32,17 @@ material texture "meshes/barricade/svbka.png"
 	specularlevel 0.6
 	texture roughmap "meshes/barricade/svbka_r.png"
 	texture aomap "meshes/barricade/svbka_ao.png"
+}
+
+material texture "meshes/barricade/svbra.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/barricade/svbra_n.png"
+	specular "meshes/barricade/svbra_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/barricade/svbra_r.png"
+	texture aomap "meshes/barricade/svbra_ao.png"
 }
 
 material texture "meshes/blast_door/svdoa.png"
@@ -297,7 +319,6 @@ material texture "meshes/computer/svpcb.png"
 	specularlevel 0.6
 	texture roughmap "meshes/computer/svpcb_r.png"
 	texture aomap "meshes/computer/svpcb_ao.png"
-	brightmap "meshes/computer/svpcb_b.png"
 }
 
 material texture "meshes/computer/svpcc.png"
@@ -345,7 +366,6 @@ material texture "meshes/computer/svpcf.png"
 	specularlevel 0.6
 	texture roughmap "meshes/computer/svpcf_r.png"
 	texture aomap "meshes/computer/svpcf_ao.png"
-	brightmap "meshes/computer/svpcf_b.png"
 }
 
 material texture "meshes/computer/svpcg.png"
@@ -357,7 +377,6 @@ material texture "meshes/computer/svpcg.png"
 	specularlevel 0.6
 	texture roughmap "meshes/computer/svpcg_r.png"
 	texture aomap "meshes/computer/svpcg_ao.png"
-	brightmap "meshes/computer/svpcg_b.png"
 }
 
 material texture "meshes/computer/svpch.png"
@@ -369,7 +388,6 @@ material texture "meshes/computer/svpch.png"
 	specularlevel 0.6
 	texture roughmap "meshes/computer/svpch_r.png"
 	texture aomap "meshes/computer/svpch_ao.png"
-	brightmap "meshes/computer/svpch_b.png"
 }
 
 material texture "meshes/cooked_meat/svkma.png"
@@ -548,6 +566,17 @@ material texture "meshes/crate/svcrh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/crate/svcrh_r.png"
 	texture aomap "meshes/crate/svcrh_ao.png"
+}
+
+material texture "meshes/dead_tree/svdta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/dead_tree/svdta_n.png"
+	specular "meshes/dead_tree/svdta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/dead_tree/svdta_r.png"
+	texture aomap "meshes/dead_tree/svdta_ao.png"
 }
 
 material texture "meshes/desk/svdka.png"
@@ -834,6 +863,52 @@ material texture "meshes/elevator_panel/svepa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/elevator_panel/svepa_r.png"
 	texture aomap "meshes/elevator_panel/svepa_ao.png"
+}
+
+material texture "meshes/exit_switch/svxsa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/exit_switch/svxsa_n.png"
+	specular "meshes/exit_switch/svxsa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/exit_switch/svxsa_r.png"
+	texture aomap "meshes/exit_switch/svxsa_ao.png"
+}
+
+material texture "meshes/exit_switch/svxsb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/exit_switch/svxsb_n.png"
+	specular "meshes/exit_switch/svxsb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/exit_switch/svxsb_r.png"
+	texture aomap "meshes/exit_switch/svxsb_ao.png"
+}
+
+material texture "meshes/exit_switch/svxsc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/exit_switch/svxsc_n.png"
+	specular "meshes/exit_switch/svxsc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/exit_switch/svxsc_r.png"
+	texture aomap "meshes/exit_switch/svxsc_ao.png"
+	brightmap "meshes/exit_switch/svxsc_b.png"
+}
+
+material texture "meshes/exit_switch/svxsd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/exit_switch/svxsd_n.png"
+	specular "meshes/exit_switch/svxsd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/exit_switch/svxsd_r.png"
+	texture aomap "meshes/exit_switch/svxsd_ao.png"
+	brightmap "meshes/exit_switch/svxsd_b.png"
 }
 
 material texture "meshes/facility/svfc_con_f0.png"
@@ -4420,6 +4495,28 @@ material texture "meshes/wall_pipe/svppc.png"
 	texture aomap "meshes/wall_pipe/svppc_ao.png"
 }
 
+material texture "meshes/water_tank/svwta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/water_tank/svwta_n.png"
+	specular "meshes/water_tank/svwta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/water_tank/svwta_r.png"
+	texture aomap "meshes/water_tank/svwta_ao.png"
+}
+
+material texture "meshes/water_tank/svwtb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/water_tank/svwtb_n.png"
+	specular "meshes/water_tank/svwtb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/water_tank/svwtb_r.png"
+	texture aomap "meshes/water_tank/svwtb_ao.png"
+}
+
 material texture "meshes/wet_floor_sign/svwfa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4495,4 +4592,16 @@ material texture "meshes/wood_scrap/svwsa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/wood_scrap/svwsa_r.png"
 	texture aomap "meshes/wood_scrap/svwsa_ao.png"
+}
+
+material texture "meshes/work_lamp/svwla.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/work_lamp/svwla_n.png"
+	specular "meshes/work_lamp/svwla_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/work_lamp/svwla_r.png"
+	texture aomap "meshes/work_lamp/svwla_ao.png"
+	brightmap "meshes/work_lamp/svwla_b.png"
 }

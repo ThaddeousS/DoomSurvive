@@ -43,8 +43,8 @@ RING_R = [1700, 1900, 2140, 2420]     # terraced cliffs: outer radius of each ri
 RING_FLOOR = [48, 320, 704, 1216]
 RING_NOISE = 56               # how ragged the cliff edges are
 SEGMENTS = 72                 # vertices per ring
-SAND, SAND_LIGHT = "SVDESERT", 232   # canyon floor: cracked desert earth (tools/import_desert_floor.py)
-CLIFF_FLOOR, CLIFF_WALL = "RROCK16", "TANROCK5"
+SAND, SAND_LIGHT = "SVDESERT", 232   # canyon floor: cracked desert earth (tools/gen_textures.py)
+CLIFF_FLOOR, CLIFF_WALL = "SVROCKF", "SVROCKW"
 
 # --- road tunnel (behind the player start) ------------------------------------------
 # A road runs south from the canyon floor through a cutting in the first cliff band and
@@ -55,7 +55,7 @@ TUNNEL_HW = 72                # half width: the wreck (96 wide on its side) leav
 TUNNEL_H = 160                # tunnel roof height (slab bottom)
 ROAD = "SVROAD"               # asphalt with a dashed centre line on x = 0
 TUNNEL_WALL = "SVCONP1"       # concrete lining, retaining walls and the portal face
-TUNNEL_CEIL = "CEIL5_1"
+TUNNEL_CEIL = "SVCEILC"
 TUNNEL_LIGHT = [200, 64]      # the cutting (open air, a little shaded), the tunnel (dark under the roof)
 # The road comes out of the cutting north across the canyon floor and opens into a parking
 # lot: a driving lane up the middle (LANE_HW) and stall rows either side. LOT_X / LOT_Y are
@@ -80,7 +80,7 @@ SITE_HW = 4112                # site half width (runs far past the cliffs)
 SITE_D = 3136                 # site depth
 SITE_FLOOR = 320              # the site's floor (make_facility.py BASE): the facade wall's height
 SITE_FACE = "SVCONP1"         # the facade wall (behind the model's skin)
-TIER_TOP = "FLAT5_8"
+TIER_TOP = "SVGRAVEL"
 TIER_LIGHT = 208
 FACILITY = 20116              # SurvFacility ednum
 SKY_VIEWPOINT = 9080          # the engine's SkyViewpoint (TID 0: every sky surface shows its view)
@@ -101,7 +101,7 @@ DOOR_INSET = 32                  # the door's face sits this far behind the faca
 HALL_W, HALL_END = 128, Y0 + 352
 RECESS_TEX = "SVCONP1"
 LINTEL_TEX = "SVCONP1"           # side of the roof slab over the door, seen from outside
-HALL_TEX, HALL_FLOOR, HALL_CEIL = "STARGR1", "FLOOR0_6", "CEIL1_1"
+HALL_TEX, HALL_FLOOR, HALL_CEIL = "SVPLATE", "SVFLOOR3", "SVCEILB"
 
 
 class Sector:
@@ -609,6 +609,7 @@ def main():
         return vindex[p]
 
     linedefs, sidedefs = [], []
+    cliffs = {}                                # which cliff (the upper sector's floor) -> [(sidedef, from, to)]
 
     def side_for(s, other):
         sd = {"sector": index[id(s)]}
@@ -626,9 +627,26 @@ def main():
                 sd["offsetx"] = world_offset(*(cur if s is cur_front else cur[::-1]))
         elif other.floor > s.floor:
             sd["texturebottom"] = other.inner
+        if sd.get("texturebottom") == CLIFF_WALL:
+            cliffs.setdefault(other.floor, []).append((sd,) + (cur if s is cur_front else cur[::-1]))
         if other.ceil < s.ceil and not (s.sky and other.sky):
             sd["texturetop"] = other.upper_face or other.inner
         return sd
+
+    def run_cliffs():
+        """The rock runs on round each cliff instead of starting anew at every line; every cliff starts elsewhere in it."""
+        for k, sides in enumerate(cliffs.values()):
+            start = {a: (sd, a, b) for sd, a, b in sides}
+            ends = {b for _, _, b in sides}
+            while start:
+                first = next((a for a in start if a not in ends), next(iter(start)))
+                u = 211 * k
+                while first in start:
+                    sd, a, b = start.pop(first)
+                    sd["offsetx"] = int(round(u)) % 1024
+                    sd["offsety"] = 173 * k % 512
+                    u += math.hypot(b[0] - a[0], b[1] - a[1])
+                    first = b
 
     for key, uses in edges.items():
         assert len(uses) <= 2, "edge used by more than two sectors"
@@ -657,6 +675,7 @@ def main():
             ld["dontdraw"] = True                # the sky room: not on the automap
         linedefs.append(ld)
 
+    run_cliffs()
     things = [
         (0, PORTAL_Y[0] + 184, 90, 1),         # player 1 start: in the cutting, just in front of the overturned
                                                # truck blocking the tunnel (its cab ends at +152), facing the facility
@@ -665,7 +684,7 @@ def main():
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
         (0, Y0 - 1, 270, FACILITY),            # the facility model: origin on the facade's centre (1 unit
                                                # south, so it is in the canyon's sector, floor 0)
-        (1100, 260, 0, 43), (-1150, 120, 0, 43),   # burnt trees (none on or by the parking lot)
+        (1100, 260, 0, 20121), (-1150, 120, 140, 20121),   # burnt trees (none on or by the parking lot)
         (60, Y0 - 140, 0, 20003),              # searchable marine corpse by the entrance
         (-30, Y0 - 230, 0, BLOOD_POOL, 2),        # blood pool
         (-124, Y0 - 16, 270, 20022), (128, Y0 - 18, 270, 20022),   # trash cans either side of the entrance

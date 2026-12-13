@@ -24,31 +24,31 @@ W, H = 41, 26
 # region -> sector properties and wall texture
 REGIONS = {
     #     floor ceil  floor tex   ceil tex   light wall tex
-    "B": (0, 128, "FLOOR4_8", "CEIL3_5", 160, "STARG3"),     # barracks
-    "C": (0, 112, "FLOOR5_1", "CEIL5_1", 112, "GRAY1"),      # corridors (lit by SurvCeilingLights)
-    "M": (0, 128, "FLAT19", "CEIL3_5", 176, "STARTAN3"),     # medbay
-    "S": (0, 160, "FLAT5_4", "CEIL5_1", 136, "BROWN1"),      # storage
-    "Y": (0, 256, "FLAT10", "F_SKY1", 200, "STONE2"),        # courtyard
-    "R": (0, 256, "RROCK03", "F_SKY1", 144, "ROCK3"),        # breach zone
-    "N": (-16, 256, "NUKAGE1", "F_SKY1", 176, "ROCK3"),      # nukage pool
-    "X": (0, 128, "FLOOR0_6", "CEIL1_1", 112, "STARGR1"),     # exit room
-    "D": (0, 0, "FLAT20", "FLAT20", 144, "DOORTRAK"),        # door slab
-    "F": (0, 72, "FLAT20", "FLAT20", 144, "DOORTRAK"),       # doorway frame on each side of a door
+    "B": (0, 128, "SVFLOOR1", "SVCEILA", 160, "SVLOBBY"),     # barracks
+    "C": (0, 112, "SVFLOOR3", "SVCEILC", 112, "SVCONP3"),      # corridors (lit by SurvCeilingLights)
+    "M": (0, 128, "SVTILEF", "SVCEILA", 176, "SVTILEW"),     # medbay
+    "S": (0, 160, "SVFLOOR3", "SVCEILC", 136, "SVPLATE"),      # storage
+    "Y": (0, 256, "SVASPH", "F_SKY1", 200, "SVCONP1"),        # courtyard
+    "R": (0, 256, "SVROCKF", "F_SKY1", 144, "SVROCKW"),        # breach zone
+    "N": (-16, 256, "SVSLIME", "F_SKY1", 176, "SVROCKW"),      # nukage pool
+    "X": (0, 128, "SVFLOOR3", "SVCEILB", 112, "SVPLATE"),     # exit room
+    "D": (0, 0, "SVTRIM", "SVTRIM", 144, "SVTRIM"),        # door slab
+    "F": (0, 72, "SVTRIM", "SVTRIM", 144, "SVTRIM"),       # doorway frame on each side of a door
 }
 # Doors: a 'D' cell becomes frame | slab | frame across the passage. The frame
-# ceiling equals the door texture height (DOOR3 / EXITDOOR are 72 tall), so the
+# ceiling equals the door texture height (SVDOOR1 / SVDOOR2 are 72 tall), so the
 # door face never tiles; above the frame the room's own wall texture shows.
 # (Door_Raise opens to the frame ceiling - 4, like the original Doom doors.)
 SUBDIV = 8                    # each 64 cell is split into 8x8 sub-cells of 8 units
 DOOR_SLAB = (3, 4)            # sub-cell rows/cols that are the door slab (16 units thick)
-DOOR_FACE = "DOOR3"
+DOOR_FACE = "SVDOOR1"
 EXIT_DOOR = (34, 14)          # this door gets the EXIT door face
-EXIT_DOOR_FACE = "EXITDOOR"
+EXIT_DOOR_FACE = "SVDOOR2"
 
 # Editor numbers. Custom ones are declared in MAPINFO (DoomEdNums).
 T = {
     "player": 1, "wrench": 20021, "nailboard": 20115, "pistol": 20095, "clip": 2007, "zombie": 3004, "shotgunner": 9, "imp": 3001, "demon": 3002,
-    "barrel": 2035, "techlamp": 85, "floorlamp": 2028,
+    "barrel": 20122, "techlamp": 20123, "floorlamp": 20123,
     "crate": 20001, "locker": 20002, "corpse": 20003, "watertank": 20004,
     "scrap": 20010, "cloth": 20011, "chem": 20012, "dirtywater": 20013,
     "food": 20014, "cleanwater": 20015, "bandage": 20016,
@@ -68,7 +68,7 @@ THINGS = [
     (4, 4, "nailboard", 0, 8, -36),                             # test: SurvNailBoard
     (2, 1, "locker", 270, 0, 18), (4, 1, "locker", 270, 0, 18), (6, 1, "locker", 270, 0, 18),
     (8, 7, "crate", 180, 0, -8),
-    (8, 1, "floorlamp", 0, 0, 0), (1, 7, "techlamp", 0, 0, 0),
+    (8, 1, "floorlamp", 225, 0, 0), (1, 7, "techlamp", 45, 0, 0),
     # Corridors
     (11, 8, "corpse", 0, 0, 0),
     (22, 6, "dirtywater", 0, 0, 0),
@@ -76,12 +76,12 @@ THINGS = [
     (14, 4, "locker", 270, 0, 18), (16, 4, "locker", 270, 0, 18), (18, 4, "locker", 270, 0, 18),
     (19, 7, "corpse", 0, 0, 0),
     (15, 6, "bandage", 0, 0, 0),
-    (13, 7, "techlamp", 0, 0, 0),
+    (13, 7, "techlamp", 45, 0, 0),
     # Storage
     (26, 1, "crate", 270, 0, 8), (27, 1, "crate", 270, 0, 8), (33, 1, "locker", 270, 0, 18),
     (26, 6, "crate", 0, 0, 0), (32, 6, "crate", 0, 0, 0), (32, 5, "crate", 0, 0, 0),
     (30, 2, "scrap", 0, 0, 0), (28, 6, "chem", 0, 0, 0),
-    (25, 7, "floorlamp", 0, 0, 0),
+    (25, 7, "floorlamp", 45, 0, 0),
     # Courtyard
     (5, 12, "watertank", 270, 0, 0), (31, 17, "watertank", 90, 0, 0),
     (10, 13, "barrel", 0, 0, 0), (24, 12, "barrel", 0, 0, 0), (25, 12, "barrel", 0, 0, 0),
@@ -122,7 +122,7 @@ THINGS = [
     (38, 15, "corpse", 0, 0, 0), (37, 14, "bloodpool", 0, 0, 0),
     # Exit room: the broken exit switch against the east wall
     (39, 14, "exitswitch", 180, 12, 0),
-    (35, 12, "techlamp", 0, 0, 0), (35, 16, "techlamp", 0, 0, 0),
+    (35, 12, "techlamp", 315, 0, 0), (35, 16, "techlamp", 45, 0, 0),
     # Trash cans against the walls
     (7, 1, "trashcan", 270, 0, 18),       # barracks, beside the lockers
     (19, 4, "trashcan", 270, 0, 18),      # medbay

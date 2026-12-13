@@ -43,28 +43,28 @@ Y0, Y1 = -416, 1408
 # region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
 # (SVLOBBY: cast concrete, 64-unit formwork panels: the 192-high lobby shows three rows; tools/import_lobby_wall.py)
 REGIONS = {
-    "V": (0, 128, "FLOOR0_3", "CEIL3_5", 144, "SVCONP1", None, 0, True),      # vestibule
-    "L": (0, 192, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),    # lobby (carpet planks: tools/import_lobby_floor.py)
-    "S": (8, 192, "FLOOR0_1", "CEIL3_5", 160, "SVLOBBY", "STEP1", 0, False),  # staff platform
-    "K": (0, 112, "SVTILEF", "CEIL3_5", 144, "SVLOBBY", None, 0, False),     # staff break room
-    "U": (0, 112, "FLOOR0_6", "CEIL1_1", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (dark, shot-up lights flicker)
+    "V": (0, 128, "SVFLOOR2", "SVCEILA", 144, "SVCONP1", None, 0, True),      # vestibule
+    "L": (0, 192, "SVCARPET", "SVCEILA", 160, "SVLOBBY", None, 0, False),    # lobby (carpet planks: tools/import_lobby_floor.py)
+    "S": (8, 192, "SVFLOOR1", "SVCEILA", 160, "SVLOBBY", "SVSTEP", 0, False),  # staff platform
+    "K": (0, 112, "SVTILEF", "SVCEILA", 144, "SVLOBBY", None, 0, False),     # staff break room
+    "U": (0, 112, "SVFLOOR3", "SVCEILB", 88, "SVCONP1", None, 0, True),        # mechanical / janitor room (dark, shot-up lights flicker)
     "X": (16, 48, "SVDUCTF", "SVDUCT", 72, "SVDUCT", None, 0, True),          # ventilation duct (32 high: crouch)
-    "W": (0, 96, "FLOOR0_6", "CEIL3_5", 136, "DOORSTOP", None, 0, True),       # its doorway, lobby half
-    "Z": (0, 96, "FLOOR0_6", "CEIL1_1", 88, "DOORSTOP", None, 0, True),        #   room half
-    "H": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # hall behind the blast door
-    "O": (0, 128, "FLOOR0_6", "CEIL1_1", 96, "STARGR1", None, 0, True),        # its end (back to MAP01)
+    "W": (0, 96, "SVFLOOR3", "SVCEILA", 136, "SVTRIM", None, 0, True),       # its doorway, lobby half
+    "Z": (0, 96, "SVFLOOR3", "SVCEILB", 88, "SVTRIM", None, 0, True),        #   room half
+    "H": (0, 128, "SVFLOOR3", "SVCEILB", 96, "SVPLATE", None, 0, True),        # hall behind the blast door
+    "O": (0, 128, "SVFLOOR3", "SVCEILB", 96, "SVPLATE", None, 0, True),        # its end (back to MAP01)
     # the side hallways off the lobby: its carpet and its light (no emergency tint), so
     # the floor runs on from the lobby with no visible line; the halls past them keep theirs
-    "Y": (0, 128, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),     # hallway to the elevators
-    "J": (0, 128, "SVCARPET", "CEIL3_5", 160, "SVLOBBY", None, 0, False),     # hallway to the restrooms
-    "E": (0, 128, "SVCARPET", "CEIL3_5", 128, "SVLOBBY", None, 0, False),     # elevator hall
-    "A": (0, 112, "SVCARPET", "CEIL3_5", 128, "DOORSTOP", None, 0, True),       # elevator door alcoves
+    "Y": (0, 128, "SVCARPET", "SVCEILA", 160, "SVLOBBY", None, 0, False),     # hallway to the elevators
+    "J": (0, 128, "SVCARPET", "SVCEILA", 160, "SVLOBBY", None, 0, False),     # hallway to the restrooms
+    "E": (0, 128, "SVCARPET", "SVCEILA", 128, "SVLOBBY", None, 0, False),     # elevator hall
+    "A": (0, 112, "SVCARPET", "SVCEILA", 128, "SVTRIM", None, 0, True),       # elevator door alcoves
     "C": (0, 112, "SVELFLR", "SVELCEI", 64, "SVELCAR", None, 0, True),       # the working elevator's car (lit when its doors open)
-    "R": (0, 128, "SVCARPET", "CEIL3_5", 136, "SVLOBBY", None, 0, False),     # restroom hall
-    "D": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        # swing door doorways, outer half
-    "G": (0, 96, "SVTILEF", "CEIL3_5", 136, "DOORSTOP", None, 0, True),        #   room half
-    "M": (0, 128, "SVTILEF", "CEIL3_5", 120, "SVTILEW", None, 0, False),       # men's room
-    "N": (0, 128, "SVTILEF", "CEIL3_5", 112, "SVTILEW", None, 0, False),       # women's room (its light flickers)
+    "R": (0, 128, "SVCARPET", "SVCEILA", 136, "SVLOBBY", None, 0, False),     # restroom hall
+    "D": (0, 96, "SVTILEF", "SVCEILA", 136, "SVTRIM", None, 0, True),        # swing door doorways, outer half
+    "G": (0, 96, "SVTILEF", "SVCEILA", 136, "SVTRIM", None, 0, True),        #   room half
+    "M": (0, 128, "SVTILEF", "SVCEILA", 120, "SVTILEW", None, 0, False),       # men's room
+    "N": (0, 128, "SVTILEF", "SVCEILA", 112, "SVTILEW", None, 0, False),       # women's room (its light flickers)
 }
 # extra sector properties: the elevators run on emergency lighting
 SECTOR_EXTRA = {"E": {"lightcolor": 0xFFA494}, "A": {"lightcolor": 0xFFA494}}

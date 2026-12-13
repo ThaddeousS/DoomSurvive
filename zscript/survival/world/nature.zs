@@ -95,3 +95,22 @@ class SurvBush : SurvGroundCover
 		Stop;
 	}
 }
+
+// A burnt, dead tree (MAP01), solid trunk.
+class SurvDeadTree : Actor
+{
+	Default
+	{
+		Tag "Dead Tree";
+		+SOLID
+		+DONTTHRUST
+		Radius 10;
+		Height 80;
+	}
+	States
+	{
+	Spawn:
+		SVDT A -1;
+		Stop;
+	}
+}

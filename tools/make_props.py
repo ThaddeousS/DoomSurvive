@@ -1,0 +1,93 @@
+"""Builds the game's models (meshes/<object>/): props, item pickups, doors, counters, signs, fences. numpy + scipy.
+
+  python tools/make_props.py [names] [--sheet FILE.png] [--dry]     names: entries of PROPS (none: all); --list
+  --sheet: a picture of every frame built; --dry: nothing is written but the sheet
+MODELDEF, the materials and the missing sprites are brought up to date at the end (make_models.py --defs-only).
+
+Two sources, one finish (tools/props3d.py): generated meshes (tools/gen_props.py, references/props/) for everything with
+a shape of its own, and exact boxes / tubes / plates covered with drawn surfaces (tools/props_exact.py) for what has to
+fit the maps or the next segment. Both at the marines' pixel size. A prop's states are cut from the same model (a
+door, lid, drawer or flap is cut loose and turned), so nothing changes but the part that moves.
+
+Space: x left -> right seen from the front, y up, z back -> front, map units; the engine draws it 1.2 times as tall.
+A builder returns {frame letter: shape or list of shapes}; the cracked copies of breakable ones follow from them.
+"""
+import os
+import subprocess
+import sys
+import time
+from multiprocessing import Pool
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import props3d as P  # noqa: E402
+from props_exact import EXACT  # noqa: E402
+from props_scans import SCANNED  # noqa: E402
+from sprite_dirs import ROOT, ITEM_DIRS, mesh_path, sprite_path  # noqa: E402
+
+PROPS = {**SCANNED, **EXACT}
+
+
+def crack(shapes, stage, seed):
+    """A damaged copy of every part; parts cut from one model share their cracks."""
+    done, out = {}, []
+    for s in shapes:
+        k = id(s.colour)
+        if k not in done:
+            done[k] = P.cracks(s, stage, seed)
+        out.append(s.moved())
+        for a in ("colour", "glow", "rough", "dent"):
+            setattr(out[-1], a, getattr(done[k], a))
+    return out
+
+
+def build(name, dry=False):
+    sprite, f, damage = PROPS[name]
+    frames = {k: (v if isinstance(v, list) else [v]) for k, v in f().items()}
+    for base, first in damage.items():
+        for stage in (1, 2, 3):
+            frames[chr(ord(first) + stage - 1)] = crack(frames[base], stage, sum(map(ord, name)))
+    if not dry:
+        for k, shapes in frames.items():
+            path = mesh_path((sprite + k).lower())[:-4]
+            P.write(path, shapes)
+            pic = P.render(shapes, front=True, scale=1)
+            P.save_picture(sprite_path(sprite + k + "0"), pic, grab=(pic.shape[1] // 2, pic.shape[0]), hard=True)
+        if sprite in ITEM_DIRS or name == "crafting_kit":
+            P.save_picture(os.path.join(ROOT, "graphics", "icons", sprite + "ICON.png"), P.render(frames["A"], 32, 30, 25), hard=True)
+    return frames
+
+
+def sheet(path, built, cell=200):
+    tiles = [P.render(s, cell, 32, 20) for fr in built.values() for _, s in sorted(fr.items())]
+    cols = min(8, len(tiles))
+    out = np.zeros((-(-len(tiles) // cols) * cell, cols * cell, 4)) + (74, 74, 78, 255)
+    for i, t in enumerate(tiles):
+        y, x = i // cols * cell, i % cols * cell
+        a = t[..., 3:] / 255
+        out[y:y + cell, x:x + cell, :3] = t[..., :3] * a + out[y:y + cell, x:x + cell, :3] * (1 - a)
+    P.save_picture(path, np.round(out).astype(int))
+
+
+def work(a):
+    t = time.time()
+    name, dry, show = a
+    fr = build(name, dry)
+    print(name, "".join(sorted(fr)), sum(len(s.f) for s in fr["A"]), "triangles,", round(time.time() - t), "s", flush=True)
+    if show:
+        sheet("%s_%s.png" % (show, name), {name: fr})
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if "--list" in args:
+        print(" ".join(PROPS))
+        sys.exit()
+    dry, show = "--dry" in args, args[args.index("--sheet") + 1] if "--sheet" in args else None
+    names = [a for a in args if not a.startswith("--") and a != show] or list(PROPS)
+    with Pool(min(8, len(names))) as pool:
+        for _ in pool.imap_unordered(work, [(n, dry, show) for n in names]):
+            pass
+    if not dry:
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make_models.py"), "--defs-only"], check=True)

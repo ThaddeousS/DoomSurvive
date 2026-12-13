@@ -13,6 +13,26 @@ Model SurvBandage
 	FrameIndex SVBD A 0 0
 }
 
+Model SurvBarrel
+{
+	Path "meshes/barrel"
+	Model 0 "svdra.obj"
+	Skin 0 "svdra.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVDR A 0 0
+}
+
+Model SurvBarricade
+{
+	Path "meshes/barricade"
+	Model 0 "svbra.obj"
+	Skin 0 "svbra.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBR A 0 0
+}
+
 Model SurvBarricadeKit
 {
 	Path "meshes/barricade"
@@ -493,6 +513,16 @@ Model SurvCrate
 	FrameIndex SVCR H 0 0
 }
 
+Model SurvDeadTree
+{
+	Path "meshes/dead_tree"
+	Model 0 "svdta.obj"
+	Skin 0 "svdta.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVDT A 0 0
+}
+
 Model SurvDesk
 {
 	Path "meshes/desk"
@@ -741,6 +771,46 @@ Model SurvElevatorPanel
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVEP A 0 0
+}
+
+Model SurvExitSwitch
+{
+	Path "meshes/exit_switch"
+	Model 0 "svxsa.obj"
+	Skin 0 "svxsa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXS A 0 0
+}
+
+Model SurvExitSwitch
+{
+	Path "meshes/exit_switch"
+	Model 0 "svxsb.obj"
+	Skin 0 "svxsb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXS B 0 0
+}
+
+Model SurvExitSwitch
+{
+	Path "meshes/exit_switch"
+	Model 0 "svxsc.obj"
+	Skin 0 "svxsc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXS C 0 0
+}
+
+Model SurvExitSwitch
+{
+	Path "meshes/exit_switch"
+	Model 0 "svxsd.obj"
+	Skin 0 "svxsd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXS D 0 0
 }
 
 Model SurvFacility
@@ -3409,6 +3479,26 @@ Model SurvWallPipe
 	FrameIndex SVPP C 0 0
 }
 
+Model SurvWaterTank
+{
+	Path "meshes/water_tank"
+	Model 0 "svwta.obj"
+	Skin 0 "svwta.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVWT A 0 0
+}
+
+Model SurvWaterTank
+{
+	Path "meshes/water_tank"
+	Model 0 "svwtb.obj"
+	Skin 0 "svwtb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVWT B 0 0
+}
+
 Model SurvWetFloorSign
 {
 	Path "meshes/wet_floor_sign"
@@ -3477,4 +3567,14 @@ Model SurvWoodScrap
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVWS A 0 0
+}
+
+Model SurvWorkLamp
+{
+	Path "meshes/work_lamp"
+	Model 0 "svwla.obj"
+	Skin 0 "svwla.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVWL A 0 0
 }

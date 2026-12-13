@@ -144,3 +144,74 @@ class SurvFire : Actor
 		}
 	}
 }
+
+// A drum of chemicals that blows up when it is shot or hit (TEST_BED). The blast is
+// made of the fire's particles, no explosion sprites.
+class SurvBarrel : ExplosiveBarrel
+{
+	Default
+	{
+		Tag "Chemical Drum";
+		Radius 10;
+		Height 34;
+		Obituary "";
+	}
+	States
+	{
+	Spawn:
+		SVDR A -1;
+		Stop;
+	Death:
+		SVDR A 5;
+		TNT1 A 10 Blast();
+		TNT1 A 1050 BRIGHT A_BarrelDestroy;
+		Stop;
+	}
+
+	void Blast()
+	{
+		A_Scream();
+		A_Explode();
+		A_AttachLight('blast', DynamicLight.PointLight, Color(255, 150, 60), 160, 0, DynamicLight.LF_ATTENUATE, (0, 0, 24));
+		A_SetTics(10);
+		TextureID flame = TexMan.CheckForTexture("SVFLA0", TexMan.Type_Any);
+		TextureID puff = TexMan.CheckForTexture("SVSMA0", TexMan.Type_Any);
+		for (int i = 0; i < 46; i++)
+		{
+			double a = frandom[fire](0, 360), s = frandom[fire](1, 6);
+			A_SpawnParticleEx(Color(255, random[fire](150, 235), random[fire](80, 150)), flame, STYLE_Add,
+				SPF_FULLBRIGHT | SPF_ROLL, random[fire](10, 22), frandom[fire](30, 60), 0,
+				0, 0, frandom[fire](6, 30), cos(a) * s, sin(a) * s, frandom[fire](0, 5),
+				0, 0, 0, 0.9, -1, -1.2, frandom[fire](0, 360), frandom[fire](-6, 6));
+			if (i % 4 == 0)
+				A_SpawnParticleEx(Color(48, 45, 42), puff, STYLE_Translucent, SPF_ROLL, random[fire](50, 90),
+					frandom[fire](40, 60), 0, 0, 0, 24, cos(a) * s * 0.4, sin(a) * s * 0.4, frandom[fire](1, 2.4),
+					0, 0, 0, 0.6, -1, 0.9, frandom[fire](0, 360), frandom[fire](-1, 1));
+		}
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (health <= 0 && InStateSequence(CurState, FindState("Death")) && CurState.Sprite == GetSpriteIndex("TNT1"))
+			if (tics > 12) A_RemoveLight('blast');
+	}
+}
+
+// A work light on its stand (TEST_BED); its light comes from GLDEFS.
+class SurvWorkLamp : Actor
+{
+	Default
+	{
+		Tag "Work Light";
+		+SOLID
+		Radius 10;
+		Height 60;
+	}
+	States
+	{
+	Spawn:
+		SVWL A -1;
+		Stop;
+	}
+}

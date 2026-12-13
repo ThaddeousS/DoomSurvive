@@ -27,16 +27,19 @@ Nothing is painted by hand: the maps come from the texture itself.
     rougher, and three texel tests override it: GLASS (windows: smooth), GROUT (the
     lines between ceramic tiles: rough) and RUST (on metal: rough, not metallic).
   - Specular: from roughness and metallic (metal reflects its own colour), times AO.
-Pure standard library (PNG code in pngio.py). After changing a texture,
-rerun this.
+numpy + scipy. After changing a texture, rerun this. Radii are in map units: TEXTURES.txt (tools/gen_textures.py)
+says how many texels a unit has.
 """
 import argparse
-import math
 import os
+import re
 import sys
 
+import numpy as np
+from scipy import ndimage
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pngio import read_png, write_png, hsv  # noqa: E402
+from pngio import read_png, write_png  # noqa: E402
 from sprite_dirs import texture_files, texture_dir  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,7 +55,7 @@ PROFILES = [
     # concrete: rough, strong relief and AO (shaders/surv/surface.fp exaggerates the roughest more)
     ("SVCONC", (0.0, 0.88, 4.2, 1.8, True, False)),      # facility concrete with windows
     ("SVCONP", (0.0, 0.9, 4.2, 1.8, False, False)),      # plain facility concrete
-    ("SVLOBBY", (0.0, 0.86, 4.5, 2.0, False, False)),    # cast concrete panels, deep seams
+    ("SVLOBBY", (0.0, 0.86, 3.2, 2.0, False, False)),    # cast concrete panels, deep seams
     ("SVPAVE", (0.0, 0.9, 3.8, 1.7, False, False)),      # paving slabs
     ("SVSTACK", (0.0, 0.92, 3.5, 1.5, False, False)),     # smoke stack rim
     ("SVSOOT", (0.0, 1.0, 1.5, 0.8, False, False)),      # sooty flue
@@ -65,13 +68,24 @@ PROFILES = [
     ("SVELCAR", (0.85, 0.35, 2.0, 1.0, False, False)),   # brushed steel elevator car
     ("SVELCEI", (0.2, 0.4, 1.5, 0.8, False, False)),     # light-panel ceiling
     ("SVELFLR", (0.0, 0.95, 2.5, 1.0, False, False)),    # rubber floor
+    ("SVCEILA", (0.0, 0.95, 1.6, 1.2, False, False)),    # acoustic tiles
+    ("SVCEIL", (0.0, 0.92, 3.2, 1.5, False, False)),     # bare concrete ceilings
+    ("SVFLOOR1", (0.0, 0.45, 1.2, 0.8, False, False)),   # linoleum
+    ("SVFLOOR2", (0.0, 0.4, 1.2, 0.8, False, False)),    # terrazzo
+    ("SVFLOOR3", (0.0, 0.8, 2.4, 1.2, False, False)),    # industrial concrete
+    ("SVTRIM", (0.3, 0.6, 1.8, 1.0, False, False)),      # painted steel door jambs
+    ("SVPLATE", (0.4, 0.6, 2.6, 1.6, False, False)),     # riveted plates
+    ("SVGRAVEL", (0.0, 1.0, 2.5, 1.2, False, False)),
+    ("SVDOOR", (0.4, 0.55, 2.4, 1.4, False, False)),     # painted steel doors
+    ("SVSLIME", (0.0, 0.15, 1.2, 0.4, False, False)),    # wet
+    ("SVROCK", (0.0, 0.95, 3.0, 1.6, False, False)),     # sandstone cliffs
     ("SVTILE", (0.0, 0.22, 2.5, 1.3, False, True)),      # glazed ceramic tiles (SVTILEW / SVTILEF)
 ]
 DEFAULT = (0.0, 0.8, 2.5, 1.0, False, False)
 
 MAP_KINDS = ("n", "s", "m", "r", "ao")
-SMOOTH_R = 1        # height smoothing radius (texels)
-AO_R = 3            # AO neighbourhood radius
+RELIEF, SHADOW = 0.8, 0.55    # the drawn textures carry stains and shading of their own: not every dark texel is a hole
+AO_R = 3            # AO neighbourhood radius (map units)
 GLOSSINESS = 10.0   # specular workflow constants (engine defaults 10 / 0.2)
 SPECULAR_LEVEL = 0.5
 SHADER = "shaders/surv/surface.fp"  # specular workflow: depth, uneven specular, wall-floor seams
@@ -84,78 +98,50 @@ def profile(name):
     return DEFAULT
 
 
-def box(field, w, h, r):
-    """Mean over a (2r+1)^2 box, wrapping (the texture tiles)."""
-    rows = [[sum(field[y][(x + d) % w] for d in range(-r, r + 1)) for x in range(w)] for y in range(h)]
-    n = (2 * r + 1) ** 2
-    return [[sum(rows[(y + d) % h][x] for d in range(-r, r + 1)) / n for x in range(w)] for y in range(h)]
-
-
-def clamp(v, lo=0.0, hi=1.0):
-    return lo if v < lo else hi if v > hi else v
-
-
 def grey(v):
-    g = int(round(clamp(v) * 255))
-    return (g, g, g)
+    return np.repeat(np.clip(v, 0, 1)[..., None] * 255, 3, -1)
 
 
-def is_glass(c, local):
-    hue, s, v = hsv(c)
-    return 170 <= hue <= 250 and s > 0.12 and v < local + 0.05
+def hsv(c):
+    """Hue 0..360, saturation, value of an array of colours."""
+    c = c / 255.0
+    hi, lo = c.max(-1), c.min(-1)
+    d = np.maximum(hi - lo, 1e-6)
+    r, g, b = np.moveaxis(c, -1, 0)
+    h = np.where(hi == r, ((g - b) / d) % 6, np.where(hi == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    return np.where(hi - lo < 1e-6, 0, h), (hi - lo) / np.maximum(hi, 1e-6), hi
 
 
-def is_rust(c):
-    hue, s, v = hsv(c)
-    return 8 <= hue <= 40 and s > 0.35 and v > 0.15
-
-
-def maps(name, px, w, h):
+def maps(name, c, texels):
+    """c: the texture (h, w, 3); texels per map unit."""
     metal0, rough0, nstr, aostr, glass, grout = profile(name)
-    lum = [[(0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]) / 255.0 for p in row] for row in px]
-    height = box(lum, w, h, SMOOTH_R) if SMOOTH_R else lum
-    # the fine detail matters for pixel art: mix the raw brightness back in
-    height = [[0.5 * height[y][x] + 0.5 * lum[y][x] for x in range(w)] for y in range(h)]
-    around = box(height, w, h, AO_R)
-
-    normal, ao, metal, rough, spec = [], [], [], [], []
-    for y in range(h):
-        rn, ra, rm, rr, rs = [], [], [], [], []
-        for x in range(w):
-            c = px[y][x]
-            dx = height[y][(x + 1) % w] - height[y][(x - 1) % w]
-            dy = height[(y + 1) % h][x] - height[(y - 1) % h][x]
-            nx, ny, nz = -dx * nstr, dy * nstr, 1.0
-            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
-            rn.append(tuple(int(round((v / ln * 0.5 + 0.5) * 255)) for v in (nx, ny, nz)))
-
-            depth = around[y][x] - height[y][x]            # > 0: below its surroundings
-            occ = clamp(1 - max(0.0, depth) * 2.5 * aostr, 0.3, 1.0)
-            ra.append(grey(occ))
-
-            m, r = metal0, rough0 + clamp(depth * 1.5, -0.1, 0.25)
-            if glass and is_glass(c, around[y][x]):
-                m, r = 0.0, 0.15
-            elif grout and depth > 0.06:
-                r = 0.9
-            elif metal0 > 0.5 and is_rust(c):
-                m, r = metal0 * 0.25, 0.85
-            m, r = clamp(m), clamp(r, 0.04, 1.0)
-            rm.append(grey(m))
-            rr.append(grey(r))
-
-            # specular: dielectrics reflect a little white, metals their own colour
-            shine = (1 - r) ** 1.5 * occ
-            if m > 0.5:
-                rs.append(tuple(int(round(clamp(shine * (0.35 + 0.65 * v / 255.0)) * 255)) for v in c[:3]))
-            else:
-                rs.append(grey(shine * (0.25 + 0.75 * m)))
-        normal.append(rn)
-        ao.append(ra)
-        metal.append(rm)
-        rough.append(rr)
-        spec.append(rs)
-    return {"n": normal, "s": spec, "m": metal, "r": rough, "ao": ao}
+    c = c.astype(float)
+    lum = c @ (0.3, 0.59, 0.11) / 255
+    soft = lambda f, r: ndimage.uniform_filter(f, 2 * r + 1, mode="wrap")
+    k = max(1, round(texels))
+    height = 0.35 * lum + 0.35 * soft(lum, 1) + 0.3 * soft(lum, k)      # grain, detail and the larger forms
+    around = soft(soft(height, AO_R * k // 2 + 1), AO_R * k // 2 + 1)
+    dx = np.roll(height, -1, 1) - np.roll(height, 1, 1)
+    dy = np.roll(height, -1, 0) - np.roll(height, 1, 0)
+    n = np.stack([-dx * nstr * RELIEF, dy * nstr * RELIEF, np.ones_like(dx)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    depth = around - height                                 # > 0: below its surroundings
+    occ = np.clip(1 - np.maximum(0, depth) * 2.5 * aostr * SHADOW, 0.3, 1)
+    m, r = np.full(lum.shape, metal0), rough0 + np.clip(depth * 1.5, -0.1, 0.25)
+    hue, sat, val = hsv(c)
+    if glass:
+        g = (hue >= 170) & (hue <= 250) & (sat > 0.10) & (val < np.minimum(around + 0.05, 0.35))
+        m[g], r[g] = 0, 0.15
+    if grout:
+        r[depth > 0.06] = 0.9
+    if metal0 > 0.5:
+        g = (hue >= 8) & (hue <= 40) & (sat > 0.35) & (val > 0.15)
+        m[g], r[g] = metal0 * 0.25, 0.85
+    r = np.clip(r, 0.04, 1)
+    # specular: dielectrics reflect a little white, metals their own colour
+    shine = (1 - r) ** 1.5 * occ
+    spec = np.where((m > 0.5)[..., None], shine[..., None] * (0.35 + 0.65 * c / 255) * 255, grey(shine * (0.25 + 0.75 * m)))
+    return {"n": (n * 0.5 + 0.5) * 255, "s": spec, "m": grey(m), "r": grey(r), "ao": grey(occ)}
 
 
 def map_path(name, k):
@@ -184,15 +170,18 @@ def main():
 
     files = texture_files()                         # textures/<name>/<name>.png
     names = sorted(n for n in files if not n.startswith(SKIP))
+    sized = os.path.join(ROOT, "TEXTURES.txt")
+    scale = {n: float(k) for n, k in re.findall(r'Texture "(\w+)"[^{]*\{\s*XScale ([\d.]+)', open(sized).read())} if os.path.exists(sized) else {}
     os.makedirs(OUT, exist_ok=True)
     for name in names:
         if args.only and name not in args.only:
             continue
         w, h, px = read_png(files[name])
-        for k, img in maps(name, px, w, h).items():
+        px = np.array(px, np.uint8)[..., :3]
+        for k, img in maps(name, px, scale.get(name, 1)).items():
             path = os.path.join(ROOT, map_path(name, k))
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            write_png(path, img)
+            write_png(path, np.clip(np.round(img), 0, 255).astype(int).tolist())
         print("%-8s %dx%d" % (name, w, h))
 
     # maps no texture writes any more (an older layout, a removed or moved texture) go,

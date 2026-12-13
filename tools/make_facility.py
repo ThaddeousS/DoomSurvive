@@ -17,7 +17,7 @@ Pure standard library. Writes:
   sprites/facility/SVFCA0.png        a small front view: the map thing needs a sprite image
                                      (SVFCB0-E0: empty, for the other parts' frames)
 
-Textures: five PixelLab images (references/facility/pixellab/*_0.png, git-ignored, made
+Textures: five pictures by tools/gen_textures.py (references/facility/gen/*.png, git-ignored, made
 with create_image_pro): cast concrete panels (the facade), steel plating, a window grid
 (the lit ones recoloured red: brightmap), vent / pipe machinery, large glazing (2x2 tiles, a quarter of the panes lit red). Each is made seamless here and
 baked once per facing
@@ -44,7 +44,7 @@ from pngio import read_png, write_png  # noqa: E402
 from sprite_dirs import mesh_path, sprite_path  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "references", "facility", "pixellab")
+SRC = os.path.join(ROOT, "references", "facility", "gen")
 NAME = "svfca"
 SEED = 1979
 STRETCH = 1.2
@@ -59,14 +59,14 @@ HALL_HW, HALL_D = 128, 352  # keep out below BASE
 
 # --- materials ------------------------------------------------------------------------
 MATS = ("con", "win", "met", "vent", "glass")
-SOURCES = {"con": "concrete_0.png", "win": "windows_0.png", "met": "metal_0.png", "vent": "vents_0.png",
-           "glass": "glass_0.png"}
+SOURCES = {"con": "concrete.png", "win": "windows.png", "met": "metal.png", "vent": "vents.png",
+           "glass": "glass.png"}
 TILE = {"con": 384, "win": 256, "met": 320, "vent": 256, "glass": 640}   # glass: GLASS_REPEAT tiles of 320
 TONE = {"con": 1.0, "win": 0.92, "met": 0.72, "vent": 0.95, "glass": 0.95}   # overall brightness per material
 SPEC = {"con": 0.12, "win": 0.55, "met": 0.45, "vent": 0.35, "glass": 0.8}
 ORIENTS = ("f", "w", "e", "b", "u", "d")
 SHADE = {"f": 1.0, "w": 0.84, "e": 0.66, "b": 0.5, "u": 1.06, "d": 0.4}
-SEAM = 10                   # texels blended across each wrap edge
+SEAM = 4                    # texels blended across each wrap edge
 # Lit windows glow red (emergency lighting): the window grid's lit (amber) panes are recoloured,
 # and the glazing texture is GLASS_REPEAT x GLASS_REPEAT source tiles with GLASS_LIT of its panes
 # lit (brightmap), so the lit ones don't repeat every tile.
@@ -147,14 +147,15 @@ def glass_texture():
     tile = seamless(load("glass"))
     n = len(tile)
     size = n * GLASS_REPEAT
+    panes = [[v * n // 256 for v in span] for span in GLASS_PANES]
     day = [[tile[y % n][x % n] for x in range(size)] for y in range(size)]
     img = [list(r) for r in day]
     glow = [[False] * size for _ in range(size)]
     rng = random.Random(SEED + 7)
     for ty in range(GLASS_REPEAT):
         for tx in range(GLASS_REPEAT):
-            for y0, y1 in GLASS_PANES:
-                for x0, x1 in GLASS_PANES:
+            for y0, y1 in panes:
+                for x0, x1 in panes:
                     if rng.random() >= GLASS_LIT:
                         continue
                     cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2

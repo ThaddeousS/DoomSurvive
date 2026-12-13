@@ -1,0 +1,480 @@
+"""The models made from generated meshes (tools/gen_props.py, references/props/): containers, furniture, rocks, pickups, trucks.
+tools/make_props.py builds them. A function returns {frame letter: shape or list of shapes}.
+
+States with a moving part are cut from the one mesh: the part is cut loose along straight lines (Shape.block), turned about
+its hinge, and the hole behind it gets an inside made of exact plates.
+"""
+import os
+
+import numpy as np
+
+from props3d import DENSITY, Build, Scan, crispen, picture, scanned
+from props_draw import blot, on, paint, strokes, far, turn
+from sprite_dirs import ROOT
+
+MODELS = os.path.join(ROOT, "references", "props", "models")
+CUTS = os.path.join(ROOT, "references", "props", "cut")
+
+
+def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, **finish):
+    """A generated mesh fitted into the box of ranges. turn: its quarter turn (None: found by comparing with its picture)."""
+    s = Scan(MODELS, name, (x[1] - x[0], y[1] - y[0], z[1] - z[0]), turn, y[0], ((x[0] + x[1]) / 2, (z[0] + z[1]) / 2))
+    s = scanned(s, density)
+    if tint:                                               # (life, red, green, blue)
+        c = s.colour[s.used]
+        g = (c @ (0.3, 0.59, 0.11))[:, None]
+        s.colour[s.used] = np.clip((g + (c - g) * tint[0]) * np.array(tint[1:]), 0, 255)
+    return crispen(s, colours=colours, **finish)
+
+
+def single(name, x, y, z, **k):
+    return lambda: {"A": scan(name, x, y, z, **k)}
+
+
+def inside(x, y, z, skin, back=None, floor=None, openside="z+", gain=0.6, **k):
+    """The inner walls of a box, seen through its open side; back / floor: fitted skins (or None)."""
+    (x0, x1), (y0, y1), (z0, z1) = x, y, z
+    b = Build()
+    far_skin = {"gain": gain, "span": 40} if back is None else {}
+    if openside != "z-":
+        b.quad((x0, y1, z0), (x1, y1, z0), (x0, y0, z0), back or skin, **far_skin)
+    if openside != "z+":
+        b.quad((x1, y1, z1), (x0, y1, z1), (x1, y0, z1), skin, gain=gain, span=40)
+    b.quad((x0, y1, z1), (x0, y1, z0), (x0, y0, z1), skin, gain=gain * 0.9, span=40)
+    b.quad((x1, y1, z0), (x1, y1, z1), (x1, y0, z0), skin, gain=gain * 0.9, span=40)
+    if openside != "y-":
+        b.quad((x0, y0, z0), (x1, y0, z0), (x0, y0, z1), floor or skin, **({} if floor else {"gain": gain, "span": 40}))
+    if openside != "y+":
+        b.quad((x0, y1, z1), (x1, y1, z1), (x0, y1, z0), skin, gain=gain * 0.6, span=40)
+    return b
+
+
+def plate(x, y, z, skin, **k):
+    return Build().box(x, y, z, skin, **k)
+
+
+def screen(s, x, y, z, text=None):
+    """Lit glass on the front: a glowing green page of text (a real one would be unreadable at this size)."""
+    m = on(s, "z+", lambda p: (p[..., 0] > x[0]) & (p[..., 0] < x[1]) & (p[..., 1] > y[0]) & (p[..., 1] < y[1]) & (p[..., 2] > z))
+    m &= s.colour.max(-1) < 110
+    p = s.point[m]
+    paint(s, m, (8, 34, 16), 0.85, 0.5)
+    row = ((y[1] - 1.2 - p[:, 1]) / 1.9)
+    k = np.floor(row).astype(int)
+    rng = np.random.default_rng(4)
+    ends = rng.uniform(0.25, 0.9, 40)[np.clip(k, 0, 39)]
+    w = x[1] - x[0]
+    on_row = (row > 0) & (row - k < 0.5) & (p[:, 1] > y[0] + 1.2)
+    word = rng.random((40, 64))[np.clip(k, 0, 39), np.clip(((p[:, 0] - x[0]) / 0.75).astype(int), 0, 63)] > 0.22
+    letters = on_row & word & (p[:, 0] > x[0] + 1.2) & (p[:, 0] < x[0] + 1 + w * ends)
+    return paint(s, m, (80, 235, 120), letters * 0.95, 1.0)
+
+
+# ---------------------------------------------------------------- containers
+
+def crate():
+    s = scan("crate", (-20, 20), (0, 36), (-20, 20), 0)
+    lid, rest = s.block(y=(33, None))
+    b = inside((-17, 17), (28, 34.5), (-17, 17), "wood_inside", floor="crate_inside", openside="y+", gain=0.7)
+    under = plate((-19, 19), (31.8, 33.1), (-19, 19), "wood_inside", gain=0.7, span=40)
+    back = [q.moved(turn("x", -82), (0, 33, -20), (0, -12, -1.2)) for q in (lid, under.shape())]
+    return {"A": s, "B": rest + [b.shape()] + back}
+
+
+def locker():
+    s = scan("locker", (-12, 12), (0, 58), (-10, 10), 0)
+    door, rest = s.block(x=(-10.6, 10.6), y=(3, 55.5), z=(7.4, None))
+    b = inside((-10.6, 10.6), (3, 55.5), (-8.5, 8.6), "steel_grey", back="locker_inside", gain=0.35)
+    for y in (38, 21):
+        b.box((-10.6, 10.6), (y, y + 0.9), (-8.5, 5.5), "steel_grey", tint=(0.5, 0.56, 0.42), span=40)
+    b.box((-7, 0), (38.9, 45.5), (-6, 2), "wood_inside", gain=0.85, span=20)
+    back = plate((-10.4, 10.4), (3.2, 55.3), (7.2, 7.9), "steel_grey", tint=(0.6, 0.68, 0.5), gain=0.75, span=40)
+    swung = [q.moved(turn("y", -105), (-10.6, 0, 8.6), (0.3, 0, 0.8)) for q in (door, back.shape())]
+    return {"A": s, "B": rest + [b.shape()] + swung}
+
+
+def fridge():
+    s = scan("fridge", (-16, 16), (0, 72), (-14, 14))
+    door, rest = s.block(x=(-15, 15), y=(5, 47.5), z=(9.5, None))
+    b = inside((-14, 14), (5.5, 47), (-11, 10.5), "enamel_white", back="food_shelf", gain=0.75)
+    back = plate((-14.8, 14.8), (5.2, 47.3), (9.2, 10.2), "enamel_white", gain=0.85, span=50)
+    for y in (12, 24, 35):
+        back.box((-12, 12), (y, y + 4.5), (6.4, 9.3), "enamel_white", gain=0.7, span=50)
+    back.tube((-6, 25, 7.8), (-6, 33.5, 7.8), 1.3, (46, 96, 52), sides=8).tube((3, 36, 7.8), (3, 41, 7.8), 1.4, (170, 48, 36), sides=8)
+    swung = [q.moved(turn("y", -100), (-15, 0, 11), (0.6, 0, 0.6)) for q in (door, back.shape())]
+    return {"A": s, "B": rest + [b.shape()] + swung}
+
+
+def supply_box():
+    s = scan("supply_box", (-20, 20), (0, 20), (-12, 12), 0)
+    lid, rest = s.block(y=(14.5, None))
+    b = inside((-18.3, 18.3), (11.5, 15), (-10.3, 10.3), "steel_grey", floor="box_rations", openside="y+", gain=0.4)
+    for x, y in (((-19, 19), (-11, -10.2)), ((-19, 19), (10.2, 11))):
+        b.box(x, (13.5, 14.7), y, "steel_grey", tint=(0.6, 0.66, 0.42), span=40)
+    for x in ((-19, -18.2), (18.2, 19)):
+        b.box(x, (13.5, 14.7), (-10.2, 10.2), "steel_grey", tint=(0.6, 0.66, 0.42), span=40)
+    under = inside((-18.3, 18.3), (14.6, 18.6), (-10.3, 10.3), "steel_grey", openside="y-", gain=0.45)
+    up = [q.moved(turn("x", -98), (0, 14.5, -12), (0, -1.2, 0.2)) for q in (lid, under.shape())]
+    return {"A": s, "B": rest + [b.shape()] + up}
+
+
+def desk():
+    s = scan("desk", (-24, 24), (0, 35), (-13, 13))
+    x, y, z = (-22.8, -9.6), (21.5, 27), 9
+    drawer, rest = s.block(x=x, y=y, z=(z, None))
+    hole = inside((x[0], x[1]), y, (-4, z + 2.5), "steel_grey", gain=0.2)
+    box = plate((x[0] + 0.6, x[1] - 0.6), (y[0] + 0.2, y[1] - 1), (z - 11, z + 1), "steel_grey", tint=(0.8, 0.9, 0.78), gain=0.8, span=30,
+                top="drawer_inside")
+    out = [q.moved(by=(0, 0, 8.5)) for q in (drawer, box.shape())]
+    return {"A": s, "B": rest + [hole.shape()] + out}
+
+
+def trash_can():
+    s = scan("trash_can", (-12, 12), (0, 42), (-12, 12))
+    x, y, z = (-8, 8), (30.5, 36.5), 8
+    flap, rest = s.block(x=x, y=y, z=(z, None))
+    hole = inside(x, y, (-6, z + 3), "steel_black", gain=0.35).shape()
+    slab = plate((x[0] + 0.2, x[1] - 0.2), (y[0] + 0.2, y[1] - 0.2), (z + 1.5, z + 2.4), "steel_grey", tint=(0.5, 0.56, 0.62), span=30).shape()
+    if not len(flap.f):
+        flap = slab
+    frames = {"A": s}
+    for f, a in zip("BCDEF", (20, 45, 70, 55, 62)):        # pushed in, it swings, rests half open
+        frames[f] = rest + [hole] + [q.moved(turn("x", a), (0, y[1] - 0.3, z + 2)) for q in (flap, slab)]
+    return frames
+
+
+def toilet():
+    s = scan("toilet", (-9, 9), (0, 32), (-15, 12))
+    lid, rest = s.block(y=(29, None), z=(None, -4))
+    top = np.concatenate([q.v[np.unique(q.f)] for q in rest])
+    top = top[(top[:, 1] > 26) & (top[:, 2] < -4)]
+    (x0, _, z0), (x1, _, z1) = top.min(0) + 1.0, top.max(0) - 1.0
+    z1 -= 1.6
+    water = inside((x0, x1), (27.4, 29.2), (z0, z1), "enamel_white", floor=None, openside="y+", gain=0.6)
+    water.quad((x0, 27.6, z0), (x1, 27.6, z0), (x0, 27.6, z1), (52, 56, 38))
+    for a, b in (((x0 - 1, x1 + 1), (z0 - 1, z0)), ((x0 - 1, x1 + 1), (z1, z1 + 1))):
+        water.box(a, (28.3, 29.2), b, "enamel_white", span=30)
+    for a in ((x0 - 1, x0), (x1, x1 + 1)):
+        water.box(a, (28.3, 29.2), (z0, z1), "enamel_white", span=30)
+    return {"A": s, "B": rest + [water.shape()]}
+
+
+def computer():
+    s = scan("computer", (-14, 14), (0, 47), (-12, 12))
+    lit = s.copy()
+    v = s.v
+    top = v[v[:, 1] > 34]
+    front = np.percentile(top[:, 2], 90) - 4
+    cx = (top[:, 0].min() + top[:, 0].max()) / 2
+    screen(lit, (cx - 8, cx + 8), (31, 45), front)
+    return {"A": lit, "B": s}
+
+
+def janitor_cart():
+    return {"A": scan("janitor_cart", (-20, 20), (0, 48), (-11, 11)), "B": scan("janitor_cart_empty", (-20, 20), (0, 42), (-11, 11))}
+
+
+def janitor_shelf():
+    return {"A": scan("janitor_shelf", (-20, 20), (0, 72), (0, 16)), "B": scan("janitor_rack", (-20, 20), (0, 72), (0, 16))}
+
+
+# ---------------------------------------------------------------- furniture
+
+def microwave():
+    s = scan("microwave", (-11, 11), (0, 12), (-7, 7.6), 0)
+    m = on(s, "z+", lambda p: (p[..., 0] > -8.3) & (p[..., 0] < 3.2) & (p[..., 1] > 2.2) & (p[..., 1] < 9.6) & (p[..., 2] > 2))
+    s.colour[m] = np.minimum(s.colour[m], 30) + np.random.default_rng(2).normal(0, 2.5, (m.sum(), 1))      # its window
+    on_ = s.copy()
+    m = on(on_, "z+", lambda p: (p[..., 0] > -8.2) & (p[..., 0] < 3.2) & (p[..., 1] > 2.4) & (p[..., 1] < 9.8))
+    p = on_.point[m]
+    edge = np.clip(np.minimum(np.minimum(p[:, 0] + 8.2, 3.2 - p[:, 0]), np.minimum(p[:, 1] - 2.4, 9.8 - p[:, 1])) / 1.0, 0, 1)
+    mesh = 0.8 + 0.2 * ((np.floor(p[:, 0] / 0.38) + np.floor(p[:, 1] / 0.38)) % 2)
+    food = np.exp(-(((p[:, 0] + 2.5) / 3) ** 2 + ((p[:, 1] - 4) / 1.4) ** 2))
+    paint(on_, m, (0, 0, 0), 0.0)
+    on_.colour[m] = np.stack([255 * mesh, 190 * mesh, 92 * mesh], -1) * (1 - 0.55 * food)[:, None] * edge[:, None] + on_.colour[m] * (1 - edge[:, None])
+    on_.glow[m] = edge
+    m = on(on_, "z+", lambda p: (p[..., 0] > 5.3) & (p[..., 0] < 9.8) & (p[..., 1] > 8.4) & (p[..., 1] < 10.4))
+    p = on_.point[m][:, :2] - (7.55, 9.4)
+    paint(on_, m, (6, 18, 8), 0.8)
+    paint(on_, m, (90, 255, 130), np.clip((0.32 - far(p, strokes("130", 1.5, gap=2))) * 4, 0, 1), 1)
+    return {"A": s, "B": on_}
+
+
+def on_its_side(s, back=True):
+    """Tipped over: lying on its back (or side), lowest point on the floor."""
+    q = s.moved(turn("x", -90) if back else turn("z", 90))
+    v = q.v[np.unique(q.f)]
+    lo, hi = v.min(0), v.max(0)
+    return q.moved(by=(-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2))
+
+
+def kitchen_chair():
+    s = scan("kitchen_chair", (-8, 8), (0, 32), (-8, 8))
+    return {"A": s, "B": on_its_side(s).moved(by=(0, 0, -8))}
+
+
+def office_chair():
+    s = scan("office_chair", (-11, 11), (0, 38), (-11, 11))
+    return {"A": s, "B": on_its_side(s, False).moved(turn("y", 90))}
+
+
+def lobby_chair():
+    """One seat of a row: A armrest on the left only, B on both sides, C / D the same with a torn, bloody cushion."""
+    s = scan("lobby_chair", (-12.6, 12.6), (0, 34), (-12, 12))
+    both = [s]
+    v = s.v
+    arm = v[(v[:, 0] > 8.8) & (v[:, 1] > 15)]
+    lone = s.without(x=(9.6, None), y=(min(15, arm[:, 1].min() + 1) if len(arm) else 15, None))
+    torn = s.copy()
+    blot(torn, (1, 26, -6), 6, (44, 10, 9), 0.8, 3)
+    blot(torn, (-3, 15, 3), 3.2, (196, 178, 120), 0.95, 5)
+    blot(torn, (4, 15, -1), 2.4, (196, 178, 120), 0.95, 6)
+    blot(torn, (2, 14, 5), 5, (40, 10, 9), 0.7, 7)
+    same = lambda parts: [_with_skin(q, torn) for q in parts]
+    return {"A": lone, "B": both, "C": same(lone), "D": [torn]}
+
+
+def _with_skin(part, s):
+    q = part.moved()
+    for a in ("colour", "glow", "rough"):
+        setattr(q, a, getattr(s, a))
+    return q
+
+
+def potted_plant():
+    a = scan("potted_plant", (-16, 16), (0, 56), (-15, 15))
+    d = scan("potted_dead", (-16, 16), (0, 48), (-16, 16))
+    v = a.v
+    pot = v[v[:, 1] < 12]
+    r = (pot[:, 0].max() - pot[:, 0].min()) / 2
+    fallen = a.moved(turn("z", -86)).moved(by=(0, r, 0))
+    low = fallen.v[np.unique(fallen.f)]
+    fallen = fallen.moved(scale=(1, 18 / max(np.percentile(low[:, 1], 99.5), 18), 1)).moved(by=(-6, 0, 0))
+    dirt = Build()
+    rng = np.random.default_rng(4)
+    for _ in range(16):
+        x, z, w = rng.uniform(10, 24), rng.normal(0, 6), rng.uniform(0.8, 2.4)
+        dirt.box((x - w, x + w), (0, w * 0.6), (z - w, z + w), (58, 40, 28))
+    return {"A": a, "B": d, "C": [fallen, dirt.shape(colours=12)]}
+
+
+def sink():
+    s = scan("sink", (-10, 10), (0, 36), (-9, 9))
+    broken = s.copy()
+    blot(broken, (4, 29, 8), 3, (40, 36, 32), 0.85, 2)
+    m = broken.used
+    from props3d import cracks
+    c = cracks(broken, 2, 11)
+    del m
+    return {"A": s, "B": c}
+
+
+def crafting_table():
+    s = scan("crafting_table", (-24, 24), (0, 58), (-14, 16))
+    arrow = Build()
+    y = 0.5
+    arrow.box((-3, 3), (0, y), (19, 28), (235, 205, 70), glow=1.0)
+    for k in range(5):
+        w = 7.5 - k * 1.5
+        arrow.box((-w, w), (0, y), (28 + k * 1.5, 29.5 + k * 1.5), (235, 205, 70), glow=1.0)
+    out = {"A": s}
+    ghosts = {}
+    for f, c in (("A", (90, 235, 120)), ("B", (240, 80, 70))):
+        g = s.copy()
+        lum = (g.colour @ (0.3, 0.59, 0.11) / 255)[..., None]
+        g.colour = np.clip(np.array(c) * (0.35 + 0.95 * lum), 0, 255)
+        g.glow = np.where(g.used, 1.0, 0)
+        ghosts[f] = [g, arrow.shape(colours=4)]
+    out["ghosts"] = ghosts
+    return out
+
+
+def crafting_bench():
+    d = crafting_table()
+    return {"A": d["A"]}
+
+
+def crafting_ghost():
+    return crafting_table()["ghosts"]
+
+
+def crafting_kit():
+    return {"A": crafting_table()["A"].moved(scale=0.5)}
+
+
+# ---------------------------------------------------------------- free-standing machines
+
+def water_tank():
+    s = scan("water_tank", (-18, 18), (0, 44), (-18, 18), 180)
+    return {"A": s, "B": s}
+
+
+def exit_switch():
+    s = scan("exit_switch", (-12, 12), (0, 50), (-10, 10), 270)
+    top = s.v[:, 1].max()
+
+    def lamp(c, glow):
+        o = s.copy()
+        m = o.used & (o.point[..., 1] > top - 6.5)
+        lum = (o.colour[m] @ (0.3, 0.59, 0.11) / 255)[:, None]
+        o.colour[m] = np.clip(np.array(c) * (0.5 + 1.2 * lum), 0, 255)
+        o.glow[m] = glow
+        return o
+    return {"A": lamp((46, 14, 12), 0), "B": lamp((96, 18, 14), 0), "C": lamp((255, 60, 40), 1), "D": lamp((70, 255, 110), 1)}
+
+
+def generator():
+    return {"A": scan("generator", (-26, 26), (0, 60), (-48, 48), colours=96)}
+
+
+def desk_monitor():
+    """Its screen faces the model's back: the staff side of the counter."""
+    s = scan("desk_monitor", (-11.5, 11.5), (0, 21), (-5.5, 5.5)).moved(turn("y", 180))
+    m = on(s, "z+", lambda p: p[..., 1] > 1e9)
+    del m
+    # texel normals are the unturned ones: the screen looks along z+ in them
+    q = on(s, "z+", lambda p: (p[..., 1] > 6.5) & (p[..., 1] < 19.6) & (np.abs(p[..., 0]) < 9.4))
+    q &= s.colour.max(-1) < 90
+    p = s.point[q]
+    shade = 0.55 + 0.45 * np.clip((p[:, 1] - 6) / 13, 0, 1)
+    s.colour[q] = np.stack([22 * shade, 44 * shade, 84 * shade], -1)
+    s.glow[q] = 0.55
+    box = (np.abs(p[:, 0]) < 5) & (np.abs(p[:, 1] - 13.5) < 2.4)
+    paint(s, q, (150, 190, 235), (box & ((np.abs(np.abs(p[:, 0]) - 4.7) < 0.35) | (np.abs(np.abs(p[:, 1] - 13.5) - 2.1) < 0.3) | ((np.abs(p[:, 1] - 13.4) < 0.3) & (p[:, 0] < 1) & (p[:, 0] > -3.6)))) * 0.9, 1)
+    return {"A": s}
+
+
+def barricade():
+    return {"A": scan("barricade", (-32, 32), (0, 40), (-7, 7))}
+
+
+# ---------------------------------------------------------------- the canyon
+
+ROCK = (0.62, 0.94, 0.92, 0.88)     # the cliffs' brown (gen_textures.py SVROCKW): less red than drawn
+
+
+def boulders():
+    # a little sunk into the sand, so none stands on a tip
+    box = {"a": ((-33, 34), (-5, 40), (-26, 28)), "b": ((-24, 25), (-9, 28), (-24, 24)), "c": ((-44, 44), (-4, 44), (-31, 33)),
+           "d": ((-18, 19), (-6, 21), (-16, 17)), "e": ((-33, 34), (-5, 112), (-28, 29)), "f": ((-27, 27), (-5, 97), (-23, 23))}
+    return {k.upper(): scan("boulder_" + k, *b, tint=(0.4, 0.97, 0.92, 0.84) if k in "ef" else ROCK) for k, b in box.items()}
+
+
+def rocks():
+    box = {"a": ((-18, 20), (0, 6.5), (-19, 20)), "b": ((-17, 18), (0, 6), (-18, 16)), "c": ((-15, 18), (0, 7), (-17, 19)), "d": ((-19, 20), (0, 6), (-20, 18))}
+    return {k.upper(): scan("rocks_" + k, *b, tint=(0.35, 1.06, 0.99, 0.88)) for k, b in box.items()}
+
+
+def bush():
+    box = {"a": ((-22, 22), (0, 28), (-20, 20)), "b": ((-17, 17), (0, 19), (-16, 16)), "c": ((-20, 20), (0, 21), (-17, 17))}
+    return {k.upper(): scan("bush_" + k, *b) for k, b in box.items()}
+
+
+def work_lamp():
+    s = scan("work_lamp", (-10, 10), (0, 50), (-9, 9), 0)
+    m = on(s, "z+", lambda p: p[..., 1] > 33)
+    m &= s.colour.min(-1) > 120
+    s.colour[m] = np.clip(s.colour[m] * 0.4 + np.array((255, 246, 220)) * 0.6, 0, 255)
+    s.glow[m] = 1
+    return {"A": s}
+
+
+def scrub_grass():
+    """Cut-out pictures on three crossed cards."""
+    out = {}
+    for f, (w, h) in zip("ABCD", ((26, 18), (32, 18), (28, 13), (25, 20))):
+        px = picture(os.path.join(CUTS, "grass_%s.png" % f.lower())).astype(float)
+        a = px[..., 3] > 128
+        ys, xs = np.nonzero(a)
+        px = px[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        from gen_textures import resize
+        tw, th = round(w * DENSITY), round(h * DENSITY)
+        al = np.repeat(px[..., 3:] / 255, 3, -1)
+        cov = resize(al, tw, th)[..., 0]
+        col = resize(px[..., :3] * al, tw, th) / np.maximum(cov, 1e-3)[..., None]
+        b = Build()
+        for k in range(3):
+            c, s = np.cos(k * np.pi / 3 + 0.3), np.sin(k * np.pi / 3 + 0.3)
+            for side in (1, -1):
+                l, r = np.array((-c * w / 2 * side, h, -s * w / 2 * side)), np.array((c * w / 2 * side, h, s * w / 2 * side))
+                b.quad(l, r, l - (0, h, 0), (128, 118, 80))
+        sh = b.shape(colours=0)
+        for i, p in enumerate(b.patches):
+            ys, xs = np.nonzero(sh.face == i)
+            sl = slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)
+            flip = (i % 2 == 1) ^ (i // 2 == 1)
+            hh, ww = min(th, sl[0].stop - sl[0].start), min(tw, sl[1].stop - sl[1].start)
+            C, A = (col[:, ::-1], cov[:, ::-1]) if flip else (col, cov)
+            sh.colour[ys.min():ys.min() + hh, xs.min():xs.min() + ww] = np.clip(C[:hh, :ww] * 0.95, 0, 255)
+            cut = np.ones((sl[0].stop - sl[0].start, sl[1].stop - sl[1].start), bool)
+            cut[:hh, :ww] = A[:hh, :ww] < 0.4
+            sh.cut[sl] = cut
+        out[f] = sh
+    return out
+
+
+def truck():
+    """A canvas torn, B only its hoops left, C lying on its side. The front half comes from a picture of the front, the rear
+    half from one of the rear; a flat bed for the supply box (SurvMilitaryTruck.BED_TOP) goes in between."""
+    out = {}
+    join = 14
+    for f, name, front, rear, tint in (("A", "truck", 270, 0, None), ("B", "truck_bare", 0, 270, (0.75, 1.1, 1.08, 1.1))):
+        x, y, z = (-40, 40), (0, 94), (-111, 111)
+        fore = scan(name, x, y, z, front, colours=96)
+        aft = scan(name + "_back", x, y, z, rear, colours=96, tint=tint)
+        a, b = fore.cut_by((0, 0, 1), join)[0], aft.cut_by((0, 0, -1), -join)[0]
+        out[f] = [a, b]
+    side = [q.moved(turn("z", 90)) for q in out["A"]]
+    v = np.concatenate([q.v[np.unique(q.f)] for q in side])
+    lo, hi = v.min(0), v.max(0)
+    out["C"] = [q.moved(by=(-(lo[0] + hi[0]) / 2, -lo[1], 0)) for q in side]
+    for f in "AB":
+        bed = Build()
+        bed.box((-33, 33), (25, 28.3), (-104, 34), "steel_rust", tint=(0.3, 0.34, 0.27), span=60)
+        out[f].append(bed.shape())
+    return out
+
+
+# name: (sprite prefix, builder, {intact frame: its first cracked copy})
+SCANNED = {
+    "crate": ("SVCR", crate, {"A": "C", "B": "F"}), "locker": ("SVLK", locker, {"A": "C", "B": "F"}), "fridge": ("SVFR", fridge, {"A": "C", "B": "F"}),
+    "supply_box": ("SVMB", supply_box, {"A": "C", "B": "F"}), "desk": ("SVDK", desk, {"A": "C", "B": "F"}),
+    "trash_can": ("SVTC", trash_can, {"A": "G", "F": "J"}), "toilet": ("SVTO", toilet, {"A": "C", "B": "F"}),
+    "computer": ("SVPC", computer, {"A": "C", "B": "F"}), "janitor_cart": ("SVJC", janitor_cart, {"A": "C", "B": "F"}),
+    "janitor_shelf": ("SVJS", janitor_shelf, {"A": "C", "B": "F"}), "microwave": ("SVMW", microwave, {"A": "C", "B": "F"}),
+    "kitchen_chair": ("SVKC", kitchen_chair, {"A": "C", "B": "F"}), "office_chair": ("SVOC", office_chair, {"A": "C", "B": "F"}),
+    "lobby_chair": ("SVLC", lobby_chair, {"A": "E", "B": "H", "C": "K", "D": "N"}),
+    "potted_plant": ("SVPL", potted_plant, {"A": "D", "B": "G", "C": "J"}), "sink": ("SVSK", sink, {}),
+    "break_table": ("SVBT", single("break_table", (-24, 24), (0, 34), (-24, 24), tint=(0.72, 0.95, 0.95, 0.95)), {"A": "B"}),
+    "coffee_table": ("SVCF", single("coffee_table", (-24, 24), (0, 18), (-14, 14)), {"A": "B"}),
+    "crafting_table": ("SVCT", crafting_bench, {"A": "B"}), "crafting_ghost": ("SVCG", crafting_ghost, {}), "crafting_kit": ("SVCI", crafting_kit, {}),
+    "desk_monitor": ("SVMN", desk_monitor, {"A": "B"}), "mop_bucket": ("SVMP", single("mop_bucket", (-10, 10), (0, 60), (-9, 9)), {"A": "B"}),
+    "wet_floor_sign": ("SVWF", single("wet_floor_sign", (-7, 7), (0, 26), (-6, 6)), {"A": "B"}),
+    "generator": ("SVGN", generator, {}), "water_tank": ("SVWT", water_tank, {}), "exit_switch": ("SVXS", exit_switch, {}),
+    "barricade": ("SVBR", barricade, {}), "military_truck": ("SVTK", truck, {}),
+    "boulder": ("SVBO", boulders, {}), "rocks": ("SVRK", rocks, {}), "bush": ("SVBU", bush, {}), "scrub_grass": ("SVGR", scrub_grass, {}),
+    "dead_tree": ("SVDT", single("dead_tree", (-30, 30), (0, 88), (-26, 26), tint=(0.7, 0.8, 0.78, 0.76)), {}),
+    "barrel": ("SVDR", single("barrel", (-10, 10), (0, 29), (-10, 10)), {}), "work_lamp": ("SVWL", work_lamp, {}),
+    # pickups
+    "bandage": ("SVBD", single("bandage", (-5.5, 5.5), (0, 6), (-5, 5)), {}),
+    "barricade_kit": ("SVBK", single("barricade_kit", (-12, 12), (0, 6), (-6, 6)), {}),
+    "chemicals": ("SVCH", single("chemicals", (-5.5, 5.5), (0, 17), (-4, 4)), {}),
+    "cloth": ("SVCL", single("cloth", (-8, 8), (0, 5), (-6, 6)), {}),
+    "metal_cogs": ("SVCO", single("metal_cogs", (-6.5, 6.5), (0, 11), (-4, 4)), {}),
+    "clean_water": ("SVCW", single("clean_water", (-4, 4), (0, 19), (-4, 4)), {}),
+    "dirty_water": ("SVDW", single("dirty_water", (-4, 4), (0, 19), (-4, 4)), {}),
+    "electronic_scrap": ("SVEC", single("electronic_scrap", (-7, 7), (0, 3.5), (-5.5, 5.5)), {}),
+    "fiber_scrap": ("SVFB", single("fiber_scrap", (-9, 9), (0, 4.5), (-6, 6)), {}),
+    "canned_food": ("SVFD", single("canned_food", (-5, 5), (0, 12.5), (-5, 5)), {}),
+    "broken_glass": ("SVGL", single("broken_glass", (-7, 7), (0, 4), (-5, 5)), {}),
+    "cooked_meat": ("SVKM", single("cooked_meat", (-8, 8), (0, 4), (-6, 6)), {}),
+    "raw_meat": ("SVRM", single("raw_meat", (-8, 8), (0, 4), (-6, 6)), {}),
+    "medkit": ("SVMK", single("medkit", (-9.5, 9.5), (0, 13), (-5.5, 5.5)), {}),
+    "metal_tubing": ("SVMT", single("metal_tubing", (-8, 8), (0, 6.5), (-5, 5)), {}),
+    "plastic_scrap": ("SVPT", single("plastic_scrap", (-7, 7), (0, 4), (-5, 5)), {}),
+    "scrap_metal": ("SVSC", single("scrap_metal", (-9, 9), (0, 5.5), (-6, 6)), {}),
+    "switch_part": ("SVSP", single("switch_part", (-6, 6), (0, 14), (-5, 5)), {}),
+    "wood_planks": ("SVWD", single("wood_planks", (-11, 11), (0, 5), (-5, 5)), {}),
+    "wiring": ("SVWR", single("wiring", (-8, 8), (0, 4), (-8, 8)), {}),
+    "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),
+}

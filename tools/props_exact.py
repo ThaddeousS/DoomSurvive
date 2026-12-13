@@ -1,0 +1,473 @@
+"""The models that have to fit the maps or the next segment exactly: doors, counters, stalls, signs, vents, pipes, the fence.
+Boxes, tubes and plates (props3d.Build) covered with the surfaces tools/gen_textures.py draws. tools/make_props.py builds
+them. A function returns {frame letter: shape}.
+"""
+import math
+
+import numpy as np
+
+from props3d import Build
+from props_draw import ARROW, blot, far, holes, net, on, paint, rust, turn, write_text
+
+
+# ---------------------------------------------------------------- doors
+
+def blast_door():
+    b = Build()
+    b.box((-64, 64), (0, 128), (48, 64), "steel_grey", front="blast_door", back="blast_door", span=64)
+    return {"A": b.shape()}
+
+
+def swing_door():
+    out = {}
+    for f, front, edge in (("A", "wood_door", "wood_dark"), ("B", "steel_door", "steel_grey")):
+        b = Build()
+        b.box((-0.5, 61.5), (0, 94), (-2.5, 2.5), edge, front=front, back=(front, {"flip": True}))
+        for z in (-1, 1):                                  # handles / push plates standing proud
+            if f == "B":
+                b.tube((56.5, 46, z * 2.4), (56.5, 46, z * 5), 0.8, "steel_brushed", sides=6)
+                b.box((49.5, 57.5), (45.2, 46.8), (min(z * 4.2, z * 5.4), max(z * 4.2, z * 5.4)), "steel_brushed")
+            else:
+                b.box((54, 59.5), (38, 56), (min(z * 2.4, z * 2.9), max(z * 2.4, z * 2.9)), "steel_brushed", span=30)
+        out[f] = b.shape()
+    return out
+
+
+def elevator_door():
+    def make(gap, notice=False, pried=False, lit=False):
+        b = Build()
+        b.seed = 7
+        for x in ((-32, -28), (28, 32)):
+            b.box(x, (0, 112), (0, 4), "steel_brushed", span=70)
+        b.box((-28, 28), (96, 112), (0, 4), "steel_brushed", span=70)
+        b.box((-28, 28), (0, 1), (0, 4), "steel_rust" if pried else "steel_brushed")
+        w = 28 - gap                                       # what still shows of a leaf: the rest is in the wall
+        if w > 0:
+            b.quad((-28, 96, 2), (-gap, 96, 2), (-28, 1, 2), "elevator_leaf", part=(1 - w / 28, 0, 1, 1), gain=0.95)
+            b.quad((gap, 96, 2), (28, 96, 2), (gap, 1, 2), "elevator_leaf", part=(0, 0, w / 28, 1), gain=0.95)
+            b.quad((-gap, 96, 2), (-gap, 96, 0.4), (-gap, 1, 2), "steel_black")
+            b.quad((gap, 96, 0.4), (gap, 96, 2), (gap, 1, 0.4), "steel_black")
+        if pried:
+            b.quad((-gap, 96, 0.3), (gap, 96, 0.3), (-gap, 1, 0.3), (7, 7, 8))
+        b.box((-7, 7), (99.5, 109), (3.6, 4.5), "steel_black", front="glass_dark")
+        if notice:
+            b.box((6, 18), (56, 72), (2.1, 2.5), (214, 208, 190))
+        s = b.shape()
+        for i, flip in ((-1, 1), (1, -1)):                 # direction arrows
+            m = on(s, "z+", lambda p: (p[..., 2] > 3.9) & (p[..., 1] > 98))
+            p = s.point[m]
+            a = np.clip((0.8 - far(np.stack([p[:, 0] - i * 16, (p[:, 1] - 104) * flip + 1.6], -1), ARROW)) * 3, 0, 1)
+            up = lit and i < 0
+            paint(s, m, (70, 235, 110) if up else (34, 36, 38), a, 1 if up else None)
+        if lit:
+            write_text(s, "z+", "1", (0, 104.2), 6, (255, 170, 50), 0.65, worn=0, glow=1, limit=lambda p: p[..., 2] > 4.3)
+        if notice:
+            m = on(s, "z+", lambda p: abs(p[..., 2] - 2.5) < 0.1)
+            p = s.point[m]
+            line = (np.abs((p[:, 1] * 0.5) % 1 - 0.5) < 0.2) & (p[:, 1] < 65) & (p[:, 1] > 58) & (np.abs(p[:, 0] - 12) < 4.5 - (p[:, 1] < 60) * 2)
+            paint(s, m, (70, 66, 60), line * 0.8)
+            paint(s, m, (150, 30, 24), ((np.abs(p[:, 1] - 68.5) < 1.6) & (np.abs(p[:, 0] - 12) < 4.5)) * 0.85)
+        if pried:
+            for k, (y, r) in enumerate(((58, 6), (47, 8), (36, 5), (70, 3), (28, 3))):
+                blot(s, (gap + 3, y, 2), r, (92, 10, 8), 0.85, k, "z+")
+        return holes(s, 4, "z+", (-26, 26), (20, 80), 3 + notice)
+    out = {"A": make(0.25), "B": make(0.25, notice=True), "C": make(5.5, pried=True), "I": make(28, lit=True)}
+    for f, g in zip("DEFGH", (4, 10, 16, 21, 25.5)):
+        out[f] = make(g, lit=True)
+    return out
+
+
+def elevator_panel():
+    b = Build()
+    b.box((-5, 5), (0, 18), (0, 1.6), "steel_brushed", span=30)
+    for y in (5.2, 12.8):
+        b.box((-2.6, 2.6), (y - 2.6, y + 2.6), (1.5, 2.0), "steel_black")
+        b.box((-1.8, 1.8), (y - 1.8, y + 1.8), (1.9, 2.5), (84, 86, 84))
+    s = b.shape()
+    for y, flip in ((5.2, -1), (12.8, 1)):
+        m = on(s, "z+", lambda p: p[..., 2] > 2.2)
+        p = s.point[m]
+        paint(s, m, (20, 21, 22), np.clip((0.9 - far(np.stack([p[:, 0], (p[:, 1] - y) * flip + 0.7], -1) * 2.6, ARROW)) * 3, 0, 1))
+    return {"A": s}
+
+
+def elevator_buttons():
+    b = Build(density=5)                                   # small lettering, seen from close by
+    b.box((-7, 7), (0, 40), (0, 1.5), "steel_brushed", span=40)
+    b.box((-4.6, 4.6), (31.5, 37.5), (1.4, 2.0), "steel_black", front="glass_dark")
+    floors = [("10", 3, 27), ("9", -3, 27), ("8", 3, 22.4), ("7", -3, 22.4), ("6", 3, 17.8), ("5", -3, 17.8), ("4", 3, 13.2), ("3", -3, 13.2),
+              ("2", 3, 8.6), ("1", -3, 8.6), ("B1", -3, 4)]
+    for _, x, y in floors:
+        b.box((x - 1.9, x + 1.9), (y - 1.9, y + 1.9), (1.4, 2.0), (38, 40, 42))
+    s = b.shape()
+    write_text(s, "z+", "1", (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
+    for name, x, y in floors:
+        c = (235, 235, 225) if name in ("B1", "2") else (255, 176, 60) if name == "1" else (220, 40, 30)
+        box = lambda p, x=x, y=y: (p[..., 2] > 1.9) & (np.abs(p[..., 0] - x) < 2) & (np.abs(p[..., 1] - y) < 2)
+        m = on(s, "z+", box)
+        p = s.point[m]
+        ring = np.maximum(np.abs(p[:, 0] - x), np.abs(p[:, 1] - y))
+        paint(s, m, c, np.where(ring > 1.5, 0.85, 0.1), 0.9)
+        write_text(s, "z+", name, (x, y), 2.0, c, 0.2, worn=0, glow=1, limit=box, wide=0.6 if len(name) > 1 else 1, gap=1.4)
+    return {"A": s}
+
+
+# ---------------------------------------------------------------- the reception and kitchen runs
+
+def reception_base(b, ends=""):
+    x0, x1 = (-13 if "l" in ends else -16), (13 if "r" in ends else 16)
+    b.box((x0, x1), (0, 4), (4, 12), "steel_black")
+    b.box((x0, x1), (4, 41), (4, 13), "wood_dark", front=("wood_slats", {"part": ((x0 + 16) / 32, 0, (x1 + 16) / 32, 0.95)}))
+    b.box((x0, x1), (25, 27.4), (12.9, 13.8), "steel_brushed", span=40)
+    b.box((x0, x1), (41, 45), (2, 14), "stone_cream", span=36)
+    b.box((x0, x1), (28, 31), (-14, 4), "wood_dark", span=36)
+    if "l" in ends:
+        b.box((-16, -13), (0, 45), (-14, 14), "wood_slats", span=32)
+    if "r" in ends:
+        b.box((13, 16), (0, 45), (-14, 14), "wood_slats", span=32)
+    return b
+
+
+def reception_counter():
+    out = {}
+    for f, ends, seed in (("A", "", 2), ("B", "l", 3), ("C", "r", 4)):
+        s = reception_base(Build(), ends).shape(seed=seed)
+        holes(s, 4, "z+", (-12, 12), (8, 38), seed, 0.6)
+        if f != "C":
+            blot(s, (-8 if f == "A" else 4, 16, 13), 6, (22, 17, 13), 0.9, seed, "z+")
+        out[f] = s
+    return out
+
+
+def reception_drawers():
+    def make(opened):
+        b = reception_base(Build())
+        b.box((-11, 11), (2, 28), (-12, 3), "steel_grey")
+        for k, y in enumerate((20, 12, 4)):
+            z = -19.5 if opened and k == 0 else -12.2
+            b.box((-10, 10), (y, y + 7), (z - 0.8, z), "steel_grey", span=30, gain=1.12)
+            b.box((-3, 3), (y + 3.2, y + 4.4), (z - 1.7, z - 0.7), "steel_brushed")
+            if opened and k == 0:
+                b.box((-9.6, 9.6), (y, y + 6.5), (z, -12), "steel_grey", top=("drawer_inside", {"gain": 0.8}))
+        return b.shape(seed=5)
+    return {"A": make(False), "B": make(True)}
+
+
+def kitchen_base(b, drawer=False, sink=False):
+    b.box((-16, 16), (0, 4), (-12, 10), "steel_black")
+    b.box((-16, 16), (4, 33), (-12, 10.6), "laminate_cream", front=((60, 54, 44), {}))
+    for i, x in enumerate(((-15.6, -0.4), (0.4, 15.6))):
+        z = 18 if drawer and i == 0 else 11.6
+        mid = (x[0] + x[1]) / 2
+        b.box(x, (25.8, 32.4), (z - 1, z), "laminate_cream", span=26)
+        b.box((mid - 2.5, mid + 2.5), (28.7, 29.6), (z, z + 0.9), "steel_brushed")
+        if drawer and i == 0:
+            b.box((x[0] + 0.6, x[1] - 0.6), (26.2, 31.6), (10, z - 0.9), "wood_inside", top="drawer_inside")
+        b.box(x, (4.6, 25), (10.6, 11.6), "laminate_cream", span=26)
+        hx = x[1] - 2 if i == 0 else x[0] + 2
+        b.box((hx - 0.5, hx + 0.5), (16, 22), (11.6, 12.5), "steel_brushed")
+    if not sink:
+        b.box((-16, 16), (33, 36), (-12, 12), "granite_black", span=30)
+        return b
+    x0, x1, z0, z1, y = -10, 10, -5, 7, 28.5
+    for x, z in (((-16, 16), (7, 12)), ((-16, 16), (-12, -5)), ((-16, -10), (-5, 7)), ((10, 16), (-5, 7))):
+        b.box(x, (33, 36), z, "granite_black", span=30)
+    b.quad((x0, y, z0), (x1, y, z0), (x0, y, z1), "steel_brushed", gain=0.75)
+    b.quad((x0, 36.4, z0), (x1, 36.4, z0), (x0, y, z0), "steel_brushed", gain=0.8)
+    b.quad((x1, 36.4, z1), (x0, 36.4, z1), (x1, y, z1), "steel_brushed", gain=0.6)
+    b.quad((x0, 36.4, z1), (x0, 36.4, z0), (x0, y, z1), "steel_brushed", gain=0.7)
+    b.quad((x1, 36.4, z0), (x1, 36.4, z1), (x1, y, z0), "steel_brushed", gain=0.7)
+    for xs, zs in (((x0 - 1, x1 + 1), (z1, z1 + 1)), ((x0 - 1, x1 + 1), (z0 - 1, z0)), ((x0 - 1, x0), (z0, z1)), ((x1, x1 + 1), (z0, z1))):
+        b.box(xs, (36, 36.5), zs, "steel_brushed")
+    b.disc((0, 28.7, 1), (0, 1, 0), 1.6, (34, 24, 18), 8)
+    b.tube((0, 36, -8), (0, 44, -8), 0.9, "steel_brushed", sides=8)
+    b.tube((0, 43.6, -8.6), (0, 43.6, -1.5), 0.8, "steel_brushed", sides=8)
+    b.tube((0, 41.6, -2), (0, 44, -2), 0.8, "steel_brushed", sides=8)
+    for x, c in ((-4, (176, 40, 34)), (4, (46, 74, 160))):
+        b.tube((x, 36, -8), (x, 38, -8), 0.8, "steel_brushed", sides=8)
+        b.tube((x, 38, -8), (x, 39.2, -8), 1.3, c, sides=8)
+    return b
+
+
+def kitchen_counter():
+    a = kitchen_base(Build())
+    a.box((2, 12), (36, 37.2), (-9, -2), (206, 198, 178))      # a folded towel
+    a.box((2.4, 11.8), (37.1, 38.2), (-8.6, -2.2), (196, 188, 168))
+    return {"A": a.shape(seed=2), "B": kitchen_base(Build(), sink=True).shape(seed=3)}
+
+
+def kitchen_cabinet():
+    out, white = {}, (214, 208, 194)
+    for f, d in (("A", False), ("B", True)):
+        b = kitchen_base(Build(), drawer=d)
+        b.tube((-7, 36, -5), (-7, 42, -5), 2.9, white, sides=12)      # a mug
+        b.disc((-7, 42.05, -5), (0, 1, 0), 2.4, (44, 26, 16), 12)
+        b.box((-4.4, -2.8), (37.5, 38.5), (-5.4, -4.6), white).box((-3.6, -2.8), (37.5, 41), (-5.4, -4.6), white)
+        b.box((-4.4, -2.8), (40.2, 41.2), (-5.4, -4.6), white)
+        out[f] = b.shape(seed=4)
+    return out
+
+
+# ---------------------------------------------------------------- restrooms, signs
+
+def toilet_stall():
+    out = {}
+    for f in "ABC":
+        b = Build()
+        for x in ((-32, -30), (30, 32)):
+            b.box(x, (10, 70), (0, 62), "laminate_green", span=64)
+            for z in (4, 56):
+                b.box((x[0] - 0.2, x[1] + 0.2), (0, 10), (z - 0.8, z + 0.8), "steel_brushed", span=30)
+        for x in ((-32, -20), (20, 32)):
+            b.box(x, (6, 70), (62, 64), "laminate_green", span=64)
+            b.box(x, (0, 6), (61.8, 64.2), "steel_brushed", span=30)
+        b.box((-32, 32), (70, 72), (61, 64), "steel_brushed", span=50)
+        for y in (16, 60):
+            b.box((-20.4, -18), (y, y + 4), (61, 64.4), "steel_brushed", span=30)
+        if f == "A":
+            b.box((-18.6, 19.6), (10, 68), (62.2, 63.8), "laminate_green", span=64, gain=1.05)
+            b.box((14, 17), (37, 40), (63.6, 64.8), "steel_brushed", span=30)
+        if f == "B":
+            b.box((-19.6, -18), (10, 68), (24, 62), "laminate_green", span=64, gain=1.05)
+            b.box((-18.2, -17), (37, 40), (27, 30), "steel_brushed", span=30)
+        out[f] = holes(b.shape(seed=6), 3, "z+", (-31, 31), (20, 66), 4, 0.5)
+    return out
+
+
+def mirror():
+    out = {}
+    for f, skin in zip("ABC", ("mirror_dusty", "mirror_cracked", "mirror_shattered")):
+        b = Build()
+        b.box((-11, 11), (1, 29), (0, 1.4), "steel_grey", front=skin)
+        for x, y in (((-12, 12), (28.5, 30)), ((-12, 12), (0, 1.5)), ((-12, -10.5), (1.5, 28.5)), ((10.5, 12), (1.5, 28.5))):
+            b.box(x, y, (0, 2), "steel_brushed", span=30)
+        out[f] = b.shape()
+    return out
+
+
+def person(dress):
+    """A washroom figure's body, units round (0, 0)."""
+    body = [(0, 2.2, 0, -1), (-1.2, 2, 1.2, 2), (-1.2, 2, -2.2, -1), (1.2, 2, 2.2, -1), (-.8, -1, -.8, -6), (.8, -1, .8, -6)]
+    if dress:
+        body += [(0, 1, -2.2, -3), (0, 1, 2.2, -3), (-2, -3, 2, -3), (-1, -1.4, 1, -1.4)]
+    return body
+
+
+def sign():
+    out = {}
+    for f, w, text in (("A", 30.5, "RECEPTION"), ("B", 30.5, "ELEVATORS"), ("C", 30.5, "RESTROOMS"), ("D", 15.5, "MEN"), ("E", 21.5, "WOMEN"),
+                       ("F", 45.5, "EMPLOYEES ONLY"), ("G", 33.5, "MECHANICAL")):
+        b = Build()
+        b.box((-w + 1, w - 1), (1, 16), (0, 1.4), "sign_blue", span=60)
+        for x, y in (((-w, w), (15.6, 17)), ((-w, w), (0, 1.4)), ((-w, -w + 1.4), (1.4, 15.6)), ((w - 1.4, w), (1.4, 15.6))):
+            b.box(x, y, (0, 2), "steel_brushed", span=50)
+        s = b.shape(seed=ord(f))
+        plate, x = (lambda p: p[..., 2] < 1.6), 0
+        if f in "DE":
+            x = 4
+            m = on(s, "z+", plate)
+            p = s.point[m][:, :2] - (-w + 6.5, 8.6)
+            d = np.minimum(far(p, person(f == "E")) - 0.75, np.linalg.norm(p - (0, 4.4), axis=1) - 1.35)
+            paint(s, m, (226, 228, 226), np.clip(0.5 - d * s.d, 0, 1))
+        write_text(s, "z+", text, (x, 8.5), 6.6 if len(text) < 12 else 6.4, (226, 228, 226), 0.5, gap=1.7, wide=0.84, worn=0.22, limit=plate)
+        holes(s, 1 + ord(f) % 2, "z+", (-w + 4, w - 4), (3, 14), ord(f), 0.7)
+        out[f] = blot(s, (w * 0.8, 1, 1.4), 5, (20, 18, 16), 0.5, ord(f), "z+")
+    return out
+
+
+# ---------------------------------------------------------------- vents, pipes, lamps
+
+def vent_cover():
+    b = Build()
+    x, z = 24, (23, 26)
+    for xs, ys in (((-x, x), (28.5, 32)), ((-x, x), (0, 3.5)), ((-x, -x + 3.5), (3.5, 28.5)), ((x - 3.5, x), (3.5, 28.5))):
+        b.box(xs, ys, z, "steel_galvanised", span=50)
+    b.box((-1, 1), (3.5, 28.5), (23.6, 25.4), "steel_galvanised", span=50)
+    for i in range(7):                                     # slats
+        c = 5.6 + i * 3.45
+        b.quad((-20.5, c + 1.2, 23.8), (20.5, c + 1.2, 23.8), (-20.5, c - 1.0, 25.2), "steel_galvanised", span=50)
+        b.quad((20.5, c + 1.2, 23.8), (-20.5, c + 1.2, 23.8), (20.5, c - 1.0, 25.2), "steel_galvanised", span=50, gain=0.7)
+    for px in (-22.2, 22.2):
+        for py in (1.8, 30.2):
+            b.tube((px, py, 25.8), (px, py, 26.5), 0.8, "steel_brushed", sides=6)
+    s = b.shape()
+    for k, at in enumerate(((-20, 3, 26), (15, 29, 26), (22, 12, 26))):
+        blot(s, at, 5, (112, 62, 30), 0.6, k)
+    # E: pried off, lying on its back
+    return {"A": s, "E": s.moved(turn("x", -90), (0, 16, 24.5), (0, -12.5, -24.5))}
+
+
+def wall_pipe():
+    out = {}
+    (by, bz), (sy, sz) = (56, 8), (42.5, 6.5)
+    for f in "ABC":
+        b = Build()
+        for x0, x1 in ((-32, 32),) if f != "C" else ((-32, -25), (26, 32)):
+            b.tube((x0, by, bz), (x1, by, bz), 5, "pipe_green", sides=14, span=40)
+            b.tube((x0, sy, sz), (x1, sy, sz), 3.2, "steel_rust", sides=10, span=40)
+        if f == "C":                                       # torn ends are dark inside
+            for x, d in ((-24.9, 1), (25.9, -1)):
+                b.disc((x, by, bz), (d, 0, 0), 4.2, (14, 12, 10), 10)
+                b.disc((x, sy, sz), (d, 0, 0), 2.6, (14, 12, 10), 10)
+        for s in (-1, 1):
+            e = s * 32
+            b.tube((min(e, e - s * 2.4), by, bz), (max(e, e - s * 2.4), by, bz), 7.2, "pipe_green", sides=14, span=40, gain=0.85)
+            b.tube((min(e, e - s * 2), sy, sz), (max(e, e - s * 2), sy, sz), 4.8, "steel_rust", sides=10, span=40, gain=0.85)
+            for k in range(6):
+                a = k * math.pi / 3
+                at = by + 6.1 * math.sin(a), bz + 6.1 * math.cos(a)
+                b.tube((s * 29.7, *at), (s * 28.8, *at), 0.7, "steel_grey", sides=5)
+            x = s * 16
+            b.box((x - 2, x + 2), (36, 64), (0, 1.4), "steel_grey", span=40)
+            for cy, cz, r in ((by, bz, 5.5), (sy, sz, 3.7)):
+                if f != "C":
+                    b.tube((x - 1.6, cy, cz), (x + 1.6, cy, cz), r, "steel_black", sides=14, span=40)
+                else:                                      # only the lower half of each clamp is left
+                    b.box((x - 1.6, x + 1.6), (cy - r - 0.6, cy - r + 1), (1.4, cz + 2), "steel_black")
+                    b.box((x - 1.6, x + 1.6), (cy - r, cy - 1), (cz + 1.4, cz + 2.8), "steel_black")
+                b.box((x - 1.2, x + 1.2), (cy - 1, cy + 1), (1.2, cz - r + 0.6), "steel_grey")
+        if f == "A":                                       # a valve with its red wheel
+            b.tube((-4, by, bz), (4, by, bz), 6.4, "pipe_green", sides=14, span=40, gain=0.9)
+            b.tube((0, by, bz + 5), (0, by, 15), 1.2, "steel_grey", sides=8)
+            rim = lambda t: (6 * math.cos(t), by + 6 * math.sin(t), 14.6)
+            for k in range(14):
+                b.tube(rim(2 * math.pi * k / 14), rim(2 * math.pi * (k + 1) / 14), 0.9, (164, 34, 28), sides=6, caps=False)
+            for k in range(4):
+                b.tube((0, by, 14.6), rim(math.pi / 2 * k + 0.4), 0.6, (150, 32, 26), sides=5, caps=False)
+        s = b.shape(seed=3)
+        for k in range(5):
+            blot(s, (-26 + k * 13, 53 + (k % 3) * 2, 12), 4, (116, 62, 28), 0.6, k)
+        out[f] = s
+    return out
+
+
+def lobby_light():
+    """Two nested square rings of lit acrylic on a flush ceiling mount."""
+    lit, off, grey = (255, 246, 226), (196, 194, 184), "steel_brushed"
+
+    def ring(b, r, w, y0, y1, glow, gone=(), move=None):
+        n0 = len(b.patches)
+        for k, (x, z) in enumerate((((-r, r), (r - w, r)), ((-r, r), (-r, -r + w)), ((-r, -r + w), (-r + w, r - w)), ((r - w, r), (-r + w, r - w)))):
+            g = glow and k not in gone
+            b.box(x, (y0, y1), z, "acrylic_lit", span=30, tint=np.array(lit if g else off if not glow else (120, 116, 106)) / 255, glow=1.0 if g else 0, skip="t")
+            b.box(x, (y1, y1 + 0.8), z, grey, span=40)
+        if move is not None:
+            for p in b.patches[n0:]:
+                p["at"] = (lambda f: lambda u, v: move(f(u, v)))(p["at"])
+    out = {}
+    for f, glow, shot in (("A", True, False), ("B", False, False), ("C", True, True), ("D", False, True)):
+        b = Build()
+        b.box((-9, 9), (6.6, 8), (-9, 9), grey, span=40)
+        ring(b, 28, 5, 3.2, 5.6, glow, (3,) if shot else ())
+        for s in (-9, 9):
+            b.box((-28, 28), (6, 7), (s - 0.6, s + 0.6), grey, span=40)
+            b.box((s - 0.6, s + 0.6), (6, 7), (-28, 28), grey, span=40)
+        tilt = None
+        if shot:
+            m = turn("z", -22) @ turn("x", 9)
+            tilt = lambda p: (p - (-15, 4, 0)) @ m.T + (-15, 3, 0)
+        ring(b, 16, 4, 1.0, 3.4, glow, (1,) if shot else (), tilt)
+        for x, z in ((-14, -14), (-14, 14)) if shot else ((-14, -14), (-14, 14), (14, -14), (14, 14)):
+            b.tube((x, 3, z), (x, 7, z), 0.4, grey, sides=5)
+        s = b.shape(colours=48)
+        if shot:
+            rng = np.random.default_rng(2)
+            for k in range(7):
+                blot(s, (rng.uniform(10, 27), 3.2, rng.uniform(-27, 27)), 1.6, (12, 11, 10), 1, k)
+                blot(s, (rng.uniform(-16, 16), 2, -14), 1.3, (12, 11, 10), 1, k + 9)
+            s.glow[s.colour.max(-1) < 60] = 0
+        out[f] = s
+    return out
+
+
+# ---------------------------------------------------------------- the canyon's man-made things
+
+def tunnel_headwall():
+    b = Build()
+    b.box((-74, 74), (0, 160), (0, 4), "concrete_old", span=128)
+    b.box((-74, 74), (0, 12), (4, 6), "concrete_old", span=128, gain=1.06)
+    b.box((-74, 74), (150, 160), (4, 5.5), "concrete_old", span=128, gain=1.04)
+    for x in ((-74, -66), (66, 74)):
+        b.box(x, (12, 150), (4, 5.2), "concrete_old", span=128, gain=1.04)
+    s = b.shape()
+    write_text(s, "z+", "T2", (-2, 112), 15, (40, 40, 38), 1.2, gap=2, worn=0.45, limit=lambda p: p[..., 2] < 4.5)
+    for k, (x, y, r) in enumerate(((4, 0, 46), (14, 34, 34), (-12, 30, 30), (6, 66, 34), (10, 100, 26))):
+        blot(s, (x, y, 5), r, (16, 14, 13), (0.8, 0.6, 0.6, 0.45, 0.3)[k], k, "z+")
+    return {"A": s}
+
+
+def chain_link(length, kind, seed):
+    """One fence panel: steel post and rails, the wire net drawn with see-through gaps."""
+    b = Build()
+    b.tube((0, 0, 0), (0, 75, 0), 1.5, "steel_galvanised", sides=8, span=30)
+    b.tube((0, 68, 0), (length, 68, 0), 0.9, "steel_galvanised", sides=6, span=30)
+    b.tube((0, 3, 0), (length, 3, 0), 0.7, "steel_galvanised", sides=6, span=30)
+    n0 = len(b.patches)
+    b.quad((0, 68, 0.1), (length, 68, 0.1), (0, 3, 0.1), "steel_galvanised", span=40)
+    b.quad((length, 68, -0.1), (0, 68, -0.1), (length, 3, -0.1), "steel_galvanised", span=40)
+    for y in (71, 74):
+        b.tube((0, y, 0), (length, y, 0), 0.28, "steel_rust", sides=4, span=30, caps=False)
+    if kind == "sign":
+        b.box((length / 2 - 25, length / 2 + 25), (34, 46), (-0.7, 0.7), "enamel_white", span=50)
+    s = b.shape(seed=seed)
+    rust(s, seed)
+    net(s, (n0, n0 + 1), hole=(length * 0.45, 20) if kind == "torn" else None)
+    if kind == "sign":
+        plate = lambda p: (np.abs(np.abs(p[..., 2]) - 0.7) < 0.02) & (p[..., 1] > 33.9) & (p[..., 1] < 46.1)
+        for side in ("z+", "z-"):
+            m = on(s, side, plate)
+            p = s.point[m]
+            edge = (np.minimum(p[:, 1] - 34, 46 - p[:, 1]) < 1.1) | (25 - np.abs(p[:, 0] - length / 2) < 1.1)
+            paint(s, m, (166, 30, 26), edge * 0.9)
+            write_text(s, side, "RESTRICTED", (length / 2, 40), 5.6, (166, 30, 26), 0.6, gap=1.6, wide=0.8, limit=plate)
+    return s
+
+
+def fence():
+    out = {}
+    for i, n in enumerate((64, 60, 63)):                   # FENCE_LENGTHS in build_map01.py
+        for k, kind in enumerate(("whole", "torn", "sign")):
+            out["ABCDEFGHI"[i * 3 + k]] = chain_link(n, kind, i * 3 + k + 1)
+    b = Build()
+    b.tube((0, 0, 0), (0, 75, 0), 1.5, "steel_galvanised", sides=8, span=30)
+    out["J"] = rust(b.shape(), 9)
+    return out
+
+
+def fence_gate():
+    """Two gate posts, both leaves rammed flat onto the road in front of them."""
+    b = Build()
+    for x in (-72, 72):
+        b.box((x - 2, x + 2), (0, 80), (-2, 2), "steel_galvanised", span=40)
+        b.box((x - 2.4, x + 2.4), (80, 81), (-2.4, 2.4), "steel_rust")
+    leaves = []
+    for side in (-1, 1):
+        n0 = len(b.patches)
+
+        def bend(u, v, side=side):
+            u = u if side > 0 else 1 - u
+            return np.stack([side * (2 + u * 66) + 5 * side * v, 2.2 + 5.5 * np.abs(np.sin(u * 3.3 + side)) * (0.4 + 0.6 * v) + 1.5 * np.abs(np.sin(v * 5 + u * 4)),
+                             4 + v * 66 + 4 * np.sin(u * 2 + side)], -1)
+        b.patch(bend, 66, 68, "steel_galvanised", nu=8, nv=8, span=40)
+        b.patch(lambda u, v, g=bend: g(1 - u, v) - (0, 0.2, 0), 66, 68, "steel_galvanised", nu=8, nv=8, span=40)
+        leaves += [n0, n0 + 1]
+        t = np.linspace(0, 1, 9)
+        for path in ([(a, 0) for a in t], [(a, 1) for a in t], [(0, a) for a in t], [(1, a) for a in t], [(a, a) for a in t]):
+            q = [bend(np.array(u), np.array(v)) for u, v in path]
+            for a, c in zip(q, q[1:]):
+                b.tube(a, c, 1.1, "steel_galvanised", sides=6, caps=False, span=30)
+    s = rust(b.shape(), 5, 0.55)
+    return {"A": net(s, leaves, plane=(0, 2))}
+
+
+# name: (sprite prefix, builder, {intact frame: its first cracked copy})
+EXACT = {
+    "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),
+    "elevator_panel": ("SVEP", elevator_panel, {}), "elevator_buttons": ("SVEB", elevator_buttons, {}),
+    "reception_counter": ("SVRC", reception_counter, {"A": "E", "B": "H", "C": "K"}),
+    "reception_drawers": ("SVRD", reception_drawers, {"A": "C", "B": "F"}),
+    "kitchen_counter": ("SVKN", kitchen_counter, {"A": "C", "B": "F"}), "kitchen_cabinet": ("SVKB", kitchen_cabinet, {"A": "C", "B": "F"}),
+    "toilet_stall": ("SVST", toilet_stall, {}), "mirror": ("SVMR", mirror, {}), "sign": ("SVRS", sign, {}),
+    "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
+    "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
+}

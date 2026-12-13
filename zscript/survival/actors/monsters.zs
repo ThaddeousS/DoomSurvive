@@ -1,4 +1,4 @@
-// Monster tweaks (our own monsters: zombies.zs). The stand-in monsters are the engine's; these replace the ones that drop
+// Monster tweaks (our own monsters: zombies.zs, spider.zs). The stand-in monsters are the engine's; these replace the ones that drop
 // something, only to stop that: monsters never drop weapons or ammo (ammo is only crafted).
 // Replacements reach map things and night waves (SurvWaves spawns with
 // ALLOW_REPLACE); the frozen SurvDead* bodies spawn the originals and never die.

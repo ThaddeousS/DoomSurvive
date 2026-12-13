@@ -42,7 +42,7 @@ enemy_type_mult   MAP02     0     // tier 1 only: the weakest monsters
 enemy_wave_inter  MAP02    15
 
 enemies_per_wave  TEST_BED  3
-enemy_type_mult   TEST_BED  3
+enemy_type_mult   TEST_BED  1
 enemy_wave_inter  TEST_BED 27
 
 first_wave     20
@@ -58,7 +58,7 @@ tier_down  0.8
 monster SurvZombieShambler  1  20     // our zombies (actors/zombies.zs), melee only
 monster SurvZombieLimper    1  20
 monster SurvZombieStalker   1  20
-monster DoomImp       1  40
+monster SurvSpider          1  40     // our mutant spider (actors/spider.zs), bites and spits
 monster ShotgunGuy    2  30
 monster LostSoul      2  10
 monster Demon         3  25

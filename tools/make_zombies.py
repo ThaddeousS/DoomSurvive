@@ -47,6 +47,7 @@ PX_Y = PX_X / 1.2           # ... and up: the engine draws sprites 1.2 times as 
 SUPER = 4                   # rendered this much bigger, then averaged down
 POINTS = 1400000            # surface points drawn per picture
 COLOURS = 40
+HALF, HIGH = 150, 190       # the canvas: half its width and its height, in sprite pixels
 LIGHT = np.array((-0.45, 0.62, 0.64))
 BLOOD = np.array([(34, 4, 4), (58, 5, 5), (84, 8, 7), (110, 14, 11), (140, 26, 20)], float)
 
@@ -496,15 +497,23 @@ def render(body, v, angle, wounds=None, centre=None):
     p = (t * body.bary[..., None]).sum(1)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+    if getattr(body, "soft", False):                        # rounded: the light of the corners, not the triangles'
+        q = v @ r.T
+        c = np.cross(q[body.f[:, 1]] - q[body.f[:, 0]], q[body.f[:, 2]] - q[body.f[:, 0]])
+        m = np.stack([sum(np.bincount(body.f[:, i], c[:, j], len(q)) for i in range(3)) for j in range(3)], 1)
+        n = (m[body.f[body.tri]] * body.bary[..., None]).sum(1)
+        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
     back = n[:, 2] < 0
     n[back] *= -1
     col = body.col
     if wounds is not None:
         col = np.where(np.isnan(wounds), col, wounds)
+        if getattr(body, "soft", False):                    # raw inside
+            col = np.where(back[:, None], BLOOD[2 + body.tri % 3] * 0.8, col)
     lit = 0.50 + 0.78 * np.clip(n @ (LIGHT / np.linalg.norm(LIGHT)), 0, 1)
     x0 = 0.0 if centre is None else centre
     sx, sy = (p[:, 0] - x0) * PX_X * SUPER, p[:, 1] * PX_Y * SUPER
-    half, high = 150 * SUPER, 190 * SUPER
+    half, high = HALF * SUPER, HIGH * SUPER
     x, y = (sx + half).astype(int), high - 1 - sy.astype(int)
     ok = (x >= 0) & (x < 2 * half) & (y >= 0) & (y < high)
     order = np.argsort(p[ok, 2], kind="stable")
@@ -585,12 +594,16 @@ def flat(v, yaw):
 def gibbed(body, kind, seed):
     """The frames of the body bursting: each bone's piece flies off, spins and drops; blood sprays, and a heap of
     flesh stays in the middle (the marines' gore, import_gibbed_marine)."""
-    rng = np.random.default_rng(seed)
     start = centred(body.posed(kind.pain()))
     piece = np.array([BONES[k][0] for k in body.part])
     side = np.array([BONES[k][1] for k in body.part])
     group = {"pelvis": 0, "spine": 0, "chest": 1, "head": 2, "arm": 3, "fore": 3, "hand": 3, "thigh": 4, "shin": 5, "foot": 5}
-    part = np.array([group[p] for p in piece]) * 3 + side + 1
+    return burst(body, start, np.array([group[p] for p in piece]) * 3 + side + 1, seed)
+
+
+def burst(body, start, part, seed):
+    """The frames of a body in the pose start flying apart; part: which piece each vertex belongs to."""
+    rng = np.random.default_rng(seed)
     # raw flesh where the pieces were joined: triangles across two pieces go, points near them turn to meat
     tri = part[body.f]
     split = (tri != tri[:, :1]).any(1)

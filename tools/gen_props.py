@@ -1,0 +1,227 @@
+"""Draws the props and item pickups anew in the local ComfyUI: the sources tools/make_props.py builds the game's
+models from. Same road as the zombies: Z-Image Turbo draws the thing, TRELLIS.2 turns the picture into a mesh.
+
+  python tools/gen_props.py guide            the shapes to follow, from the models in meshes/ (done once)
+  python tools/gen_props.py concept [names]  references/props/concept/<name>.png (--seed N)
+  python tools/gen_props.py model [names]    references/props/models/<name>_dense.glb, _light.glb, _colour / _metal / _rough.png
+  python tools/gen_props.py all [names]
+Without names: whatever is missing. numpy; ComfyUI running (tools/comfy.py). references/ is git-ignored.
+
+The guide is a depth picture of the model the prop had before (first built as voxels), seen from above its
+front right, so the new one keeps its proportions and where its parts sit.
+"""
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import comfy  # noqa: E402
+from pngio import read_png, write_png  # noqa: E402
+from sprite_dirs import ROOT, mesh_path  # noqa: E402
+
+DIR = os.path.join(ROOT, "references", "props")
+YAW, PITCH = 32, 24
+LOOK = (" A worn, real, used object from an abandoned military research facility after a battle: scuffed, grimy, scratched,"
+        " muted natural colours. Photograph of the single object alone, seen from slightly above its front left corner, whole object"
+        " in frame, plain flat mid grey studio background, soft even light, no strong shadows, sharp focus, realistic, highly detailed.")
+
+# name: (the old model that gives its shape, what it is[, options])  options: faces, strength, yaw, seed, look=False,
+# card=True (only cut out, not modelled)
+PROPS = {
+    # containers and furniture
+    "locker": ("svlka", "A tall narrow olive green painted steel military locker, door closed, three louvre slots at the top and bottom of the door, a small blank name card holder and a steel latch handle, chipped paint and rust at the edges."),
+    "crate": ("svcra", "A closed wooden shipping crate, its flat plank lid nailed shut on top, rough brown planks with a frame of battens, diagonal braces, nail heads, a small black steel handle on the front, scuffed and stained."),
+    "fridge": ("svfra", "An old white enamelled fridge freezer with two closed doors, the small freezer door on top, chrome handles on the right side, a yellow paper note stuck to the lower door, yellowed enamel, rust spots and dirt."),
+    "computer": ("svpca", "An old beige CRT computer monitor with a black glass screen and a beige keyboard on top of a small dark grey steel computer table, a beige desktop computer tower standing on the table's lower shelf."),
+    "desk": ("svdka", "A steel office desk with a worn brown wooden top and grey green painted steel drawers on the left side, three closed drawers with small steel handles, on top an open black folder, a sheet of white paper and a red mug."),
+    "supply_box": ("svmba", "A closed olive green military supply chest with rounded steel corners, two steel latches on the front, carrying handles at the sides, a plain flat lid with a faded yellow stencilled rectangle, chipped paint."),
+    "trash_can": ("svtca", "A public litter bin of dark blue grey painted steel, square body with ribbed sides, a dark plastic hood on top with a closed swing flap in its front, rust at the bottom."),
+    "janitor_cart": ("svjca", "A janitor's cleaning cart: dark grey plastic trolley on small black wheels with three shelves full of spray bottles, white towel rolls and boxes, a yellow vinyl waste bag hanging in a frame at its right end."),
+    "janitor_cart_empty": ("svjcb", "An empty janitor's cleaning cart: dark grey plastic trolley on small black wheels with three empty shelves, a yellow vinyl waste bag hanging in a frame at its right end."),
+    "janitor_shelf": ("svjsa", "A freestanding chrome wire shelving rack with four shelves full of brown cardboard boxes, white and coloured cleaning bottles, red and blue canisters and paper rolls."),
+    "janitor_rack": ("svjsb", "A freestanding steel shelving rack with four nearly empty flat grey metal shelves and four corner posts, only a few red, white and blue cleaning bottles standing on it."),
+    "toilet": ("svtoa", "A white ceramic toilet with a cistern tank behind it, the seat up, dirty water in the bowl, a chrome flush lever on the tank, limescale and grime."),
+    "sink": ("svska", "A white ceramic pedestal wash basin with a chrome tap and two chrome handles, full height pedestal down to the floor, limescale and grime."),
+    "break_table": ("svbta", "A square cafeteria table with a beige laminate top on one black steel centre post with a cross foot, on the top a white mug, an orange food tray, a sheet of paper and a spilled red paper cup."),
+    "kitchen_chair": ("svkca", "A simple canteen chair, one moulded orange plastic seat and back, on four thin straight steel tube legs, no armrests."),
+    "coffee_table": ("svcfa", "A low rectangular coffee table with a dark brown wooden top on four straight steel legs, on the top a few old crumpled magazines with red, white and blue covers."),
+    "lobby_chair": ("svlca", "One waiting room seat without armrests, dark blue padded vinyl cushions on back and seat, on a grey steel frame with two flat feet.", {"strength": 0.5}),
+    "office_chair": ("svoca", "A black fabric office swivel chair with padded armrests, a steel column and a five armed black base on castor wheels, worn and dusty."),
+    "potted_plant": ("svpla", "A healthy green office rubber plant with many broad leaves in a round grey concrete planter.", {"faces": 5000}),
+    "potted_dead": ("svplb", "A dead, dried out office plant with drooping brown shrivelled leaves in a round grey concrete planter.", {"faces": 5000}),
+    "desk_monitor": ("svmna", "A black flat screen computer monitor on its stand seen from the front, dark switched off screen, a flat black keyboard lying before it and a black mouse beside the keyboard."),
+    "microwave": ("svmwa", "A black microwave oven, door closed with a dark window on the left, a keypad with grey buttons and a small dark display on the right."),
+    "mop_bucket": ("svmpa", "A yellow plastic mop bucket on small castor wheels with a wringer on top and a wooden mop standing upright in it."),
+    "wet_floor_sign": ("svwfa", "A plain bright yellow plastic folding floor sign standing like an A, completely blank except for one black warning triangle pictogram of a slipping person, scuffed.", {"strength": 0.5, "seed": 2}),
+    "generator": ("svgna", "A large industrial elevator brake machine: a yellow painted steel motor housing with cooling grilles on a black steel base frame, a big brake drum with a thick steel brake clamp, black pipes, an exhaust stack, a red control box with dark empty sockets, oil stains.", {"faces": 5000}),
+    "crafting_table": ("svcta", "A sturdy workshop workbench with a thick worn wooden top on a grey steel frame, a wooden pegboard behind it with hanging hand tools, a blue steel bench vise at the right, a red toolbox on the lower shelf.", {"faces": 4500}),
+    "barricade": (None, "A makeshift barricade wall, three rough horizontal wooden planks nailed across two sturdy upright timber posts with feet, reinforced with rusty sheet metal and bolts, seen from the front, as wide as one and a half times its height."),
+    "water_tank": (None, "A round blue plastic rain water barrel with a steel lid and a brass tap near the bottom, steel hoops, dirt streaks, standing on a low wooden pallet."),
+    "exit_switch": (None, "A freestanding industrial control pedestal: a grey steel box on a thick steel post with a floor plate, a big red lever handle on the front, a dark round signal lamp on top, yellow and black warning stripes, cables hanging out."),
+    "truck": ("svtka", "A burnt military six wheel cargo truck with camouflage green and brown paint, black soot and rust, broken windscreen, scorched canvas cover over the cargo bed, seen from its front corner.", {"faces": 7000}),
+    "truck_back": ("svtka", "The back of a burnt military six wheel cargo truck with camouflage green and brown paint, black soot and rust, the tailgate down, the open empty cargo bed under a scorched canvas cover, seen from its rear corner.", {"faces": 7000, "yaw": 148}),
+    "truck_bare": ("svtkb", "A burnt military six wheel cargo truck with camouflage green and brown paint, black soot and rust, broken windscreen, the cargo bed open with only bare curved steel hoops over it, seen from its front corner.", {"faces": 7000}),
+    "truck_bare_back": ("svtkb", "The back of a burnt military six wheel cargo truck with camouflage green and brown paint, black soot and rust, the tailgate down, the empty flat cargo bed with only bare curved steel hoops over it, seen from its rear corner.", {"faces": 7000, "yaw": 148}),
+    # the canyon
+    "boulder_a": ("svboa", "A large weathered red brown desert sandstone boulder with rough layered strata, cracks and dust.", {"look": False}),
+    "boulder_b": ("svbob", "A rounded weathered red brown desert sandstone boulder, pitted surface, cracks and dust.", {"look": False}),
+    "boulder_c": ("svboc", "A cluster of broken weathered red brown desert sandstone boulders fallen against each other, sharp broken faces.", {"look": False}),
+    "boulder_d": ("svbod", "A small weathered red brown desert sandstone rock with a broken flat face, cracks and dust.", {"look": False}),
+    "boulder_e": ("svboe", "A tall weathered red brown desert sandstone pillar, a rock outcrop with layered strata and deep cracks, a broken block at its foot.", {"look": False, "faces": 4000}),
+    "boulder_f": ("svbof", "A tall standing slab of weathered red brown desert sandstone, layered strata, deep cracks.", {"look": False, "faces": 4000}),
+    "rocks_a": ("svrka", "A handful of loose small red brown desert stones of different sizes lying on the ground, apart from each other.", {"look": False}),
+    "rocks_b": ("svrkb", "Several loose broken red brown sandstone fragments lying flat on the ground.", {"look": False}),
+    "rocks_c": ("svrkc", "Three loose rough red brown desert stones and some pebbles lying on the ground.", {"look": False}),
+    "rocks_d": ("svrkd", "Many loose small angular red brown desert stones and pebbles lying scattered on the ground.", {"look": False}),
+    "dead_tree": (None, "A small dead burnt desert tree, bare twisted charred trunk with a few broken thick branches, no leaves.", {"look": False, "faces": 4000}),
+    "barrel": (None, "A steel oil drum painted dark red, a faded yellow band without text around its middle, two ribs, dents, rust, greenish chemical stains on the lid."),
+    "work_lamp": (None, "A portable construction site work light: one square LED floodlight head with a wire guard on a short yellow steel tube stand with a wide sturdy base, seen from the front."),
+    "bush_a": ("svbua", "A dry desert sagebrush shrub with grey green dense small leaves and twisted brown woody stems.", {"look": False, "faces": 5000, "strength": 0.5}),
+    "bush_b": ("svbub", "A low dense round desert saltbush shrub with grey green small leaves.", {"look": False, "faces": 5000, "strength": 0.5}),
+    "bush_c": ("svbuc", "A dead leafless desert shrub, bare twisted dry brown branches.", {"look": False, "faces": 4000, "strength": 0.5}),
+    # drawn on crossed cards instead of being modelled: too fine for a mesh
+    "grass_a": (None, "One clump of dry pale straw coloured desert bunch grass, thin blades fanning out.", {"card": True}),
+    "grass_b": (None, "One wide clump of dry yellow brown desert grass with a few seed heads, thin blades.", {"card": True}),
+    "grass_c": (None, "One low sparse tuft of dry grey green desert grass, thin bent blades.", {"card": True}),
+    "grass_d": (None, "One dense clump of dry golden desert grass, thin upright blades.", {"card": True}),
+    # ammo: flat pictures (tools/redraw_sprites.py ammo)
+    "bullets": (None, "A small open worn cardboard box full of brass revolver cartridges with lead tips, two cartridges lying before it, no text.", {"card": True, "look": False}),
+    "shells": (None, "Four shotgun shells, short straight red plastic cylinders with flat crimped star shaped tops and brass bases, three standing close together and one lying before them.", {"card": True, "look": False}),
+    # pickups
+    "bandage": ("svbda", "A rolled up white gauze bandage, its end a little unrolled, slightly dirty."),
+    "barricade_kit": ("svbka", "A bundle of short rough wooden planks tied together with two orange straps, a few long nails stuck under the strap."),
+    "chemicals": ("svcha", "A green plastic chemical jug with a red screw cap and a side handle, a yellow hazard diamond label without text."),
+    "cloth": ("svcla", "A neatly folded stack of coarse olive brown cloth."),
+    "metal_cogs": ("svcoa", "Two steel gear wheels, a large one standing upright with a round hole in its middle and a small brass one lying in front of it, oily."),
+    "clean_water": ("svcwa", "A clear blue plastic water bottle full of clean water, blue screw cap, plain blue and white label without text.", {"look": False}),
+    "dirty_water": ("svdwa", "A used plastic bottle half full of murky brown water, grey screw cap, torn pale label without text."),
+    "electronic_scrap": ("sveca", "A broken piece of green circuit board with black chips, orange capacitors, a blue capacitor, gold traces and torn off wires."),
+    "fiber_scrap": ("svfba", "A small tangled bundle of brown plant fibres tied in the middle with a twist."),
+    "canned_food": ("svfda", "A steel food can with a red and white paper label without text, a pull ring on its lid, a small dent."),
+    "broken_glass": ("svgla", "A small pile of broken thick pale blue green glass shards with sharp edges.", {"strength": 0.4}),
+    "cooked_meat": ("svkma", "A thick grilled steak with a bone, dark brown seared crust with grill marks, juicy.", {"look": False}),
+    "raw_meat": ("svrma", "A thick raw red meat steak with white fat marbling and a bone, bloody.", {"look": False}),
+    "medkit": ("svmka", "A white hard plastic first aid case with a black carrying handle on top, two grey clasps and a plain green cross printed on the front and on the lid, scuffed."),
+    "metal_tubing": ("svmta", "Four short cut lengths of bare steel pipe lying in a small pile."),
+    "plastic_scrap": ("svpta", "A small heap of broken plastic pieces, cream coloured shell fragments, one blue and one red piece, cracked edges."),
+    "scrap_metal": ("svsca", "A small heap of scrap metal: a bent rusty steel plate, a short rusty pipe, a torn grey sheet and a big bolt."),
+    "switch_part": ("svspa", "A small grey steel electrical switch box with a red lever on its front, two cable terminals on top, one red and one black, a thin base plate."),
+    "wood_planks": ("svwda", "A neat small stack of four clean sawn pale brown wooden planks."),
+    "wiring": ("svwra", "A coil of red and blue insulated electrical wire, its copper ends sticking out.", {"faces": 4000}),
+    "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
+}
+CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"
+        " studio background, soft even light, no shadows, sharp focus, realistic, highly detailed.")
+PLAIN = (" Photograph of the single object alone, seen from slightly above, whole object in frame, plain flat mid grey studio background,"
+         " soft even light, no strong shadows, sharp focus, realistic, highly detailed.")
+
+
+def where(kind, name):
+    folder = os.path.join(DIR, kind)
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, name)
+
+
+def old_triangles(mesh):
+    """The old model's triangles: model space, x right, y up, z front."""
+    v, f = [], []
+    for line in open(mesh_path(mesh)):
+        a = line.split()
+        if a and a[0] == "v":
+            v.append([float(x) for x in a[1:4]])
+        elif a and a[0] == "f":
+            f.append([int(c.split("/")[0]) - 1 for c in a[1:4]])
+    return np.array(v)[np.array(f)]
+
+
+def depth_picture(tris, size=1024, fill=0.80, yaw=YAW):
+    """Near = white, far = dark, nothing = black; the stretch the engine draws models with included."""
+    t = tris * (1, 1.2, 1)
+    a, b = math.radians(yaw), math.radians(PITCH)
+    turn = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]) @ np.array(
+        [[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+    t = t @ turn.T
+    lo, hi = t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)
+    k = size * fill / max(hi[0] - lo[0], hi[1] - lo[1])
+    t = (t - (lo + hi) / 2) * k
+    z = np.full((size, size), -1e9)
+    area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+    for tri, n in zip(t, area):
+        m = int(n * 3) + 8
+        u = np.random.default_rng(1).random((m, 2))
+        u[u.sum(1) > 1] = 1 - u[u.sum(1) > 1]
+        p = tri[0] + u[:, :1] * (tri[1] - tri[0]) + u[:, 1:] * (tri[2] - tri[0])
+        x, y = (p[:, 0] + size / 2).astype(int), (size / 2 - p[:, 1]).astype(int)
+        np.maximum.at(z, (np.clip(y, 0, size - 1), np.clip(x, 0, size - 1)), p[:, 2])
+    from scipy import ndimage
+    z = ndimage.grey_closing(z, 3)
+    solid = z > -1e8
+    d = (z - z[solid].min()) / max(np.ptp(z[solid]), 1e-6)
+    return np.where(solid, 70 + 185 * d, 0)
+
+
+def guide(name):
+    path = where("guide", name + ".png")
+    if not os.path.exists(path):
+        g = depth_picture(old_triangles(PROPS[name][0]), yaw=options(name).get("yaw", YAW))
+        write_png(path, [[(int(v),) * 3 for v in row] for row in g])
+    return path
+
+
+def options(name):
+    p = PROPS[name]
+    return p[2] if len(p) > 2 else {}
+
+
+def concept(name, seed=1):
+    o = options(name)
+    g = guide(name) if PROPS[name][0] else None
+    text = PROPS[name][1] + (CARD if o.get("card") and o.get("look") is not False else PLAIN if o.get("look") is False else LOOK)
+    data = comfy.picture(text, seed=o.get("seed", seed), control=g, strength=o.get("strength", 0.7), end=0.8)
+    open(where("concept", name + ".png"), "wb").write(data)
+
+
+def model(name):
+    path = where("concept", name + ".png")
+    cut = where("cut", name + ".png")
+    open(cut, "wb").write(comfy.cutout(path))
+    if options(name).get("card"):
+        return
+    w, h, px = read_png(cut)
+    a = np.array(px, np.uint8)
+    ys, xs = np.nonzero(a[..., 3] > 128)
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].astype(float)
+    rgb = a[..., :3] * (a[..., 3:] / 255)
+    s = int(max(rgb.shape[:2]) * 1.1)
+    sq = np.zeros((s, s, 3))
+    y, x = (s - rgb.shape[0]) // 2, (s - rgb.shape[1]) // 2
+    sq[y:y + rgb.shape[0], x:x + rgb.shape[1]] = rgb
+    write_png(cut, sq.astype(int).tolist())
+    parts = comfy.model(cut, name, options(name).get("faces", 3000))
+    for data, end in zip(parts, ("_dense.glb", "_light.glb", "_colour.png", "_metal.png", "_rough.png")):
+        open(where("models", name + end), "wb").write(data)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    seed = 1
+    if "--seed" in args:
+        i = args.index("--seed")
+        seed = int(args[i + 1])
+        del args[i:i + 2]
+    what, names = args[0], args[1:]
+    names = [n for a in names for n in PROPS if n == a or a.endswith("*") and n.startswith(a[:-1])] if names else None
+    if what == "guide":
+        for n in [n for n in names or PROPS if PROPS[n][0]]:
+            guide(n)
+    for step, work, done in (("concept", lambda n: concept(n, seed), "concept/%s.png"), ("model", model, "models/%s_rough.png")):
+        todo = [n for n in names or PROPS if names or not os.path.exists(os.path.join(DIR, done % n)) and not (step == "model" and options(n).get("card") and os.path.exists(where("cut", n + ".png")))] if what in (step, "all") else []
+        if todo:
+            comfy.free()
+        for n in todo:
+            t = time.time()
+            work(n)
+            print(step, n, round(time.time() - t), "s", flush=True)

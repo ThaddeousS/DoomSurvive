@@ -36,6 +36,9 @@ TOOLS = os.path.join(ROOT, "tools")
 REFS = os.path.join(ROOT, "references")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga"}
 WINDOW = 400
+# sources whose file names are built by the tools that read them (gen_props / make_props, gen_textures, redraw_sprites,
+# make_facility): kept whole
+KEEP = ["props", "textures", "sprites", "facility/gen"]
 
 # tools that read references/ when run (main() via runpy, as "python tools/<name>.py")
 TRACED = ["import_pistol", "import_wrench", "import_desert_floor", "import_lobby_floor",
@@ -222,6 +225,7 @@ def main():
     print("  game assets put back: %d restored, %d removed" % (restored, removed))
     named = named_references(images)
     keep = {os.path.normcase(f) for f in images} & (traced | named)
+    keep |= {os.path.normcase(f) for f in images if rel(f).startswith(tuple("references/%s/" % k for k in KEEP))}
     unused = sorted(f for f in images if os.path.normcase(f) not in keep)
     print("%d images: %d traced, %d named, %d kept, %d unused" % (
         len(images), len({os.path.normcase(f) for f in images} & traced),

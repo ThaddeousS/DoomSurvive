@@ -11,7 +11,7 @@
 // SVXA / SVXB / SVXC, one image: A-G death, H-O torn apart. A blow that leaves one GibHealth or more below 0
 // tears it apart: in practice a nail board finishing off a wounded one.
 //
-// Out of a floor portal they climb: Rise (SVIA / SVIB / SVIC, one image facing the camera, the floor hides
+// Out of a floor portal they climb (climber.zs, shared with the spider): Rise (SVIA / SVIB / SVIC, one image facing the camera, the floor hides
 // what is still under it), started by SurvPortal, which stays open until it is over. First only hands and a
 // head show and nothing can hit them; from ClimbExposed on they can be killed on the way out, and then crumple
 // where they are (LowDeath: the death from where he is already low) instead of standing up to fall.
@@ -19,10 +19,8 @@
 // The walk: A_Chase every 2-3 tics with a small Speed, not one long step every 4, so they glide between the
 // frames; Speed is matched to the length of their steps, so the feet don't slide much.
 
-class SurvZombie : Actor abstract
+class SurvZombie : SurvClimber abstract
 {
-	bool low;		// climbing out of the floor, not on his feet yet
-
 	Default
 	{
 		Health 20;
@@ -41,56 +39,6 @@ class SurvZombie : Actor abstract
 		Tag "Zombie";
 		HitObituary "%o was torn apart by a zombie.";
 		Obituary "%o was torn apart by a zombie.";
-	}
-
-	// Climbing out of the floor. Nothing stops or moves him meanwhile.
-	void ClimbStart()
-	{
-		low = true;
-		bShootable = false;
-		bNoPain = true;
-		bDontThrust = true;
-		A_FaceTarget();
-	}
-
-	// Enough of him is out to be hit.
-	void ClimbExposed()
-	{
-		bShootable = true;
-	}
-
-	void ClimbUp()
-	{
-		low = false;
-	}
-
-	void ClimbEnd()
-	{
-		bNoPain = Default.bNoPain;
-		bDontThrust = Default.bDontThrust;
-		A_FaceTarget();
-	}
-
-	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
-	{
-		bool crumple = low;
-		low = false;
-		bDontThrust = Default.bDontThrust;
-		Super.Die(source, inflictor, dmgflags, MeansOfDeath);
-		if (crumple && !bDestroyed && InStateSequence(CurState, FindState("Death"))) SetState(FindState("LowDeath"));
-	}
-
-	// The claws land, if the target is still in reach.
-	void Claw(int low, int high)
-	{
-		A_CustomMeleeAttack(random(low, high), "imp/melee", "surv/swing");
-	}
-
-	// Throws itself at its target.
-	void Lunge(double speed)
-	{
-		A_FaceTarget();
-		if (target && pos.z <= floorz) Thrust(speed, angle);
 	}
 }
 

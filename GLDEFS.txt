@@ -111,6 +111,14 @@ pointlight SURV_TECHLAMP
 	size 72
 	offset 0 64 0
 }
+pointlight SURV_WORKLAMP
+{
+	attenuate 1
+	color 1.0 0.94 0.8
+	size 96
+	offset 0 50 14
+}
+object SurvWorkLamp { frame SVWL { light SURV_WORKLAMP } }
 object TechLamp { frame TLMP { light SURV_TECHLAMP } }
 pointlight SURV_COLUMN
 {

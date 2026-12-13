@@ -118,6 +118,9 @@ DoomEdNums
 	20118 = SurvSeatedMarine
 	20119 = SurvWoodScrap
 	20120 = SurvMetalTubing
+	20121 = SurvDeadTree
+	20122 = SurvBarrel
+	20123 = SurvWorkLamp
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;
@@ -187,7 +190,7 @@ Map MAP02 "Reception"
 {
 	LevelNum = 3
 	Cluster = 1
-	Sky1 = "SKY1"
+	Sky1 = "SVSKYPD"
 	Music = "D_SHAWN"
 	Next = "EndTitle"
 	NoIntermission
@@ -198,7 +201,7 @@ Map TEST_BED "Outpost Delta"
 {
 	LevelNum = 2
 	Cluster = 1
-	Sky1 = "SKY1"
+	Sky1 = "SVSKYPD"
 	Music = "D_DEAD"
 	Next = "EndTitle"	// the exit switch ends the slice; point this at MAP02 once it exists
 	NoIntermission
@@ -217,6 +220,6 @@ Cluster 1
 		"you were sent in for, lies further in.",
 		"",
 		"To be continued..."
-	Flat = "FLOOR0_6"
+	Flat = "SVFLOOR3"
 	Music = "D_READ_M"
 }
