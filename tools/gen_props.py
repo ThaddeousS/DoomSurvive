@@ -29,7 +29,8 @@ LOOK = (" A worn, real, used object from an abandoned military research facility
         " in frame, plain flat mid grey studio background, soft even light, no strong shadows, sharp focus, realistic, highly detailed.")
 
 CAR_LOOK = (' Clean, freshly washed, glossy and undamaged, no dirt, no dust, no rust, no dents. No badges, no logos, no emblems, no lettering, no number plates. Photograph of the whole car alone, seen from slightly above its front left corner, plain flat mid grey studio background, soft even light, no strong shadows, sharp focus, realistic, highly detailed.')
-# name: (the old model that gives its shape, what it is[, options])  options: faces, strength, yaw, seed, look=False (plain view) / None (the prompt gives its own look),
+# name: (the old model that gives its shape, what it is[, options])  options: faces, strength, yaw, seed, look=False (plain view) / None (the prompt gives its own look), shape / edges
+# (the control: gen_props CAR_SHAPES / another concept's outlines), ref=True (a picture only, never modelled),
 # card=True (only cut out, not modelled)
 PROPS = {
     # containers and furniture
@@ -120,13 +121,19 @@ PROPS = {
     # BASEMENT01's parking garage
     # the garage's parked cars: only the kind of car and its finish come from references/cars/car1-3.jpg. The image model draws real
     # cars from words alone, so each follows a body shape of our own (CAR_SHAPES) and is called a made up car for a video game;
-    # seeds picked for no badge or emblem anywhere
+    # seeds picked for no badge or emblem anywhere. Every car is modelled white (the paints are repainted from it,
+    # props_scans car_frames): a car first drawn in another colour (_ref, not modelled) is drawn again in white over its
+    # own outlines (option "edges": an edge map of the _ref picture as the control), the same design
     "car_coupe": (None, "A generic unbranded made up modern 2020s two door sports coupe designed for a video game, smooth rounded body, one long door on each side and no rear doors, slim straight LED headlight strips, a plain smooth nose with a low wide black air intake, a thin LED light bar across the tail, five spoke silver alloy wheels, glossy pearl white paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
              {"faces": 6000, "look": None, "shape": "coupe", "strength": 0.8, "seed": 43}),
-    "car_sport": (None, "A generic unbranded made up modern 2020s compact four door saloon car designed for a video game, a sharply creased bonnet, narrow angular LED headlights, one wide low black mesh grille shaped like a flat rectangle with cut corners, black five spoke wheels, matte graphite grey paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
-             {"faces": 6000, "look": None, "shape": "sport", "strength": 0.8, "seed": 43}),
-    "car_luxury": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy deep black metallic paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
-             {"faces": 6000, "look": None, "shape": "long", "strength": 0.8, "seed": 51}),
+    "car_sport_ref": (None, "A generic unbranded made up modern 2020s compact four door saloon car designed for a video game, a sharply creased bonnet, narrow angular LED headlights, one wide low black mesh grille shaped like a flat rectangle with cut corners, black five spoke wheels, matte graphite grey paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
+             {"faces": 6000, "look": None, "shape": "sport", "strength": 0.8, "ref": True, "seed": 43}),
+    "car_sport": (None, "A generic unbranded made up modern 2020s compact four door saloon car designed for a video game, a sharply creased bonnet, narrow angular LED headlights, one wide low black mesh grille shaped like a flat rectangle with cut corners, black five spoke wheels, glossy pure white paint, dark tinted windows, plain bare bonnet." + CAR_LOOK,
+             {"faces": 6000, "look": None, "strength": 0.7, "edges": "car_sport_ref", "seed": 43}),
+    "car_luxury_ref": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy deep black metallic paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
+             {"faces": 6000, "look": None, "shape": "long", "strength": 0.8, "ref": True, "seed": 51}),
+    "car_luxury": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy pure white paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
+             {"faces": 6000, "look": None, "strength": 0.7, "edges": "car_luxury_ref", "seed": 51}),
     "pay_station": (None, "A freestanding parking garage pay machine: a tall grey steel cabinet on a plinth with a slanted front panel, a small dark screen, a coin slot, a card slot, a few square buttons, a small receipt slot, a yellow top cap, no text, scratched and dusty.", {"faces": 4000}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
@@ -178,6 +185,18 @@ def depth_picture(tris, size=1024, fill=0.80, yaw=YAW):
     solid = z > -1e8
     d = (z - z[solid].min()) / max(np.ptp(z[solid]), 1e-6)
     return np.where(solid, 70 + 185 * d, 0)
+
+
+def edge_guide(name, source):
+    """The outlines of another prop's concept picture (white on black): the control that redraws the same design."""
+    from scipy import ndimage
+    a = np.array(read_png(where("concept", source + ".png"))[2], float)[..., :3]
+    lum = ndimage.gaussian_filter(a @ (0.3, 0.59, 0.11), 1.2)
+    mag = np.hypot(ndimage.sobel(lum, 0), ndimage.sobel(lum, 1))
+    edge = ndimage.binary_opening(mag > np.percentile(mag, 88), np.ones((2, 2)))
+    path = where("guide", name + ".png")
+    write_png(path, [[(255,) * 3 if v else (0,) * 3 for v in row] for row in edge])
+    return path
 
 
 def shape_guide(name, shape):
@@ -246,7 +265,8 @@ def options(name):
 
 def concept(name, seed=1):
     o = options(name)
-    g = guide(name) if PROPS[name][0] else shape_guide(name, o["shape"]) if o.get("shape") else None
+    g = (guide(name) if PROPS[name][0] else shape_guide(name, o["shape"]) if o.get("shape") else
+         edge_guide(name, o["edges"]) if o.get("edges") else None)
     text = PROPS[name][1] + ("" if "look" in o and o["look"] is None else CARD if o.get("card") and o.get("look") is not False else PLAIN if o.get("look") is False else LOOK)
     data = comfy.picture(text, seed=o.get("seed", seed), control=g, strength=o.get("strength", 0.7), end=0.8)
     open(where("concept", name + ".png"), "wb").write(data)
@@ -286,7 +306,7 @@ if __name__ == "__main__":
         for n in [n for n in names or PROPS if PROPS[n][0]]:
             guide(n)
     for step, work, done in (("concept", lambda n: concept(n, seed), "concept/%s.png"), ("model", model, "models/%s_rough.png")):
-        todo = [n for n in names or PROPS if names or not os.path.exists(os.path.join(DIR, done % n)) and not (step == "model" and options(n).get("card") and os.path.exists(where("cut", n + ".png")))] if what in (step, "all") else []
+        todo = [n for n in names or PROPS if names or not os.path.exists(os.path.join(DIR, done % n)) and not (step == "model" and options(n).get("ref")) and not (step == "model" and options(n).get("card") and os.path.exists(where("cut", n + ".png")))] if what in (step, "all") else []
         if todo:
             comfy.free()
         for n in todo:

@@ -209,10 +209,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/garage.zs      BASEMENT01's parking garage (after references/garage/entrance.jpg, its look only), models by make_props.py:
                         SurvParkedCar 20131 (SVCV, a SurvContainer, loot "car": arg0 the body, 0 two door coupe / 1 compact saloon /
                         2 long saloon; arg1 the paint, 0 white / 1 blue / 2 red / 3 gray / 4 black: frame A + arg0 * 5 + arg1, 15 frames
-                        (props_scans car_frames: each body scanned once, kept as drawn in its own colour (white / gray / black), the
-                        rest repaint(): paint_mask finds the paint by its colour, or for the black one by shape (not the glasshouse,
-                        wheels, grille), and recolours it keeping shading and highlights; build_basement01 picks each car's paint at
-                        random); clean, made-up designs, no badges (only the kind of car and its finish from references/cars/
+                        (props_scans car_frames: every body is modelled white (gen_props: the saloons, first drawn grey / black as
+                        car_sport_ref / car_luxury_ref, drawn again in white over those pictures' outlines, option "edges"), scanned
+                        once, and every paint, white too, is repaint(): paint_mask finds the white paint by colour (holes closed in the
+                        atlas, the wheels found from where they touch the ground left out), the colour goes on with only a little even
+                        shading (even_light), and the paint gets a flat normal map and one gloss, so the generated mesh's noise
+                        shows neither as blotches nor glints; build_basement01 picks each car's paint at random); clean, made-up designs, no badges (only the kind of car and its finish from references/cars/
                         car1-3.jpg); not solid: three SurvTruckBlockers along its LENGTHS (160 / 168 / 176) proxy use / prompt to it;
                         gen_props car_coupe / _sport / _luxury: the image model draws real cars from words alone, so each follows a body
                         shape of our own (gen_props CAR_SHAPES, option "shape": a depth guide) and is asked for a made-up car; seeds

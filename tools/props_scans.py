@@ -66,23 +66,26 @@ CAR_PAINTS = {"white": (232, 233, 230), "blue": (34, 66, 138), "red": (150, 22, 
 
 
 def wheel_mask(p, n, H, W):
-    """The wheels: on the sides, low, round the axles (found from the dark tyre texels on each half)."""
-    side = (np.abs(n[:, 0]) > 0.5) & (np.abs(p[:, 0]) > W - 12) & (p[:, 1] < 0.5 * H)
+    """The wheels: what touches the ground on each side gives each wheel's middle (z); a wheel is about half the car's
+    height across, standing on the ground, at the car's sides."""
     out = np.zeros(len(p), bool)
+    r = 0.25 * H
+    ground = p[:, 1] < 0.06 * H
     for half in (1, -1):
-        m = side & (np.sign(p[:, 2]) == half)
-        if m.sum() < 20:
-            continue
-        lo = m & (p[:, 1] < 0.18 * H)                       # the tyre's bottom: under the sills, so wheel only
-        zc = np.median(p[lo, 2]) if lo.sum() > 5 else np.median(p[m, 2])
-        r = 0.28 * H                                        # a wheel: about half the car's height across
-        out |= (np.abs(p[:, 0]) > W - 10) & (np.hypot(p[:, 1] - r, p[:, 2] - zc) < r)
+        for end in (1, -1):                                 # side (x) and end (z)
+            m = ground & (np.sign(p[:, 0]) == half) & (np.sign(p[:, 2]) == end)
+            if m.sum() < 5:
+                continue
+            zc = np.median(p[m, 2])
+            out |= (p[:, 0] * half > W - 0.42 * W) & (np.hypot(p[:, 1] - r, p[:, 2] - zc) < r)
     return out
 
 
 def paint_mask(s, by="colour"):
-    """The body paint's texels. by "colour": near the paint's own colour (measured on the doors), for a light or mid paint;
-    "shape": everything but the glasshouse above the belt, the wheels and the grille / plate, for a dark one."""
+    """The body paint's texels (a mask over the atlas). by "colour": near the paint's own colour (measured on the doors),
+    for a light or mid paint; "shape": everything but the glasshouse above the belt, the wheels and the grille / plate, for
+    a dark one. Holes and specks are closed up in the atlas, then the wheels taken out."""
+    from scipy import ndimage
     used = s.used
     p, n, c = s.point[used], s.normal[used], s.colour[used]
     H, W, L = p[:, 1].max(), np.abs(p[:, 0]).max(), np.abs(p[:, 2]).max()
@@ -92,38 +95,74 @@ def paint_mask(s, by="colour"):
     ref = np.median(c[doors], 0)
     ref_l = ref @ (0.3, 0.59, 0.11)
     if by == "colour":
-        m = (sat < max(28, (ref.max() - ref.min()) * 1.5 + 18)) & (lum > ref_l * 0.45) & (lum < ref_l * 1.25 + 20)
+        m = (sat < max(42, (ref.max() - ref.min()) * 1.5 + 30)) & (lum > ref_l * 0.45) & (lum < ref_l * 1.25 + 20)
     else:
         belt = 0.70 * H                                     # the glasshouse: above the belt, over the cabin's length
         cabin = (p[:, 1] > belt) & (p[:, 2] > -0.62 * L) & (p[:, 2] < 0.38 * L)
         glass = cabin & ((n[:, 1] < 0.88) | (p[:, 1] < 0.93 * H))   # windows and the laid-back screens; the roof is paint
         grille = (np.abs(n[:, 2]) > 0.55) & (p[:, 1] < 0.5 * H) & (np.abs(p[:, 0]) < 0.6 * W)
         m = ~glass & ~grille & (sat < 60) & (lum < ref_l * 2.2 + 25)
-    m &= ~wheel_mask(p, n, H, W)
+    grid = np.zeros(used.shape, bool)
+    grid[used] = m
+    light = np.zeros(used.shape, bool)
+    light[used] = lum > ref_l * 0.35                                   # not glass, tyres or black trim
+    grid |= ndimage.binary_closing(grid, np.ones((7, 7))) & light      # holes: the old colour showing through
+    m = grid[used] & ~wheel_mask(p, n, H, W)
     return m, ref_l
 
 
+def even_light(s, val, m, cell=5.0):
+    """val (per used texel: a number or a vector) averaged over a few units, same facing, paint only: the paint's shading
+    or its surface's lean without the generated mesh's blotches and noise."""
+    p = s.point[s.used]
+    ax = s.axis[np.maximum(s.face, 0)][s.used]
+    v = val.reshape(len(p), -1)
+    out = np.zeros_like(v)
+    for shift in (0.0, 0.5):
+        key = np.concatenate([np.floor(p / cell + shift).astype(np.int64), ax[:, None]], 1)
+        _, inv = np.unique(key, axis=0, return_inverse=True)
+        inv = inv.ravel()
+        w = m.astype(float)
+        num = np.bincount(inv, w)[inv]
+        for k in range(v.shape[1]):
+            tot = np.bincount(inv, v[:, k] * w)[inv]
+            out[:, k] += np.where(num > 0, tot / np.maximum(num, 1e-9), v[:, k]) / 2
+    return out.reshape(val.shape)
+
+
 def repaint(s, rgb, by="colour"):
-    """A copy of s with its body paint changed to rgb, keeping the shading and the highlights."""
+    """A copy of s with its body paint changed to rgb: even shading from the smoothed brightness, a little of the detail,
+    and the highlights."""
     import copy
     out = copy.deepcopy(s)
     m, ref_l = paint_mask(s, by)
     c = out.colour[out.used]
     lum = c @ (0.3, 0.59, 0.11)
-    k = np.clip(lum / max(ref_l, 1.0), 0.35, 1.6)[:, None]
+    soft = even_light(s, lum, m)
+    k = np.clip(soft / max(ref_l, 1.0), 0.82, 1.08)
     if by == "shape":                                       # a dark paint's shading is mostly noise: keep a little of it
-        k = np.clip(k, 0.5, 1.6) ** 0.35
-    shine = np.clip(lum - ref_l * 1.15, 0, None)[:, None] * 0.7
-    new = np.clip(np.array(rgb, float) * np.minimum(k, 1.15) + shine, 0, 255)
+        k = k ** 0.35
+    detail = np.clip((lum - soft) / max(ref_l, 1.0), -0.15, 0.15) * 0.0
+    shine = np.clip(lum - ref_l * 1.15, 0, None)[:, None] * 0.6
+    new = np.clip(np.array(rgb, float) * (k + detail)[:, None] + shine, 0, 255)
     c[m] = new[m]
     out.colour[out.used] = c
+    bump = out.bump[out.used]                               # an even, glossy paint: no bumps or glints from the mesh's noise
+    bump[m] = out.normal[out.used][m]                       #   (flat normal map: the mesh's own smooth shading)
+    out.bump[out.used] = bump
+    for key, v in (("rough", 0.3), ("metal", 0.15)):
+        a = getattr(out, key)[out.used]
+        a[m] = v
+        getattr(out, key)[out.used] = a
     return out
 
 
-# the parked cars: body (SurvParkedCar arg0), its own paint (kept as drawn), how its paint is found, its box (LENGTHS)
+# the parked cars: body (SurvParkedCar arg0), the paint it was drawn in, how its paint is found, its box (LENGTHS).
+# All are modelled white (gen_props: the saloons drawn again in white over their first pictures' outlines), so every
+# other paint is repainted from clean white paint
 CAR_BODIES = (("car_coupe", "white", "colour", (-32, 32), (0, 38), (-80, 80)),
-              ("car_sport", "gray", "colour", (-33, 33), (0, 42), (-84, 84)),
-              ("car_luxury", "black", "shape", (-34, 34), (0, 43), (-88, 88)))
+              ("car_sport", "white", "colour", (-33, 33), (0, 42), (-84, 84)),
+              ("car_luxury", "white", "colour", (-34, 34), (0, 43), (-88, 88)))
 CAR_COLOURS = ("white", "blue", "red", "gray", "black")      # SurvParkedCar arg1; frame = A + body * 5 + colour
 
 
@@ -132,7 +171,7 @@ def car_frames():
     for b, (name, own, by, x, y, z) in enumerate(CAR_BODIES):
         s = scan(name, x, y, z, turn=TURN_CAR, clean=True)
         for k, col in enumerate(CAR_COLOURS):
-            out[chr(ord("A") + b * len(CAR_COLOURS) + k)] = s if col == own else repaint(s, CAR_PAINTS[col], by)
+            out[chr(ord("A") + b * len(CAR_COLOURS) + k)] = repaint(s, CAR_PAINTS[col], by)   # its own white too: evened
     return out
 
 
