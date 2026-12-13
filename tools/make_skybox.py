@@ -1,4 +1,4 @@
-"""Render MAP01's skybox (day and night) into <mod>/textures/skybox/
+"""Render CANYON's skybox (day and night) into <mod>/textures/skybox/
 (sprite_dirs.texture_path).
 
 Run from anywhere:  python tools/make_skybox.py
@@ -7,11 +7,11 @@ Pure standard library (a small ray caster, faces rendered in parallel).
 The skybox continues the facility past the edges of the map: the stepped tiers keep
 rising to the north far behind the last real tier, and blocks with smoke stacks
 sprawl out east and west past the real side blocks. The scene is built in map units
-around the old tiered facility (OLD_* constants below; MAP01 had it in map geometry
+around the old tiered facility (OLD_* constants below; CANYON had it in map geometry
 before the facility became one model, tools/make_facility.py) and rendered from the
 middle of the canyon. Those tiers and side blocks are left out (the map had them).
 
-Unused for now: MAP01's sky is the plain SVSKYPD (tools/make_plain_sky.py). Kept for later.
+Unused for now: CANYON's sky is the plain SVSKYPD (tools/make_plain_sky.py). Kept for later.
 
 Output (GLDEFS defines the boxes; a map with Sky1 SVSKYD gets SVSKYN swapped in at night):
   SVKD[NESWTB]  day faces    (north, east, south, west, top, bottom), FACE x FACE
@@ -26,10 +26,10 @@ import zlib
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_map01 as M
+import build_canyon as M
 from sprite_dirs import texture_path
 
-# The tiered facility MAP01 had before the facility became a model (tools/make_facility.py):
+# The tiered facility CANYON had before the facility became a model (tools/make_facility.py):
 # the skybox continues it. Kept here so the skybox can still be rebuilt (it is unused for now).
 OLD_HALF_W = 3600
 OLD_TIER_DEPTH = [384, 384, 448, 512, 640, 768]

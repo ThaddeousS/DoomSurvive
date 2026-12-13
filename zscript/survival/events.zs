@@ -7,7 +7,7 @@ class SurvEvents : EventHandler
 	// surv_forceintro 1 (cutscene, then hint) or surv_forcehint 1 (the hint at once).
 	override void WorldLoaded(WorldEvent e)
 	{
-		if (e.IsSaveGame || e.IsReopen || level.MapName != "MAP01") return;
+		if (e.IsSaveGame || e.IsReopen || level.MapName != "CANYON") return;
 		if (SurvBuild.IsStandalone() || surv_forceintro) SurvIntro.Start(true);
 		else if (surv_forcehint) SurvIntro.ShowHint();
 	}

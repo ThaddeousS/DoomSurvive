@@ -1,4 +1,4 @@
-// MAP01's facility: one huge 3D model (SVFC, tools/make_facility.py) standing on the flat
+// CANYON's facility: one huge 3D model (SVFC, tools/make_facility.py) standing on the flat
 // site behind the canyon's north edge, its origin at the facade's centre (the entrance),
 // facing south. Drawing only: the map's facade wall and the site sector block.
 // The model comes in five parts, one per material (A concrete, B windows, C metal, D vents,
@@ -101,9 +101,9 @@ class SurvFacilityPart : SurvFacility
 	}
 }
 
-// MAP01's sky roof (20117): the facility's sloped part alone (SVSR, make_facility.py sky_roof(): the
+// CANYON's sky roof (20117): the facility's sloped part alone (SVSR, make_facility.py sky_roof(): the
 // in-game hip roof's geometry and scale, hazier textures, origin at the eave), standing in the 3D
-// skybox room (build_map01.py sky_room()) with the eave on the horizon, scaled way up by the map
+// skybox room (build_canyon.py sky_room()) with the eave on the horizon, scaled way up by the map
 // thing's UDMF scalex / scaley (make_sky_portal.py ROOF_SCALE, twice that up: ROOF_STRETCH). Parts: A concrete (this actor), C metal,
 // D vents, E glazing (night copy G: panes lit dim red); the roof has no window grid (B / F).
 // It carries the sky portal: a SurvSkyPortal spawned above it at model-space (0, arg0, arg1)

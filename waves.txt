@@ -37,9 +37,9 @@ enemies_per_wave  default   1
 enemy_type_mult   default   1
 enemy_wave_inter  default  80
 
-enemies_per_wave  MAP02     3     // the reception / lobby
-enemy_type_mult   MAP02     0     // tier 1 only: the weakest monsters
-enemy_wave_inter  MAP02    15
+enemies_per_wave  LOBBY     3     // the reception / lobby
+enemy_type_mult   LOBBY     0     // tier 1 only: the weakest monsters
+enemy_wave_inter  LOBBY    15
 
 enemies_per_wave  TEST_BED  3
 enemy_type_mult   TEST_BED  1
@@ -50,7 +50,7 @@ max_alive      30
 min_distance  256
 max_distance  768
 distance_step  32  96
-no_waves      MAP01          // the canyon outside the facility: safe, day and night
+no_waves      CANYON          // the canyon outside the facility: safe, day and night
 
 tier_up    0.25
 tier_down  0.8

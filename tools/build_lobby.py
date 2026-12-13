@@ -1,16 +1,16 @@
-"""Build maps/MAP02.wad (UDMF): the facility's reception, right inside the entrance.
+"""Build maps/LOBBY.wad (UDMF): the facility's reception, right inside the entrance.
 
-Run:  python tools/build_map02.py
+Run:  python tools/build_lobby.py
 
-The player comes in from MAP01's blast door into a vestibule and steps into a big reception room: a lobby with rows of waiting
+The player comes in from CANYON's blast door into a vestibule and steps into a big reception room: a lobby with rows of waiting
 chairs, coffee tables and potted plants, and to the north the front desk (a long
 counter of model segments) on a raised staff platform. Behind the desk an
 EMPLOYEES ONLY swing door (the restrooms' SurvSwingDoor) opens on the staff break room:
 a kitchen counter along the back wall (sink, searchable cupboards, a microwave, the
 fridge) and a table with chairs (kitchen.zs).
-The vestibule's south wall holds the same blast door as MAP01's entrance
+The vestibule's south wall holds the same blast door as CANYON's entrance
 (SurvBlastDoor, 128x128, facing in); behind it a short hall ends in a walk-over
-Teleport_NewMap line back to MAP01, player start 1 (outside the facility door).
+Teleport_NewMap line back to CANYON, player start 1 (outside the facility door).
 Two hallways lead off the lobby's north wall either side of the desk: left to a bank
 of six elevators (out of service: shut doors in alcoves, dark call buttons, red
 emergency light, one pair pried apart; one opens, its car's buttons locked by the
@@ -27,14 +27,15 @@ Geometry is a grid of 32-unit cells, each tagged with a region letter (a sector)
 Region boundaries become lines; collinear runs are merged and split wherever
 another line meets them (no T-junctions).
 
-Once MAP02 is edited in Ultimate Doom Builder, stop running this script.
+Once LOBBY is edited in Ultimate Doom Builder, stop running this script.
 """
 import os
 import struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "maps", "MAP02.wad")
-MAP_NAME = "MAP02"
+OUT = os.path.join(ROOT, "maps", "LOBBY.wad")
+MAP_NAME = "LOBBY"
+CANYON_LEVELNUM = 100   # MAPINFO LevelNum of CANYON (not 1: Doom II's MAP01 keeps that one)
 
 CELL = 16                     # grid cell; regions are mostly multiples of 32, the side hallways 80 wide
 X0, X1 = -976, 640            # grid extent (map units); west of -640 only the mechanical room and the duct
@@ -52,7 +53,7 @@ REGIONS = {
     "W": (0, 96, "SVFLOOR3", "SVCEILA", 136, "SVTRIM", None, 0, True),       # its doorway, lobby half
     "Z": (0, 96, "SVFLOOR3", "SVCEILB", 88, "SVTRIM", None, 0, True),        #   room half
     "H": (0, 128, "SVFLOOR3", "SVCEILB", 96, "SVPLATE", None, 0, True),        # hall behind the blast door
-    "O": (0, 128, "SVFLOOR3", "SVCEILB", 96, "SVPLATE", None, 0, True),        # its end (back to MAP01)
+    "O": (0, 128, "SVFLOOR3", "SVCEILB", 96, "SVPLATE", None, 0, True),        # its end (back to CANYON)
     # the side hallways off the lobby: its carpet and its light (no emergency tint), so
     # the floor runs on from the lobby with no visible line; the halls past them keep theirs
     "Y": (0, 128, "SVCARPET", "SVCEILA", 160, "SVLOBBY", None, 0, False),     # hallway to the elevators
@@ -202,7 +203,7 @@ def chair_row(x0, y0, dx, dy, n, angle):
 
 def build_things():
     t = [(0, -96, 90, PLAYER, 0)]
-    # the facility's front door seen from inside: same SurvBlastDoor as MAP01, its 128x128
+    # the facility's front door seen from inside: same SurvBlastDoor as CANYON, its 128x128
     # box in the hall, the door slab (front edge of the box) flush with the vestibule wall
     t.append((0, VEST_S - 64, 90, BLAST_DOOR, 0))
     # front desk: 14 counter segments facing the lobby (south), the staff platform behind
@@ -488,8 +489,8 @@ def main():
                     ld.update({"id": VENT_IDS[room], "blocking": True})
             if {front, back} == {"A", "C"}:                    # the working elevator's doors: block while shut
                 ld.update({"id": ELEV_CAR_ID, "blocking": True})
-            if {front, back} == {"H", "O"}:                    # Teleport_NewMap MAP01, start 1
-                ld.update({"special": 74, "arg0": 1, "arg1": 1, "playercross": True, "repeatspecial": True})
+            if {front, back} == {"H", "O"}:                    # Teleport_NewMap CANYON, start 1
+                ld.update({"special": 74, "arg0": CANYON_LEVELNUM, "arg1": 1, "playercross": True, "repeatspecial": True})
         linedefs.append(ld)
 
     out = ['namespace = "zdoom";', ""]

@@ -37,12 +37,9 @@ surv/eat            sveat       // eating
 surv/drink          svdrink     // drinking
 surv/portalopen     svptlop     // SurvPortal opening (night creatures arriving / leaving)
 surv/portalclose    svptlcl     // SurvPortal closing
-surv/thunder1       svthndr1    // lightning in the storm over MAP01's facility (SurvSkyPortal): crack + rumble (gen_sfx.py thunder_near_4)
+surv/thunder1       svthndr1    // lightning in the storm over CANYON's facility (SurvSkyPortal): crack + rumble (gen_sfx.py thunder_near_4)
 surv/thunder2       svthndr2    // far rumble (thunder_far_2)
 $random surv/thunder { surv/thunder1 surv/thunder2 }
-surv/lightning1     svltng1     // the strike itself, as the bolt flashes (SurvLightningBolt; gen_sfx.py references/sfx/ltng_b6 / _b2)
-surv/lightning2     svltng2
-$random surv/lightning { surv/lightning1 surv/lightning2 }
 
 // menus (the engine's own and our grid screens): soft electronic interface sounds (svm*), tools/gen_sfx.py takes in references/sfx/ui/.
 // They replace Freedoom's (pistol shot, oof, switches); $volume keeps them quiet, the cursor tick quietest.

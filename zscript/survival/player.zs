@@ -71,7 +71,7 @@ class SurvivorPlayer : DoomPlayer
 	Default
 	{
 		Player.DisplayName "Survivor";
-		// No weapon (the wrench lies on the ground by MAP01's start), no guns or ammo,
+		// No weapon (the wrench lies on the ground by CANYON's start), no guns or ammo,
 		// a little food and water: the Player Settings amounts replace these on the first
 		// tic (ApplyStart). (Listing any StartItem here replaces DoomPlayer's pistol / fist / clip.)
 		Player.StartItem "SurvCannedFood", 2;

@@ -30,7 +30,7 @@ DIRS = {
     "SVTC": "trash_can", "SVWT": "water_tank", "SVMB": "supply_box",
     # facility
     "SVDO": "blast_door", "SVXS": "exit_switch", "SVPP": "wall_pipe",
-    # MAP02 lobby / restrooms / elevators
+    # LOBBY lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
     "SVLL": "lobby_light",
     "SVPV": "portal",                                   # monster portal, upright (standing / on a wall)
@@ -49,16 +49,16 @@ DIRS = {
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
     "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
-    # MAP02 break room
+    # LOBBY break room
     "SVBT": "break_table", "SVKC": "kitchen_chair", "SVKN": "kitchen_counter",
     "SVKB": "kitchen_cabinet", "SVMW": "microwave", "SVFR": "fridge",
-    # MAP02 mechanical room
+    # LOBBY mechanical room
     "SVGN": "generator", "SVJC": "janitor_cart", "SVJS": "janitor_shelf",
     "SVMP": "mop_bucket", "SVWF": "wet_floor_sign",
-    "SVVC": "vent_cover",                               # MAP02 ventilation duct cover
-    # MAP01 outdoors
+    "SVVC": "vent_cover",                               # LOBBY ventilation duct cover
+    # CANYON outdoors
     "SVTK": "military_truck", "SVTH": "tunnel_headwall", "SVFN": "fence", "SVFG": "fence",
-    "SVFC": "facility",                                 # MAP01 facility (tools/make_facility.py)
+    "SVFC": "facility",                                 # CANYON facility (tools/make_facility.py)
     "SVSR": "facility",                                 # its sloped roof alone, for the 3D skybox (same file)
     "SVDT": "dead_tree", "SVDR": "barrel", "SVWL": "work_lamp",
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",
@@ -77,7 +77,7 @@ DIRS = {
 ITEM_DIRS = {
     "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
     "SVWR": "wiring", "SVSP": "switch_part",
-    # MAP01 sky room (make_sky_portal.py)
+    # CANYON sky room (make_sky_portal.py)
     "SVVX": "sky_portal", "SVLZ": "lightning",
     "SVFD": "canned_food", "SVDW": "dirty_water", "SVCW": "clean_water",
     "SVBD": "bandage", "SVMK": "medkit", "SVBK": "barricade", "SVRM": "raw_meat",
@@ -122,7 +122,7 @@ TEXTURES = os.path.join(ROOT, "textures")
 # texture name prefix -> textures/<folder>/: named after what the textures are for (like
 # sprites/<object>/); a texture whose prefix isn't here is refused: add it.
 TEXTURE_DIRS = {
-    "SVCONC": "facility_wall",   # MAP01 facade with windows (SVCONC1-3)
+    "SVCONC": "facility_wall",   # CANYON facade with windows (SVCONC1-3)
     "SVCONP": "facility_wall",   # plain facility concrete (SVCONP1-3)
     "SVROAD": "road",            # road with painted lines
     "SVASPH": "road",            # plain asphalt (the lot's lane)
@@ -135,11 +135,11 @@ TEXTURE_DIRS = {
     "SVELCAR": "elevator_car",   # car walls
     "SVELFLR": "elevator_car",   # car floor
     "SVELCEI": "elevator_car",   # car ceiling
-    "SVLOBBY": "lobby_wall",     # MAP02 cast concrete
+    "SVLOBBY": "lobby_wall",     # LOBBY cast concrete
     "SVTILEW": "restroom_tiles", # wall tiles
     "SVTILEF": "restroom_tiles", # floor tiles (restrooms, break room)
-    "SVDESERT": "desert_floor",  # MAP01 canyon floor (tools/import_desert_floor.py)
-    "SVCARPET": "lobby_floor",   # MAP02 lobby carpet (tools/import_lobby_floor.py)
+    "SVDESERT": "desert_floor",  # CANYON canyon floor (tools/import_desert_floor.py)
+    "SVCARPET": "lobby_floor",   # LOBBY lobby carpet (tools/import_lobby_floor.py)
     "SVCEIL": "ceiling",         # plain ceilings: A office tiles, B dark concrete, C tunnel
     "SVFLOOR": "floor",          # plain floors: 1 linoleum, 2 terrazzo, 3 industrial concrete
     "SVTRIM": "trim",            # door jambs
@@ -148,11 +148,11 @@ TEXTURE_DIRS = {
     "SVGRAVEL": "roof",          # flat roofs
     "SVDOOR": "door",            # sliding doors (test bed): 1 grey, 2 red (exit)
     "SVSLIME": "slime",          # chemical waste (test bed)
-    "SVROCK": "cliff",           # MAP01 cliffs: W wall, F ground
-    "SVSKYP": "sky",             # MAP01 plain sky, day / night (tools/make_plain_sky.py)
-    "SVYD": "facility_sky",      # MAP01 skybox with the giant facility roof, day (tools/make_facility_sky.py)
+    "SVROCK": "cliff",           # CANYON cliffs: W wall, F ground
+    "SVSKYP": "sky",             # CANYON plain sky, day / night (tools/make_plain_sky.py)
+    "SVYD": "facility_sky",      # CANYON skybox with the giant facility roof, day (tools/make_facility_sky.py)
     "SVYN": "facility_sky",      # ... night
-    "SVKD": "skybox",            # MAP01 skybox faces, day (unused for now)
+    "SVKD": "skybox",            # CANYON skybox faces, day (unused for now)
     "SVKN": "skybox",            # ... night
 }
 

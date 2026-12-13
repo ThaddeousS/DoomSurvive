@@ -225,11 +225,11 @@ class SurvNPC : Actor
 	}
 }
 
-// A survivor of the player's unit, slumped on the floor in front of MAP02's front desk.
+// A survivor of the player's unit, slumped on the floor in front of LOBBY's front desk.
 // One image that always faces the camera (tools/import_seated_marine.py). Until he has talked
 // to the player he raises his pistol (SVMY A-D) when they come near, and lowers it once
 // they've talked (the talk screen pauses the game, so it stays up through the first talk)
-// or gone away again. He only ever fires in the cutscene of MAP02's first night
+// or gone away again. He only ever fires in the cutscene of LOBBY's first night
 // (marinescene.zs: RaiseGun, Shoot).
 class SurvSeatedMarine : SurvNPC
 {

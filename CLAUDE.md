@@ -74,7 +74,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         ItemsPerBlock / InvBlocks / StartHealth / StartWater / StartFood, which fall back to its defaults
                         (consts) before the first load
   player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
-                        Starts with no weapon (the wrench lies on the ground by MAP01's start), 2 canned
+                        Starts with no weapon (the wrench lies on the ground by CANYON's start), 2 canned
                         food, 2 clean water (StartItem), then on its first tic ApplyStart (once per game: startApplied,
                         saved, travels through the hub) sets the Player Settings health, canned food and clean water
   actors/attachments.zs SurvAttachment (: Inventory): permanent boosts for the attachment slot (see "Attachment slot").
@@ -115,8 +115,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Breakable: crafting table (drops its kit, whole, plus what's on it), mop bucket, wet floor sign,
                         crate, locker, desk, computer, trash can, military supply box, janitor cart,
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
-                        MAP02 lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
-                        chairs, coffee table, potted plant; MAP02 kitchen counter segments, cupboards, microwave, table and chairs.
+                        LOBBY lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
+                        chairs, coffee table, potted plant; LOBBY kitchen counter segments, cupboards, microwave, table and chairs.
   actors/containers.zs  SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
@@ -136,7 +136,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         meanwhile), facing its way, eye eased down to SIT_EYE 30 (sitBlend, CalcHeight); moving, jumping or use
                         (once let go) gets up (UpdateSeat -> StandUp: in front, else left / right / back, TryMove with no wall
                         between; no room = stays seated). Map change / chair broken: LeaveSeat
-  actors/lobby.zs       MAP02 furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
+  actors/lobby.zs       LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
                         mouse, its own breakable prop: not solid, NOGRAVITY, placed 8.5 behind its segment's centre
@@ -156,7 +156,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         brake is on, !SurvGenerator.BrakeReleased(), checked every BRAKE_CHECK tics): every button red and
                         refused ("EMERGENCY BRAKE ENGAGED"). Released: only B1 and 2 Works() (white; `Answers`), 3-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: 1 says you're there, B1 / 2
-                        for now end the game: ExitLevel -> MAP02's Next = EndTitle (cluster 1's ExitText, then the title)).
+                        for now end the game: ExitLevel -> LOBBY's Next = EndTitle (cluster 1's ExitText, then the title)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -170,18 +170,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  actors/kitchen.zs     MAP02 staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
+  actors/kitchen.zs     LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
                         (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
                         (searchable, loot "fridge", searched = door swung open)
-  actors/utility.zs     MAP02 mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
+  actors/utility.zs     LOBBY mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
-                        SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (MAP02 duct
+                        SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (LOBBY duct
                         cover: breakable steel grille, 60 health, scrap 1-2; not solid: the opening's line (arg0 = its id,
-                        build_map02 VENT_IDS) blocks until Die clears ML_BLOCKING. Its box is only the melee target: 24
+                        build_lobby VENT_IDS) blocks until Die clears ML_BLOCKING. Its box is only the melee target: 24
                         inside the duct facing out, the model (meshes/vent_cover, pivot at its back) draws the
                         grille flush with the wall), SurvFallenVentCover 20105 (a pried-off cover lying on the floor,
                         SVVC E; drawing only)
@@ -194,7 +194,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvivorPlayer.LearnAtScreen / learnedPending hold them meanwhile, AnnounceLearned prints them).
                         +SURVMACHINE.LOCKSIN = what goes in can't come out. OnInserted / OnRemoved hooks; breakable ones
                         spill their contents. SurvGenerator 20090 = the elevators' EMERGENCY BRAKE unit (story: the
-                        facility's power is on; the generator model is reused, Tag "Elevator Emergency Brake"; MAP02
+                        facility's power is on; the generator model is reused, Tag "Elevator Emergency Brake"; LOBBY
                         mechanical room, 48x96, not solid, not breakable; two SurvTruckBlockers along its length proxy
                         use / prompt to it; ReachRadius = half its length): brake engaged, sparks + surv/hum until Metal
                         Cogs and Metal Tubing are both fitted (2 slots, RequiredItems, LOCKSIN), then runs (surv/genstart, surv/genrun loop) and the brake
@@ -307,7 +307,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         props and walls in front hide it. Used clears it at once (the talk screen pauses the game).
                         SurvNPC.Hint = a line it says by itself when a player comes within .HintRange (320, distance only), again HINT_DELAY
                         (175 tics = 5 s) after each time it has faded while they stay there, until first talked to
-                        SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against MAP02's front desk. Until first talked to he
+                        SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against LOBBY's front desk. Until first talked to he
                         raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs).
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
@@ -333,14 +333,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light.
                         Hooks for visible fixtures: Place() (where it hangs), LightDrop() (light below the actor),
                         LightChanged(on), virtual LightColor(). SurvLobbyLight (ednum 20108, a SurvCeilingLight):
-                        the MAP02 lobby fixture, a square LED flush mount (two nested glowing acrylic rings, 56 units,
+                        the LOBBY lobby fixture, a square LED flush mount (two nested glowing acrylic rings, 56 units,
                         after references/lobby_light/overhead.jpg) hung MODEL_H under the ceiling, warm light where a
                         SurvCeilingLight would hang. Mesh SVLL (make_models.py lobby_light, the first model built
                         directly as OBJ geometry; colours sampled from PixelLab renders in references/lobby_light/pixellab/): A lit,
                         B off, C / D shot up (arg1 MODE_FLICKER: bullet holes, dead LEDs on one side, inner ring askew off two rods) lit / off;
                         the flicker swaps the frames. Not breakable
-  world/facility.zs     SurvFacility (20116): MAP01's facility, one huge model in five parts, two with night copies (see Maps);
-                        SurvSkyRoof (20117): its sloped part alone, scaled way up in MAP01's 3D skybox room, carrying the
+  world/facility.zs     SurvFacility (20116): CANYON's facility, one huge model in five parts, two with night copies (see Maps);
+                        SurvSkyRoof (20117): its sloped part alone, scaled way up in CANYON's 3D skybox room, carrying the
                         sky portal (see Maps, Sky portal). Parts swap to night copies through mixin SurvLitPart
   world/skyportal.zs    SurvSkyPortal (spawned by SurvSkyRoof): the swirling red sky portal and the storm's lightning.
                         SurvSkyPortalLayer (turning flat sprites), SurvLightningBolt, SurvLightningGlow
@@ -355,12 +355,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         up, a SurvMilitarySupplyBox (20081, model SVMB, loot military_water + ExtraLoot
                         military_rations = always water and food) on the bed; the rear blocker's `proxy`
                         forwards use and the look prompt to it. SurvTunnelHeadwall (20082, model SVTH): the
-                        concrete face over MAP01's road tunnel mouth (not solid, NOGRAVITY, UDMF height).
+                        concrete face over CANYON's road tunnel mouth (not solid, NOGRAVITY, UDMF height).
                         SurvFence (20083, model SVFN; arg0 = frame: per length in FENCE_LENGTHS 64/60/63
                         intact / damaged / RESTRICTED sign, 9 = end post; post on the actor, fence runs to
                         its right seen from the front) and SurvFenceGate (20084, SVFG: the rammed road gate).
                         Drawing only (NOBLOCKMAP); the map lines under them block
-  world/nature.zs       MAP01 canyon-floor scatter, 3D models, arg0 = model (frame), angle varies it:
+  world/nature.zs       CANYON canyon-floor scatter, 3D models, arg0 = model (frame), angle varies it:
                         SurvBoulder 20085 (SVBO, 6 variants, solid; radius/height per variant in RADII/HEIGHTS;
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
@@ -371,7 +371,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
   intro.zs              SurvIntro (event handler): the opening cutscene on a fresh standalone game (SurvEvents.WorldLoaded:
-                        MAP01's first load, not a save / hub return; dev runs with +surv_forceintro 1). Black (HOLD_BLACK),
+                        CANYON's first load, not a save / hub return; dev runs with +surv_forceintro 1). Black (HOLD_BLACK),
                         fades in (FADE_TICS, RenderOverlay Screen.Dim) with the view lying sideways on the ground at the
                         start (LYING_EYE, roll 90), then gets up to the standing eye height, turns all the way round to the
                         burning truck behind the start, a little up at it (TruckTurn: the nearest SurvMilitaryTruck within
@@ -383,16 +383,16 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crosshair) and ProcessNotify holds the messages (introHeld), shown once it ends. Finish()
                         restores the view and only then spawns the first-steps hint (ShowHint). SurvIntro.Playing()
                         (clearscope) = it is running
-  marinescene.zs        SurvMarineScene (event handler): the seated marine's cutscene. The first load of MAP02, coming from MAP01
-                        (SurvivorPlayer.cameFrom, set in PreTravelled) at night: at least WAVE_DELAY tics after the first wave (SpawnWave -> WaveCame), once every portal has closed (PortalsOpen: zombies climb out slowly), the
+  marinescene.zs        SurvMarineScene (event handler): the seated marine's cutscene. The first load of LOBBY, coming from CANYON
+                        (SurvivorPlayer.cameFrom, set in PreTravelled) at night. It starts as the level loads: players are held (`holding`: CF_TOTALLYFROZEN, bNoDamage, no HUD or keys, their own view) while the world runs and the first wave comes (no wave within HOLD_MAX = let go, no scene); at least WAVE_DELAY tics after that wave (SpawnWave -> WaveCame), once every portal has closed (PortalsOpen: zombies climb out slowly), the
                         world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
                         he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
                         SVMQ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
                         fall while frozen), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
                         (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
                         him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
-                        Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst /
-                        clock stand still (the skipped night costs none). Never by day or on a later visit. Started on MAP02 directly (dev): only
+                        Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst stand still, and from
+                        the scene proper on (SurvMarineScene.Stopped(), not while holding) the clock and the waves too (the skipped night costs none). Never by day or on a later visit. Started on LOBBY directly (dev): only
                         with +surv_forcemarine 1
   actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
@@ -408,7 +408,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         keeps the portal open, BEHIND units behind it as the nearest player sees it, until it leaves that state (then
                         Awaken) or dies; taken at dawn meanwhile, it sinks back (its Rise frames backwards). Wall portals: no climb. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
-  actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: MAP01's first load, not a save /
+  actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: CANYON's first load, not a save /
                         hub return) spawns SurvSearchHint once the opening cutscene (intro.zs) ends (dev runs: after the
                         cutscene with +surv_forceintro 1, at once with +surv_forcehint 1): a yellow glowing 3D arrow
                         (SVHA, make_models.py search_hint, all lit) turning (SPIN) and bouncing (abs-sine, BOUNCE), tip ABOVE
@@ -458,14 +458,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         sliding down in (PICKUP_SLIDE) and pushing the older down, up to PICKUP_MAX messages, each
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
-                        "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts MAP01),
-                        MAP01 -> MAP02 (-> EndTitle: its elevator ends the game for now); TEST_BED (only started directly), all in
+                        "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
+                        CANYON -> LOBBY (-> EndTitle: its elevator ends the game for now); TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
                         _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
-                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on MAP02), surv_showpos (debug: HUD top right shows the
+                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_showpos (debug: HUD top right shows the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
@@ -478,7 +478,7 @@ fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfo
 graphics/npctext/       the big font's letters in yellow, for NPC lines in the world (tools/make_fonts.py)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
                         (tools/make_standalone.py). SVTITLE (640x400, the title page and the menus' background) =
-                        TITLE_ART, a PixelLab drawing of MAP01's facility and sky portal
+                        TITLE_ART, a PixelLab drawing of CANYON's facility and sky portal
                         (references/title/pixellab/facility_portal.png, create_image_pro 632x395 from an in-game
                         screenshot, references/title/ingame.png; git-ignored: without it the script leaves SVTITLE
                         as it is), portal upper right, with the title lettering drawn exactly as SVLOGO at
@@ -494,13 +494,13 @@ sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, 
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
                         to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
                         refuses a prefix not in its DIRS: add new prefixes there
-music/                  our music (tools/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (MAP01, MAP02)
+music/                  our music (tools/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (CANYON, LOBBY)
 sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 takes, 22050 Hz 16-bit mono .wav, SV* lump
                         names <= 8 chars, fixed seed per name; --list shows them)
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), lightning strikes (surv/lightning), fire crackle (surv/fire). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -511,7 +511,7 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         finds them by file name anywhere under textures/. Generators write through
                         sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
                         (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
-                        concrete (SVCONP1: MAP01's facade wall, recess, tunnel), SVCONC1-3 the same with windows and
+                        concrete (SVCONP1: CANYON's facade wall, recess, tunnel), SVCONC1-3 the same with windows and
                         SVSTACK / SVSOOT (the old tiered facility's walls and stacks; unused now); SVTILEW / SVTILEF restroom wall
                         tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
                         road (144 wide = one tile: dashed yellow centre line on x = 0, white edge lines),
@@ -519,18 +519,18 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         SVPAVE concrete paving slabs, SVDUCT / SVDUCTF ventilation duct sheet steel,
                         SVELCAR / SVELFLR / SVELCEI elevator car wall (64x112: one tile floor to ceiling, handrail),
                         rubber floor, light-panel ceiling
-                        SVDESERT (MAP01 canyon floor, build_map01 SAND): 1024x1024 cracked desert earth, not from
+                        SVDESERT (CANYON canyon floor, build_canyon SAND): 1024x1024 cracked desert earth, not from
                         make_textures: tools/import_desert_floor.py composes it from four PixelLab tiles
                         (references/desert/pixellab/floor_*.png, git-ignored, made from references/desert/floor.jpg;
                         SOURCES picks the four that match): edge outlines stripped, cracks softened, colours matched,
                         each made seamless, then an 8x8 board of 128 cells (random variant, random mirroring) with
                         noise-warped borders, so the floor repeats only every 1024 units and shows no grid
-                        SVCARPET (MAP02 lobby floor: regions L / P / F, the side hallways Y / J, elevator hall E + alcoves A, restroom hall R; restrooms and break room keep SVTILEF): 512x512 grey loop-pile carpet planks, not from
+                        SVCARPET (LOBBY lobby floor: regions L / P / F, the side hallways Y / J, elevator hall E + alcoves A, restroom hall R; restrooms and break room keep SVTILEF): 512x512 grey loop-pile carpet planks, not from
                         make_textures: tools/import_lobby_floor.py builds it from four PixelLab carpet tiles
                         (references/lobby_floor/pixellab/carpet_0..3.png, git-ignored, made from
                         references/lobby_floor/carpet.jpg): outlines stripped, speckle calmed (CONTRAST, blur along the
                         stripes), each design its own grey (TONES), laid as staggered 128x32 planks with dark joints
-                        SVLOBBY (MAP02 walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
+                        SVLOBBY (LOBBY walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
                         form-tie holes, not from make_textures: tools/import_lobby_wall.py builds it from PixelLab art
                         (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
                         references/walls/concrete_lobby.jpg), fixing the edge seam, warming the colour and deepening the
@@ -575,26 +575,26 @@ meshes/<object>/        every 3D model, one folder per object like sprites/: <sp
                         gldefs.txt (only maps missing or older than their skin; --force all). tools/make_models.py
                         writes them through sprite_dirs.mesh_path() (DIRS, plus ITEM_DIRS for the item pickups)
                         Exception: meshes/facility/ (tools/make_facility.py): tiling textures, several per mesh, listed in
-                        <name>.skins (see Maps, MAP01 facility)
+                        <name>.skins (see Maps, CANYON facility)
 MODELDEF.txt            generated by make_models.py from the meshes on disk: every <spr><frame>.obj for every class
                         whose states use that sprite. Don't edit by hand
 GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, elevator display / buttons, and the
                         Freedoom stand-ins (TechLamp, Column, shotgun / chaingun guys' gunfire, fireballs, lost soul, teleport fog,
                         barrel blast: the game lights them itself, no engine add-on package needed; every light
                         `attenuate 1`, so normal maps shade it);
-                        skyboxes SVSKYF / SVSKYFN (MAP01: the giant facility roof) and SVSKYD / SVSKYN (unused)
-maps/MAP01.wad          the canyon outside the facility (start of the game), generated by tools/build_map01.py
-maps/MAP02.wad          the reception / lobby inside the entrance, generated by tools/build_map02.py
+                        skyboxes SVSKYF / SVSKYFN (CANYON: the giant facility roof) and SVSKYD / SVSKYN (unused)
+maps/CANYON.wad          the canyon outside the facility (start of the game), generated by tools/build_canyon.py
+maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build_lobby.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
-tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_map01.py,
-                        build_map02.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
+tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
+                        build_lobby.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, make_zombies.py, make_spider.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), make_materials.py, make_mesh_maps.py, gen_sfx.py / gen_music.py / finish_music.py (ComfyUI's .venv Python), sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
                         (pure-stdlib Python, except make_zombies.py, make_spider.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
-                        build_map01.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
+                        build_canyon.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
                         build_ipk3.py leaves them out)
 ```
 
@@ -635,7 +635,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Hotbar (keys 1-9)
 - `SurvivorPlayer.hotbar`: 9 class names ('None' = empty), on the pawn so it persists. Starts with
-  all slots empty; newly received weapons (the wrench, picked up in MAP01) go to the first free slot.
+  all slots empty; newly received weapons (the wrench, picked up in CANYON) go to the first free slot.
 - Keys 1-9 keep the engine's `slot N` binding: the engine asks `SurvivorPlayer.PickWeapon(slot)`,
   which returns the slot's weapon (engine selects it) or sends `surv_slot N` to use the item.
   No keybinding / ini changes needed.
@@ -698,7 +698,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   table gives it, only a few floor pickups placed in the maps do.
 - Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (`table`:
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
-- Crafting Table recipe (learned by using a built table, `LearnOwnKit`: MAP02's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
+- Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
 - Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
   Scrap (by hand). From the user's list references/recipies.txt (name : recipe : type : description).
@@ -813,10 +813,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
   6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
   "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
-  bonus, per-wave count, type mult and interval. Now: MAP02 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (MAP01 has no waves).
+  bonus, per-wave count, type mult and interval. Now: LOBBY 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
   falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
-- `no_waves <map> ...` in waves.txt turns waves off for those maps (MAP01: the canyon is safe).
+- `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
 - HUD watch (`SurvStatusBar.DrawWatch`): always on, right of the health number under the food / water bars (the old T
   clock is gone, key and cvar too): a round black watch face after references/watch/watch_face.png with a sun / moon,
   DAY n, the 12-hour time, AM / PM and DAY / NIGHT. Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
@@ -830,11 +830,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   crossing dawn sends the creatures home). They replaced invnext / invprev in the user ini.
 
 ## Maps
-- MAP01 "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility rises
+- CANYON "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility rises
   to the north and runs off behind the cliffs (one 3D model, see below). The entrance is a recess in the
   facade holding a `SurvBlastDoor` (opens onto a dark hall whose walk-over line, Exit_Normal,
-  loads Next = MAP02). Player start 1 (arg0 1, just outside the door, facing out) is where
-  MAP02's front door brings you back. Things take an optional 5th value = arg0. Built from sector polygons; all outdoor sectors share one sky ceiling
+  loads Next = LOBBY). Player start 1 (arg0 1, just outside the door, facing out) is where
+  LOBBY's front door brings you back. Things take an optional 5th value = arg0. Built from sector polygons; all outdoor sectors share one sky ceiling
   (SKY_H) so the site and cliffs are raised floors under the sky.
 - A real (non-sky) ceiling next to the outdoors grows walls up to the sky. So enclosed spaces
   open to the outside (the entrance recess + hall) keep a sky ceiling and get their roof from a
@@ -874,12 +874,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   CHECK_TICS by SurvDayNight.NightSkyNow() (daylight < NIGHT_SKY 0.35, when the night sky goes up). A multi-texture mesh has a <name>.skins
   sidecar (surface, texture, normal, specular[, brightmap]) that make_models.py reads for SurfaceSkin lines and
   materials. Change the facility: edit make_facility.py, run it, then `make_models.py --defs-only`, then
-  build_map01.py. The same run writes the sky roof (`sky_roof()`: hip_roof alone, the in-game geometry and scale,
+  build_canyon.py. The same run writes the sky roof (`sky_roof()`: hip_roof alone, the in-game geometry and scale,
   origin at the eave, Z - EAVE) as svsra / svsrc / svsrd / svsre / svsrg (concrete, metal, vents, glazing + its night
   copy; no window grid) in meshes/facility/, sharing the svfc_* textures but every face on the extra haze step
   SKY_HAZE 5 (HAZE's last entry, 0.55, never picked by distance: the in-game svfc* files don't change); SVSR A-G
   sprites are empty placeholders. The stacks on the outer blocks give no smoke (no SurvSmokeEmitter is placed).
-- The convoy (build_map01.py `TRUCKS`, `convoy_things()`): four burning military trucks (one on its
+- The convoy (build_canyon.py `TRUCKS`, `convoy_things()`): four burning military trucks (one on its
   side) on the canyon floor, clear of the straight path from the start to the door, with dead marines
   (SurvDeadMarine, SurvGibbedMarine organ piles, a few searchable SurvCorpse), blood and scattered resource pickups around
   them. Keep pickups / corpses out of the trucks' blocker boxes (unreachable). The wrench (20021)
@@ -922,7 +922,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   thin LIP sectors along the facility's back and outer sides have a sky ceiling SKY_EDGE above
   their floor, so no wall is drawn above them and the sky shows. A low sky hides everything
   behind it, so only use it on outer edges.
-- Sky: MAP01's Sky1 is the skybox SVSKYF by day / SVSKYFN by night (GLDEFS; tools/make_facility_sky.py, numpy,
+- Sky: CANYON's Sky1 is the skybox SVSKYF by day / SVSKYFN by night (GLDEFS; tools/make_facility_sky.py, numpy,
   ~1 min, textures/facility_sky/svyd* / svyn*, 1024 faces): the plain hazy sky (stars at night) under black storm
   clouds gathered round the portal's direction (make_sky_portal.storm_sky: spiral-twisted fbm on the sphere, full
   cover within STORM_FULL 50 degrees of PORTAL_DIR thinning out by STORM_EDGE 98, lit red from below near it
@@ -930,7 +930,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the portal are actors in the 3D skybox room (below). The plain sky SVSKYPD / SVSKYPN (tools/make_plain_sky.py,
   textures/sky/) is kept, unused. SurvDayNight swaps each SKY_PAIRS day sky for its night one when daylight < 0.35
   (a hub return finding the night one up counts too).
-- Sky roof and portal: MAP01's **3D skybox room** (build_map01.py `sky_room()`, numbers in make_sky_portal.py):
+- Sky roof and portal: CANYON's **3D skybox room** (build_canyon.py `sky_room()`, numbers in make_sky_portal.py):
   a sector far south of everything (ROOM -6500..6500 x -30000..-16500, floor 0 / ceiling ROOM_H 24576, both
   F_SKY1) ringed by four strips with floor = ceiling = 0 (sky): no upper wall is drawn between sky ceilings and the
   strips' outer walls have no height, so the room shows only sky. A SkyViewpoint (9080, TID 0, angle 0) at EYE,
@@ -954,19 +954,18 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   it hits; flickering through FLICKER, with a `SurvLightningGlow` (SVLZ E) at its top; each tic it raises
   `SurvDayNight.flash`, which pushes the outdoor sector colour toward FLASH_R / G / B (ApplyLight runs every tic
   while it lasts, halving it), and thunder (surv/thunder, ATTN_NONE, random volume) follows THUNDER_MIN..MAX tics
-  later. As each bolt first shows, a faint strike plays at once (surv/lightning: $random of svltng1 / 2, gen_sfx.py takes references/sfx/ltng_b6 /
-  ltng_b2: a far electric crackle and sizzle; ATTN_NONE, volume 0.25-0.4). Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
+  later (no sound of the strike itself). Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
   Move or resize it: edit ROOF_* / PORTAL_* / ROOM there, then rerun make_facility_sky.py (the clouds follow
-  PORTAL_DIR) and build_map01.py.
+  PORTAL_DIR) and build_canyon.py.
 - Skybox, unused for now (kept for later): tools/make_skybox.py (~1 min) ray-casts cube faces SVKD* (day) /
-  SVKN* (night) continuing the old tiered facility (MAP01 had it in map geometry before the model; its
+  SVKN* (night) continuing the old tiered facility (CANYON had it in map geometry before the model; its
   constants are OLD_* in make_skybox.py): more tiers rising north, blocks sprawling east/west, stacks.
   GLDEFS defines SVSKYD / SVSKYN; a map with Sky1 = "SVSKYD" gets it, with the night swap.
-- MAP02 "Reception" (cluster 1): built on a 16-unit cell grid (CELL) of region letters (build_map02.py:
+- LOBBY "Reception" (cluster 1): built on a 16-unit cell grid (CELL) of region letters (build_lobby.py:
   `region_at`, `REGIONS`, `build_things`); boundaries become merged lines split at T-junctions.
   Vestibule (player start) whose south wall holds the facility's front door: the same
-  `SurvBlastDoor` as MAP01 (128x128, facing in, slab flush with the wall); behind it a short hall
-  ("H") ends in a walk-over Teleport_NewMap (special 74, MAP01 = LevelNum 1, start 1) line into
+  `SurvBlastDoor` as CANYON (128x128, facing in, slab flush with the wall); behind it a short hall
+  ("H") ends in a walk-over Teleport_NewMap (special 74, CANYON = LevelNum 100 (build_lobby CANYON_LEVELNUM; 1-32 belong to Doom II's MAPxx), start 1) line into
   "O". Teleport_NewMap only fires when crossed from the line's front side, so the generator
   makes H the front.
 - Map-change lines in hub maps must be `repeatspecial`: a walk-over line clears its special after
@@ -976,7 +975,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   EMPLOYEES ONLY swing door (KITCHEN_DOOR, the restroom door again, line id 3; its doorway is D/G too)
   opens on the staff break room ("K", KITCHEN_X / KITCHEN_S..KITCHEN_N, `kitchen_things()`): counter run
   along the north wall with a sink, two searchable cupboards and the microwave, the fridge in the
-  north-east corner, a table with four chairs. MAP02 has no exit forward any more (the old back
+  north-east corner, a table with four chairs. LOBBY has no exit forward any more (the old back
   corridor and its Exit_Normal line are gone). West of the elevator hallway, a locked steel swing door
   (MECH_DOOR, line id 4, arg1 LOCKED | STEEL, doorway regions "W" / "Z") with a MECHANICAL sign leads to
   the mechanical / janitor room ("U", dark, shot-up flickering lights, `mech_things()`): a strip behind the lobby's north
@@ -1015,7 +1014,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   Electronic Scrap (learned on a table, then made anywhere).
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
   the next map deeper in when there is one (the switch actor works in any map). The ExitText
-  is written for MAP02's elevator, which ends the game the same way: the car goes deeper, to be continued.
+  is written for LOBBY's elevator, which ends the game the same way: the car goes deeper, to be continued.
 
 ## Aftermath (the battle at the facility)
 - `SurvAftermath` sprays clusters of decals (gunfire chips, blood, imp/rocket/plasma/caco scorches)
@@ -1039,8 +1038,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   and bites (two arcs of tooth punctures, bruised), a little blood running from some (no blood pools), in Freedoom's blood
   colours, at least APART pixels from each other where there is room and never on the face (HEADS). grAb y = the image's bottom
   (the body's lowest row): a sprite reaching below the floor gets lifted and floats. Map builders give each one a variant
-  (MAP01 marine_variants(): stepping by 4 of 9; TEST_BED corpses the same; MAP02 set by hand). Gibbed marines are
-  SurvGibbedMarine (20110, the organ piles below; no map places Doom 10 / 12 any more; MAP01 marine_variants() and
+  (CANYON marine_variants(): stepping by 4 of 9; TEST_BED corpses the same; LOBBY set by hand). Gibbed marines are
+  SurvGibbedMarine (20110, the organ piles below; no map places Doom 10 / 12 any more; CANYON marine_variants() and
   TEST_BED cycle their pile 0-2); pools of blood and flesh are SurvBloodFlesh (20111, SVBF A-C, from the same
   generator), pools of blood SurvBloodPool (20112, SVBP A-C), pools of brains SurvBrains (20113, SVBN A-B). No map
   places any Freedoom gore thing (10, 12, 24, 79, 80, 81) any more; our builders cycle each one's image via arg0.
@@ -1076,7 +1075,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   meshes with comfy.model(figure=True) = a colour per vertex). Body: head, jaw, abdomen; the script grows TOOTH extra teeth and the eyes
   onto the face. Legs: one leg's thigh / shin / claw as rigid pieces, eight times, posed by where each claw stands (Pose, Pose.bones).
   Drawn with make_zombies.render / finish / save / burst. references/spider/spider.jpg is a guide to the mood only: never copy it.
-- Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (MAP02) / the corridor
+- Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (LOBBY) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
   light (no special 65 flicker any more); with dynamic lights off (r_dynlights 0; gl_lights is not the toggle) the
@@ -1097,7 +1096,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   over the old texture where its layout matters, made to wrap, written to textures/ + **TEXTURES.txt** (generated: gives each
   its scale; also the SPRITES of the engine's own actors). Then `tools/make_materials.py`. SURFACES = flat pictures for the modular
   props; FACILITY = the five materials make_facility.py reads (references/facility/gen/). Ours in place of Freedoom's:
-  SVCEILA-C, SVFLOOR1-3, SVTRIM, SVPLATE, SVSTEP, SVGRAVEL, SVROCKF / W (cliffs; build_map01 run_cliffs keeps the rock running on
+  SVCEILA-C, SVFLOOR1-3, SVTRIM, SVPLATE, SVSTEP, SVGRAVEL, SVROCKF / W (cliffs; build_canyon run_cliffs keeps the rock running on
   round each cliff), SVROCKW2-5 (more cliff faces: hollows, blocks, varnish streaks, ledges; option `ends` colours each like SVROCKW and
   makes it SVROCKW's rock within ROCK_END 128 units of its seam, so run_cliffs (CLIFF_WALLS) switches the face at random at a vertex
   near a seam, at most once per 1024 units, without a break), SVDOOR1 / 2, SVSLIME. No map uses a Freedoom texture any more.
@@ -1133,7 +1132,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   Then `<ComfyUI .venv python> tools/finish_music.py <take>.flac music/<lump>.flac [--target dB] [--fade s]` (numpy + PyAV, so ComfyUI's
   own D:/ComfyUI/ComfyUI/.venv Python): cuts silence, levels it slowly toward --target RMS, lets the level rise at most RISE 6 dB/s (no
   sudden entries), soft-limits peaks, cross-fades the tail over the start for a seamless loop. Pick takes by measurement: few onsets,
-  even level (prompts asking for no drums still get beats in most takes). In the game: music/svmus01.flac (MAP01 and MAP02, from
+  even level (prompts asking for no drums still get beats in most takes). In the game: music/svmus01.flac (CANYON and LOBBY, from
   references/music/map01b_1.flac: --seconds 180 --bpm 60 --key "A minor" --seed 31, prompt "slow dark ambient synthesizer music,
   long sustained warm analog synth pads, soft low drones, slowly evolving chords, gentle swells, melancholic and eerie, lonely desert at
   night, no drums, no percussion, no beat, no vocals, soft and steady volume"; finished with --target -21); TEST_BED still plays Freedoom's.
@@ -1204,7 +1203,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   unmodified engine files from `UZDOOM_DIR` (default D:/UZDoom; an allowlist: no add-on pk3s, no updater), README.txt
   and licenses/ (engine: GPLv3, with the link to its source; Freedoom). The launcher runs uzdoom.exe with -iwad, and
   -config / -savedir / -shotdir in `userdata\` beside the game, or `%LOCALAPPDATA%\Aftermath` if that isn't
-  writable; it passes extra arguments on (`Aftermath.exe +map MAP02`), and stays until the game closes. A rebuild
+  writable; it passes extra arguments on (`Aftermath.exe +map LOBBY`), and stays until the game closes. A rebuild
   keeps the `userdata/` (saves) of a copy played in dist/Aftermath; it never goes in the zip. If there are saves it asks first whether to delete them
   (old saves may behave weirdly; default no, and no when run without a terminal).
 - Testing fullscreen: CopyFromScreen can keep returning the UZDoom boot logo while the title is really up. Check with
@@ -1238,7 +1237,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   lights.pk3 (strip them from a commercial release; the engine folder needs only uzdoom.exe, uzdoom.pk3, the
   DLLs, fm_banks/ and soundfonts/). Their content is filtered to the Doom / Freedoom / other IWADs, never ours
   (Autoname "aftermath"), and what isn't filtered (cursor, back arrow, wislash, sounds, language) uzdoom.pk3 has
-  too. Checked: dist/aftermath.ipk3 runs (title, MAP02, dynamic lights, no log errors) from an engine copy
+  too. Checked: dist/aftermath.ipk3 runs (title, LOBBY, dynamic lights, no log errors) from an engine copy
   without them. Don't reference them, and define any light / brightmap we need in our own GLDEFS.
 - Dev tools stay out of the package: make_standalone.py `DEV_COMMANDS` lists the test-key aliases (= / - night /
   day, ] / [ hour shift); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
@@ -1285,7 +1284,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - OS: Windows 11
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
-- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level (MAP01)", "Run Reception Level (MAP02)"
+- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

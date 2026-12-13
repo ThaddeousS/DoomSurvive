@@ -1,12 +1,12 @@
-"""Build maps/MAP01.wad (UDMF): the canyon approach to the facility.
+"""Build maps/CANYON.wad (UDMF): the canyon approach to the facility.
 
-Run:  python tools/build_map01.py
+Run:  python tools/build_canyon.py
 
 The player wakes in a wide, roughly circular desert canyon ringed by terraced
 cliffs. North of the canyon the facility rises: one huge 3D model (SurvFacility,
 tools/make_facility.py) standing on a flat site that runs off behind the cliffs on
 both sides. The middle of its front holds the entrance: a blast door, a dark entry
-hall behind it, and a walk-over exit line that loads the next map (MAPINFO Next, MAP02).
+hall behind it, and a walk-over exit line that loads the next map (MAPINFO Next, LOBBY).
 
 Geometry is built from sector polygons (clockwise, y up). Shared edges become
 two-sided lines; T-junctions are split automatically. Outdoor sectors share one
@@ -20,7 +20,7 @@ and the door is an actor (SurvBlastDoor, a 3D model) that slides up into that ro
 The 3D floors' control sectors sit north of the facility. They, the recess and the
 hall are marked user_nospawn so night waves never teleport in there.
 
-Once MAP01 is edited in Ultimate Doom Builder, stop running this script.
+Once CANYON is edited in Ultimate Doom Builder, stop running this script.
 """
 import math
 import os
@@ -32,8 +32,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sky_portal as P  # noqa: E402  (the sky room's numbers)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "maps", "MAP01.wad")
-MAP_NAME = "MAP01"
+OUT = os.path.join(ROOT, "maps", "CANYON.wad")
+MAP_NAME = "CANYON"
 
 SKY_H = 6144                  # shared sky ceiling height of all outdoor sectors (room for the smoke)
 
@@ -293,7 +293,7 @@ def build():
 
 
 def sky_room(add):
-    """MAP01's 3D skybox room (make_sky_portal.py ROOM), far south of everything: one sector,
+    """CANYON's 3D skybox room (make_sky_portal.py ROOM), far south of everything: one sector,
     sky floor and ceiling, ringed by strips with floor = ceiling = its floor (sky too). Between
     sky ceilings no upper wall is drawn and the strips' outer walls have no height, so the view
     from its SkyViewpoint is all sky (the cube skybox) but for the actors in it: the portal and
@@ -696,7 +696,7 @@ def main():
         (0, PORTAL_Y[0] + 184, 90, 1),         # player 1 start: in the cutting, just in front of the overturned
                                                # truck blocking the tunnel (its cab ends at +152), facing the facility
         (0, -1120, 30, 20021),                 # the wrench, on the road where it meets the lot (hint.zs points at it)
-        (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from MAP02
+        (0, Y0 - 24, 270, 1, 1),               # start 1: back out of the door from LOBBY
         (0, Y0 + DOOR_INSET + 64, 270, 20009), # SurvBlastDoor in the entrance recess, facing out
         (0, Y0 - 1, 270, FACILITY),            # the facility model: origin on the facade's centre (1 unit
                                                # south, so it is in the canyon's sector, floor 0)

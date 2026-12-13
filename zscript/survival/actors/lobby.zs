@@ -1,4 +1,4 @@
-// Reception / lobby furniture (MAP02). All 3D model props (meshes/,
+// Reception / lobby furniture (LOBBY). All 3D model props (meshes/,
 // tools/make_models.py). Variants are picked with the map
 // thing's first argument (arg0); each variant is its own state so GLDEFS lights
 // can attach to it.
@@ -503,7 +503,7 @@ class SurvElevatorPanel : SurvDeadFixture
 // wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, floor 1
 // (this one) lit. While the emergency brake is engaged (SurvGenerator.BrakeReleased: the
 // brake unit in the mechanical room not yet repaired) every button is locked (red). Once
-// it's released, B1 and 2 answer (Answers), for now ending the game (MAP02's Next =
+// it's released, B1 and 2 answer (Answers), for now ending the game (LOBBY's Next =
 // EndTitle); floor 1 only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
@@ -578,7 +578,7 @@ class SurvElevatorButtons : SurvDeadFixture
 		}
 		A_StartSound("surv/elevding", CHAN_AUTO);
 		p.Notify(String.Format("The doors close. The car lurches %s.", floor == 0 ? "down" : "up"));
-		level.ExitLevel(0, false);		// MAP02's Next: the end of the game, until there are more floors
+		level.ExitLevel(0, false);		// LOBBY's Next: the end of the game, until there are more floors
 	}
 }
 

@@ -1,6 +1,6 @@
 // Debug: show the player's map position (x, y, z, facing) in the HUD's top right corner.
 user bool surv_showpos = true;
-// Debug: show the first-search hint (arrow over MAP01's nearest supply box) in dev runs too;
+// Debug: show the first-search hint (arrow over CANYON's nearest supply box) in dev runs too;
 // the standalone package always shows it on a fresh game.
 server noarchive bool surv_forcehint = false;
 // Debug: play the opening cutscene (intro.zs) in dev runs too, then the first-steps hint;
@@ -19,5 +19,5 @@ server int surv_player_health = 100;	// starting health (25-200)
 server int surv_player_invsize = 24;	// inventory blocks (4-25)
 server int surv_player_water = 2;		// clean water at the start (0-12)
 server int surv_player_food = 2;		// canned food at the start (0-12)
-// Debug: MAP02's seated marine cutscene (marinescene.zs) also when the game starts on MAP02.
+// Debug: LOBBY's seated marine cutscene (marinescene.zs) also when the game starts on LOBBY.
 server noarchive bool surv_forcemarine = false;

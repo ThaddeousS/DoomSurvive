@@ -17,7 +17,7 @@ object SurvComputer
 	frame SVPCE { light SURV_PCSCREEN }
 }
 
-// Reception desk monitors (MAP02) glow blue on the staff side.
+// Reception desk monitors (LOBBY) glow blue on the staff side.
 pointlight SURV_DESKSCREEN
 {
 	attenuate 1
@@ -34,7 +34,7 @@ object SurvDeskMonitor
 	frame SVMND { light SURV_DESKSCREEN }
 }
 
-// A running microwave (MAP02 break room): warm light from its window.
+// A running microwave (LOBBY break room): warm light from its window.
 pointlight SURV_MICROWAVE
 {
 	attenuate 1
@@ -313,7 +313,7 @@ object ExplosiveBarrel
 	frame BEXPE { light SURV_BARREL_X2 }
 }
 
-// MAP01's skybox (tools/make_facility_sky.py): the plain hazy sky with the facility's glazed roof,
+// CANYON's skybox (tools/make_facility_sky.py): the plain hazy sky with the facility's glazed roof,
 // scaled way up, looming behind the real one. SurvDayNight swaps SVSKYF -> SVSKYFN at night.
 skybox SVSKYF
 {

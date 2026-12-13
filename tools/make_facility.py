@@ -1,4 +1,4 @@
-"""Build MAP01's facility: one huge 3D model (SurvFacility) standing on the flat site
+"""Build CANYON's facility: one huge 3D model (SurvFacility) standing on the flat site
 behind the canyon's north edge. An original concrete research complex taking its cues
 from references/facility/lab.webp (general architecture only): a hip-roofed main hall
 whose front slope is glazed in bands, two buttress ribs climbing it from a cantilevered
@@ -28,7 +28,7 @@ a little toward the sky's grey). Texture coordinates are planar in world units a
 (TILE units per texture repeat; windows line up floor to floor); the glazed roof slope is
 mapped along the slope.
 
-World frame here: X east, D depth north of the facade line (build_map01 Y0), Z up from
+World frame here: X east, D depth north of the facade line (build_canyon Y0), Z up from
 the canyon floor; the site floor is BASE (320) high, which the facade's map wall covers
 below. Nothing may come into the entrance (x +-128, D 0..352, Z < 320): the plinth skin
 in front of the facade (D -SKIN..0) has a hole for the door recess. The model is written
@@ -49,7 +49,7 @@ NAME = "svfca"
 SEED = 1979
 STRETCH = 1.2
 
-# --- site (must match build_map01.py) -------------------------------------------------
+# --- site (must match build_canyon.py) -------------------------------------------------
 BASE = 320                  # site floor (the facade's map wall covers 0..BASE)
 HALF_W = 4080               # the model's half width (site: HALF_W + WING_W - LIP = 4096)
 DEPTH = 3080                # the model's depth (site: 3136 - LIP)
@@ -83,7 +83,7 @@ HAZE = ((2000, 0.0), (2800, 0.08), (3600, 0.16), (4600, 0.24), (1e9, 0.32), (mat
 SKY_HAZE = 5                # the last step: never picked by distance, only the sky roof (svsr*) uses it
 HAZE_COLOUR = (176, 180, 184)
 
-# --- stacks on the outer blocks (no smoke: MAP01 places no SurvSmokeEmitter) ----------------
+# --- stacks on the outer blocks (no smoke: CANYON places no SurvSmokeEmitter) ----------------
 # (x, depth, roof z, stack height, radius)
 STACKS = [(-3150, 1500, 1700, 520, 72), (-3600, 2100, 1700, 440, 60),
           (3150, 1700, 1700, 560, 72), (3600, 1250, 1700, 420, 60)]
@@ -477,7 +477,7 @@ def hip_roof(m, rng, rib_depth=300, rib_start=None):
     """The main hall's sloped part: the hip roof (front slope glazed in bands, concrete sides
     and back), the ridge with its skylight, plant and masts, and the buttress ribs' upper
     runs (rib_depth deep, from RIB_KNEE or rib_start(sx)). sky_roof() builds it alone again:
-    the mesh MAP01's 3D skybox shows scaled way up (SurvSkyRoof)."""
+    the mesh CANYON's 3D skybox shows scaled way up (SurvSkyRoof)."""
     d0, d1 = 60, MAIN_D - 60
     bl, br = (-MAIN_HW, d0, EAVE), (MAIN_HW, d0, EAVE)
     tl, tr = (-RIDGE_HW, RIDGE_D[0], RIDGE_Z), (RIDGE_HW, RIDGE_D[0], RIDGE_Z)
@@ -632,7 +632,7 @@ def check_entrance(m):
 
 
 def sky_roof():
-    """The sloped part alone (hip_roof, the in-game one's exact geometry and scale), for MAP01's 3D
+    """The sloped part alone (hip_roof, the in-game one's exact geometry and scale), for CANYON's 3D
     skybox: SurvSkyRoof shows it scaled way up, with the sky portal above it. Every face takes the
     SKY_HAZE step (far away in the haze). Written with its origin at the eave's height (Z - EAVE),
     so the actor stands with the eave on the horizon."""
@@ -641,7 +641,7 @@ def sky_roof():
     return m
 
 
-def write(m, name=NAME, label="MAP01 facility", zoff=0):
+def write(m, name=NAME, label="CANYON facility", zoff=0):
     """One OBJ per material (svfca concrete, svfcb windows, svfcc metal, svfcd vents, svfce
     glazing): the engine takes at most 32 surfaces (SurfaceSkin indices) per model, and each
     material has up to 6 facings x 5 haze steps = 30. SurvFacility shows part A and spawns
@@ -739,7 +739,7 @@ def main():
     m = build()
     check_entrance(m)
     used, _ = write(m)
-    sky_used, sky_parts = write(sky_roof(), "svsra", "MAP01 sky roof", -EAVE)
+    sky_used, sky_parts = write(sky_roof(), "svsra", "CANYON sky roof", -EAVE)
     make_textures(used | sky_used)
     preview(m)
     for part in "ABCDEFG":   # SurvSkyRoof's frames: placeholders (the map thing needs images; the model shows)

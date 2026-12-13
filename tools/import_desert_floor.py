@@ -1,4 +1,4 @@
-"""Build MAP01's canyon floor texture (textures/desert_floor/svdesert.png) from four
+"""Build CANYON's canyon floor texture (textures/desert_floor/svdesert.png) from four
 PixelLab desert-earth tiles.
 
 Run from anywhere:  python tools/import_desert_floor.py

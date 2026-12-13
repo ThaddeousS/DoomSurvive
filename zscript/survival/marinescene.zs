@@ -1,13 +1,16 @@
-// The seated marine's cutscene: the first time the player walks from MAP01 into MAP02 and it is
-// night. The first wave comes (SurvWaves.SpawnWave hands it over: WaveCame), at least WAVE_DELAY tics later,
+// The seated marine's cutscene: the first time the player walks from CANYON into LOBBY and it is
+// night. It starts as the level loads: the player is held where they stand (holding: frozen, no HUD,
+// no keys, unharmed; the view stays their own) while the world runs on and the first wave comes
+// (SurvWaves.SpawnWave hands it over: WaveCame). At least WAVE_DELAY tics later,
 // once its portals have closed (zombies take their time climbing out), the world freezes (level.setFrozen), the camera flies from the player's
 // eyes to the seated marine, he raises his pistol, fires SHOTS times at the creatures behind the
 // camera (a yellow flash each), every creature of that wave falls dead and the camera flies back.
 // Then the screen fades to black, and in the dark (Morning) the clock goes on to MORNING_HOUR, the
 // night's creatures are gone and the player stands in front of the marine; it fades in again
-// and their conversation opens (the talk screen). Coming in by day the first time, it never plays. Dev runs that start on MAP02
-// don't come from MAP01: surv_forcemarine 1 plays it there too.
+// and their conversation opens (the talk screen). Coming in by day the first time, it never plays. Dev runs that start on LOBBY
+// don't come from CANYON: surv_forcemarine 1 plays it there too.
 //
+// No wave within HOLD_MAX: the player is let go and nothing plays.
 // Meanwhile SurvIntro.Playing() is true, as in the opening cutscene: no HUD, no keys, console
 // messages wait. Hunger, thirst and the clock stand still (the skipped night costs no food or water).
 // What still moves in the frozen world has bNoTimeFreeze: the marine, his flash, the camera,
@@ -15,6 +18,7 @@
 
 class SurvMarineScene : EventHandler
 {
+	const HOLD_MAX = 35 * 30;		// the longest the player is held waiting for the wave
 	const WAVE_DELAY = 65;			// the wave shows itself first
 	const ZOOM_IN = 50;				// the flight to the marine
 	const RAISE_AT = 45;			// he starts raising the gun
@@ -35,6 +39,8 @@ class SurvMarineScene : EventHandler
 	const ARC = 40.0;				// the flight rises this much halfway, over whatever stands there
 
 	bool armed;				// this is the first visit, at night: waiting for the first wave
+	bool holding;			// armed and the scene will play: the player is held until it starts
+	int held;				// tics held so far
 	int delay;				// tics until it starts once the wave is here
 	int tic;				// tics since the start; -1 = not playing
 	Array<Actor> wave;
@@ -47,6 +53,13 @@ class SurvMarineScene : EventHandler
 	}
 
 	static clearscope bool Playing()
+	{
+		let h = Get();
+		return h && (h.tic >= 0 || h.holding);
+	}
+
+	// The world stands still (the scene proper, not the hold before it): no waves, no clock.
+	static clearscope bool Stopped()
 	{
 		let h = Get();
 		return h && h.tic >= 0;
@@ -63,7 +76,15 @@ class SurvMarineScene : EventHandler
 		tic = -1;
 		delay = 0;
 		wave.Clear();
-		armed = !e.IsReopen && level.MapName == "MAP02" && SurvDayNight.NightNow();
+		holding = false;
+		held = 0;
+		armed = !e.IsReopen && level.MapName == "LOBBY" && SurvDayNight.NightNow()
+			&& (surv_forcemarine || FromCanyon());
+		if (!armed) return;
+		let it = ThinkerIterator.Create("SurvSeatedMarine");
+		marine = SurvSeatedMarine(it.Next());
+		armed = marine && marine.timesTalked == 0;
+		holding = armed;
 	}
 
 	// SurvWaves: these creatures have just come.
@@ -72,10 +93,6 @@ class SurvMarineScene : EventHandler
 		let h = Get();
 		if (!h || !h.armed || came.Size() == 0) return;
 		h.armed = false;
-		if (!surv_forcemarine && !FromCanyon()) return;
-		let it = ThinkerIterator.Create("SurvSeatedMarine");
-		h.marine = SurvSeatedMarine(it.Next());
-		if (!h.marine || h.marine.timesTalked > 0) return;
 		h.wave.Copy(came);
 		h.delay = WAVE_DELAY;
 	}
@@ -85,18 +102,45 @@ class SurvMarineScene : EventHandler
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
 			let p = SurvivorPlayer(playeringame[i] ? players[i].mo : null);
-			if (p && p.cameFrom == "MAP01") return true;
+			if (p && p.cameFrom == "CANYON") return true;
 		}
 		return false;
 	}
 
 	override void WorldTick()
 	{
+		if (holding) Hold();
 		if (delay > 1 || (delay == 1 && !PortalsOpen()))
 		{
 			if (--delay == 0) Begin();
 		}
 		else if (tic >= 0) Step();
+	}
+
+	// Before the scene: the player stays put, seeing the wave come, and nothing can hurt them.
+	void Hold()
+	{
+		if (!marine || (armed && ++held > HOLD_MAX)) { ReleasePlayers(); return; }
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || !players[i].mo) continue;
+			players[i].cheats |= CF_TOTALLYFROZEN;
+			players[i].mo.bNoDamage = true;
+			players[i].mo.vel.xy = (0, 0);
+			players[i].vel = (0, 0);
+		}
+	}
+
+	void ReleasePlayers()
+	{
+		holding = armed = false;
+		delay = 0;
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			players[i].cheats &= ~CF_TOTALLYFROZEN;
+			if (players[i].mo) players[i].mo.bNoDamage = false;
+		}
 	}
 
 	// Creatures still on their way out (or their portals still closing)?
@@ -118,7 +162,8 @@ class SurvMarineScene : EventHandler
 		{
 			if (playeringame[i] && players[i].mo && players[i].mo.health > 0) anyone = true;
 		}
-		if (!marine || !anyone) return;
+		if (!marine || !anyone) { ReleasePlayers(); return; }
+		holding = false;
 		tic = 0;
 		level.setFrozen(true);
 		marine.bNoTimeFreeze = true;
@@ -252,7 +297,9 @@ class SurvMarineScene : EventHandler
 		ReleaseCameras();
 		for (int i = 0; i < MAXPLAYERS; i++)
 		{
-			if (playeringame[i]) players[i].cheats &= ~CF_TOTALLYFROZEN;
+			if (!playeringame[i]) continue;
+			players[i].cheats &= ~CF_TOTALLYFROZEN;
+			if (players[i].mo) players[i].mo.bNoDamage = false;
 		}
 		wave.Clear();
 		tic = -1;

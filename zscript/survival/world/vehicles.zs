@@ -1,4 +1,4 @@
-// Wrecked vehicles (MAP01's canyon). 3D models in meshes/
+// Wrecked vehicles (CANYON's canyon). 3D models in meshes/
 // (military_truck, supply_box, tunnel_headwall, fence).
 
 // Abandoned military cargo truck, burnt out and still burning. Not solid itself: a
@@ -158,7 +158,7 @@ class SurvMilitarySupplyBox : SurvContainer
 	}
 }
 
-// The concrete face over MAP01's blocked road tunnel (model SVTH, 148 wide, 160 high).
+// The concrete face over CANYON's blocked road tunnel (model SVTH, 148 wide, 160 high).
 // Drawn geometry, not a wall: it stands in front of the mouth's 3D-floor roof, whose
 // side the renderer draws unlit. Placed at the portal line, facing the canyon, with
 // UDMF height = the tunnel roof.
@@ -180,7 +180,7 @@ class SurvTunnelHeadwall : Actor
 	}
 }
 
-// MAP01 perimeter chain-link fence (model SVFN). One length per actor, its post on the
+// CANYON perimeter chain-link fence (model SVFN). One length per actor, its post on the
 // actor's position, the fence running to its right as seen from the front. arg0 = frame:
 // for each length in FENCE_LENGTHS (64, 60, 63) intact / damaged / with a
 // RESTRICTED sign, then 9 = a lone end post. Drawing only: the map's lines block.

@@ -425,7 +425,7 @@ def chain_link(length, kind, seed):
 
 def fence():
     out = {}
-    for i, n in enumerate((64, 60, 63)):                   # FENCE_LENGTHS in build_map01.py
+    for i, n in enumerate((64, 60, 63)):                   # FENCE_LENGTHS in build_canyon.py
         for k, kind in enumerate(("whole", "torn", "sign")):
             out["ABCDEFGHI"[i * 3 + k]] = chain_link(n, kind, i * 3 + k + 1)
     b = Build()

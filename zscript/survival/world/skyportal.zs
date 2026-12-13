@@ -1,7 +1,7 @@
-// MAP01's sky portal: a swirling red rift in the black storm clouds above the facility's
+// CANYON's sky portal: a swirling red rift in the black storm clouds above the facility's
 // giant sloped roof, with lightning striking out of it onto the roof now and then.
 //
-// It lives in MAP01's 3D skybox room (build_map01.py sky_room(): a SkyViewpoint far outside the
+// It lives in CANYON's 3D skybox room (build_canyon.py sky_room(): a SkyViewpoint far outside the
 // map; every sky surface shows the view from it, and the room's own sky still shows the cube skybox
 // SVSKYF / SVSKYFN, storm clouds baked in), so it is drawn over the sky at any distance and can
 // move. SurvSkyRoof (facility.zs: the facility's sloped part alone, scaled way up) spawns it
@@ -198,8 +198,6 @@ class SurvLightningBolt : Actor
 			Destroy();
 			return;
 		}
-		if (t == 0)			// the strike itself, faint: far off in the storm (thunder follows: SurvSkyPortal)
-			S_StartSound("surv/lightning", CHAN_AUTO, CHANF_DEFAULT, frandom[sky](0.25, 0.4), ATTN_NONE);
 		double a = FLICKER[t++];
 		alpha = a;
 		if (glow) glow.alpha = a * 0.5;

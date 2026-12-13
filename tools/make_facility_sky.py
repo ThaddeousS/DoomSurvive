@@ -1,12 +1,12 @@
-"""Render MAP01's cube skybox: the plain hazy sky (as tools/make_plain_sky.py, MAP01's sky
+"""Render CANYON's cube skybox: the plain hazy sky (as tools/make_plain_sky.py, CANYON's sky
 before, still kept) under the black storm clouds around the sky portal
 (make_sky_portal.storm_sky). The facility's giant sloped roof and the portal itself are not
-in it: they are actors in MAP01's 3D skybox room (SurvSkyRoof / SurvSkyPortal), drawn over
+in it: they are actors in CANYON's 3D skybox room (SurvSkyRoof / SurvSkyPortal), drawn over
 this cube sky.
 
 Run from anywhere:  python tools/make_facility_sky.py   (a few seconds; numpy + scipy)
 Writes textures/facility_sky/svyd[neswtb].png (day) and svyn[neswtb].png (night); GLDEFS
-defines the skyboxes SVSKYF / SVSKYFN from them, MAPINFO gives MAP01 Sky1 = "SVSKYF" and
+defines the skyboxes SVSKYF / SVSKYFN from them, MAPINFO gives CANYON Sky1 = "SVSKYF" and
 SurvDayNight swaps in SVSKYFN after dusk. Rerun it after moving the portal (make_sky_portal.py
 ROOF_* / PORTAL_*: the clouds gather round PORTAL_DIR).
 """

@@ -1,4 +1,4 @@
-// Employee break room behind MAP02's front desk: a kitchen counter run with a sink, a
+// Employee break room behind LOBBY's front desk: a kitchen counter run with a sink, a
 // microwave and a fridge, a table with chairs. All 3D model props (meshes/,
 // tools/make_models.py); arg0 picks a variant (SurvProp).
 

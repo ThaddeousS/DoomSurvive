@@ -838,7 +838,7 @@ def shader_maps(normal):
 # Models. Each builder saves its frames; register it in MODELS.
 # =================================================================================
 
-# --- Lobby ceiling light (SurvLobbyLight, MAP02) --------------------------------------
+# --- Lobby ceiling light (SurvLobbyLight, LOBBY) --------------------------------------
 # A square LED flush mount after references/lobby_light/overhead.jpg: two nested square
 # rings of white powder-coated aluminium, the smaller hanging below the bigger on four
 # rods, their edges glowing warm white acrylic, a mounting plate against the ceiling.
@@ -915,7 +915,7 @@ def lobby_lights():
 
 
 # --- First-search hint (hint.zs) --------------------------------------------------
-# A yellow arrow pointing down, bouncing and turning over MAP01's first supply box, all
+# A yellow arrow pointing down, bouncing and turning over CANYON's first supply box, all
 # lit so it reads at night: an extruded arrow, tip at z 0. The labels above it ("SEARCH"
 # SVHTA0, "PICK UP" SVHTB0, "BREAK" SVHTC0) are sprites put together from our big font's glyphs, recoloured yellow.
 HA_FACE = (255, 214, 48)

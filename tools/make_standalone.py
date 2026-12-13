@@ -142,7 +142,7 @@ TITLE_TOP, TITLE_BOTTOM, TITLE_EDGE = (255, 226, 160), (196, 110, 40), (255, 246
 
 
 # The title / main menu background (references/title/pixellab/facility_portal.png): a PixelLab
-# drawing of MAP01's facility and sky portal
+# drawing of CANYON's facility and sky portal
 # (create_image_pro 632x395, from an in-game screenshot, references/title/ingame.png, with an
 # earlier drawing as its style; references/ is git-ignored). Portal in the upper right, the top
 # centre left clear for the menu's SVLOGO, the facility under the menu items.

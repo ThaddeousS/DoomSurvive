@@ -5,7 +5,7 @@
 // looking at a ghost tells you what it is; using the machine teaches their recipes.
 // Breakable machines (+SURVPROP.BREAKABLE: the microwave) spill what's inside.
 //
-// The facility's power is on (the microwave just works). MAP02's SurvGenerator asset is
+// The facility's power is on (the microwave just works). LOBBY's SurvGenerator asset is
 // the elevators' emergency brake unit: repairing it releases the brake
 // (SurvGenerator.BrakeReleased), which the elevator's floor buttons wait for.
 
@@ -166,7 +166,7 @@ class SurvMachine : SurvProp
 }
 
 // ---------------------------------------------------------------------------
-// MAP02 mechanical room: the elevators' emergency brake unit (the generator-on-a-skid
+// LOBBY mechanical room: the elevators' emergency brake unit (the generator-on-a-skid
 // model), 48 wide x 96 long (front = the actor's angle). The brake is engaged: the unit's
 // drive gear's teeth are stripped, its hydraulic line has burst and its control panel spits sparks,
 // so the elevator's floor buttons are locked out. Fitting Metal Cogs and Metal Tubing (a slot each,
@@ -300,7 +300,7 @@ class SurvGenerator : SurvMachine
 }
 
 // ---------------------------------------------------------------------------
-// MAP02 break room: microwave on the counter (NOGRAVITY: its height comes from the map
+// LOBBY break room: microwave on the counter (NOGRAVITY: its height comes from the map
 // thing). Takes one food item that isn't in a metal can and cooks it (SurvConsumable.CooksInto: raw meat -> cooked meat) in
 // COOK_TICS. Breakable: steel casing, circuit boards, wiring, the door's glass window,
 // plastic keypad; spills what's inside.

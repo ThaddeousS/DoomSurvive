@@ -1,6 +1,6 @@
 // Ambient effects placed in maps.
 
-// Smoke rising from a smoke stack (MAP01's facility). Place it on the floor inside
+// Smoke rising from a smoke stack (CANYON's facility). Place it on the floor inside
 // the stack's flue; it puffs textured particles (sprite SVSMA0) that rise, drift with
 // the wind, grow and fade. Particles are cheap: no actors per puff.
 class SurvSmokeEmitter : Actor

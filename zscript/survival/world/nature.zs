@@ -1,4 +1,4 @@
-// Canyon-floor scatter for MAP01 (3D models in meshes/boulder, rocks, scrub_grass, bush).
+// Canyon-floor scatter for CANYON (3D models in meshes/boulder, rocks, scrub_grass, bush).
 // arg0 picks the model (the sprite frame); angle turns it, so a few models go a long way.
 
 // Base: show frame arg0 (clamped to the model count).
@@ -96,7 +96,7 @@ class SurvBush : SurvGroundCover
 	}
 }
 
-// A burnt, dead tree (MAP01), solid trunk.
+// A burnt, dead tree (CANYON), solid trunk.
 class SurvDeadTree : Actor
 {
 	Default

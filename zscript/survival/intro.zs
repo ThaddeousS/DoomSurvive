@@ -1,4 +1,4 @@
-// The opening cutscene: a fresh standalone game (SurvEvents.WorldLoaded: MAP01's first load, not a
+// The opening cutscene: a fresh standalone game (SurvEvents.WorldLoaded: CANYON's first load, not a
 // save or a hub return; dev runs only with +surv_forceintro 1). The marine comes to: the view lies
 // sideways on the ground at the player start, black, and fades in (HOLD_BLACK, then FADE_TICS).
 // Then the camera gets up to the standing eye height, turns all the way round to the burning truck

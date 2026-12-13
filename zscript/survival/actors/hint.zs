@@ -1,4 +1,4 @@
-// The first-steps hint: a fresh standalone game (MAP01's first load, not a save) shows a
+// The first-steps hint: a fresh standalone game (CANYON's first load, not a save) shows a
 // yellow 3D arrow (model SVHA) bouncing over the wrench lying in front of the player
 // with "PICK UP" (sprite SVHT B) above it. Once the wrench is picked up, the arrow moves
 // to the military supply box nearest the player's start, now with "SEARCH" (SVHT A).
@@ -10,7 +10,7 @@
 class SurvSearchHint : Actor
 {
 	const ABOVE = 10;		// gap between the target's top and the arrow's tip
-	const BOX_CLEAR = 128;		// a box's arrow tip at least this far over the floor: MAP01's boxes sit under truck canvas (drawn 115 high)
+	const BOX_CLEAR = 128;		// a box's arrow tip at least this far over the floor: CANYON's boxes sit under truck canvas (drawn 115 high)
 	const BOUNCE = 6;		// bounce height
 	const BOUNCE_SPEED = 6;		// degrees of the bounce per tic (60 tics a bounce)
 	const SPIN = 2;			// degrees a tic

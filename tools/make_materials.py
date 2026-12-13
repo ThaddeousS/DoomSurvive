@@ -60,8 +60,8 @@ PROFILES = [
     ("SVPAVE", (0.0, 0.9, 3.8, 1.7, False, False)),      # paving slabs
     ("SVSTACK", (0.0, 0.92, 3.5, 1.5, False, False)),     # smoke stack rim
     ("SVSOOT", (0.0, 1.0, 1.5, 0.8, False, False)),      # sooty flue
-    ("SVDESERT", (0.0, 0.95, 1.8, 0.8, False, False)),   # cracked desert clay (MAP01 canyon floor)
-    ("SVCARPET", (0.0, 1.0, 1.5, 0.9, False, False)),   # loop-pile carpet planks (MAP02 lobby)
+    ("SVDESERT", (0.0, 0.95, 1.8, 0.8, False, False)),   # cracked desert clay (CANYON canyon floor)
+    ("SVCARPET", (0.0, 1.0, 1.5, 0.9, False, False)),   # loop-pile carpet planks (LOBBY lobby)
     ("SVASPH", (0.0, 0.93, 2.0, 1.0, False, False)),     # asphalt
     ("SVROAD", (0.0, 0.9, 2.0, 1.0, False, False)),      # road (painted lines a little smoother)
     ("SVPARK", (0.0, 0.9, 2.0, 1.0, False, False)),

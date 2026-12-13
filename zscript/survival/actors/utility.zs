@@ -1,4 +1,4 @@
-// MAP02's mechanical / janitor room (behind a locked steel swing door off the lobby):
+// LOBBY's mechanical / janitor room (behind a locked steel swing door off the lobby):
 // the elevators' wrecked emergency brake unit (spits sparks), lockers, janitorial gear.
 // All 3D model props (meshes/, tools/make_models.py).
 
@@ -107,7 +107,7 @@ class SurvWetFloorSign : SurvProp
 	}
 }
 
-// A duct cover lying on the floor, already pried off (MAP02: in front of the lobby's open
+// A duct cover lying on the floor, already pried off (LOBBY: in front of the lobby's open
 // vent, a hint that the duct can be entered). Drawing only.
 class SurvFallenVentCover : Actor
 {
@@ -126,7 +126,7 @@ class SurvFallenVentCover : Actor
 	}
 }
 
-// Steel louvred cover over a ventilation duct opening (MAP02: the duct from the lobby's
+// Steel louvred cover over a ventilation duct opening (LOBBY: the duct from the lobby's
 // west wall to the mechanical room). Breakable: a few wrench hits knock it in, and the
 // duct (32 high: crouch) is open. What blocks the way is the opening's line (arg0 = its
 // id, blocking until the cover breaks): the actor itself isn't solid, its box is only

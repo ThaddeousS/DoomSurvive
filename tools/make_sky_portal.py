@@ -1,8 +1,8 @@
-"""MAP01's sky portal: a swirling red rift in the storm clouds above the facility, after
+"""CANYON's sky portal: a swirling red rift in the storm clouds above the facility, after
 references/portal/sky_portal.jpg (only its look: a bright core, red-orange spiral arms with
 streaks and sparks, dark red fading out to black).
 
-It lives in MAP01's 3D skybox room (build_map01.py sky_room(): a SkyViewpoint far outside the
+It lives in CANYON's 3D skybox room (build_canyon.py sky_room(): a SkyViewpoint far outside the
 map, whose view every sky surface shows; the room's own sky still shows the cube skybox) over
 SurvSkyRoof, the facility's sloped part alone (make_facility.py sky_roof()) scaled way up:
 world/skyportal.zs spins these images as flat sprites lying in the portal's plane and flashes
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pngio import write_png  # noqa: E402
 from sprite_dirs import sprite_path  # noqa: E402
 
-# --- the sky room (build_map01.py builds it and places its things; zscript takes them from there) ---
+# --- the sky room (build_canyon.py builds it and places its things; zscript takes them from there) ---
 ROOM = (-6500, -30000, 6500, -16500)     # x0, y0, x1, y1: far south of the canyon
 ROOM_H = 24576                  # ceiling (floor 0)
 EYE = (0, -29000)               # the SkyViewpoint (angle 0) ...

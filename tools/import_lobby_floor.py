@@ -1,4 +1,4 @@
-"""Build MAP02's lobby carpet (textures/lobby_floor/svcarpet.png) from four PixelLab
+"""Build LOBBY's lobby carpet (textures/lobby_floor/svcarpet.png) from four PixelLab
 carpet tiles.
 
 Run from anywhere:  python tools/import_lobby_floor.py

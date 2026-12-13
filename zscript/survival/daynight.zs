@@ -171,7 +171,7 @@ class SurvDayNight : EventHandler
 	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
 	// Maps whose sky is one of SKY_PAIRS' day skies get its night sky swapped in after dusk:
-	// the giant-roof skybox (tools/make_facility_sky.py, MAP01 now), the plain sky
+	// the giant-roof skybox (tools/make_facility_sky.py, CANYON now), the plain sky
 	// (tools/make_plain_sky.py) and the old skybox (tools/make_skybox.py), both unused for now.
 	static const String SKY_PAIRS[] = { "SVSKYF", "SVSKYFN", "SVSKYPD", "SVSKYPN", "SVSKYD", "SVSKYN" };
 	TextureID daySky, nightSky;
@@ -247,7 +247,7 @@ class SurvDayNight : EventHandler
 	override void WorldTick()
 	{
 		if (!clock) return;
-		if (!SurvMarineScene.Playing()) clock.elapsedTics++;
+		if (!SurvMarineScene.Stopped()) clock.elapsedTics++;
 		if (flash > 0 || level.time % UPDATE_TICS == 0) ApplyLight();
 		flash = flash < 0.01 ? 0 : flash * 0.5;
 
@@ -260,7 +260,7 @@ class SurvDayNight : EventHandler
 		}
 	}
 
-	// The night sky is up (daylight below NIGHT_SKY): MAP01's facility lights its windows then too.
+	// The night sky is up (daylight below NIGHT_SKY): CANYON's facility lights its windows then too.
 	const NIGHT_SKY = 0.35;
 	static clearscope bool NightSkyNow()
 	{

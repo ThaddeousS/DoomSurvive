@@ -5,7 +5,7 @@ Run from anywhere:  python tools/make_textures.py
 Pure standard library. PNGs in textures/ are usable as wall textures by file
 name (max 8 characters). Programmer art, meant to be replaced later.
 
-Facility facade (MAP01): solid concrete; windows only on some sections.
+Facility facade (CANYON): solid concrete; windows only on some sections.
   SVCONP1  128x64 plain concrete (no windows), same tone/seams as SVCONC1.
   SVCONP2  256x64 plain weathered concrete, same tone/seams as SVCONC2.
   SVCONC1  128x64: one window per tile -> a window every 128 units across and
@@ -17,24 +17,24 @@ Facility facade (MAP01): solid concrete; windows only on some sections.
   SVSTACK  128x128 smoke stack: weathered concrete, steel bands, soot running down.
   SVSOOT   64x64 black soot (the inside of a stack, used as a flat).
 
-Restrooms (MAP02):
+Restrooms (LOBBY):
   SVTILEW  64x128 wall: grimy white 16x16 tiles, a blue band at waist height,
            dirtier toward the floor (bottom of the texture = floor, walls 128 high).
   SVTILEF  64x64 floor: small grey and white tiles, dirty grout.
 
-Ventilation duct (MAP02):
+Ventilation duct (LOBBY):
   SVDUCT   64x64 galvanised sheet steel: panel seams every 32, rivets, grime.
   SVDUCTF  64x64 its floor: the same steel under a layer of dust, scuffed.
 
-Elevator car (MAP02, the working elevator):
+Elevator car (LOBBY, the working elevator):
   SVELCAR  64x112 wall (the car is 112 high, so one tile = floor to ceiling): brushed
            stainless panels 32 wide, a steel handrail at waist height, dark kick plate.
   SVELFLR  64x64 floor: black studded rubber.
   SVELCEI  64x64 ceiling: a frosted light panel in a steel grid.
 
-Road (MAP01's blocked tunnel):
+Road (CANYON's blocked tunnel):
   SVPAVE   64x64 concrete paving slabs (32-unit), the walkway from the facility door.
-  SVASPH   64x64 plain worn asphalt (MAP01 parking lot lane).
+  SVASPH   64x64 plain worn asphalt (CANYON parking lot lane).
   SVPARK   96x384 parking lot: a double row of stalls with half an aisle each side.
   SVROAD   144x64 asphalt flat, one tile = the 144-wide road on world x = 0: a dashed
            yellow centre line (texture columns 143 and 0) and white edge lines at

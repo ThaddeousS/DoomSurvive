@@ -1,4 +1,4 @@
-"""Write MAP01's plain sky: textures/sky/svskypd.png (day) and svskypn.png (night).
+"""Write CANYON's plain sky: textures/sky/svskypd.png (day) and svskypn.png (night).
 
 Run from anywhere:  python tools/make_plain_sky.py
 Pure standard library. A hazy grey sky after references/facility/facility.jpeg: a

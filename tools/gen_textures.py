@@ -71,7 +71,7 @@ TEXTURES = {
     "SVSLIME": ((128, 128), "Murky toxic yellow green liquid seen from straight above, an even covering of small bubbles, patches of foam and oily film everywhere alike, no pattern, no vortex.", {"level": 0.85}),
     "SVROCKF": ((256, 256), "Bare weathered brown desert sandstone rock ground seen from straight above, many small cracks, sand in the hollows.", {"level": 0.85, "life": 0.42, "bright": 0.9}),
     "SVROCKW": ((1024, 512), "A wide cliff face of weathered brown desert sandstone, fine horizontal layered strata, irregular vertical cracks, rough broken rock.", {"level": 0.85, "life": 1.0, "bright": 0.95, "scale": 2, "seed": 2}),
-    # more cliff faces for MAP01 (build_map01.py run_cliffs mixes them): coloured like SVROCKW, their ends are SVROCKW's ("ends")
+    # more cliff faces for CANYON (build_canyon.py run_cliffs mixes them): coloured like SVROCKW, their ends are SVROCKW's ("ends")
     "SVROCKW2": ((1024, 512), "A wide cliff face of weathered brown desert sandstone, thick horizontal layered strata, rounded wind eroded hollows and small shallow caves, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 12, "ends": "SVROCKW"}),
     "SVROCKW3": ((1024, 512), "A wide cliff face of weathered brown desert sandstone broken into big angular blocks by deep vertical and diagonal cracks, small ledges of rubble, rough broken rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 13, "ends": "SVROCKW"}),
     "SVROCKW4": ((1024, 512), "A wide cliff face of weathered brown desert sandstone with long dark desert varnish streaks running down it, fine horizontal layered strata, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 14, "ends": "SVROCKW"}),
@@ -245,7 +245,7 @@ ROCK_END, ROCK_RAMP = 128, 64     # map units: "ends" textures are the other one
 
 
 def shared_ends(a, other, k):
-    """Colours a like the texture `other` and makes it that texture near its left / right seam (build_map01.py CLIFF_END),
+    """Colours a like the texture `other` and makes it that texture near its left / right seam (build_canyon.py CLIFF_END),
     so a wall can change from one to the other at a vertex there without a break."""
     b = load(texture_path(other.lower()))
     assert b.shape == a.shape, (other, b.shape, a.shape)
