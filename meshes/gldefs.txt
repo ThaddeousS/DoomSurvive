@@ -1071,6 +1071,18 @@ material texture "meshes/dirty_water/svdwa.png"
 	texture aomap "meshes/dirty_water/svdwa_ao.png"
 }
 
+material texture "meshes/electrical_box/sveqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/electrical_box/sveqa_n.png"
+	specular "meshes/electrical_box/sveqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/electrical_box/sveqa_r.png"
+	texture aomap "meshes/electrical_box/sveqa_ao.png"
+	brightmap "meshes/electrical_box/sveqa_b.png"
+}
+
 material texture "meshes/electronic_scrap/sveca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -2785,6 +2797,17 @@ material texture "meshes/hanging_sign/svhsh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/hanging_sign/svhsh_r.png"
 	texture aomap "meshes/hanging_sign/svhsh_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsi.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsi_n.png"
+	specular "meshes/hanging_sign/svhsi_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsi_r.png"
+	texture aomap "meshes/hanging_sign/svhsi_ao.png"
 }
 
 material texture "meshes/janitor_cart/svjca.png"
@@ -4618,6 +4641,17 @@ material texture "meshes/swing_door/svsdb.png"
 	specularlevel 0.6
 	texture roughmap "meshes/swing_door/svsdb_r.png"
 	texture aomap "meshes/swing_door/svsdb_ao.png"
+}
+
+material texture "meshes/swing_door/svsdc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/swing_door/svsdc_n.png"
+	specular "meshes/swing_door/svsdc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/swing_door/svsdc_r.png"
+	texture aomap "meshes/swing_door/svsdc_ao.png"
 }
 
 material texture "meshes/switch_part/svspa.png"

@@ -172,7 +172,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         within NEAR). Sounds (tools/gen_sfx.py, references/sfx/): surv/creak (svcreak: latch, hinge squeak) as it opens,
                         surv/doorsqueak (svdrsqk) as it starts swinging back, surv/doorshut (svdrshut: soft thud + latch) the tic it
                         meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
-                        2 STEEL (steel service-door leaf, SVSD B). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
+                        "Open Gate"). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
   actors/kitchen.zs     LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
@@ -222,7 +223,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         lettering TRELLIS invents on the unseen rear) from beside it, smooth_paint evens the paint; build_basement01 puts
                         each nose CAR_*_NOSE in its bay),
                         SurvPayStation 20132 (SVPY, searchable, loot "pay_station"), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
-                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^; lettering on both faces,
+                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^, 8 POWER; lettering on both faces,
                         the back's arrows swapped so they point the same way in the world; props_exact.hanging_sign), SurvRailing 20134 (SVRL,
                         64 units of yellow pipe railing, drawing only: the map's blocking line is the collision), SurvBollard 20135 (SVBL),
                         SurvTubeLight 20136 (SVTL, a SurvCeilingLight: fluorescent batten, A lit / B off / C, D shot up, like SurvLobbyLight),
@@ -230,7 +231,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge"), SurvStairRail 20139 (SVHR, a steel
                         handrail along a stair wall for one flight (props_exact.stair_rail: 128 along, 96 down, its middle 36 over the steps'
                         nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; drawing only; RenderRadius 96, or it vanishes
-                        when its middle is out of view)
+                        when its middle is out of view), SurvPowerGenerator 20140 (the brake unit's model SVGN as a plain prop, solid
+                        through two SurvTruckBlockers; not a SurvGenerator, which would engage the elevator brake in its map; arg0 0 stopped,
+                        1 running (surv/genrun loop, a small green panel light), 2 smoking (fullbright dim-grey SVSMA0 particles from
+                        its top: lit by a dark room they'd be black), 3 sparking (SurvGenerator's sparks)), SurvElectricalBox 20141
+                        (SVEQ, props_exact.electrical_box: a clean grey switchgear cabinet (surfaces cabinet_grey / sign_yellow, no rust or grime), back 8 behind it, a
+                        framed yellow plate in big black DANGER / HIGH / VOLTAGE (PLATE_X / _Y, on the left door), red
+                        pilot lamp (brightmap), three conduits up the wall to ELECTRICAL_BOX_TOP 187 model units = 224 world: the power
+                        room's height; solid)
   actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -1062,6 +1070,14 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   all over). `join()` opens the grid's end walls onto it, cut where the strips meet them.
   flickering, some dead), dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
   BASEMENT01 4 / 1 / 18 s.
+  The power room (`power_region()`, `power_things()`, POWER_*): across the lower aisle from the stairs' bottom door, a third
+  steel door (line id POWER_DOOR_ID 4, doorway "d3" / "g3", door line y -1136, a POWER sign in front) in a shell in the lower
+  south row; a landing "p0" and 8 steps "p1".."p8" down 96 to the room "N" (POWER_ROOM x 736..1376, y -1744..-1328, floor
+  -288, ceiling -64). Two chain-link cages "F" (POWER_CAGES, user_nospawn) of three SurvPowerGenerators each either side of
+  the aisle the stairs come down (POWER_GEN_STATES: one running, one smoking, two sparking, two stopped; the room dark:
+  light 72, its tubes small (POWER_LAMP 150, arg2: tube() takes a size too), two off and one flickering): the N/F lines block (SurvFence models on them, counter-clockwise, one RESTRICTED panel
+  a cage, a SurvElectricalBox against the south wall at the aisle's end), their gates "Ng" / "F" (ids 5 / 6, POWER_GATE at the cages' north end) are SurvSwingDoors with arg1 FENCE.
+  The bays in front of its door (STAIR_CLEAR) have no cars either. Y0 is -1776 for it.
   Stairs between the decks (`stair_region()`, `stair_things()`, STAIR_*): a stairwell stands in the upper south row (walls
   STAIR_SHELL x 1008..1104, its front face y -144) with a steel SurvSwingDoor (line id STAIR_DOOR_ID 2, doorway "d" / "g", door
   line y -160, pushed from the garage) and a STAIRS sign (SurvHangingSign 6) hanging in front, bollards either side; inside
@@ -1184,7 +1200,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
-  BASEMENT01's garage: SurvParkedCar 20131 .. SurvStairRail 20139 (actors/garage.zs; gen_props.py car_* / pay_station,
+  BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
   are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no

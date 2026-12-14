@@ -853,6 +853,16 @@ Model SurvDirtyWater
 	FrameIndex SVDW A 0 0
 }
 
+Model SurvElectricalBox
+{
+	Path "meshes/electrical_box"
+	Model 0 "sveqa.obj"
+	Skin 0 "sveqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEQ A 0 0
+}
+
 Model SurvElectronicScrap
 {
 	Path "meshes/electronic_scrap"
@@ -1705,6 +1715,16 @@ Model SurvHangingSign
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVHS H 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsi.obj"
+	Skin 0 "svhsi.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS I 0 0
 }
 
 Model SurvJanitorCart
@@ -3057,6 +3077,16 @@ Model SurvPottedPlant
 	FrameIndex SVPL L 0 0
 }
 
+Model SurvPowerGenerator
+{
+	Path "meshes/generator"
+	Model 0 "svgna.obj"
+	Skin 0 "svgna.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGN A 0 0
+}
+
 Model SurvProteinBar
 {
 	Path "meshes/protein_bar"
@@ -3635,6 +3665,16 @@ Model SurvSwingDoorLeaf
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSD B 0 0
+}
+
+Model SurvSwingDoorLeaf
+{
+	Path "meshes/swing_door"
+	Model 0 "svsdc.obj"
+	Skin 0 "svsdc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSD C 0 0
 }
 
 Model SurvSwitchPart

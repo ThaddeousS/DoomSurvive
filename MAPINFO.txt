@@ -137,6 +137,8 @@ DoomEdNums
 	20137 = SurvAmbience
 	20138 = SurvJammedShutter
 	20139 = SurvStairRail
+	20140 = SurvPowerGenerator
+	20141 = SurvElectricalBox
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

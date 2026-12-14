@@ -762,6 +762,7 @@ class SurvSwingDoor : Actor
 	// arg1 flags
 	const LOCKED = 1;		// won't open for anyone (use: "Locked.")
 	const STEEL = 2;		// steel service-door leaf instead of the restroom one
+	const FENCE = 4;		// a chain-link gate leaf (a fenced enclosure's gate: "Open Gate")
 
 	Line doorLine;
 	Actor leaf;
@@ -797,7 +798,8 @@ class SurvSwingDoor : Actor
 		if (leaf)
 		{
 			leaf.angle = angle;
-			if (args[1] & STEEL) leaf.SetStateLabel("Steel");
+			if (args[1] & FENCE) leaf.SetStateLabel("Fence");
+			else if (args[1] & STEEL) leaf.SetStateLabel("Steel");
 		}
 	}
 
@@ -805,8 +807,9 @@ class SurvSwingDoor : Actor
 
 	clearscope String GetPrompt() const
 	{
-		if (IsLocked()) return "Open Door (Locked)";
-		return (targetSwing == 0 && swing == 0) ? "Open Door" : "Close Door";
+		String what = (args[1] & FENCE) ? "Gate" : "Door";
+		if (IsLocked()) return "Open " .. what .. " (Locked)";
+		return ((targetSwing == 0 && swing == 0) ? "Open " : "Close ") .. what;
 	}
 
 	// Signed distance of a point in front of the door (push side positive), and along it.
@@ -832,7 +835,11 @@ class SurvSwingDoor : Actor
 	}
 
 	// The steel service door's heavier leaf squeals lower.
-	double HingePitch() const { return (args[1] & STEEL) ? 0.88 : frandom[door](0.95, 1.05); }
+	double HingePitch() const
+	{
+		if (args[1] & FENCE) return 1.12;		// a light wire gate
+		return (args[1] & STEEL) ? 0.88 : frandom[door](0.95, 1.05);
+	}
 
 	override bool Used(Actor user)
 	{
@@ -911,6 +918,9 @@ class SurvSwingDoorLeaf : Actor
 		Stop;
 	Steel:
 		SVSD B -1;
+		Stop;
+	Fence:
+		SVSD C -1;
 		Stop;
 	}
 }

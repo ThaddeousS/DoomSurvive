@@ -448,16 +448,18 @@ class Build:
             "steel_galvanised": (0.8, 0.5), "enamel_white": (0.1, 0.3), "pipe_green": (0.3, 0.6), "granite_black": (0, 0.25),
             "stone_cream": (0, 0.3), "elevator_leaf": (0.8, 0.35), "blast_door": (0.5, 0.6), "steel_door": (0.3, 0.55),
             "mirror_dusty": (0.6, 0.12), "mirror_cracked": (0.6, 0.12), "mirror_shattered": (0.4, 0.3), "sign_blue": (0.2, 0.45),
-            "acrylic_lit": (0, 0.3), "glass_dark": (0, 0.15), "laminate_cream": (0, 0.45), "laminate_green": (0, 0.45)}
+            "acrylic_lit": (0, 0.3), "glass_dark": (0, 0.15), "laminate_cream": (0, 0.45), "laminate_green": (0, 0.45),
+            "cabinet_grey": (0.3, 0.45), "sign_yellow": (0.1, 0.35)}
     # the part of the picture that is the surface itself (u0, v0, u1, v1): the generator likes to show edges and walls around it
     CROP = {"acrylic_lit": (.14, .14, .86, .86), "blast_door": (.045, .045, .945, .985), "glass_dark": (.1, .1, .9, .9), "granite_black": (0, .5, 1, .9),
             "laminate_green": (.2, .05, .5, .9), "locker_inside": (.22, .02, .82, .95), "pipe_green": (.14, .14, .84, .84), "steel_black": (.1, .1, .9, .9),
             "steel_door": (.045, .01, .975, .98), "wood_door": (.055, .035, .945, .98), "enamel_white": (.1, .1, .9, .9), "steel_grey": (.12, .12, .88, .88),
             "mirror_dusty": (.05, .05, .95, .95), "crate_inside": (.12, .12, .88, .88), "drawer_inside": (.16, .12, .84, .88), "box_rations": (.13, .12, .88, .9),
-            "food_shelf": (.1, .05, .9, 1), "elevator_leaf": (.1, .02, .9, .98), "stone_cream": (0, 0, 1, .92), "steel_rust": (0, .25, 1, 1)}
+            "food_shelf": (.1, .05, .9, 1), "elevator_leaf": (.1, .02, .9, .98), "stone_cream": (0, 0, 1, .92), "steel_rust": (0, .25, 1, 1),
+            "cabinet_grey": (.1, .1, .9, .9), "sign_yellow": (.08, .08, .92, .92)}
     # plain sheets: light and dark sides evened out, or every plate cut from them would shade differently
     EVEN = ("acrylic_lit", "granite_black", "laminate_green", "laminate_cream", "pipe_green", "steel_black", "enamel_white", "steel_grey", "steel_brushed",
-            "steel_galvanised", "stone_cream", "steel_rust")
+            "steel_galvanised", "stone_cream", "steel_rust", "cabinet_grey", "sign_yellow")
     pictures = {}
 
     def __init__(self, density=DENSITY):

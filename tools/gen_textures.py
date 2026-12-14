@@ -118,6 +118,8 @@ SURFACES = {
     "blast_door": ((128, 128), "The front of a closed heavy square steel blast door of two thick leaves meeting in the middle, riveted reinforcing ribs, a small steel lock box in the middle, a yellow and black warning stripe band along the bottom, scratched grey paint, rust, bullet marks."),
     "elevator_leaf": ((24, 100), "One plain brushed stainless steel lift door leaf, vertical brushing, scratches, dents, dirt."),
     "steel_brushed": ((64, 64), "Plain brushed stainless steel sheet, horizontal brushing, scratches, smudges, dirt."),
+    "cabinet_grey": ((64, 64), "Plain clean light grey powder coated sheet steel, smooth even satin finish, factory new, perfectly clean, no scratches, no rust, no dirt, no stains, no marks."),
+    "sign_yellow": ((64, 64), "Plain clean bright safety yellow enamelled steel sign plate, smooth glossy even colour, factory new, perfectly clean, no text, no marks, no dirt, no scratches."),
     "steel_grey": ((64, 64), "Plain mid grey painted steel sheet, scratches, chipped paint, small rust spots, dirt."),
     "steel_black": ((64, 64), "Plain black powder coated steel sheet, scuffed, dusty."),
     "steel_rust": ((64, 64), "Heavily rusted brown orange steel sheet with remains of grey paint."),

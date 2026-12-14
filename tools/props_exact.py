@@ -30,7 +30,26 @@ def swing_door():
             else:
                 b.box((54, 59.5), (38, 56), (min(z * 2.4, z * 2.9), max(z * 2.4, z * 2.9)), "steel_brushed", span=30)
         out[f] = b.shape()
+    out["C"] = gate_leaf()
     return out
+
+
+def gate_leaf():
+    """A chain-link gate leaf for SurvSwingDoor (arg1 FENCE): galvanised tube frame, a mid rail, the wire net, a latch;
+    the fence's height (75), hinged at x 0 like the doors."""
+    b = Build()
+    for x, r in ((0, 1.3), (61, 1.1)):
+        b.tube((x, 0, 0), (x, 75, 0), r, "steel_galvanised", sides=8, span=30)
+    for y, r in ((73.5, 1.0), (2, 1.0), (38, 0.8)):
+        b.tube((0, y, 0), (61, y, 0), r, "steel_galvanised", sides=6, span=30)
+    n0 = len(b.patches)
+    b.quad((0, 73, 0.1), (61, 73, 0.1), (0, 2.5, 0.1), "steel_galvanised", span=40)
+    b.quad((61, 73, -0.1), (0, 73, -0.1), (61, 2.5, -0.1), "steel_galvanised", span=40)
+    b.box((57, 60.5), (40, 46), (-1.6, 1.6), "steel_grey")
+    s = b.shape(seed=31)
+    rust(s, 31)
+    net(s, (n0, n0 + 1))
+    return s
 
 
 def elevator_door():
@@ -382,7 +401,7 @@ def lobby_light():
 
 # ---------------------------------------------------------------- BASEMENT01's parking garage (after references/garage/entrance.jpg)
 
-HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"))
+HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"), ("I", "POWER"))
 HANG = 36           # a hanging sign's height, rods included: the plate is y 0..15, the rods reach the ceiling at HANG
 
 
@@ -454,6 +473,54 @@ def stair_rail():
             blot(s, (sx * (-40 + k * 40), 30 + (k - 1) * d * 0.62, z + 1), 2.5, (52, 46, 40), 0.35, k)
         out[f] = s
     return out
+
+
+ELECTRICAL_BOX_TOP = 187    # its conduits reach this high (model units): BASEMENT01's power room is 224 tall (/ 1.2)
+
+
+def electrical_box():
+    """A big grey steel switchgear cabinet against a wall (its back on z -8, the actor 8 out from the wall), kept clean: two doors,
+    handles, a yellow DANGER / HIGH / VOLTAGE plate in big black letters, a red pilot lamp, louvre slots, a plinth; three galvanised
+    conduits run from its top straight up the wall into the ceiling (ELECTRICAL_BOX_TOP), clamped every so often, into a junction box."""
+    b = Build()
+    b.box((-32, 32), (3, 72), (-8, 8), "cabinet_grey", span=50)
+    b.box((-33, 33), (0, 3), (-8, 9), "steel_black")
+    b.box((-33, 33), (72, 74.5), (-8, 9.5), "cabinet_grey", span=50)
+    for x0, x1 in ((-31, -0.6), (0.6, 31)):                                 # the doors, standing proud
+        b.box((x0, x1), (5, 70), (8, 8.7), "cabinet_grey", span=50)
+    for x in (-3.2, 3.2):                                                     # handles
+        b.tube((x, 34, 9.6), (x, 44, 9.6), 0.7, "steel_brushed", sides=6)
+        for y in (34, 44):
+            b.tube((x, y, 8.7), (x, y, 9.6), 0.5, "steel_brushed", sides=6)
+    for x0 in (-26, 7):                                                        # louvre slots, low on each door
+        for k in range(4):
+            b.box((x0, x0 + 19), (9 + k * 3.2, 10.6 + k * 3.2), (8.7, 9.1), "steel_black")
+    b.box(PLATE_X, PLATE_Y, (8.7, 9.0), "sign_yellow", span=30)                # the warning plate
+    b.disc((22, 64, 8.75), (0, 0, 1), 1.6, "steel_black", sides=10)            # pilot lamp
+    for x in (-20, 0, 20):                                                     # conduits up the wall
+        b.tube((x, 74.5, -4), (x, ELECTRICAL_BOX_TOP, -4), 1.7, "steel_galvanised", sides=8, span=40)
+        for y in range(100, ELECTRICAL_BOX_TOP - 12, 34):
+            b.box((x - 2.6, x + 2.6), (y, y + 1.4), (-8, -1.6), "cabinet_grey")
+    b.box((-27, 27), (ELECTRICAL_BOX_TOP - 9, ELECTRICAL_BOX_TOP), (-8, 0), "cabinet_grey", span=50)
+    s = b.shape(seed=41)
+    (x0, x1), (y0, y1) = PLATE_X, PLATE_Y
+    face = lambda p: (p[..., 2] > 8.95) & (p[..., 0] > x0) & (p[..., 0] < x1) & (p[..., 1] > y0) & (p[..., 1] < y1)
+    m = on(s, "z+", face)
+    q = s.point[m]
+    edge = np.minimum(np.minimum(q[:, 0] - x0, x1 - q[:, 0]), np.minimum(q[:, 1] - y0, y1 - q[:, 1]))
+    paint(s, m, (18, 16, 14), ((edge > 0.7) & (edge < 1.5)).astype(float))         # black frame
+    paint(s, m, (18, 16, 14), (abs(q[:, 1] - 57.2) < 0.45) & (edge > 0.7))         # rule under DANGER
+    cx = (x0 + x1) / 2
+    ink = (18, 16, 14)
+    write_text(s, "z+", "DANGER", (cx, 62.2), 4.6, ink, 0.55, gap=1.1, wide=0.66, worn=0, limit=face)
+    write_text(s, "z+", "HIGH", (cx, 52.4), 3.8, ink, 0.5, gap=1.2, wide=0.75, worn=0, limit=face)
+    write_text(s, "z+", "VOLTAGE", (cx, 46.2), 3.8, ink, 0.5, gap=1.2, wide=0.75, worn=0, limit=face)
+    lamp = on(s, "z+", lambda p: (np.hypot(p[..., 0] - 22, p[..., 1] - 64) < 1.4) & (p[..., 2] > 8.7))
+    paint(s, lamp, (255, 40, 30), 1.0, glow=1.0)
+    return {"A": s}
+
+
+PLATE_X, PLATE_Y = (-29.5, -6.0), (41.0, 67.5)   # the electrical box's warning plate, on its left door (clear of the handle at x -3.2)
 
 
 def bollard():
@@ -583,7 +650,8 @@ EXACT = {
     "kitchen_counter": ("SVKN", kitchen_counter, {"A": "C", "B": "F"}), "kitchen_cabinet": ("SVKB", kitchen_cabinet, {"A": "C", "B": "F"}),
     "toilet_stall": ("SVST", toilet_stall, {}), "mirror": ("SVMR", mirror, {}), "sign": ("SVRS", sign, {}),
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
-    "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}), "bollard": ("SVBL", bollard, {}),
+    "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}),
+    "electrical_box": ("SVEQ", electrical_box, {}), "bollard": ("SVBL", bollard, {}),
     "tube_light": ("SVTL", tube_light, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

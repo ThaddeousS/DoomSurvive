@@ -112,6 +112,9 @@ class SurvHangingSign : SurvProp
 	StairsUp:
 		SVHS H -1;
 		Stop;
+	Power:
+		SVHS I -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
@@ -122,6 +125,7 @@ class SurvHangingSign : SurvProp
 		if (v == 5) return ResolveState("Level");
 		if (v == 6) return ResolveState("Stairs");
 		if (v == 7) return ResolveState("StairsUp");
+		if (v == 8) return ResolveState("Power");
 		return null;
 	}
 	override void PostBeginPlay()
@@ -178,6 +182,117 @@ class SurvStairRail : SurvProp
 	override State VariantState(int v)
 	{
 		return v == 1 ? ResolveState("Mirrored") : null;
+	}
+}
+
+// One of the generators in BASEMENT01's power room: the elevator brake unit's model (SVGN), drawing only, solid
+// through two blockers along its length like SurvGenerator. Not a SurvGenerator: any of those in a map engages the
+// elevator brake there (SurvGenerator.BrakeReleased). arg0: 0 stopped, 1 running (its loop, a green panel lamp),
+// 2 smoking (dark smoke from its top), 3 sparking (SurvGenerator's sparks from its panel).
+class SurvPowerGenerator : SurvProp
+{
+	const LENGTH = 96;
+	const STOPPED = 0;
+	const RUNNING = 1;
+	const SMOKING = 2;
+	const SPARKING = 3;
+	const SMOKE_EVERY = 3;		// tics between puffs
+	const SMOKE_TOP = 62;		// where the smoke comes out, over its floor
+	const LAMP_COLOR = 0x50ff70;
+
+	Default
+	{
+		Tag "Generator";
+		Radius 24;
+		Height 60;
+		-SOLID
+	}
+	States
+	{
+	Spawn:
+		SVGN A -1;
+		Stop;
+	}
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		for (int i = -1; i <= 1; i += 2)
+		{
+			let b = Spawn("SurvTruckBlocker", (pos.xy + (cos(angle), sin(angle)) * (i * 24), pos.z));
+			if (b) b.A_SetSize(26, 58);
+		}
+		if (args[0] == RUNNING)
+		{
+			A_StartSound("surv/genrun", CHAN_7, CHANF_LOOPING, 0.5, ATTN_STATIC);
+			A_AttachLight('SurvGenLamp', DynamicLight.PointLight, LAMP_COLOR, 28, 0,
+				DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS | DynamicLight.LF_ATTENUATE,
+				(SurvGenerator.PANEL_Y - LENGTH / 2, -24, SurvGenerator.PANEL_Z));
+		}
+		smoke = TexMan.CheckForTexture("SVSMA0", TexMan.Type_Any);
+	}
+
+	TextureID smoke;
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (IsFrozen()) return;
+		if (args[0] == SPARKING)
+		{
+			if (Random[SurvSpark](0, 99) < 5) Sparks();
+			else if (GetAge() % 4 == 0) A_RemoveLight('SurvSpark');
+		}
+		else if (args[0] == SMOKING && GetAge() % SMOKE_EVERY == 0)
+		{
+			// fullbright in a fixed dim grey: lit by the dark room it would be all but black against the walls
+			A_SpawnParticleEx(Color(104, 100, 96), smoke, STYLE_Translucent, SPF_ROLL | SPF_FULLBRIGHT, Random[SurvSmoke](110, 150),
+				FRandom[SurvSmoke](30, 48), 0,
+				FRandom[SurvSmoke](-10, 10), FRandom[SurvSmoke](-6, 6), SMOKE_TOP,
+				FRandom[SurvSmoke](-0.15, 0.15), FRandom[SurvSmoke](-0.15, 0.15), FRandom[SurvSmoke](0.5, 0.9),
+				startalphaf: 0.7, fadestepf: -1, sizestep: 0.5, startroll: FRandom[SurvSmoke](0, 360),
+				rollvel: FRandom[SurvSmoke](-1.5, 1.5));
+		}
+	}
+
+	// SurvGenerator's sparks, from the same panel (model space: PANEL_Y along the length, on its right side).
+	void Sparks()
+	{
+		Vector3 at = (pos.xy + (cos(angle), sin(angle)) * (SurvGenerator.PANEL_Y - LENGTH / 2)
+			+ (cos(angle - 90), sin(angle - 90)) * 24, pos.z + SurvGenerator.PANEL_Z);
+		Vector2 dir = (cos(angle - 90), sin(angle - 90));
+		for (int i = Random[SurvSpark](5, 10); i > 0; i--)
+		{
+			double s = FRandom[SurvSpark](1, 3);
+			A_SpawnParticle(Random[SurvSpark](0, 1) ? Color(255, 210, 60) : Color(255, 255, 230),
+				SPF_FULLBRIGHT, Random[SurvSpark](12, 26), 2, 0,
+				at.x - pos.x, at.y - pos.y, at.z - pos.z,
+				dir.x * s + FRandom[SurvSpark](-1, 1), dir.y * s + FRandom[SurvSpark](-1, 1), FRandom[SurvSpark](0.5, 2.5),
+				0, 0, -0.25);
+		}
+		A_AttachLight('SurvSpark', DynamicLight.PointLight, Color(255, 200, 90), Random[SurvSpark](48, 80), 0,
+			DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS | DynamicLight.LF_ATTENUATE,
+			(SurvGenerator.PANEL_Y - LENGTH / 2, 0, SurvGenerator.PANEL_Z));
+		if (Random[SurvSpark](0, 2) == 0) A_StartSound("surv/spark", CHAN_AUTO, volume: 0.6, attenuation: ATTN_STATIC);
+	}
+}
+
+// A big electrical cabinet against a wall (BASEMENT01's power room), its back 8 behind its position, conduits
+// running from its top up the wall into the ceiling (the model reaches 224 up: rooms that tall). A red pilot lamp
+// (brightmap). Solid; drawing only.
+class SurvElectricalBox : SurvProp
+{
+	Default
+	{
+		Tag "Electrical Cabinet";
+		Radius 30;
+		Height 90;
+		RenderRadius 64;
+	}
+	States
+	{
+	Spawn:
+		SVEQ A -1;
+		Stop;
 	}
 }
 

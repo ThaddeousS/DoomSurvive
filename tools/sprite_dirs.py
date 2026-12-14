@@ -71,7 +71,7 @@ DIRS = {
     "SVCJ": "camp_chair", "SVCU": "camp_chair",         # crafted chair, its placement ghost
     "SVKT": "cooking_table", "SVKG": "cooking_table",   # cooking table, its placement ghost
     # BASEMENT01 parking garage
-    "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVBL": "bollard", "SVTL": "tube_light",
+    "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVEQ": "electrical_box", "SVBL": "bollard", "SVTL": "tube_light",
     "SVCV": "car", "SVPY": "pay_station",
 }
 

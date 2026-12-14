@@ -27,6 +27,7 @@ repeat every 192 units, world-aligned, so the concrete runs on across their edge
 
 Once BASEMENT01 is edited in Ultimate Doom Builder, stop running this script.
 """
+import math
 import os
 import random
 import struct
@@ -37,7 +38,7 @@ MAP_NAME = "BASEMENT01"
 
 CELL = 16
 X0, X1 = -1456, 1456
-Y0, Y1 = -1168, 592
+Y0, Y1 = -1776, 592
 
 # region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
 GARAGE = (0, 128, "SVPKFLR", "SVPKCEI", 136, "SVPKWHT", None, 0, False)
@@ -70,6 +71,14 @@ REGIONS["d"] = (0, 96, "SVPKBASE", "SVCEILA", 128, "SVPKWHT", None, 0, True)    
 REGIONS["g"] = (0, 96, "SVPKBASE", "SVCEILA", 104, "SVPKWHT", None, 0, True)     #   stairwell half
 REGIONS["d2"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 120, "SVPKWHT", None, 0, True)   # bottom doorway, garage half
 REGIONS["g2"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 104, "SVPKWHT", None, 0, True)  #   stairwell half
+for _k in range(9):                    # the power room's stairs: "p0" landing, "p1".."p8" steps
+    REGIONS["p%d" % _k] = (-LEVEL2_DROP - 12 * _k, -LEVEL2_DROP + STAIR_CEIL, "SVPKBASE", "SVCEILA", 104, "SVPKWHT",
+                           "SVSTEP", 0, True)
+REGIONS["d3"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 120, "SVPKWHT", None, 0, True)   # its doorway
+REGIONS["g3"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 104, "SVPKWHT", None, 0, True)
+REGIONS["N"] = (-LEVEL2_DROP - 96, -64, "SVPKBASE", "SVPKCEI", 72, "SVPKWHT", None, 0, False)     # the power room
+REGIONS["Ng"] = REGIONS["N"]                                                    #   in front of each cage gate
+REGIONS["F"] = REGIONS["N"][:8] + (True,)                                       #   inside the cages
 REGIONS["k"] = GARAGE[:2] + ("SVPKBASE",) + GARAGE[3:]                         # kept clear in front of it (no bays)
 REGIONS["k2"] = GARAGE2[:2] + ("SVPKBASE",) + GARAGE2[3:]                      #   and where it comes out below
 STAIR_STEPS = 16                       # 12 high each: 192 down
@@ -120,7 +129,25 @@ STAIR_DOOR_ID = 2
 STAIR_BOTTOM_WALL = (-608, -576)       # the bottom door's wall, standing in the lower north row like the top one
 STAIR_BOTTOM_DOOR_Y = -592
 STAIR_BOTTOM_ID = 3
-STAIR_LAMP = 112                       # the landings' lamps' light radius
+STAIR_LAMP = 112
+# the power room, across the lower aisle from the stairs' bottom door: a door in the lower south row (POWER_WALL, the
+# door line POWER_DOOR_Y), a landing and one flight of 8 steps (12 high) down POWER_DROP more, into a room
+# (POWER_ROOM) with two chain-link cages of three generators each (POWER_CAGES), their gates on the middle aisle
+POWER_WALL = (-1152, -1120)
+POWER_DOOR_Y = -1136
+POWER_DOOR_ID = 4
+POWER_LANDING = -1200                  # the landing: y -1200..-1152; then 8 steps to POWER_FLIGHT_END
+POWER_FLIGHT_END = -1328
+POWER_DROP = 96
+POWER_FLOOR = -LEVEL2_DROP - POWER_DROP
+POWER_ROOM = (736, 1376, -1744, -1328)  # x0, x1, y0, y1
+POWER_CAGES = ((768, 1008, -1696, -1440, 1008), (1104, 1344, -1696, -1440, 1104))   # x0, x1, y0, y1, gate side x
+POWER_GATE = (-1504, -1440)            # the gates (y), at the cages' north end of their aisle sides
+POWER_GATE_IDS = {1008: 5, 1104: 6}
+POWER_LAMP = 150                       # the room's tubes' light radius (from its height they'd light it all)
+GEN_STOPPED, GEN_RUNNING, GEN_SMOKING, GEN_SPARKING = range(4)     # SurvPowerGenerator arg0
+POWER_GEN_STATES = {1008: (GEN_STOPPED, GEN_RUNNING, GEN_SPARKING), 1104: (GEN_SMOKING, GEN_STOPPED, GEN_SPARKING)}
+                       # the landings' lamps' light radius
 LANE2 = (-960, -768)                   # the lower deck's aisle (y), x -1440 to 1440; multiples of 192 like the first
 ROWS2_N, ROWS2_S = (-768, -576), (-1152, -960)
 COLUMNS2 = (-1152, -864, -480, -192, 192, 480, 864, 1152)
@@ -244,9 +271,31 @@ def stair_region(cx, cy):
     return None
 
 
+def power_region(cx, cy):
+    """The power room's cells (its door, stairs, room, cages); None outside it, "#" for its walls in the stall row."""
+    if STAIR_X[0] <= cx < STAIR_X[1]:
+        if POWER_WALL[0] <= cy < POWER_WALL[1]:
+            return "d3" if cy >= POWER_DOOR_Y else "g3"
+        if POWER_LANDING <= cy < POWER_WALL[0]:
+            return "p0"
+        if POWER_FLIGHT_END <= cy < POWER_LANDING:
+            return "p%d" % ((POWER_LANDING - cy) // CELL + 1)
+    if STAIR_SHELL[0] <= cx < STAIR_SHELL[1] and POWER_WALL[0] <= cy < POWER_WALL[1]:
+        return "#"
+    x0, x1, y0, y1 = POWER_ROOM
+    if x0 <= cx < x1 and y0 <= cy < y1:
+        for cx0, cx1, cy0, cy1, gx in POWER_CAGES:
+            if cx0 <= cx < cx1 and cy0 <= cy < cy1:
+                return "F"
+            if POWER_GATE[0] <= cy < POWER_GATE[1] and (gx <= cx < gx + CELL if gx == cx1 else gx - CELL <= cx < gx):
+                return "Ng"
+        return "N"
+    return None
+
+
 def region_at(x, y):
     cx, cy = x + CELL / 2, y + CELL / 2
-    st = stair_region(cx, cy)
+    st = stair_region(cx, cy) or power_region(cx, cy)
     if st:
         return st
     if STAIR_SHELL[0] <= cx < STAIR_SHELL[1] and ROWS_S[0] <= cy < STAIR_WALL[1]:
@@ -296,7 +345,7 @@ def region_at(x, y):
         for c in COLUMNS2:
             if c - 16 <= cx < c + 16 and (ROWS2_N[0] <= cy < ROWS2_N[0] + 32 or ROWS2_S[1] - 32 <= cy < ROWS2_S[1]):
                 return "|"
-        return "k2" if STAIR_CLEAR[0] <= cx < STAIR_CLEAR[1] and cy < ROWS2_N[1] and cy >= ROWS2_N[0] else "t"
+        return "k2" if STAIR_CLEAR[0] <= cx < STAIR_CLEAR[1] else "t"
     if -1440 <= cx < 1440 and LANE2[0] <= cy < LANE2[1]:
         return "l"
     return "#"
@@ -311,10 +360,11 @@ ELEV_DOOR, ELEV_PANEL, SWING_DOOR, ELEV_BUTTONS = 20067, 20068, 20073, 20106
 ELECTRONICS, PLASTIC, GLASS = 20098, 20100, 20101
 CEILING_LIGHT = 20107
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL = 20109, 20110, 20111, 20112
-CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER, STAIR_RAIL = range(20131, 20140)
+CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER, STAIR_RAIL, POWER_GENERATOR, ELECTRICAL_BOX = range(20131, 20142)
+FENCE, FENCE_END_POST = 20083, 9
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
-SIGN_ELEVATORS, SIGN_PARKING_W, SIGN_PARKING_E, SIGN_EXIT, SIGN_OFFICE, SIGN_LEVEL, SIGN_STAIRS, SIGN_STAIRS_UP = range(8)
+SIGN_ELEVATORS, SIGN_PARKING_W, SIGN_PARKING_E, SIGN_EXIT, SIGN_OFFICE, SIGN_LEVEL, SIGN_STAIRS, SIGN_STAIRS_UP, SIGN_POWER = range(9)
 # HANGING_SIGN 1 reads "< PARKING" on its front, 2 "PARKING >"; seen from behind the arrows swap, so both point the
 # same way in the world. Facing north (90) a viewer looks south at the front: '>' points west.
 CAR_COUPE, CAR_SPORT, CAR_LONG = 0, 1, 2      # SurvParkedCar arg0 (the body); arg1 its paint, 0-4:
@@ -328,8 +378,9 @@ def lamp(x, y, kind, mode, size=0):
     return (x, y, 0, CEILING_LIGHT, kind, None, mode, size)
 
 
-def tube(x, y, mode=LAMP_STEADY, angle=0):
-    return (x, y, angle, TUBE_LIGHT, 0, None, mode)
+def tube(x, y, mode=LAMP_STEADY, angle=0, size=0):
+    """A SurvTubeLight; size = its light radius (0: from the room's height)."""
+    return (x, y, angle, TUBE_LIGHT, 0, None, mode, size)
 
 
 def chair_row(x0, y0, dx, dy, n, angle):
@@ -462,7 +513,7 @@ def level2_things():
     bays += [(x + 48, ROWS2_S[0] + 4, 270) for x in range(-1440, 1440, 96)]
     for x, nose, a in bays:
         r = rng.random()
-        if r < 0.45 and not (a == 90 and STAIR_CLEAR[0] <= x < STAIR_CLEAR[1]):
+        if r < 0.45 and not STAIR_CLEAR[0] <= x < STAIR_CLEAR[1]:
             v = CAR_COUPE if r < 0.15 else CAR_SPORT if r < 0.3 else CAR_LONG
             y = nose - CAR_HALF[v] if a == 90 else nose + CAR_HALF[v]
             t.append((x, y + rng.uniform(-3, 0), a + rng.uniform(-4, 4), CAR, v, None, rng.randrange(CAR_COLOURS)))
@@ -495,9 +546,51 @@ def stair_things():
     return t
 
 
+def power_things():
+    """The power room: its door and POWER sign, the cages' fences (models on the blocking lines) and gates, six
+    generators, lights, a little of the fighting."""
+    x = sum(STAIR_X) // 2
+    t = [(x, POWER_DOOR_Y, 90, SWING_DOOR, POWER_DOOR_ID, None, 2),
+         (x, POWER_WALL[1] + 20, 90, HANGING_SIGN, SIGN_POWER)]
+    fence_len = {240: (60, 1), 256: (64, 0), 192: (64, 0)}                   # side length -> model length, FENCE_LENGTHS index
+    for cx0, cx1, cy0, cy1, gx in POWER_CAGES:
+        g0, g1 = POWER_GATE
+        # each cage's fence counter-clockwise from above (fronts face out), leaving the gate open
+        if gx == cx1:
+            runs = [((cx0, cy0), (cx1, cy0)), ((cx1, cy0), (cx1, g0)), ((cx1, cy1), (cx0, cy1)), ((cx0, cy1), (cx0, cy0))]
+            ends = [(cx1, g0)]
+        else:
+            runs = [((cx0, g0), (cx0, cy0)), ((cx0, cy0), (cx1, cy0)), ((cx1, cy0), (cx1, cy1)), ((cx1, cy1), (cx0, cy1))]
+            ends = [(cx0, cy1)]
+        for i, ((x0, y0), (x1, y1)) in enumerate(runs):
+            length = abs(x1 - x0) + abs(y1 - y0)
+            seg, gi = fence_len[length]
+            ang = round(math.degrees(math.atan2(y1 - y0, x1 - x0))) - 90
+            n = length // seg
+            for k in range(n):
+                kind = 2 if (i == 2 and k == 1) else 0                         # one RESTRICTED sign a cage
+                t.append((x0 + (x1 - x0) * k // n, y0 + (y1 - y0) * k // n, ang % 360, FENCE, gi * 3 + kind))
+        t += [(ex, ey, 0, FENCE, FENCE_END_POST) for ex, ey in ends]
+        # the gate: hinged on the fence, pushed from the aisle
+        t.append((gx, sum(POWER_GATE) // 2, 0 if gx == cx1 else 180, SWING_DOOR, POWER_GATE_IDS[gx], None, 4))
+        for k in range(3):                                                     # three generators side by side
+            t.append((cx0 + 40 + 80 * k, -1600, 90, POWER_GENERATOR, POWER_GEN_STATES[gx][k]))
+    x0, x1, y0, y1 = POWER_ROOM
+    for lx in (832, 1056, 1280):                                               # tube fixtures over the cages and aisle
+        for ly in (-1392, -1568):
+            mode = {(1280, -1392): LAMP_FLICKER, (832, -1568): LAMP_OFF, (1280, -1568): LAMP_OFF}.get((lx, ly), LAMP_STEADY)
+            t.append(tube(lx, ly, mode, 90, POWER_LAMP))                       # dim: half out or flickering, small lights
+    t += [lamp(x, (POWER_LANDING + POWER_WALL[0]) // 2, LAMP_PANEL, LAMP_STEADY, STAIR_LAMP)]
+    t += [(1060, -1640, 0, DEAD_MARINE, 3), (1040, -1620, 0, BLOOD_POOL, 1), (800, -1380, 0, CORPSE, 6),
+          (820, -1400, 0, BLOOD_POOL, 2), (1330, -1720, 0, GIBS, 1), (1200, -1370, 0, SCRAP, 0),
+          (1030, -1690, 0, ELECTRONICS, 0), (760, -1720, 0, WIRING, 0)]
+    t.append((1059, y0 + 8, 90, ELECTRICAL_BOX, 0))                            # against the south wall, conduits to the ceiling
+    return t
+
+
 def build_things():
     return (elevator_things() + landing_things() + office_things() + garage_things() + tunnel_things() + level2_things()
-            + stair_things())
+            + stair_things() + power_things())
 
 
 # --- geometry -----------------------------------------------------------------
@@ -573,7 +666,7 @@ def main():
         sd = {"sector": sec_index[front], "offsetx": world_offset(a, b)}
         if solid(back):
             sd["texturemiddle"] = SOLID[back] or F[5]
-            if front[0] == "S" or front in ("g", "g2"):     # the stairwell: one texture height throughout
+            if front[0] in "Sp" or front in ("g", "g2", "g3"):     # the stairwells: one texture height throughout
                 sd["offsety"] = (STAIR_WALL_TOP - F[1]) % 128
             if front == "Q" and a[1] == b[1] == SHUTTER_Y:
                 sd["texturemiddle"] = "SVPKSHT"                # the vehicle exit's roller shutter
@@ -601,6 +694,12 @@ def main():
                 ld.update({"id": STAIR_DOOR_ID, "blocking": True})
             if {front, back} == {"d2", "g2"}:                  # and its bottom door
                 ld.update({"id": STAIR_BOTTOM_ID, "blocking": True})
+            if {front, back} == {"d3", "g3"}:                  # the power room's door
+                ld.update({"id": POWER_DOOR_ID, "blocking": True})
+            if {front, back} == {"N", "F"}:                    # the cages' chain-link fence (models on the lines)
+                ld["blocking"] = True
+            if {front, back} == {"Ng", "F"}:                   # their gates
+                ld.update({"id": POWER_GATE_IDS[a[0]], "blocking": True})
             if {front, back} & {"V", "U"}:                    # the windows: nobody climbs through
                 ld["blocking"] = True
             if {front, back} == {"V", "U"}:                    # the pane, if it's still there
@@ -734,7 +833,7 @@ def main():
             sec["special"] = special
         if nospawn:
             sec["user_nospawn"] = 1
-        if ch[0] == "S":
+        if ch[0] in "Sp":
             sec["user_noseam"] = 1                     # the steps: no contact shadow toward each one's floor (SeamGlow)
         sec.update(SECTOR_EXTRA.get(ch, {}))
         block("sector", sec)
