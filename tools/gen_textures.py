@@ -87,6 +87,7 @@ TEXTURES = {
     "SVPKSTL": ((192, 192), None, {"over": "SVPKBASE", "mark": "bays"}),         # stall rows: a bay line every 96 units, on x = 0 and 96
     "SVPKXWK": ((192, 192), None, {"over": "SVPKBASE", "mark": "zebra"}),        # crosswalk: 16-unit white stripes every 32, bare at its edges
     "SVPKWLK": ((192, 192), None, {"over": "SVPKBASE", "mark": "orange"}),       # the walkway, painted orange all over
+    "SVPKLIN": ((192, 192), None, {"over": "SVPKBASE", "mark": "white"}),        # white all over: the ramp tunnel's centre-line dashes
     "SVPKGLS": ((64, 48), "A pane of plain window glass seen straight on, smooth pale blue grey, a film of dust, faint smudges and finger marks, soft diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 7}),
     "SVPKGLC": ((64, 48), "A pane of window glass seen straight on, smooth pale blue grey and dusty, a bullet hole in it with a white spiderweb of long thin cracks running out from it across the whole pane, no frame.", {"level": 0.9, "seed": 8}),
     "SVPKCEI": ((128, 128), "A parking garage ceiling seen from straight below: smooth light grey painted concrete slab with faint formwork board lines and water stains." + OLD, {"level": 0.7}),
@@ -250,6 +251,8 @@ def paint_over(name, o):
     elif mark == "zebra":
         d = x % 32                                                      # 16-wide stripes on x = 8..24 (mod 32): bare concrete
         cover = edge(np.minimum(d - 8, 24 - d))                         #   at the crosswalk's edges (+-64), none cut there
+    elif mark == "white":                                               # all paint: the tunnel's centre-line dashes are
+        cover = np.ones((h, w))                                         #   floor pieces of their own (build_basement01)
     else:
         cover, colour = np.ones((h, w)), PAINT_ORANGE
     cover = cover * np.clip(1.25 - wear * 0.9, 0, 0.94)

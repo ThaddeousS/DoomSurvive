@@ -294,6 +294,13 @@ Texture "SVPKWLK", 480, 480
 	WorldPanning
 	Patch "textures/garage/svpkwlk.png", 0, 0
 }
+Texture "SVPKLIN", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/garage/svpklin.png", 0, 0
+}
 Texture "SVPKGLS", 160, 120
 {
 	XScale 2.5

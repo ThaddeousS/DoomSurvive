@@ -298,6 +298,17 @@ material texture SVPKGLS
 	texture aomap "materials/garage/svpkgls_ao.png"
 }
 
+material texture SVPKLIN
+{
+	normal "materials/garage/svpklin_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/garage/svpklin_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/garage/svpklin_r.png"
+	texture aomap "materials/garage/svpklin_ao.png"
+}
+
 material texture SVPKORA
 {
 	normal "materials/garage/svpkora_n.png"

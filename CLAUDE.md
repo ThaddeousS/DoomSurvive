@@ -1046,6 +1046,17 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   seed). Straight south the vehicle exit: ramp "R" rising 64 (Plane_Align, special 181 on its line with "Q", both floor and
   ceiling) to "Q" and its roller shutter (SVPKSHT, SurvJammedShutter); both floors turned 90 (SECTOR_EXTRA rotationfloor) so the
   concrete's tyre marks run with the ramp. Tube lights along the aisle and rows (some
+  flickering, some dead), SurvAmbience hum, dead marines, gore and pickups. From the aisle's east end (x 1440) a curved,
+  enclosed ramp tunnel (`tunnel_sections()`) runs east TUNNEL_STRAIGHT, turns 180 degrees clockwise (centreline radius TUNNEL_R
+  480 about (1568, TUNNEL_CY -384), 192 wide, TUNNEL_ARC_STEPS 36) and comes back west into the lower deck B2, LEVEL2_DROP 192
+  lower: aisle "l" (LANE2, y -960..-768) and stall rows "t" (ROWS2_N / ROWS2_S) from x -1440 to 1440, columns COLUMNS2, cars,
+  darker lights, the marines' last stand at its west end; no office or elevators. The tunnel is off the grid: each stretch
+  is two three-sided sectors whose vertices carry UDMF zfloor / zceiling (the engine slopes a triangle through them), so it
+  descends smoothly; they all have heightfloor -192 / heightceiling 128, which only anchors the wall texture (one-sided walls
+  hang from it), so the panel joints run on unbroken; user_nospawn. Its dashed centre line is geometry (`tunnel_slices()`): every stretch is
+  three strips (the middle one TUNNEL_LINE_HW x 2 = 4 wide), cut again at each dash's ends (about TUNNEL_DASH 96 per dash + gap,
+  stretched to a whole number, a dash centred on both ends to meet the aisles' lines), the dashes' floor SVPKLIN (white paint
+  all over). `join()` opens the grid's end walls onto it, cut where the strips meet them.
   flickering, some dead), SurvAmbience hum, dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
   BASEMENT01 4 / 1 / 18 s.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
@@ -1164,7 +1175,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no
   band repeats per tile; tone: its mean grey), and copies of it with paint on (option "over": no picture of
   their own, built by paint_over from the base's finished texture: SVPKFLR dashed centre line (gaps where the crosswalk's edges meet it), SVPKSTL bay lines, SVPKXWK
-  zebra (16-wide stripes, bare concrete at its edges), SVPKWLK orange), all 192 units square and world-aligned, so the concrete runs on across their edges; sound svgarhum: gen_sfx.py take
+  zebra (16-wide stripes, bare concrete at its edges), SVPKWLK orange, SVPKLIN white all over for the tunnel's dashes), all 192 units square and world-aligned, so the concrete runs on across their edges; sound svgarhum: gen_sfx.py take
   references/sfx/garagehum_2, --length 10 --loop 2).
 - **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
   music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow

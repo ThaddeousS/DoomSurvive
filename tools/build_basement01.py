@@ -12,6 +12,11 @@ garage office (a swing door from the aisle, desks, lockers, a back office). Sout
 a ramp up to a roller shutter jammed shut. The aisle runs on both ways into a parking deck, west and east: stall
 rows either side of the lane, abandoned cars (searchable), columns. The battle reached down here too: dead
 marines, blood, shot-out lights.
+Past the aisle's east end a curved, enclosed ramp tunnel winds down (a half turn, clockwise) to the lower deck, B2:
+the same aisle, stall rows and columns 192 units lower, south of the first; no office or elevators down there.
+The tunnel is not on the grid: each stretch of it is two triangles whose corners carry their own floor / ceiling
+heights (UDMF vertex zfloor / zceiling: the engine slopes a three-sided sector through them), so it runs down
+smoothly, and joins the aisles at their east ends (x 1440).
 
 Geometry is a grid of 16-unit cells, each tagged with a region letter (a sector), as tools/build_lobby.py does it:
 region boundaries become lines; collinear runs are merged and split wherever another line meets them.
@@ -32,7 +37,7 @@ MAP_NAME = "BASEMENT01"
 
 CELL = 16
 X0, X1 = -1456, 1456
-Y0, Y1 = -432, 592
+Y0, Y1 = -1168, 592
 
 # region -> floor, ceiling, floor tex, ceiling tex, light, wall tex, step tex, special, nospawn
 GARAGE = (0, 128, "SVPKFLR", "SVPKCEI", 136, "SVPKWHT", None, 0, False)
@@ -54,6 +59,11 @@ REGIONS = {
     "R": (0, 128, "SVPKBASE", "SVPKCEI", 120, "SVPKWHT", None, 0, True),        # exit ramp (sloped: Plane_Align)
     "Q": (64, 192, "SVPKBASE", "SVPKCEI", 112, "SVPKWHT", None, 0, True),       # its top, the jammed shutter
 }
+# the lower deck (B2), at the tunnel's foot: the same garage, LEVEL2_DROP lower and darker
+LEVEL2_DROP = 192
+GARAGE2 = (-LEVEL2_DROP, 128 - LEVEL2_DROP, "SVPKFLR", "SVPKCEI", 120, "SVPKWHT", None, 0, False)
+REGIONS["l"] = GARAGE2                                                          # its drive aisle
+REGIONS["t"] = GARAGE2[:2] + ("SVPKSTL",) + GARAGE2[3:]                         # its stall rows
 # extra sector properties: the ramp's floor turned to run with its travel (north - south)
 SECTOR_EXTRA = {"R": {"rotationfloor": 90.0}, "Q": {"rotationfloor": 90.0}}
 SOLID = {"#": None, "|": "SVPKORA"}      # solid cells: wall, column (painted orange)
@@ -81,6 +91,98 @@ RAMP = (-96, 96, -320, 0)              # exit ramp x0, x1, y0, y1 (rises 64 to t
 RAMP_TOP = -416
 COLUMNS = (-1152, -864, -480, 480, 864, 1152)   # centre x of the columns at the stall rows' front edges
 SHUTTER_Y = RAMP_TOP
+LANE2 = (-960, -768)                   # the lower deck's aisle (y), x -1440 to 1440; multiples of 192 like the first
+ROWS2_N, ROWS2_S = (-768, -576), (-1152, -960)
+COLUMNS2 = (-1152, -864, -480, -192, 192, 480, 864, 1152)
+# the ramp tunnel: from the aisle's east end (x TUNNEL_X, y LANE) east TUNNEL_STRAIGHT, a half turn clockwise about
+# (TUNNEL_X + TUNNEL_STRAIGHT, TUNNEL_CY) at centreline radius TUNNEL_R, then west TUNNEL_STRAIGHT into LANE2
+TUNNEL_X = 1440
+TUNNEL_STRAIGHT = 128
+TUNNEL_HW = (LANE[1] - LANE[0]) // 2
+TUNNEL_CY = (LANE[0] + LANE2[1]) // 2                # -384: the turn's centre, halfway between the lanes
+TUNNEL_R = (LANE[0] + LANE[1]) // 2 - TUNNEL_CY                 # 480
+TUNNEL_ARC_STEPS = 36                  # stretches in the half turn (5 degrees each)
+TUNNEL_STRAIGHT_STEPS = 2
+TUNNEL_CEIL = 128                      # its height over the floor, as the garage's
+TUNNEL_LIGHT = 112
+TUNNEL_WALL, TUNNEL_FLOOR, TUNNEL_CEILING = "SVPKWHT", "SVPKBASE", "SVPKCEI"
+
+
+def tunnel_sections():
+    """The tunnel's cross-sections in order, top to bottom: (inner point, outer point, floor height, centre, angle).
+    Inner = the side toward the turn's centre (the right, going down)."""
+    import math
+    cs = []                                # (centre x, centre y, direction angle in degrees)
+    sx = TUNNEL_X + TUNNEL_STRAIGHT
+    top_y, low_y = (LANE[0] + LANE[1]) / 2, (LANE2[0] + LANE2[1]) / 2
+    for i in range(TUNNEL_STRAIGHT_STEPS + 1):
+        cs.append((TUNNEL_X + TUNNEL_STRAIGHT * i / TUNNEL_STRAIGHT_STEPS, top_y, 0.0))
+    for i in range(1, TUNNEL_ARC_STEPS + 1):
+        th = math.radians(90 - 180 * i / TUNNEL_ARC_STEPS)
+        cs.append((sx + TUNNEL_R * math.cos(th), TUNNEL_CY + TUNNEL_R * math.sin(th), math.degrees(th) - 90))
+    for i in range(1, TUNNEL_STRAIGHT_STEPS + 1):
+        cs.append((sx - TUNNEL_STRAIGHT * i / TUNNEL_STRAIGHT_STEPS, low_y, 180.0))
+    dist = [0.0]
+    for (ax, ay, _), (bx, by, _) in zip(cs, cs[1:]):
+        dist.append(dist[-1] + math.hypot(bx - ax, by - ay))
+    out = []
+    for (x, y, a), d in zip(cs, dist):
+        r = math.radians(a)
+        rx, ry = math.sin(r), -math.cos(r)              # right of the direction of travel
+        inner = (round(x + TUNNEL_HW * rx, 3), round(y + TUNNEL_HW * ry, 3))
+        outer = (round(x - TUNNEL_HW * rx, 3), round(y - TUNNEL_HW * ry, 3))
+        inner, outer = (tuple(int(v) if v == int(v) else v for v in p) for p in (inner, outer))
+        out.append((inner, outer, -LEVEL2_DROP * d / dist[-1], (x, y), a % 360))
+    return out
+
+
+TUNNEL_PAINT = "SVPKLIN"                # the centre line's dashes: floor pieces painted white all over
+TUNNEL_LINE_HW = 2                      # the line is 4 wide, as the aisles' (gen_textures SVPKFLR)
+TUNNEL_DASH = 96                        # about one dash and one gap, as the aisles'; stretched to fit the tunnel
+
+
+def tunnel_slices():
+    """The tunnel floor cut up for its dashed centre line: the cross-sections of tunnel_sections() plus one at each end
+    of every dash, by distance along the centreline. Each: (points across from the inner wall to the outer: inner, the
+    line's right edge, its left edge, outer; floor height; whether the line is painted from here to the next). A dash is
+    centred on both ends, where the aisles' lines have one (x 1440 is a multiple of 96), so the line runs on into the
+    tunnel and out of it."""
+    import math
+    arc = math.pi * TUNNEL_R
+    total = 2 * TUNNEL_STRAIGHT + arc
+    top_y, low_y = (LANE[0] + LANE[1]) / 2, (LANE2[0] + LANE2[1]) / 2
+    sx = TUNNEL_X + TUNNEL_STRAIGHT
+
+    def path(d):                                   # centre and direction of travel (degrees) d along the centreline
+        if d <= TUNNEL_STRAIGHT:
+            return TUNNEL_X + d, top_y, 0.0
+        if d >= TUNNEL_STRAIGHT + arc:
+            return sx - (d - TUNNEL_STRAIGHT - arc), low_y, 180.0
+        th = math.pi / 2 - (d - TUNNEL_STRAIGHT) / TUNNEL_R
+        return sx + TUNNEL_R * math.cos(th), TUNNEL_CY + TUNNEL_R * math.sin(th), math.degrees(th) - 90
+
+    stops = [TUNNEL_STRAIGHT * i / TUNNEL_STRAIGHT_STEPS for i in range(TUNNEL_STRAIGHT_STEPS)]
+    stops += [TUNNEL_STRAIGHT + arc * i / TUNNEL_ARC_STEPS for i in range(TUNNEL_ARC_STEPS)]
+    stops += [TUNNEL_STRAIGHT + arc + TUNNEL_STRAIGHT * i / TUNNEL_STRAIGHT_STEPS for i in range(TUNNEL_STRAIGHT_STEPS + 1)]
+    n = max(1, round(total / TUNNEL_DASH))
+    period = total / n
+    dashes = [k * period + s * period / 4 for k in range(n + 1) for s in (-1, 1)]
+    for d in dashes:
+        if 0 < d < total and all(abs(d - e) > 2 for e in stops):
+            stops.append(d)
+    stops.sort()
+    out = []
+    for i, d in enumerate(stops):
+        x, y, a = path(d)
+        r = math.radians(a)
+        rx, ry = math.sin(r), -math.cos(r)              # right of the direction of travel
+        pts = []
+        for off in (TUNNEL_HW, TUNNEL_LINE_HW, -TUNNEL_LINE_HW, -TUNNEL_HW):
+            p = (round(x + off * rx, 3), round(y + off * ry, 3))
+            pts.append(tuple(int(v) if v == int(v) else v for v in p))
+        mid = (d + stops[i + 1]) / 2 if i + 1 < len(stops) else d
+        out.append((pts, -LEVEL2_DROP * d / total, (mid + period / 4) % period < period / 2))
+    return out
 
 
 def stall_row(cx, cy):
@@ -130,6 +232,13 @@ def region_at(x, y):
         if cy >= LANE[1] - 32 and (DECK_W <= cx < LANDING[0] or LANDING[1] <= cx < DECK_E):
             return "W"
         return "L"
+    if -1440 <= cx < 1440 and (ROWS2_N[0] <= cy < ROWS2_N[1] or ROWS2_S[0] <= cy < ROWS2_S[1]):   # the lower deck
+        for c in COLUMNS2:
+            if c - 16 <= cx < c + 16 and (ROWS2_N[0] <= cy < ROWS2_N[0] + 32 or ROWS2_S[1] - 32 <= cy < ROWS2_S[1]):
+                return "|"
+        return "t"
+    if -1440 <= cx < 1440 and LANE2[0] <= cy < LANE2[1]:
+        return "l"
     return "#"
 
 
@@ -261,8 +370,56 @@ def garage_things():
     return t
 
 
+def tunnel_things():
+    secs = tunnel_sections()
+    t = []
+    for i in range(2, len(secs) - 1, 5):                       # tube fixtures down the middle, along the way
+        (x, y), a = secs[i][3], secs[i][4]
+        t.append(tube(round(x), round(y), LAMP_OFF if i in (17, 27) else LAMP_FLICKER if i == 22 else LAMP_STEADY, round(a)))
+    def at(i, side, d):                                        # a spot d units off the centreline (+ = inner side)
+        import math
+        (x, y), a = secs[i][3], math.radians(secs[i][4])
+        return round(x + d * math.sin(a)), round(y - d * math.cos(a))
+    t += [at(14, 0, 50) + (0, DEAD_MARINE, 6), at(15, 0, 30) + (0, BLOOD_POOL, 1), at(24, 0, -60) + (0, GIBS, 0),
+          at(30, 0, 40) + (0, SCRAP, 0)]
+    t.append(at(20, 0, 0) + (0, AMBIENCE, 0))
+    return t
+
+
+def level2_things():
+    t = []
+    mid = sum(LANE2) // 2
+    t.append((TUNNEL_X - 64, mid, 180, HANGING_SIGN, SIGN_EXIT))       # the way back up, read driving east
+    t += [(-320, mid, 90, HANGING_SIGN, SIGN_PARKING_E), (320, mid, 90, HANGING_SIGN, SIGN_PARKING_W)]
+    rng = random.Random(23)
+    for x in range(-1344, 1345, 192):                                    # darker than upstairs: more shot out
+        r = rng.random()
+        t.append(tube(x, mid, LAMP_FLICKER if r < 0.2 else LAMP_OFF if r < 0.4 else LAMP_STEADY))
+    for x in range(-1296, 1297, 288):
+        for y in (ROWS2_N[0] + 96, ROWS2_S[0] + 96):
+            r = rng.random()
+            t.append(tube(x, y, LAMP_FLICKER if r < 0.15 else LAMP_OFF if r < 0.4 else LAMP_STEADY, 90))
+    bays = [(x + 48, ROWS2_N[1] - 4, 90) for x in range(-1440, 1440, 96)]
+    bays += [(x + 48, ROWS2_S[0] + 4, 270) for x in range(-1440, 1440, 96)]
+    for x, nose, a in bays:
+        r = rng.random()
+        if r < 0.45:
+            v = CAR_COUPE if r < 0.15 else CAR_SPORT if r < 0.3 else CAR_LONG
+            y = nose - CAR_HALF[v] if a == 90 else nose + CAR_HALF[v]
+            t.append((x, y + rng.uniform(-3, 0), a + rng.uniform(-4, 4), CAR, v, None, rng.randrange(CAR_COLOURS)))
+    # the marines got this far: a last stand at the deck's dead end, west
+    t += [(-1380, mid + 50, 0, DEAD_MARINE, 1), (-1360, mid + 70, 0, BLOOD_POOL, 0), (-1330, mid - 40, 0, CORPSE, 8),
+          (-1310, mid - 20, 0, BLOOD_POOL, 2), (-1250, mid + 10, 0, GIBBED_MARINE, 2), (-1200, mid - 60, 0, GIBS, 1),
+          (-600, mid + 30, 0, DEAD_MARINE, 5), (-580, mid + 50, 0, BLOOD_POOL, 1), (420, mid - 50, 0, GIBS, 2),
+          (1000, mid + 40, 0, CORPSE, 4), (1020, mid + 60, 0, BLOOD_POOL, 0)]
+    t += [(-1290, mid + 70, 0, CLEAN_WATER, 0), (-1270, mid - 70, 0, FOOD, 0), (-200, mid - 30, 0, SCRAP, 0),
+          (700, mid + 60, 0, ELECTRONICS, 0), (1200, mid - 50, 0, PLASTIC, 0)]
+    t += [(-1056, mid, 0, AMBIENCE, 0), (0, mid, 0, AMBIENCE, 0), (1056, mid, 0, AMBIENCE, 0)]
+    return t
+
+
 def build_things():
-    return elevator_things() + landing_things() + office_things() + garage_things()
+    return elevator_things() + landing_things() + office_things() + garage_things() + tunnel_things() + level2_things()
 
 
 # --- geometry -----------------------------------------------------------------
@@ -375,6 +532,80 @@ def main():
                 ld.update({"special": 181, "arg0": 1, "arg1": 1})
         linedefs.append(ld)
 
+    # --- the ramp tunnel: triangles off the grid, joined to both aisles' east ends ---
+    import math
+    slices = tunnel_slices()
+    vz = {}                                                   # vertex index -> (zfloor, zceiling)
+    tunnel_sectors = []                                       # floor texture per triangle sector
+    for pts, h, _ in slices:
+        for p in pts:
+            vz[vert(p)] = (h, h + TUNNEL_CEIL)
+    first = len(letters)
+
+    def tri(pts, floor):
+        tunnel_sectors.append(floor)
+        return first + len(tunnel_sectors) - 1, pts
+
+    def front_is(sector_pts, a, b):
+        """Order (a, b) so the triangle with corners sector_pts lies on the line's right (its front)."""
+        cx = sum(p[0] for p in sector_pts) / 3
+        cy = sum(p[1] for p in sector_pts) / 3
+        cross = (b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0])
+        return (a, b) if cross < 0 else (b, a)
+
+    def tunnel_line(a, b, front, back=None, wall_offset=0.0):
+        a, b = front_is(front[1], a, b)
+        ld = {"v1": vert(a), "v2": vert(b), "sidefront": len(sidedefs)}
+        if back is None:
+            sidedefs.append({"sector": front[0], "texturemiddle": TUNNEL_WALL, "offsetx": int(wall_offset) % 128})
+            ld["blocking"] = True
+        else:
+            sidedefs.append({"sector": front[0]})
+            ld.update({"twosided": True, "sideback": len(sidedefs)})
+            sidedefs.append({"sector": back})
+        linedefs.append(ld)
+
+    def join(pts, sectors):
+        """Open the grid's end wall pts[0]-pts[-1] (an aisle's east end) onto the tunnel: cut at pts, each piece
+        two-sided onto its strip's sector."""
+        ld = next(l for l in linedefs if {l["v1"], l["v2"]} == {vert(pts[0]), vert(pts[-1])})
+        sd = sidedefs[ld["sidefront"]]                        # the wall's sidedef stays the first piece's: the engine
+        sd.pop("texturemiddle", None)                         #   wants every sidedef used by a line
+        ld.pop("blocking", None)
+        forward = ld["v1"] == vert(pts[0])
+        for i, ((p, q), sector) in enumerate(zip(zip(pts, pts[1:]), sectors)):
+            piece = ld if i == 0 else dict(ld, sidefront=len(sidedefs))
+            if i:
+                sidedefs.append(dict(sd))
+                linedefs.append(piece)
+            piece.update(v1=vert(p if forward else q), v2=vert(q if forward else p), twosided=True,
+                         sideback=len(sidedefs))
+            sidedefs.append({"sector": sector})
+
+    prev = None                                               # each strip's last triangle of the stretch before
+    run_in = run_out = 0.0
+    for k in range(len(slices) - 1):
+        p0, p1, painted = slices[k][0], slices[k + 1][0], slices[k][2]
+        cur = []
+        for j in range(3):                                    # inner side, the centre line, outer side
+            a0, b0, a1, b1 = p0[j], p0[j + 1], p1[j], p1[j + 1]
+            floor = TUNNEL_PAINT if j == 1 and painted else TUNNEL_FLOOR
+            t1, t2 = tri((a0, b0, b1), floor), tri((a0, b1, a1), floor)
+            tunnel_line(a0, b1, t1, t2[0])
+            if prev is not None:
+                tunnel_line(a0, b0, t1, prev[j][0])
+            if j:
+                tunnel_line(a0, a1, t2, cur[-1][0][0])         # against the strip before's t1
+            cur.append((t1, t2))
+        if prev is None:
+            join(p0, [c[0][0] for c in cur])
+        tunnel_line(p0[0], p1[0], cur[0][1], wall_offset=run_in)
+        tunnel_line(p0[3], p1[3], cur[2][0], wall_offset=run_out)
+        run_in += math.dist(p0[0], p1[0])
+        run_out += math.dist(p0[3], p1[3])
+        prev = [c[1] for c in cur]
+    join(slices[-1][0], [t[0] for t in prev])
+
     out = ['namespace = "zdoom";', ""]
 
     def block(kind, props):
@@ -401,8 +632,11 @@ def main():
         if len(rest) > 1 and rest[1]:
             props["arg1"] = rest[1]
         block("thing", props)
-    for x, y in vertices:
-        block("vertex", {"x": float(x), "y": float(y)})
+    for i, (x, y) in enumerate(vertices):
+        v = {"x": float(x), "y": float(y)}
+        if i in vz:
+            v.update({"zfloor": float(round(vz[i][0], 3)), "zceiling": float(round(vz[i][1], 3))})
+        block("vertex", v)
     for ld in linedefs:
         block("linedef", ld)
     for sd in sidedefs:
@@ -416,6 +650,12 @@ def main():
             sec["user_nospawn"] = 1
         sec.update(SECTOR_EXTRA.get(ch, {}))
         block("sector", sec)
+    # the tunnel's triangles: sloped by their vertices' heights. Their own heights only anchor the wall texture (a
+    # one-sided wall hangs from the sector's ceiling height): the same for all, so the panel joints run on unbroken
+    for floor in tunnel_sectors:
+        block("sector", {"heightfloor": -LEVEL2_DROP, "heightceiling": TUNNEL_CEIL,
+                         "texturefloor": floor, "textureceiling": TUNNEL_CEILING,
+                         "lightlevel": TUNNEL_LIGHT, "user_nospawn": 1})
 
     textmap = "\n".join(out).encode("ascii")
     lumps = [(MAP_NAME, b""), ("TEXTMAP", textmap), ("ENDMAP", b"")]
@@ -427,7 +667,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "wb") as f:
         f.write(b"PWAD" + struct.pack("<ii", len(lumps), offset) + data + directory)
-    print("wrote %s: %d sectors, %d lines, %d things" % (OUT, len(letters), len(linedefs), len(things)))
+    print("wrote %s: %d sectors, %d lines, %d things" % (OUT, len(letters) + len(tunnel_sectors), len(linedefs), len(things)))
     if "--show" in os.sys.argv:
         for r in range(rows - 1, -1, -2):
             print("".join(grid[r][::2]))
