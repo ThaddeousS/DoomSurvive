@@ -64,6 +64,21 @@ LEVEL2_DROP = 192
 GARAGE2 = (-LEVEL2_DROP, 128 - LEVEL2_DROP, "SVPKFLR", "SVPKCEI", 120, "SVPKWHT", None, 0, False)
 REGIONS["l"] = GARAGE2                                                          # its drive aisle
 REGIONS["t"] = GARAGE2[:2] + ("SVPKSTL",) + GARAGE2[3:]                         # its stall rows
+# the stairwell between the decks (STAIR_*): its doorway in the upper south row, two flights and three landings
+STAIR_CEIL = 120                       # a stair sector's ceiling over its floor
+REGIONS["d"] = (0, 96, "SVPKBASE", "SVCEILA", 128, "SVPKWHT", None, 0, True)     # stair doorway, garage half
+REGIONS["g"] = (0, 96, "SVPKBASE", "SVCEILA", 104, "SVPKWHT", None, 0, True)     #   stairwell half
+REGIONS["d2"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 120, "SVPKWHT", None, 0, True)   # bottom doorway, garage half
+REGIONS["g2"] = (-LEVEL2_DROP, 96 - LEVEL2_DROP, "SVPKBASE", "SVCEILA", 104, "SVPKWHT", None, 0, True)  #   stairwell half
+REGIONS["k"] = GARAGE[:2] + ("SVPKBASE",) + GARAGE[3:]                         # kept clear in front of it (no bays)
+REGIONS["k2"] = GARAGE2[:2] + ("SVPKBASE",) + GARAGE2[3:]                      #   and where it comes out below
+STAIR_STEPS = 16                       # 12 high each: 192 down
+STAIR_WALL_TOP = 128                   # the stairwell's walls hang their texture from this height, so the concrete
+                                       #   runs on unbroken from step to step (offsety per sector)
+for _k in range(STAIR_STEPS + 1):      # "S0" the top landing .. "S16" the last step and the bottom landing
+    _f = -LEVEL2_DROP * _k // STAIR_STEPS
+    _c = STAIR_CEIL - (LEVEL2_DROP // 2 if _k >= STAIR_STEPS // 2 else 0)     # one flat ceiling over each flight
+    REGIONS["S%d" % _k] = (_f, _c, "SVPKBASE", "SVCEILA", 96, "SVPKWHT", "SVSTEP", 0, True)
 # extra sector properties: the ramp's floor turned to run with its travel (north - south)
 SECTOR_EXTRA = {"R": {"rotationfloor": 90.0}, "Q": {"rotationfloor": 90.0}}
 SOLID = {"#": None, "|": "SVPKORA"}      # solid cells: wall, column (painted orange)
@@ -78,7 +93,7 @@ OFFICE = (-640, -320, 224, 384)
 BACK_OFFICE = (-640, -320, 400, 528)
 OFFICE_DOOR = (-512, -448)             # in the office's front wall (y 192..224), closes at y 208
 OFFICE_DOOR_Y = 208
-DOOR_IDS = {OFFICE_DOOR: 1}
+DOOR_IDS = {OFFICE_DOOR: 1}    # (the stair door: STAIR_DOOR_ID)
 # the office's windows onto the garage, sill 40 / head 88: (x0, x1, y0, y1, glass) in the front wall (y 192..224, onto the
 # aisle) and the west wall (x -672..-640, onto the west deck's cars); glass None = shot out (broken glass on the floor)
 WINDOWS = ((-624, -528, 192, 224, None), (-432, -336, 192, 224, "SVPKGLC"),
@@ -91,6 +106,21 @@ RAMP = (-96, 96, -320, 0)              # exit ramp x0, x1, y0, y1 (rises 64 to t
 RAMP_TOP = -416
 COLUMNS = (-1152, -864, -480, 480, 864, 1152)   # centre x of the columns at the stall rows' front edges
 SHUTTER_Y = RAMP_TOP
+# the stairs down to the lower deck: a stairwell standing in the upper south row (its door at x STAIR_X, the door line on
+# STAIR_DOOR_Y, the wall's face on y -144), straight south under the floor: top landing, 8 steps, a landing, 8 steps, a
+# landing opening into the lower north row's back (y ROWS2_N[1]). Steps 16 deep.
+STAIR_X = (1024, 1088)
+STAIR_WALL = (-176, -144)              # the doorway through its front wall
+STAIR_DOOR_Y = -160
+STAIR_TOP = -224                       # the top landing: y -224..-176
+STAIR_FLIGHTS = ((-352, -224), (-528, -400))   # the two flights (y0, y1), 8 steps each; between them the mid landing
+STAIR_SHELL = (1008, 1104)             # its walls in the stall row, 16 thick
+STAIR_CLEAR = (976, 1136)              # no bays here, above or below (the bay lines on 960 and 1152 stay whole)
+STAIR_DOOR_ID = 2
+STAIR_BOTTOM_WALL = (-608, -576)       # the bottom door's wall, standing in the lower north row like the top one
+STAIR_BOTTOM_DOOR_Y = -592
+STAIR_BOTTOM_ID = 3
+STAIR_LAMP = 112                       # the landings' lamps' light radius
 LANE2 = (-960, -768)                   # the lower deck's aisle (y), x -1440 to 1440; multiples of 192 like the first
 ROWS2_N, ROWS2_S = (-768, -576), (-1152, -960)
 COLUMNS2 = (-1152, -864, -480, -192, 192, 480, 864, 1152)
@@ -191,8 +221,38 @@ def stall_row(cx, cy):
     return ROWS_S[0] <= cy < ROWS_S[1] and -1440 <= cx < 1440 and not RAMP[0] - 16 <= cx < RAMP[1] + 16
 
 
+def stair_region(cx, cy):
+    """The stairwell's cells: its doorway, landings and steps; None outside it."""
+    if not STAIR_X[0] <= cx < STAIR_X[1]:
+        return None
+    if STAIR_WALL[0] <= cy < STAIR_WALL[1]:
+        return "d" if cy >= STAIR_DOOR_Y else "g"
+    if STAIR_TOP <= cy < STAIR_WALL[0]:
+        return "S0"
+    (f1, f1_top), (f2, f2_top) = STAIR_FLIGHTS
+    n = (f1_top - f1) // CELL                                     # steps per flight
+    if f1 <= cy < STAIR_TOP:
+        return "S%d" % ((f1_top - cy) // CELL + 1)
+    if f2_top <= cy < f1:
+        return "S%d" % n                                          # the mid landing
+    if f2 <= cy < f2_top:
+        return "S%d" % (n + (f2_top - cy) // CELL + 1)
+    if ROWS2_N[1] <= cy < f2:
+        return "S%d" % STAIR_STEPS                               # the bottom landing
+    if STAIR_BOTTOM_WALL[0] <= cy < STAIR_BOTTOM_WALL[1]:
+        return "g2" if cy >= STAIR_BOTTOM_DOOR_Y else "d2"
+    return None
+
+
 def region_at(x, y):
     cx, cy = x + CELL / 2, y + CELL / 2
+    st = stair_region(cx, cy)
+    if st:
+        return st
+    if STAIR_SHELL[0] <= cx < STAIR_SHELL[1] and ROWS_S[0] <= cy < STAIR_WALL[1]:
+        return "#"                                                # the stairwell's walls in the stall row
+    if STAIR_SHELL[0] <= cx < STAIR_SHELL[1] and STAIR_BOTTOM_WALL[0] <= cy < STAIR_BOTTOM_WALL[1]:
+        return "#"                                                #   and in the lower one, round the bottom door
     if ELEV_CAR_X <= cx < ELEV_CAR_X + 64 and HALL[3] + 32 <= cy < HALL[3] + 96:
         return "C"
     for ax in ELEV_ALCOVES:
@@ -225,7 +285,7 @@ def region_at(x, y):
         for c in COLUMNS:
             if c - 16 <= cx < c + 16 and (ROWS_N[0] <= cy < ROWS_N[0] + 32 or ROWS_S[1] - 32 <= cy < ROWS_S[1]):
                 return "|"
-        return "T"
+        return "k" if STAIR_CLEAR[0] <= cx < STAIR_CLEAR[1] and cy < ROWS_S[1] else "T"
     if -1440 <= cx < 1440 and LANE[0] <= cy < LANE[1]:
         if LANDING_GAP[0] <= cx < LANDING_GAP[1]:
             return "X"
@@ -236,7 +296,7 @@ def region_at(x, y):
         for c in COLUMNS2:
             if c - 16 <= cx < c + 16 and (ROWS2_N[0] <= cy < ROWS2_N[0] + 32 or ROWS2_S[1] - 32 <= cy < ROWS2_S[1]):
                 return "|"
-        return "t"
+        return "k2" if STAIR_CLEAR[0] <= cx < STAIR_CLEAR[1] and cy < ROWS2_N[1] and cy >= ROWS2_N[0] else "t"
     if -1440 <= cx < 1440 and LANE2[0] <= cy < LANE2[1]:
         return "l"
     return "#"
@@ -251,10 +311,10 @@ ELEV_DOOR, ELEV_PANEL, SWING_DOOR, ELEV_BUTTONS = 20067, 20068, 20073, 20106
 ELECTRONICS, PLASTIC, GLASS = 20098, 20100, 20101
 CEILING_LIGHT = 20107
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL = 20109, 20110, 20111, 20112
-CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER = range(20131, 20139)
+CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER, STAIR_RAIL = range(20131, 20140)
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
-SIGN_ELEVATORS, SIGN_PARKING_W, SIGN_PARKING_E, SIGN_EXIT, SIGN_OFFICE, SIGN_LEVEL = range(6)
+SIGN_ELEVATORS, SIGN_PARKING_W, SIGN_PARKING_E, SIGN_EXIT, SIGN_OFFICE, SIGN_LEVEL, SIGN_STAIRS, SIGN_STAIRS_UP = range(8)
 # HANGING_SIGN 1 reads "< PARKING" on its front, 2 "PARKING >"; seen from behind the arrows swap, so both point the
 # same way in the world. Facing north (90) a viewer looks south at the front: '>' points west.
 CAR_COUPE, CAR_SPORT, CAR_LONG = 0, 1, 2      # SurvParkedCar arg0 (the body); arg1 its paint, 0-4:
@@ -263,8 +323,9 @@ CAR_HALF = (80, 84, 88)                     # half their lengths (SurvParkedCar.
 CAR_N_NOSE, CAR_S_NOSE = 380, -188         # where a car's nose stops in the north / south stall rows (nose in)
 
 
-def lamp(x, y, kind, mode):
-    return (x, y, 0, CEILING_LIGHT, kind, None, mode)
+def lamp(x, y, kind, mode, size=0):
+    """A SurvCeilingLight; size = its light radius (0: from the room's height)."""
+    return (x, y, 0, CEILING_LIGHT, kind, None, mode, size)
 
 
 def tube(x, y, mode=LAMP_STEADY, angle=0):
@@ -354,7 +415,7 @@ def garage_things():
     bays += [(x + 48, CAR_S_NOSE, 270) for x in range(-1440, 1440, 96) if x + 96 <= RAMP[0] - 16 or x >= RAMP[1] + 16]
     for x, nose, a in bays:
         r = rng.random()
-        if r < 0.52:
+        if r < 0.52 and not STAIR_CLEAR[0] <= x < STAIR_CLEAR[1]:
             v = CAR_COUPE if r < 0.17 else CAR_SPORT if r < 0.35 else CAR_LONG
             y = nose - CAR_HALF[v] if a == 90 else nose + CAR_HALF[v]
             paint = rng.randrange(CAR_COLOURS)
@@ -366,7 +427,6 @@ def garage_things():
           (-1390, -40, 0, GIBS, 0), (1380, 160, 0, DEAD_MARINE, 2)]
     t += [(-700, 150, 0, SCRAP, 0), (540, 40, 0, ELECTRONICS, 0), (-1000, 30, 0, CLEAN_WATER, 0),
           (1250, 120, 0, PLANKS, 0), (900, 150, 0, WIRING, 0), (-420, 120, 0, PLASTIC, 0)]
-    t += [(0, 96, 0, AMBIENCE, 0), (-1056, 96, 0, AMBIENCE, 0), (1056, 96, 0, AMBIENCE, 0)]
     return t
 
 
@@ -382,7 +442,6 @@ def tunnel_things():
         return round(x + d * math.sin(a)), round(y - d * math.cos(a))
     t += [at(14, 0, 50) + (0, DEAD_MARINE, 6), at(15, 0, 30) + (0, BLOOD_POOL, 1), at(24, 0, -60) + (0, GIBS, 0),
           at(30, 0, 40) + (0, SCRAP, 0)]
-    t.append(at(20, 0, 0) + (0, AMBIENCE, 0))
     return t
 
 
@@ -403,7 +462,7 @@ def level2_things():
     bays += [(x + 48, ROWS2_S[0] + 4, 270) for x in range(-1440, 1440, 96)]
     for x, nose, a in bays:
         r = rng.random()
-        if r < 0.45:
+        if r < 0.45 and not (a == 90 and STAIR_CLEAR[0] <= x < STAIR_CLEAR[1]):
             v = CAR_COUPE if r < 0.15 else CAR_SPORT if r < 0.3 else CAR_LONG
             y = nose - CAR_HALF[v] if a == 90 else nose + CAR_HALF[v]
             t.append((x, y + rng.uniform(-3, 0), a + rng.uniform(-4, 4), CAR, v, None, rng.randrange(CAR_COLOURS)))
@@ -414,12 +473,31 @@ def level2_things():
           (1000, mid + 40, 0, CORPSE, 4), (1020, mid + 60, 0, BLOOD_POOL, 0)]
     t += [(-1290, mid + 70, 0, CLEAN_WATER, 0), (-1270, mid - 70, 0, FOOD, 0), (-200, mid - 30, 0, SCRAP, 0),
           (700, mid + 60, 0, ELECTRONICS, 0), (1200, mid - 50, 0, PLASTIC, 0)]
-    t += [(-1056, mid, 0, AMBIENCE, 0), (0, mid, 0, AMBIENCE, 0), (1056, mid, 0, AMBIENCE, 0)]
+    return t
+
+
+def stair_things():
+    """The stairwell: its steel doors (pushed from the garage, top and bottom), a STAIRS sign hanging in front of it, lamps on the landings."""
+    x = sum(STAIR_X) // 2
+    t = [(x, STAIR_DOOR_Y, 90, SWING_DOOR, STAIR_DOOR_ID, None, 2)]              # arg1 2: the steel leaf
+    t.append((x, STAIR_BOTTOM_DOOR_Y, 270, SWING_DOOR, STAIR_BOTTOM_ID, None, 2)) # pushed from the lower deck
+    t.append((x, STAIR_WALL[1] + 20, 90, HANGING_SIGN, SIGN_STAIRS))
+    t.append((x, STAIR_BOTTOM_WALL[0] - 20, 270, HANGING_SIGN, SIGN_STAIRS_UP))  # and over the bottom door: up from here
+    t += [(STAIR_X[0] - 32, STAIR_WALL[1] + 12, 0, BOLLARD, 0), (STAIR_X[1] + 32, STAIR_WALL[1] + 12, 0, BOLLARD, 0)]
+    t += [lamp(x, (STAIR_TOP + STAIR_WALL[0]) // 2, LAMP_PANEL, LAMP_STEADY, STAIR_LAMP),       # small: the shaft is narrow
+          lamp(x, (STAIR_FLIGHTS[0][0] + STAIR_FLIGHTS[1][1]) // 2, LAMP_PANEL, LAMP_FLICKER, STAIR_LAMP),
+          lamp(x, (STAIR_FLIGHTS[1][0] + ROWS2_N[1]) // 2, LAMP_PANEL, LAMP_STEADY, STAIR_LAMP)]
+    for y0, y1 in STAIR_FLIGHTS:                                                  # handrails down both walls
+        mid = (y0 + y1) / 2 + 0.5                                                 # just on the upper step: its floor is
+        t += [(STAIR_X[0] + 1, mid, 0, STAIR_RAIL, 0, None),                       #   the nosing line's height here
+              (STAIR_X[1] - 1, mid, 180, STAIR_RAIL, 1, None)]
+    t += [(x - 14, STAIR_FLIGHTS[1][0] - 28, 0, BLOOD_POOL, 2), (x + 12, (STAIR_FLIGHTS[0][0] + STAIR_FLIGHTS[1][1]) // 2, 0, SCRAP, 0)]
     return t
 
 
 def build_things():
-    return elevator_things() + landing_things() + office_things() + garage_things() + tunnel_things() + level2_things()
+    return (elevator_things() + landing_things() + office_things() + garage_things() + tunnel_things() + level2_things()
+            + stair_things())
 
 
 # --- geometry -----------------------------------------------------------------
@@ -495,6 +573,8 @@ def main():
         sd = {"sector": sec_index[front], "offsetx": world_offset(a, b)}
         if solid(back):
             sd["texturemiddle"] = SOLID[back] or F[5]
+            if front[0] == "S" or front in ("g", "g2"):     # the stairwell: one texture height throughout
+                sd["offsety"] = (STAIR_WALL_TOP - F[1]) % 128
             if front == "Q" and a[1] == b[1] == SHUTTER_Y:
                 sd["texturemiddle"] = "SVPKSHT"                # the vehicle exit's roller shutter
             ld["blocking"] = True
@@ -517,6 +597,10 @@ def main():
             sidedefs.append(two_sided(B, F, {"sector": sec_index[back], "offsetx": world_offset(b, a)}))
             if {front, back} == {"D", "G"}:                    # the office's swing door: blocks while shut
                 ld.update({"id": DOOR_IDS[OFFICE_DOOR], "blocking": True})
+            if {front, back} == {"d", "g"}:                    # the stairwell's
+                ld.update({"id": STAIR_DOOR_ID, "blocking": True})
+            if {front, back} == {"d2", "g2"}:                  # and its bottom door
+                ld.update({"id": STAIR_BOTTOM_ID, "blocking": True})
             if {front, back} & {"V", "U"}:                    # the windows: nobody climbs through
                 ld["blocking"] = True
             if {front, back} == {"V", "U"}:                    # the pane, if it's still there
@@ -631,6 +715,8 @@ def main():
             props["arg0"] = arg0
         if len(rest) > 1 and rest[1]:
             props["arg1"] = rest[1]
+        if len(rest) > 2 and rest[2]:
+            props["arg2"] = rest[2]
         block("thing", props)
     for i, (x, y) in enumerate(vertices):
         v = {"x": float(x), "y": float(y)}
@@ -648,6 +734,8 @@ def main():
             sec["special"] = special
         if nospawn:
             sec["user_nospawn"] = 1
+        if ch[0] == "S":
+            sec["user_noseam"] = 1                     # the steps: no contact shadow toward each one's floor (SeamGlow)
         sec.update(SECTOR_EXTRA.get(ch, {}))
         block("sector", sec)
     # the tunnel's triangles: sloped by their vertices' heights. Their own heights only anchor the wall texture (a

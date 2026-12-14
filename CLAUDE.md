@@ -222,12 +222,15 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         lettering TRELLIS invents on the unseen rear) from beside it, smooth_paint evens the paint; build_basement01 puts
                         each nose CAR_*_NOSE in its bay),
                         SurvPayStation 20132 (SVPY, searchable, loot "pay_station"), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
-                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1; lettering on both faces,
+                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^; lettering on both faces,
                         the back's arrows swapped so they point the same way in the world; props_exact.hanging_sign), SurvRailing 20134 (SVRL,
                         64 units of yellow pipe railing, drawing only: the map's blocking line is the collision), SurvBollard 20135 (SVBL),
                         SurvTubeLight 20136 (SVTL, a SurvCeilingLight: fluorescent batten, A lit / B off / C, D shot up, like SurvLobbyLight),
                         SurvAmbience 20137 (looping sound where it stands: arg0 0 surv/garagehum), SurvJammedShutter 20138 (invisible
-                        SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge")
+                        SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge"), SurvStairRail 20139 (SVHR, a steel
+                        handrail along a stair wall for one flight (props_exact.stair_rail: 128 along, 96 down, its middle 36 over the steps'
+                        nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; drawing only; RenderRadius 96, or it vanishes
+                        when its middle is out of view)
   actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -587,7 +590,7 @@ shaders/surv/surface.fp the surface shader on every material make_models.py (mes
                         the floor (SURV_SEAM_FLOOR) and ceiling (SURV_SEAM_CEIL) they meet. That needs the engine's
                         distance to both planes, which it only computes in sectors whose plane glows, so
                         SurvDayNight.SeamGlow gives every non-sky plane without a glow a near-black one (1/255, 1 unit);
-                        it is also how the shader tells map surfaces (glow set) from models (never). Only our textures
+                        it is also how the shader tells map surfaces (glow set) from models (never); a sector with UDMF user_noseam gets no floor glow (stairs). Only our textures
                         have materials: Freedoom's walls get none of it. Keep our shaders in shaders/surv/ (shaders/glsl/
                         and shaders/pp/ are the engine's). Every dynamic light attenuates (GLDEFS `attenuate 1`,
                         A_AttachLight LF_ATTENUATE): without it the engine ignores normal maps for diffuse light
@@ -1046,7 +1049,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   seed). Straight south the vehicle exit: ramp "R" rising 64 (Plane_Align, special 181 on its line with "Q", both floor and
   ceiling) to "Q" and its roller shutter (SVPKSHT, SurvJammedShutter); both floors turned 90 (SECTOR_EXTRA rotationfloor) so the
   concrete's tyre marks run with the ramp. Tube lights along the aisle and rows (some
-  flickering, some dead), SurvAmbience hum, dead marines, gore and pickups. From the aisle's east end (x 1440) a curved,
+  flickering, some dead), dead marines, gore and pickups. From the aisle's east end (x 1440) a curved,
   enclosed ramp tunnel (`tunnel_sections()`) runs east TUNNEL_STRAIGHT, turns 180 degrees clockwise (centreline radius TUNNEL_R
   480 about (1568, TUNNEL_CY -384), 192 wide, TUNNEL_ARC_STEPS 36) and comes back west into the lower deck B2, LEVEL2_DROP 192
   lower: aisle "l" (LANE2, y -960..-768) and stall rows "t" (ROWS2_N / ROWS2_S) from x -1440 to 1440, columns COLUMNS2, cars,
@@ -1057,8 +1060,20 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   three strips (the middle one TUNNEL_LINE_HW x 2 = 4 wide), cut again at each dash's ends (about TUNNEL_DASH 96 per dash + gap,
   stretched to a whole number, a dash centred on both ends to meet the aisles' lines), the dashes' floor SVPKLIN (white paint
   all over). `join()` opens the grid's end walls onto it, cut where the strips meet them.
-  flickering, some dead), SurvAmbience hum, dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
+  flickering, some dead), dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
   BASEMENT01 4 / 1 / 18 s.
+  Stairs between the decks (`stair_region()`, `stair_things()`, STAIR_*): a stairwell stands in the upper south row (walls
+  STAIR_SHELL x 1008..1104, its front face y -144) with a steel SurvSwingDoor (line id STAIR_DOOR_ID 2, doorway "d" / "g", door
+  line y -160, pushed from the garage) and a STAIRS sign (SurvHangingSign 6) hanging in front, bollards either side; inside
+  a top landing "S0", 8 steps, a mid landing, 8 steps (12 high, 16 deep: regions "S1".."S16", risers SVSTEP, ceiling STAIR_CEIL
+  over each, user_nospawn) and a bottom landing, then a second steel door (line id STAIR_BOTTOM_ID 3, doorway "g2" / "d2",
+  door line y -592, pushed from the lower deck) in a shell standing in the lower north row (y -608..-576) like the top one,
+  a STAIRS ^ sign (SurvHangingSign 7) in front of it. One flat ceiling per flight (STAIR_CEIL over the top landing, 96 lower from
+  the mid landing on) and every stairwell wall's offsety = (STAIR_WALL_TOP - its ceiling) % 128, so SVPKWHT runs on across the
+  steps; SurvStairRails down both walls of each flight (on the upper step at the flight's middle); the steps carry UDMF user_noseam, so SurvDayNight.SeamGlow gives their floors no glow (no contact shadow per step).
+  The bays in front of it, above and below (STAIR_CLEAR x 976..1136), are plain concrete ("k" / "k2") and get no cars. Its
+  lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
+  SurvAmbience (the garage hum is off).
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1169,7 +1184,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
-  BASEMENT01's garage: SurvParkedCar 20131 .. SurvJammedShutter 20138 (actors/garage.zs; gen_props.py car_* / pay_station,
+  BASEMENT01's garage: SurvParkedCar 20131 .. SurvStairRail 20139 (actors/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
   are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no

@@ -2765,6 +2765,28 @@ material texture "meshes/hanging_sign/svhsf.png"
 	texture aomap "meshes/hanging_sign/svhsf_ao.png"
 }
 
+material texture "meshes/hanging_sign/svhsg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsg_n.png"
+	specular "meshes/hanging_sign/svhsg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsg_r.png"
+	texture aomap "meshes/hanging_sign/svhsg_ao.png"
+}
+
+material texture "meshes/hanging_sign/svhsh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/hanging_sign/svhsh_n.png"
+	specular "meshes/hanging_sign/svhsh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/hanging_sign/svhsh_r.png"
+	texture aomap "meshes/hanging_sign/svhsh_ao.png"
+}
+
 material texture "meshes/janitor_cart/svjca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4464,6 +4486,28 @@ material texture "meshes/sink/svskb.png"
 	specularlevel 0.6
 	texture roughmap "meshes/sink/svskb_r.png"
 	texture aomap "meshes/sink/svskb_ao.png"
+}
+
+material texture "meshes/stair_rail/svhra.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/stair_rail/svhra_n.png"
+	specular "meshes/stair_rail/svhra_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/stair_rail/svhra_r.png"
+	texture aomap "meshes/stair_rail/svhra_ao.png"
+}
+
+material texture "meshes/stair_rail/svhrb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/stair_rail/svhrb_n.png"
+	specular "meshes/stair_rail/svhrb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/stair_rail/svhrb_r.png"
+	texture aomap "meshes/stair_rail/svhrb_ao.png"
 }
 
 material texture "meshes/supply_box/svmba.png"

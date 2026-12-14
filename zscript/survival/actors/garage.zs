@@ -106,6 +106,12 @@ class SurvHangingSign : SurvProp
 	Level:
 		SVHS F -1;
 		Stop;
+	Stairs:
+		SVHS G -1;
+		Stop;
+	StairsUp:
+		SVHS H -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
@@ -114,6 +120,8 @@ class SurvHangingSign : SurvProp
 		if (v == 3) return ResolveState("Exit");
 		if (v == 4) return ResolveState("Office");
 		if (v == 5) return ResolveState("Level");
+		if (v == 6) return ResolveState("Stairs");
+		if (v == 7) return ResolveState("StairsUp");
 		return null;
 	}
 	override void PostBeginPlay()
@@ -140,6 +148,36 @@ class SurvRailing : SurvProp
 	Spawn:
 		SVRL A -1;
 		Stop;
+	}
+}
+
+// A steel handrail along a stair wall, one flight long (BASEMENT01's stairwell). Its back at its position, the
+// middle on the steps' nosing line; arg0 0 = the high end on its right seen from the front, 1 = on its left.
+// Drawing only.
+class SurvStairRail : SurvProp
+{
+	Default
+	{
+		Tag "Handrail";
+		Radius 2;
+		Height 40;
+		RenderRadius 96;	// the model reaches 74 either way: drawn when any of that is seen, not only its middle
+		-SOLID
+		+NOGRAVITY
+		+NOBLOCKMAP
+	}
+	States
+	{
+	Spawn:
+		SVHR A -1;
+		Stop;
+	Mirrored:
+		SVHR B -1;
+		Stop;
+	}
+	override State VariantState(int v)
+	{
+		return v == 1 ? ResolveState("Mirrored") : null;
 	}
 }
 

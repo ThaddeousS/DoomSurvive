@@ -228,6 +228,8 @@ class SurvDayNight : EventHandler
 	// engine's distance to both planes, which it only computes for a sector plane that glows.
 	// So every plane without a glow of its own gets a near-black one (adds 1/255 light within
 	// SEAM_GLOW_H units: invisible). Sky ceilings get none (no seam there). Every map load: cheap.
+	// A sector with UDMF user_noseam gets none on its floor: stairs (one riser per step would show
+	// each step's shadow as a sawtooth up the wall).
 	const SEAM_GLOW_H = 1.0;
 
 	static void SeamGlow()
@@ -238,6 +240,7 @@ class SurvDayNight : EventHandler
 			for (int pos = Sector.floor; pos <= Sector.ceiling; pos++)
 			{
 				if (s.GetTexture(pos) == skyflatnum || s.GetGlowHeight(pos) > 0) continue;
+				if (pos == Sector.floor && s.GetUDMFInt("user_noseam")) continue;
 				s.SetGlowColor(pos, Color(1, 1, 1));
 				s.SetGlowHeight(pos, SEAM_GLOW_H);
 			}

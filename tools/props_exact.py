@@ -382,7 +382,7 @@ def lobby_light():
 
 # ---------------------------------------------------------------- BASEMENT01's parking garage (after references/garage/entrance.jpg)
 
-HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"))
+HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"))
 HANG = 36           # a hanging sign's height, rods included: the plate is y 0..15, the rods reach the ceiling at HANG
 
 
@@ -421,6 +421,39 @@ def railing():
     for k in range(4):
         blot(s, (-24 + k * 16, 36, 0), 3, (60, 44, 24), 0.5, k)
     return {"A": s}
+
+
+STAIR_RAIL_RUN, STAIR_RAIL_DROP = 128, 80     # a flight: 128 along, 96 down (80 model units: models draw 1.2 x as tall)
+
+
+def stair_rail():
+    """A steel handrail along a stair wall for one flight: the pipe sloping with the steps (30 up from the steps' nosing
+    line at the middle, the origin), short level ends over the landings turned back into the wall, brackets with wall
+    plates. A: the high end at +x; B mirrored (for the wall across)."""
+    out = {}
+    for f, sx in (("A", 1), ("B", -1)):
+        b = Build()
+        h, d = STAIR_RAIL_RUN / 2, STAIR_RAIL_DROP / 2
+        z = 2.5                                                                   # the pipe's axis off the wall (z -1)
+        lo, hi = (-sx * h, 30 - d, z), (sx * h, 30 + d, z)
+        lo_end, hi_end = (-sx * (h + 10), 30 - d, z), (sx * (h + 10), 30 + d, z)
+        for a, c in ((lo_end, lo), (lo, hi), (hi, hi_end)):
+            b.tube(a, c, 1.1, "steel_brushed", sides=8, span=40)
+        for p in (lo, hi):
+            b.disc(p, (0, 0, 1), 1.1, "steel_brushed", sides=8)
+        for e in (lo_end, hi_end):
+            b.tube(e, (e[0], e[1], -1), 1.1, "steel_brushed", sides=8)              # returned into the wall
+            b.disc((e[0], e[1], -0.8), (0, 0, 1), 2.4, "steel_grey", sides=10)
+        for t in (-0.6, 0, 0.6):                                                  # brackets
+            x, y = t * h * sx, 30 + t * d - 2.2
+            b.tube((x, y, -1), (x, y, z), 0.5, "steel_grey", sides=6)
+            b.tube((x, y, z), (x, y + 1.4, z), 0.5, "steel_grey", sides=6)
+            b.disc((x, y, -0.8), (0, 0, 1), 1.8, "steel_grey", sides=10)
+        s = b.shape(seed=ord(f) + 7)
+        for k in range(3):
+            blot(s, (sx * (-40 + k * 40), 30 + (k - 1) * d * 0.62, z + 1), 2.5, (52, 46, 40), 0.35, k)
+        out[f] = s
+    return out
 
 
 def bollard():
@@ -550,7 +583,7 @@ EXACT = {
     "kitchen_counter": ("SVKN", kitchen_counter, {"A": "C", "B": "F"}), "kitchen_cabinet": ("SVKB", kitchen_cabinet, {"A": "C", "B": "F"}),
     "toilet_stall": ("SVST", toilet_stall, {}), "mirror": ("SVMR", mirror, {}), "sign": ("SVRS", sign, {}),
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
-    "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "bollard": ("SVBL", bollard, {}),
+    "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}), "bollard": ("SVBL", bollard, {}),
     "tube_light": ("SVTL", tube_light, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

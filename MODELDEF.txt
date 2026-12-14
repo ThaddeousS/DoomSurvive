@@ -1687,6 +1687,26 @@ Model SurvHangingSign
 	FrameIndex SVHS F 0 0
 }
 
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsg.obj"
+	Skin 0 "svhsg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS G 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsh.obj"
+	Skin 0 "svhsh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS H 0 0
+}
+
 Model SurvJanitorCart
 {
 	Path "meshes/janitor_cart"
@@ -3575,6 +3595,26 @@ Model SurvSkyRoofPart
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSR G 0 0
+}
+
+Model SurvStairRail
+{
+	Path "meshes/stair_rail"
+	Model 0 "svhra.obj"
+	Skin 0 "svhra.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHR A 0 0
+}
+
+Model SurvStairRail
+{
+	Path "meshes/stair_rail"
+	Model 0 "svhrb.obj"
+	Skin 0 "svhrb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHR B 0 0
 }
 
 Model SurvSwingDoorLeaf

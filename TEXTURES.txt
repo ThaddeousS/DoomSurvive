@@ -14,12 +14,40 @@ Texture "SVCONP1", 320, 160
 	WorldPanning
 	Patch "textures/facility_wall/svconp1.png", 0, 0
 }
+Texture "SVCONP2", 640, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/facility_wall/svconp2.png", 0, 0
+}
 Texture "SVCONP3", 160, 160
 {
 	XScale 2.5
 	YScale 2.5
 	WorldPanning
 	Patch "textures/facility_wall/svconp3.png", 0, 0
+}
+Texture "SVCONC1", 320, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/facility_wall/svconc1.png", 0, 0
+}
+Texture "SVCONC2", 640, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/facility_wall/svconc2.png", 0, 0
+}
+Texture "SVCONC3", 160, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/facility_wall/svconc3.png", 0, 0
 }
 Texture "SVTILEW", 160, 320
 {
@@ -76,6 +104,20 @@ Texture "SVPAVE", 160, 160
 	YScale 2.5
 	WorldPanning
 	Patch "textures/walkway/svpave.png", 0, 0
+}
+Texture "SVSTACK", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/smoke_stack/svstack.png", 0, 0
+}
+Texture "SVSOOT", 160, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/smoke_stack/svsoot.png", 0, 0
 }
 Texture "SVDUCT", 160, 160
 {
