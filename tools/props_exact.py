@@ -480,8 +480,51 @@ ELECTRICAL_BOX_TOP = 187    # its conduits reach this high (model units): BASEME
 
 def electrical_box():
     """A big grey steel switchgear cabinet against a wall (its back on z -8, the actor 8 out from the wall), kept clean: two doors,
-    handles, a yellow DANGER / HIGH / VOLTAGE plate in big black letters, a red pilot lamp, louvre slots, a plinth; three galvanised
-    conduits run from its top straight up the wall into the ceiling (ELECTRICAL_BOX_TOP), clamped every so often, into a junction box."""
+    handles, a yellow DANGER / HIGH / VOLTAGE plate in big black letters, six pilot lamp bezels (LAMPS; the lenses: box_lamp), louvre slots, a plinth; three galvanised
+    conduits run from its top straight up the wall into the ceiling (ELECTRICAL_BOX_TOP), clamped every so often, into a junction box.
+    A: the box alone; B: the same with BASEMENT01's power room feeds (power_feeds): a conduit along the floor from each generator into
+    its sides."""
+    return {"A": electrical_box_shape(False), "B": electrical_box_shape(True)}
+
+
+# BASEMENT01's power room, seen from the electrical box (model space: x to the right seen from its front = west, z north, map units;
+# build_basement01 power_things):
+# the box at (1059, -1736) facing north, the generators at y -1600 (96 long, facing north: their back ends 88 north of the box)
+FEED_GENS = (808, 888, 968, 1144, 1224, 1304)      # the generators' x (world)
+FEED_BOX_X = 1059
+FEED_GEN_Z = 88                                     # the generators' back ends, north of the box
+FEED_OUT_Y = 12                                     # the outlet's height on a generator's back
+FEED_LANES = (-4.5, 0, 4.5)                         # the runs along the wall, farthest generator nearest the wall
+FEED_RISE_X = 40                                    # where they rise off the floor beside the box, into its side at FEED_IN_Y
+FEED_IN_Y = 12
+FEED_R = 1.5
+
+
+def power_feeds(b):
+    """One conduit from each generator's back: out, down to the floor, south to its lane along the wall, along it to the
+    box, up and into its side through a gland. A side's three runs never cross: the nearest generator takes the lane
+    farthest from the wall."""
+    y = FEED_R + 0.1
+    for side in (-1, 1):
+        gens = sorted((FEED_BOX_X - g for g in FEED_GENS if (g < FEED_BOX_X) == (side > 0)), key=abs, reverse=True)
+        for gx, lane in zip(gens, FEED_LANES):
+            rx = side * FEED_RISE_X
+            pts = [(gx, FEED_OUT_Y, FEED_GEN_Z - 1), (gx, FEED_OUT_Y, FEED_GEN_Z - 8), (gx, y, FEED_GEN_Z - 8), (gx, y, lane),
+                   (rx, y, lane), (rx, FEED_IN_Y, lane), (side * 31, FEED_IN_Y, lane)]
+            for a, c in zip(pts, pts[1:]):
+                b.tube(a, c, FEED_R, "steel_galvanised", sides=8, span=40, caps=False)
+            for c in pts[1:-1]:                                                # couplings at the bends
+                b.box((c[0] - 2.1, c[0] + 2.1), (c[1] - 2.1, c[1] + 2.1), (c[2] - 2.1, c[2] + 2.1), "steel_galvanised")
+            b.box((gx - 3.2, gx + 3.2), (FEED_OUT_Y - 3.2, FEED_OUT_Y + 3.2), (FEED_GEN_Z - 1.5, FEED_GEN_Z + 0.5), "steel_black")   # outlet flange
+            b.box((side * 32, side * 34.2)[::side], (FEED_IN_Y - 2.1, FEED_IN_Y + 2.1), (lane - 2.1, lane + 2.1), "steel_black")  # gland
+            for z in range(int(FEED_GEN_Z - 24), int(lane) + 8, -32):          # floor clamps
+                b.box((gx - 2.6, gx + 2.6), (0, 2 * FEED_R + 0.6), (z - 0.7, z + 0.7), "cabinet_grey")
+            x0, x1 = sorted((gx, rx))
+            for x in range(int(x0) + 24, int(x1) - 8, 40):
+                b.box((x - 0.7, x + 0.7), (0, 2 * FEED_R + 0.6), (lane - 2.0, lane + 2.0), "cabinet_grey")
+
+
+def electrical_box_shape(feeds):
     b = Build()
     b.box((-32, 32), (3, 72), (-8, 8), "cabinet_grey", span=50)
     b.box((-33, 33), (0, 3), (-8, 9), "steel_black")
@@ -496,12 +539,15 @@ def electrical_box():
         for k in range(4):
             b.box((x0, x0 + 19), (9 + k * 3.2, 10.6 + k * 3.2), (8.7, 9.1), "steel_black")
     b.box(PLATE_X, PLATE_Y, (8.7, 9.0), "sign_yellow", span=30)                # the warning plate
-    b.disc((22, 64, 8.75), (0, 0, 1), 1.6, "steel_black", sides=10)            # pilot lamp
+    for x, y in LAMPS:                                                         # pilot lamps, one per generator
+        b.disc((x, y, 8.75), (0, 0, 1), 1.6, "steel_black", sides=10)
     for x in (-20, 0, 20):                                                     # conduits up the wall
         b.tube((x, 74.5, -4), (x, ELECTRICAL_BOX_TOP, -4), 1.7, "steel_galvanised", sides=8, span=40)
         for y in range(100, ELECTRICAL_BOX_TOP - 12, 34):
             b.box((x - 2.6, x + 2.6), (y, y + 1.4), (-8, -1.6), "cabinet_grey")
     b.box((-27, 27), (ELECTRICAL_BOX_TOP - 9, ELECTRICAL_BOX_TOP), (-8, 0), "cabinet_grey", span=50)
+    if feeds:
+        power_feeds(b)
     s = b.shape(seed=41)
     (x0, x1), (y0, y1) = PLATE_X, PLATE_Y
     face = lambda p: (p[..., 2] > 8.95) & (p[..., 0] > x0) & (p[..., 0] < x1) & (p[..., 1] > y0) & (p[..., 1] < y1)
@@ -515,11 +561,25 @@ def electrical_box():
     write_text(s, "z+", "DANGER", (cx, 62.2), 4.6, ink, 0.55, gap=1.1, wide=0.66, worn=0, limit=face)
     write_text(s, "z+", "HIGH", (cx, 52.4), 3.8, ink, 0.5, gap=1.2, wide=0.75, worn=0, limit=face)
     write_text(s, "z+", "VOLTAGE", (cx, 46.2), 3.8, ink, 0.5, gap=1.2, wide=0.75, worn=0, limit=face)
-    lamp = on(s, "z+", lambda p: (np.hypot(p[..., 0] - 22, p[..., 1] - 64) < 1.4) & (p[..., 2] > 8.7))
-    paint(s, lamp, (255, 40, 30), 1.0, glow=1.0)
-    return {"A": s}
+    return s
 
 
+def box_lamp():
+    """One of the electrical box's pilot lamps, its own actor (SurvBoxLamp) so it can change with its generator: a glowing
+    lens standing just proud of its black bezel on the box's door (model z 8.75). A red, B green."""
+    out = {}
+    for f, colour in (("A", (255, 40, 30)), ("B", (60, 255, 90))):
+        b = Build()
+        b.tube((0, 0, 8.8), (0, 0, 9.15), 1.3, (128, 128, 128), sides=10)
+        s = b.shape(seed=5)
+        paint(s, s.used, colour, 1.0, glow=1.0)
+        paint(s, on(s, "z+", lambda p: np.hypot(p[..., 0] + 0.4, p[..., 1] - 0.4) < 0.45), (255, 255, 235), 0.6)   # a glint
+        out[f] = s
+    return out
+
+
+# the pilot lamps' bezels on its right door: two rows of three (SurvElectricalBox.LAMP_X / _Y; the lenses are SurvBoxLamps)
+LAMPS = [(x, y) for y in (64, 58) for x in (12, 19.5, 27)]
 PLATE_X, PLATE_Y = (-29.5, -6.0), (41.0, 67.5)   # the electrical box's warning plate, on its left door (clear of the handle at x -3.2)
 
 
@@ -651,7 +711,7 @@ EXACT = {
     "toilet_stall": ("SVST", toilet_stall, {}), "mirror": ("SVMR", mirror, {}), "sign": ("SVRS", sign, {}),
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
     "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}),
-    "electrical_box": ("SVEQ", electrical_box, {}), "bollard": ("SVBL", bollard, {}),
+    "electrical_box": ("SVEQ", electrical_box, {}), "box_lamp": ("SVEK", box_lamp, {}), "bollard": ("SVBL", bollard, {}),
     "tube_light": ("SVTL", tube_light, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

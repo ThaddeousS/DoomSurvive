@@ -1071,6 +1071,30 @@ material texture "meshes/dirty_water/svdwa.png"
 	texture aomap "meshes/dirty_water/svdwa_ao.png"
 }
 
+material texture "meshes/electrical_box/sveka.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/electrical_box/sveka_n.png"
+	specular "meshes/electrical_box/sveka_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/electrical_box/sveka_r.png"
+	texture aomap "meshes/electrical_box/sveka_ao.png"
+	brightmap "meshes/electrical_box/sveka_b.png"
+}
+
+material texture "meshes/electrical_box/svekb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/electrical_box/svekb_n.png"
+	specular "meshes/electrical_box/svekb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/electrical_box/svekb_r.png"
+	texture aomap "meshes/electrical_box/svekb_ao.png"
+	brightmap "meshes/electrical_box/svekb_b.png"
+}
+
 material texture "meshes/electrical_box/sveqa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -1080,7 +1104,17 @@ material texture "meshes/electrical_box/sveqa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/electrical_box/sveqa_r.png"
 	texture aomap "meshes/electrical_box/sveqa_ao.png"
-	brightmap "meshes/electrical_box/sveqa_b.png"
+}
+
+material texture "meshes/electrical_box/sveqb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/electrical_box/sveqb_n.png"
+	specular "meshes/electrical_box/sveqb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/electrical_box/sveqb_r.png"
+	texture aomap "meshes/electrical_box/sveqb_ao.png"
 }
 
 material texture "meshes/electronic_scrap/sveca.png"

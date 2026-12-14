@@ -357,7 +357,7 @@ Texture "SVPKGLC", 160, 120
 	WorldPanning
 	Patch "textures/garage/svpkglc.png", 0, 0
 }
-Texture "SVPKCEI", 320, 320
+Texture "SVPKCEI", 960, 640
 {
 	XScale 2.5
 	YScale 2.5

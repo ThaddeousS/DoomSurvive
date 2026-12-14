@@ -69,7 +69,7 @@ PROFILES = [
     ("SVPKSHT", (0.6, 0.5, 2.6, 1.4, False, False)),     # BASEMENT01 garage: steel roller shutter
     ("SVPKWHT", (0.0, 0.7, 1.6, 1.2, False, False, 0.6)),   # painted concrete walls
     ("SVPKORA", (0.0, 0.7, 1.6, 1.2, False, False, 0.6)),
-    ("SVPKCEI", (0.0, 0.85, 2.2, 1.3, False, False)),    # painted concrete ceiling
+    ("SVPKCEI", (0.0, 0.6, 0.9, 0.6, False, False, 0.85)),   # smooth dark cast concrete ceiling: soft relief, little grain
     ("SVPK", (0.0, 0.6, 0.8, 0.5, False, False, 0.9)),   # smooth sealed concrete floors (SVPKBASE and its painted copies)
     ("SVDUCT", (1.0, 0.45, 2.5, 1.0, False, False)),     # sheet-steel duct (and SVDUCTF)
     ("SVELCAR", (0.85, 0.35, 2.0, 1.0, False, False)),   # brushed steel elevator car

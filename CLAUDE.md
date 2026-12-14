@@ -231,14 +231,22 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge"), SurvStairRail 20139 (SVHR, a steel
                         handrail along a stair wall for one flight (props_exact.stair_rail: 128 along, 96 down, its middle 36 over the steps'
                         nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; drawing only; RenderRadius 96, or it vanishes
-                        when its middle is out of view), SurvPowerGenerator 20140 (the brake unit's model SVGN as a plain prop, solid
-                        through two SurvTruckBlockers; not a SurvGenerator, which would engage the elevator brake in its map; arg0 0 stopped,
-                        1 running (surv/genrun loop, a small green panel light), 2 smoking (fullbright dim-grey SVSMA0 particles from
-                        its top: lit by a dark room they'd be black), 3 sparking (SurvGenerator's sparks)), SurvElectricalBox 20141
+                        when its middle is out of view), SurvPowerGenerator 20140 (the brake unit's model SVGN, a SurvMachine, solid
+                        through two SurvTruckBlockers that proxy use / prompt to it; not a SurvGenerator, which would engage the elevator
+                        brake in its map; arg0 (its `mode`) 0 stopped, 1 running (surv/genrun loop, a small green panel light; use: "running"),
+                        2 smoking (fullbright dim-grey SVSMA0 particles from its top: lit by a dark room they'd be black; wrecked: use only
+                        says it can't be repaired), 3 sparking (SurvGenerator's sparks). Stopped and sparking ones are repaired like the brake
+                        unit: the machine screen, two part slots, LOCKSIN (REPAIR_STOPPED Metal Cogs + Metal Tubing, REPAIR_SPARKING Wiring +
+                        Metal Cogs, set from the mode in PostBeginPlay); both fitted = surv/genstart, then it runs (IsRunning)), SurvElectricalBox 20141
                         (SVEQ, props_exact.electrical_box: a clean grey switchgear cabinet (surfaces cabinet_grey / sign_yellow, no rust or grime), back 8 behind it, a
-                        framed yellow plate in big black DANGER / HIGH / VOLTAGE (PLATE_X / _Y, on the left door), red
-                        pilot lamp (brightmap), three conduits up the wall to ELECTRICAL_BOX_TOP 187 model units = 224 world: the power
-                        room's height; solid)
+                        framed yellow plate in big black DANGER / HIGH / VOLTAGE (PLATE_X / _Y, on the left door), six pilot lamp bezels
+                        on the right door (LAMPS = LAMP_X / _Y) with a SurvBoxLamp lens in each (SVEK, props_exact.box_lamp, its own actor: frame
+                        A red / B green, glowing), one per SurvPowerGenerator within GEN_RANGE: top row the generators on its left seen
+                        from the front, bottom row those on its right, each left to right; green while that one runs (checked every
+                        LAMP_CHECK tics). Three conduits up the wall to ELECTRICAL_BOX_TOP 187 model units = 224 world: the power
+                        room's height; solid; arg0 1 = frame B, also a galvanised conduit along the floor from each of the power room's six
+                        generators into its sides: props_exact power_feeds, FEED_* = BASEMENT01's layout seen from the box (model +x = its
+                        right seen from the front: west for this north-facing box); RenderRadius 288)
   actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -1068,7 +1076,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   three strips (the middle one TUNNEL_LINE_HW x 2 = 4 wide), cut again at each dash's ends (about TUNNEL_DASH 96 per dash + gap,
   stretched to a whole number, a dash centred on both ends to meet the aisles' lines), the dashes' floor SVPKLIN (white paint
   all over). `join()` opens the grid's end walls onto it, cut where the strips meet them.
-  flickering, some dead), dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI); waves.txt
+  flickering, some dead), dead marines, gore and pickups. Garage ceilings 128 (SVPKCEI: every ceiling of the garage, both decks, ramps, tunnel and power room); waves.txt
   BASEMENT01 4 / 1 / 18 s.
   The power room (`power_region()`, `power_things()`, POWER_*): across the lower aisle from the stairs' bottom door, a third
   steel door (line id POWER_DOOR_ID 4, doorway "d3" / "g3", door line y -1136, a POWER sign in front) in a shell in the lower
@@ -1077,6 +1085,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the aisle the stairs come down (POWER_GEN_STATES: one running, one smoking, two sparking, two stopped; the room dark:
   light 72, its tubes small (POWER_LAMP 150, arg2: tube() takes a size too), two off and one flickering): the N/F lines block (SurvFence models on them, counter-clockwise, one RESTRICTED panel
   a cage, a SurvElectricalBox against the south wall at the aisle's end), their gates "Ng" / "F" (ids 5 / 6, POWER_GATE at the cages' north end) are SurvSwingDoors with arg1 FENCE.
+  The marines' last stand is in there too (dead marines, a searchable corpse, organ piles, blood, brains in the aisle, both
+  cages and the north end), kept off the generators, fences, gates, floor conduits and the foot of the stairs.
   The bays in front of its door (STAIR_CLEAR) have no cars either. Y0 is -1776 for it.
   Stairs between the decks (`stair_region()`, `stair_things()`, STAIR_*): a stairwell stands in the upper south row (walls
   STAIR_SHELL x 1008..1104, its front face y -144) with a steel SurvSwingDoor (line id STAIR_DOOR_ID 2, doorway "d" / "g", door
@@ -1206,7 +1216,11 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no
   band repeats per tile; tone: its mean grey), and copies of it with paint on (option "over": no picture of
   their own, built by paint_over from the base's finished texture: SVPKFLR dashed centre line (gaps where the crosswalk's edges meet it), SVPKSTL bay lines, SVPKXWK
-  zebra (16-wide stripes, bare concrete at its edges), SVPKWLK orange, SVPKLIN white all over for the tunnel's dashes), all 192 units square and world-aligned, so the concrete runs on across their edges; sound svgarhum: gen_sfx.py take
+  zebra (16-wide stripes, bare concrete at its edges), SVPKWLK orange, SVPKLIN white all over for the tunnel's dashes), all 192 units square and world-aligned, so the concrete runs on across their edges; the ceiling SVPKCEI is
+  smooth dark cast concrete made of six pictures (option "tiles" (3, 2) + "seeds": one picture per tile,
+  references/textures/gen/svpkcei_<k>.png; gen_textures tiled(): each covers its 128-unit cell and TILE_REACH round it,
+  levelled to one colour, cross-faded over "blend" units along noise-bent borders, the grain set by "contrast"; 384 x 256
+  units, wraps; the other seeds drew a joint or slab edge across; make_materials SVPKCEI: smooth, soft relief); sound svgarhum: gen_sfx.py take
   references/sfx/garagehum_2, --length 10 --loop 2).
 - **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
   music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow
@@ -1266,7 +1280,8 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - **The 1.2 stretch stays**: every MODELDEF block is `Scale 1 1 1.2` (+ AngleOffset 90). Sprites draw 1.2x
   tall in the engine, OBJ models don't; the older models (first built as voxel models, then converted and
   baked into map units) were made to match their voxel / sprite look, so every model, new ones too, gets the
-  same stretch, and props placed on each other at UDMF heights line up. Design heights in map units as
+  same stretch, and props placed on each other at UDMF heights line up. A model actor's height above the floor is
+  stretched too: a lens spawned at z + 64 * 1.2 drew at ~92 (SurvBoxLamp); spawn a part at its unstretched model height. Design heights in map units as
   before: an 8-unit model draws 9.6 tall (SurvLobbyLight MODEL_H).
 - Those older models (everything except meshes/lobby_light) have no builder any more: their OBJ / skin / maps
   are the source, except their damage frames, which `make_models.py cracks` rebuilds from the intact mesh

@@ -90,7 +90,10 @@ TEXTURES = {
     "SVPKLIN": ((192, 192), None, {"over": "SVPKBASE", "mark": "white"}),        # white all over: the ramp tunnel's centre-line dashes
     "SVPKGLS": ((64, 48), "A pane of plain window glass seen straight on, smooth pale blue grey, a film of dust, faint smudges and finger marks, soft diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 7}),
     "SVPKGLC": ((64, 48), "A pane of window glass seen straight on, smooth pale blue grey and dusty, a bullet hole in it with a white spiderweb of long thin cracks running out from it across the whole pane, no frame.", {"level": 0.9, "seed": 8}),
-    "SVPKCEI": ((128, 128), "A parking garage ceiling seen from straight below: smooth light grey painted concrete slab with faint formwork board lines and water stains." + OLD, {"level": 0.7}),
+    # six pictures of one smooth dark concrete (seeds picked from 41-58: the others drew a joint or slab edge across), each made seamless, levelled to one colour and laid 3 x 2 (128 units each), cross-faded
+    # along noise-warped borders (tiled()): it repeats only every 384 x 256 units
+    "SVPKCEI": ((384, 256), "A smooth dark grey poured concrete ceiling slab seen from straight below, evenly cast, one even dark charcoal grey colour all over, very fine uniform grain, a few faint tiny air pockets, clean and new, no stains, no cracks, no formwork lines, no joints, no markings, no text, no lights, no pipes.",
+                {"tiles": (3, 2), "seeds": (41, 45, 47, 51, 55, 57), "despeck": 16, "calm": 0.85, "tone": 78, "level": 0.6, "blend": 20, "contrast": 6}),
     "SVPKSHT": ((128, 128), "A closed corrugated steel roller shutter door seen straight on, many narrow horizontal slats, grey galvanised steel, dents, rust streaks, dirt.", {"plan": 0.55}),
 }
 # the facility model's materials (tools/make_facility.py reads references/facility/gen/): name: (its plan, prompt, options)
@@ -193,6 +196,13 @@ MARGIN = 0.125
 def draw(name, seed):
     size, text = TEXTURES[name][:2]
     o = TEXTURES[name][2] if len(TEXTURES[name]) > 2 else {}
+    if o.get("tiles"):                                     # one picture per tile: <name>_<k>.png, each its own seed ("seeds" or seed + k)
+        cols, rows = o["tiles"]
+        w, h = canvas((size[0] / cols, size[1] / rows), MARGIN)
+        for k in range(cols * rows):
+            data = comfy.picture(text + FLAT, width=w, height=h, seed=o["seeds"][k] if o.get("seeds") else o.get("seed", seed) + k)
+            open(where("gen", "%s_%d" % (name.lower(), k)), "wb").write(data)
+        return
     w, h = canvas(size, MARGIN)
     src = None
     if o.get("plan"):
@@ -266,12 +276,53 @@ def paint_over(name, o):
     return w, h
 
 
-def build(name):
+def tiled(name, o, k):
+    """The texture of a "tiles" entry: its pictures, each finished on its own (prepared), levelled to one mean colour and
+    contrast and laid in a cols x rows board in a fixed random order. A picture covers its cell and REACH map units round it
+    (real picture, not wrapped), and fades out over `blend` map units either side of the cell's border, which a low noise
+    bends so no straight line shows; the mix keeps the grain's contrast (no smoother band where they meet), then the grain
+    is set to `contrast` (its standard deviation in grey levels). The board wraps: it tiles."""
+    cols, rows = o["tiles"]
     size = TEXTURES[name][0]
-    o = TEXTURES[name][2] if len(TEXTURES[name]) > 2 else {}
-    if o.get("over"):
-        return paint_over(name, o)
-    a = loop(load(where("gen", name.lower())))
+    tw, th = int(size[0] / cols * k), int(size[1] / rows * k)
+    e = int(TILE_REACH * k)
+    tiles = [resize(prepared(load(where("gen", "%s_%d" % (name.lower(), i))), o), tw + 2 * e, th + 2 * e) for i in range(cols * rows)]
+    mean = np.mean([t.mean((0, 1)) for t in tiles], 0)
+    std = np.mean([t.std((0, 1)) for t in tiles], 0)
+    tiles = [(t - t.mean((0, 1))) / np.maximum(t.std((0, 1)), 1e-6) * std + mean for t in tiles]
+    rng = np.random.default_rng(sum(map(ord, name)))
+    tiles = [tiles[i] for i in rng.permutation(len(tiles))]
+    W, H = tw * cols, th * rows
+    yi, xi = np.mgrid[0:H, 0:W]
+    b = o.get("blend", 16) * k
+    bend = lambda seed: ndimage.gaussian_filter(np.random.default_rng(seed).random((H, W)), b * 1.5, mode="wrap") - 0.5
+    wx, wy = bend(1), bend(2)
+    wx, wy = wx / np.abs(wx).max() * b * 0.8, wy / np.abs(wy).max() * b * 0.8
+    assert b * 1.8 < e, "TILE_REACH too short for the blend"
+    acc, wsum, w2 = np.zeros((H, W, 3)), np.zeros((H, W)), np.zeros((H, W))
+    step = lambda d: (lambda t: t * t * (3 - 2 * t))(np.clip((d + b) / (2 * b), 0, 1))
+    for i, t in enumerate(tiles):
+        x0, y0 = (i % cols) * tw, (i // cols) * th
+        rx = (xi - x0 - tw // 2 + W // 2) % W - W // 2 + tw // 2                          # texels from the cell's corner, wrapped
+        ry = (yi - y0 - th // 2 + H // 2) % H - H // 2 + th // 2                          #   about the cell's middle
+        d = lambda r, bent, n: np.minimum(r + bent, n - (r + bent))                       # + inside the (bent) cell
+        w = step(d(rx, wx, tw)) * step(d(ry, wy, th))
+        ok = (rx >= -e) & (rx < tw + e) & (ry >= -e) & (ry < th + e)
+        w = np.where(ok, w, 0)
+        acc += w[..., None] * (t[np.clip(ry + e, 0, th + 2 * e - 1), np.clip(rx + e, 0, tw + 2 * e - 1)] - mean)
+        wsum += w
+        w2 += w * w
+    out = acc / np.sqrt(np.maximum(w2, 1e-12))[..., None]
+    if o.get("contrast"):
+        out = out * (o["contrast"] / max(out.std(), 1e-6))
+    return mean + out
+
+
+TILE_REACH = 48      # map units a "tiles" picture reaches past its cell (blend + bend must fit inside)
+
+
+def prepared(a, o):
+    """A drawn picture's clean-up before it is scaled to texels: blemishes, blotches, brightness, evened out."""
     if o.get("despeck"):                                   # blemishes: texels far brighter or darker than the floor round them
         lum = a @ (0.3, 0.59, 0.11)
         spot = ndimage.binary_dilation(abs(lum - ndimage.gaussian_filter(lum, 12, mode="wrap")) > o["despeck"], iterations=4)
@@ -289,9 +340,21 @@ def build(name):
         s = min(a.shape[:2]) / 7
         big = ndimage.gaussian_filter(lum, s, mode="wrap")
         a = a * (1 + (lum.mean() / np.maximum(big, 4) - 1) * o["level"])[..., None]
+    return a
+
+
+def build(name):
+    size = TEXTURES[name][0]
+    o = TEXTURES[name][2] if len(TEXTURES[name]) > 2 else {}
+    if o.get("over"):
+        return paint_over(name, o)
     k = o.get("scale", SCALE)
-    w, h = int(size[0] * k), int(size[1] * k)
-    a = resize(a, w, h)
+    if o.get("tiles"):
+        a = tiled(name, o, k)
+        h, w = a.shape[:2]
+    else:
+        w, h = int(size[0] * k), int(size[1] * k)
+        a = resize(prepared(loop(load(where("gen", name.lower()))), o), w, h)
     if o.get("grid"):                                      # joints every so many units
         g = int(o["grid"] * k)
         d = np.minimum(np.minimum(np.arange(w) % g, g - 1 - np.arange(w) % g)[None], np.minimum(np.arange(h) % g, g - 1 - np.arange(h) % g)[:, None])
@@ -374,7 +437,7 @@ if __name__ == "__main__":
     table = SURFACES if what == "surface" else TEXTURES
     kind = "surface" if what == "surface" else "gen"
     if what != "build":
-        for n in names or [n for n in table if not os.path.exists(where(kind, n.lower()))]:
+        for n in names or [n for n in table if not os.path.exists(where(kind, n.lower() + ("_0" if what != "surface" and len(table[n]) > 2 and table[n][2].get("tiles") else "")))]:
             if what != "surface" and len(table[n]) > 2 and table[n][2].get("over"):
                 continue                                   # painted over another: nothing to draw
             t = time.time()
@@ -383,6 +446,7 @@ if __name__ == "__main__":
     if what != "surface":
         for n in names or TEXTURES:
             o = TEXTURES[n][2] if len(TEXTURES[n]) > 2 else {}
-            if os.path.exists(where("gen", n.lower())) or o.get("over") and os.path.exists(texture_path(o["over"].lower())):
+            if (os.path.exists(where("gen", n.lower())) or o.get("over") and os.path.exists(texture_path(o["over"].lower()))
+                    or o.get("tiles") and os.path.exists(where("gen", n.lower() + "_0"))):
                 build(n)
         definitions()

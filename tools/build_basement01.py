@@ -359,7 +359,7 @@ OFFICE_CHAIR, LOBBY_CHAIR, PLANT = 20062, 20063, 20065
 ELEV_DOOR, ELEV_PANEL, SWING_DOOR, ELEV_BUTTONS = 20067, 20068, 20073, 20106
 ELECTRONICS, PLASTIC, GLASS = 20098, 20100, 20101
 CEILING_LIGHT = 20107
-DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL = 20109, 20110, 20111, 20112
+DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 20112, 20113
 CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER, STAIR_RAIL, POWER_GENERATOR, ELECTRICAL_BOX = range(20131, 20142)
 FENCE, FENCE_END_POST = 20083, 9
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
@@ -584,7 +584,16 @@ def power_things():
     t += [(1060, -1640, 0, DEAD_MARINE, 3), (1040, -1620, 0, BLOOD_POOL, 1), (800, -1380, 0, CORPSE, 6),
           (820, -1400, 0, BLOOD_POOL, 2), (1330, -1720, 0, GIBS, 1), (1200, -1370, 0, SCRAP, 0),
           (1030, -1690, 0, ELECTRONICS, 0), (760, -1720, 0, WIRING, 0)]
-    t.append((1059, y0 + 8, 90, ELECTRICAL_BOX, 0))                            # against the south wall, conduits to the ceiling
+    # the last stand in here: kept off the generators, fences, gates, the floor conduits (x of each generator south of it,
+    # the lanes along the south wall) and the foot of the stairs
+    t += [(1056, -1468, 0, DEAD_MARINE, 7), (1072, -1488, 0, BLOOD_POOL, 0), (1082, -1560, 0, GIBBED_MARINE, 2),
+          (1080, -1705, 0, BRAINS, 0), (1300, -1352, 0, DEAD_MARINE, 1), (1320, -1372, 0, BLOOD_POOL, 2),
+          (930, -1400, 0, GIBS, 1), (1185, -1410, 0, GIBBED_MARINE, 0), (1150, -1352, 0, CORPSE, 2),
+          (850, -1500, 0, DEAD_MARINE, 5), (870, -1520, 0, BLOOD_POOL, 1), (940, -1470, 0, GIBS, 2),
+          (920, -1675, 0, BRAINS, 1), (1250, -1480, 0, DEAD_MARINE, 8), (1270, -1500, 0, BLOOD_POOL, 0),
+          (1184, -1478, 0, GIBS, 0), (850, -1716, 0, BLOOD_POOL, 2), (1264, -1675, 0, GIBBED_MARINE, 1)]
+    t.append((1059, y0 + 8, 90, ELECTRICAL_BOX, 1))                            # against the south wall, conduits to the ceiling and
+                                                                               # along the floor from each generator (arg0 1: props_exact FEED_*)
     return t
 
 

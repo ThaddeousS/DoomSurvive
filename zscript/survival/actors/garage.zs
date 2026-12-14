@@ -185,11 +185,14 @@ class SurvStairRail : SurvProp
 	}
 }
 
-// One of the generators in BASEMENT01's power room: the elevator brake unit's model (SVGN), drawing only, solid
-// through two blockers along its length like SurvGenerator. Not a SurvGenerator: any of those in a map engages the
-// elevator brake there (SurvGenerator.BrakeReleased). arg0: 0 stopped, 1 running (its loop, a green panel lamp),
-// 2 smoking (dark smoke from its top), 3 sparking (SurvGenerator's sparks from its panel).
-class SurvPowerGenerator : SurvProp
+// One of the generators in BASEMENT01's power room: the elevator brake unit's model (SVGN), solid through two blockers
+// along its length (they forward use and the look prompt to it) like SurvGenerator. Not a SurvGenerator: any of those in
+// a map engages the elevator brake there (SurvGenerator.BrakeReleased). arg0: 0 stopped, 1 running (its loop, a green
+// panel lamp), 2 smoking (dark smoke from its top: wrecked, use only says so), 3 sparking (SurvGenerator's sparks from
+// its panel). Stopped and sparking ones are repaired like the brake unit: a machine screen with two part slots
+// (REPAIR_STOPPED / REPAIR_SPARKING), the parts stay in, and once both are fitted it starts and runs (Repaired). The
+// SurvElectricalBox's pilot lamp for it turns green (IsRunning).
+class SurvPowerGenerator : SurvMachine
 {
 	const LENGTH = 96;
 	const STOPPED = 0;
@@ -199,6 +202,13 @@ class SurvPowerGenerator : SurvProp
 	const SMOKE_EVERY = 3;		// tics between puffs
 	const SMOKE_TOP = 62;		// where the smoke comes out, over its floor
 	const LAMP_COLOR = 0x50ff70;
+	const RUN_DELAY = 70;		// tics of the start-up sound before the running loop
+	const REPAIR_STOPPED = "SurvMetalCogs, SurvMetalTubing";	// a stripped drive gear, a burst fuel line
+	const REPAIR_SPARKING = "SurvWiring, SurvMetalCogs";		// burnt-out wiring, a stripped gear
+
+	int mode;			// STOPPED .. SPARKING, from arg0; RUNNING once repaired
+	int runLoopAt;
+	TextureID smoke;
 
 	Default
 	{
@@ -206,6 +216,9 @@ class SurvPowerGenerator : SurvProp
 		Radius 24;
 		Height 60;
 		-SOLID
+		+SURVMACHINE.LOCKSIN
+		SurvMachine.Slots 2;
+		SurvMachine.Prompt "Repair Generator";
 	}
 	States
 	{
@@ -213,36 +226,99 @@ class SurvPowerGenerator : SurvProp
 		SVGN A -1;
 		Stop;
 	}
+
+	clearscope bool IsRunning() const { return mode == RUNNING; }
+
+	override String GetPrompt() const
+	{
+		if (mode == RUNNING) return "Generator (running)";
+		if (mode == SMOKING) return "Inspect Generator";
+		return prompt;
+	}
+
+	override double ReachRadius() const { return LENGTH / 2; }
+
+	override String Status() const
+	{
+		if (mode == RUNNING) return "\cdRunning.";
+		String why = mode == SPARKING ? "Its wiring has burnt out and the panel spits sparks." : "It has seized: the drive gear is stripped.";
+		if (contents.Size()) return "Still dead. It still needs " .. PartNames(true) .. ".";
+		return why .. " It needs " .. PartNames(true) .. ".";
+	}
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p) return false;
+		if (mode == SMOKING)
+		{
+			p.Notify("\cgThis generator is wrecked: its engine has burnt out and the casing is split. It can't be repaired.");
+			return true;
+		}
+		if (mode == RUNNING && !contents.Size())
+		{
+			p.Notify("This generator is running.");
+			return true;
+		}
+		return Super.Used(user);
+	}
+
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
+		mode = args[0];
+		requiredItems = mode == SPARKING ? REPAIR_SPARKING : REPAIR_STOPPED;
 		for (int i = -1; i <= 1; i += 2)
 		{
-			let b = Spawn("SurvTruckBlocker", (pos.xy + (cos(angle), sin(angle)) * (i * 24), pos.z));
-			if (b) b.A_SetSize(26, 58);
+			let b = SurvTruckBlocker(Spawn("SurvTruckBlocker", (pos.xy + (cos(angle), sin(angle)) * (i * 24), pos.z)));
+			if (b)
+			{
+				b.A_SetSize(26, 58);
+				b.proxy = self;
+			}
 		}
-		if (args[0] == RUNNING)
-		{
-			A_StartSound("surv/genrun", CHAN_7, CHANF_LOOPING, 0.5, ATTN_STATIC);
-			A_AttachLight('SurvGenLamp', DynamicLight.PointLight, LAMP_COLOR, 28, 0,
-				DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS | DynamicLight.LF_ATTENUATE,
-				(SurvGenerator.PANEL_Y - LENGTH / 2, -24, SurvGenerator.PANEL_Z));
-		}
+		if (mode == RUNNING) StartRunning();
 		smoke = TexMan.CheckForTexture("SVSMA0", TexMan.Type_Any);
 	}
 
-	TextureID smoke;
+	void StartRunning()
+	{
+		A_StartSound("surv/genrun", CHAN_7, CHANF_LOOPING, 0.5, ATTN_STATIC);
+		A_AttachLight('SurvGenLamp', DynamicLight.PointLight, LAMP_COLOR, 28, 0,
+			DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_DONTLIGHTACTORS | DynamicLight.LF_ATTENUATE,
+			(SurvGenerator.PANEL_Y - LENGTH / 2, -24, SurvGenerator.PANEL_Z));
+	}
+
+	override void OnInserted(SurvivorPlayer p, class<Inventory> cls)
+	{
+		if (contents.Size() < SlotCount())	// one part in, the other still missing
+		{
+			A_StartSound("surv/wrenchmetal", CHAN_6, 0, 0.7, ATTN_STATIC);
+			p.Notify(GetDefaultByType(cls).GetTag() .. " fitted. The generator still needs " .. PartNames(true) .. ".");
+			return;
+		}
+		mode = RUNNING;
+		A_RemoveLight('SurvSpark');
+		A_StartSound("surv/genstart", CHAN_6, 0, 1.0, ATTN_STATIC);
+		runLoopAt = level.maptime + RUN_DELAY;
+		p.Notify("The generator coughs, catches and settles into a steady drone.");
+	}
 
 	override void Tick()
 	{
 		Super.Tick();
 		if (IsFrozen()) return;
-		if (args[0] == SPARKING)
+		if (runLoopAt && level.maptime >= runLoopAt)
+		{
+			runLoopAt = 0;
+			StartRunning();
+		}
+		if (mode == SPARKING)
 		{
 			if (Random[SurvSpark](0, 99) < 5) Sparks();
 			else if (GetAge() % 4 == 0) A_RemoveLight('SurvSpark');
 		}
-		else if (args[0] == SMOKING && GetAge() % SMOKE_EVERY == 0)
+		else if (mode == SMOKING && GetAge() % SMOKE_EVERY == 0)
 		{
 			// fullbright in a fixed dim grey: lit by the dark room it would be all but black against the walls
 			A_SpawnParticleEx(Color(104, 100, 96), smoke, STYLE_Translucent, SPF_ROLL | SPF_FULLBRIGHT, Random[SurvSmoke](110, 150),
@@ -277,21 +353,115 @@ class SurvPowerGenerator : SurvProp
 }
 
 // A big electrical cabinet against a wall (BASEMENT01's power room), its back 8 behind its position, conduits
-// running from its top up the wall into the ceiling (the model reaches 224 up: rooms that tall). A red pilot lamp
-// (brightmap). Solid; drawing only.
+// running from its top up the wall into the ceiling (the model reaches 224 up: rooms that tall). Six pilot lamps
+// (SurvBoxLamps in the bezels on its right door), one per SurvPowerGenerator within GEN_RANGE: the top row the
+// generators on its left seen from the front, the bottom row those on its right, each row left to right (as seen from the front); red, green
+// while that generator runs. arg0 1: also a conduit along the floor from each of the room's six generators into its
+// sides. Solid; drawing only.
 class SurvElectricalBox : SurvProp
 {
+	const GEN_RANGE = 512;
+	const LAMP_CHECK = 17;		// tics between lamp updates
+	static const double LAMP_X[] = { 12, 19.5, 27 };	// model space, as props_exact LAMPS
+	static const double LAMP_Y[] = { 64, 58 };
+
+	Array<SurvPowerGenerator> gens;		// one per lamp (null = none)
+	Array<SurvBoxLamp> lamps;
+
 	Default
 	{
 		Tag "Electrical Cabinet";
 		Radius 30;
 		Height 90;
-		RenderRadius 64;
+		RenderRadius 288;	// variant 1's conduits reach 250 out along the wall
 	}
 	States
 	{
 	Spawn:
 		SVEQ A -1;
+		Stop;
+	Feeds:		// arg0 1: with BASEMENT01's power room conduits from the generators (props_exact power_feeds)
+		SVEQ B -1;
+		Stop;
+	}
+	override State VariantState(int v) { return v == 1 ? ResolveState("Feeds") : null; }
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		Vector2 right = (-sin(angle), cos(angle));		// model +x: the viewer's right, seen from the front
+		// the generators either side, each side ordered left to right as seen from the front
+		Array<SurvPowerGenerator> leftGens, rightGens;
+		Array<double> leftX, rightX;
+		let it = BlockThingsIterator.Create(self, GEN_RANGE);
+		while (it.Next())
+		{
+			let g = SurvPowerGenerator(it.thing);
+			if (!g || Distance2D(g) > GEN_RANGE) continue;
+			double x = (g.pos.xy - pos.xy) dot right;
+			if (x < 0) AddSorted(leftGens, leftX, g, x);
+			else AddSorted(rightGens, rightX, g, x);
+		}
+		for (int row = 0; row < 2; row++)
+		{
+			for (int col = 0; col < 3; col++)
+			{
+				SurvPowerGenerator g = null;
+				if (row == 0 && col < leftGens.Size()) g = leftGens[col];
+				if (row == 1 && col < rightGens.Size()) g = rightGens[col];
+				gens.Push(g);
+				Vector3 at = (pos.xy + right * LAMP_X[col], pos.z + LAMP_Y[row]);
+				let l = SurvBoxLamp(Spawn("SurvBoxLamp", at));
+				if (l) l.angle = angle;
+				lamps.Push(l);
+			}
+		}
+		UpdateLamps();
+	}
+
+	static void AddSorted(out Array<SurvPowerGenerator> gs, out Array<double> xs, SurvPowerGenerator g, double x)
+	{
+		int at = 0;
+		while (at < xs.Size() && xs[at] < x) at++;
+		gs.Insert(at, g);
+		xs.Insert(at, x);
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (GetAge() % LAMP_CHECK == 0) UpdateLamps();
+	}
+
+	void UpdateLamps()
+	{
+		for (int i = 0; i < lamps.Size(); i++)
+		{
+			if (lamps[i]) lamps[i].frame = gens[i] && gens[i].IsRunning() ? 1 : 0;
+		}
+	}
+}
+
+// One of the electrical box's pilot lamps: a glowing lens (SVEK, frame A red / B green, set by its box), standing in
+// front of its bezel (the model sits 8.8 out from the box's position, along the box's angle).
+class SurvBoxLamp : Actor
+{
+	Default
+	{
+		Radius 1;
+		Height 2;
+		+NOGRAVITY
+		+NOBLOCKMAP
+		+NOINTERACTION
+		+DONTSPLASH
+	}
+	States
+	{
+	Spawn:
+		SVEK A -1;
+		Stop;
+	Green:
+		SVEK B -1;
 		Stop;
 	}
 }

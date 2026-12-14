@@ -133,6 +133,26 @@ Model SurvBoulder
 	FrameIndex SVBO F 0 0
 }
 
+Model SurvBoxLamp
+{
+	Path "meshes/electrical_box"
+	Model 0 "sveka.obj"
+	Skin 0 "sveka.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEK A 0 0
+}
+
+Model SurvBoxLamp
+{
+	Path "meshes/electrical_box"
+	Model 0 "svekb.obj"
+	Skin 0 "svekb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEK B 0 0
+}
+
 Model SurvBreakTable
 {
 	Path "meshes/break_table"
@@ -861,6 +881,16 @@ Model SurvElectricalBox
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVEQ A 0 0
+}
+
+Model SurvElectricalBox
+{
+	Path "meshes/electrical_box"
+	Model 0 "sveqb.obj"
+	Skin 0 "sveqb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEQ B 0 0
 }
 
 Model SurvElectronicScrap
