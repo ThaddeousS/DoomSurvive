@@ -49,13 +49,91 @@ class SurvEvents : EventHandler
 		if (t && unit >= 0) t.MoveUnitToEnd(unit);
 	}
 
+	// Dev console command "give_item <name> [amount]" (KEYCONF alias -> netevent surv_give_item:<name> <amount>; off in the
+	// package, like spawn_enemy): gives the player that many (GIVE_MAX at most) of an item, through the inventory's room
+	// check (one at a time: what doesn't fit isn't given, and the count says so). name: the item's name with _ for spaces
+	// (metal_scrap, glass_bottle, clean_water), case ignored, or its class name (SurvScrapMetal, Clip). None or unknown: lists the names.
+	const GIVE_MAX = 999;
+
+	// Items give_item knows: ours (Surv*) and ammo, with an inventory icon, the kinds the grids show (and Clean Water).
+	static bool Givable(class<Actor> c)
+	{
+		let ic = (class<Inventory>)(c);
+		if (!ic || ic.IsAbstract()) return false;
+		String cn = ic.GetClassName();
+		if (!(cn.Left(4) ~== "Surv") && !(ic is "Ammo")) return false;
+		if (!SurvInvUtil.IconFor(ic).IsValid()) return false;
+		if (GetDefaultByType(ic).GetTag() ~== cn) return false;	// no tag: a base class (SurvWeapon), never in play
+		return ic is "SurvResource" || ic is "SurvConsumable" || ic is "Ammo" || ic is "Weapon"
+			|| ic is "SurvBarricadeKit" || ic is "SurvPlaceableItem" || ic is "SurvAttachment";
+	}
+
+	// The name give_item shows and accepts: the tag, lower case, _ for spaces.
+	static String ShortName(class<Inventory> c)
+	{
+		String t = GetDefaultByType(c).GetTag();
+		t = t.MakeLower();
+		t.Replace(" ", "_");
+		return t;
+	}
+
+	static class<Inventory> FindGivable(String what)
+	{
+		if (!what.Length()) return null;
+		class<Actor> exact = what;
+		if (exact && Givable(exact)) return (class<Inventory>)(exact);
+		String w = what.MakeLower();
+		w.Replace(" ", "_");
+		for (int i = 0; i < AllActorClasses.Size(); i++)
+		{
+			let c = AllActorClasses[i];
+			if (Givable(c) && ShortName((class<Inventory>)(c)) == w) return (class<Inventory>)(c);
+		}
+		return null;
+	}
+
+	void GiveItemCommand(SurvivorPlayer p, String what, int amount)
+	{
+		amount = clamp(amount > 0 ? amount : 1, 1, GIVE_MAX);
+		let cls = FindGivable(what);
+		if (!cls)
+		{
+			Array<String> names;
+			for (int i = 0; i < AllActorClasses.Size(); i++)
+			{
+				let c = AllActorClasses[i];
+				if (!Givable(c)) continue;
+				String n = ShortName((class<Inventory>)(c));
+				if (names.Find(n) == names.Size()) names.Push(n);
+			}
+			String list = "";
+			for (int i = 0; i < names.Size(); i++) list = list .. (i ? ", " : "") .. names[i];
+			Console.Printf("Usage: give_item <name> [amount 1-%d]. %sNames: %s (or a class name).", GIVE_MAX,
+				what.Length() ? String.Format("No item called '%s'. ", what) : "", list);
+			return;
+		}
+		int before = p.CountInv(cls);
+		for (int i = 0; i < amount; i++)
+		{
+			int had = p.CountInv(cls);
+			p.GiveInventory(cls, 1);
+			if (p.CountInv(cls) <= had) break;	// no room (or at its limit)
+		}
+		int given = p.CountInv(cls) - before;
+		Console.Printf("Gave %d of %d %s%s.", given, amount, GetDefaultByType(cls).GetTag(), given < amount ? " (no room for the rest)" : "");
+	}
+
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (e.Player < 0 || e.Player >= MAXPLAYERS || !playeringame[e.Player]) return;
 		let p = SurvivorPlayer(players[e.Player].mo);
 		if (!p || p.health <= 0) return;
 
-		if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then the surv_table_* ones)
+		if (e.Name.Left(15) ~== "surv_give_item:")	// dev console command give_item (KEYCONF alias)
+		{
+			if (!SurvBuild.IsStandalone()) GiveItemCommand(p, e.Name.Mid(15), e.Args[0]);
+		}
+		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then the surv_table_* ones)
 		{
 			SurvHandCraft.Open(p);
 		}

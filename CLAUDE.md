@@ -903,6 +903,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   portals around the player, in view first; tagged, so the next dawn takes them). Names: shambler, limper, stalker, bloater,
   spider, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
   list. Dev only: in DEV_COMMANDS and gated by SurvBuild.IsStandalone().
+- Debug: console `give_item <name> [amount]` (KEYCONF alias -> netevent `surv_give_item:<name> <amount>`,
+  `SurvEvents.GiveItemCommand`; amount 1-999 (GIVE_MAX), default 1) gives the player that item, one at a time through the
+  inventory's room check (what doesn't fit isn't given: "Gave n of N ... (no room for the rest)"). Names: the item's tag lower
+  case with _ for spaces (metal_scrap, glass_bottle, clean_water, nail_board; `ShortName`) or its class name (SurvScrapMetal,
+  Clip); givable = our Surv* items and ammo with an inventory icon, of the kinds the grids show, plus Clean Water (`Givable`;
+  untagged base classes left out); none / unknown prints the list. Dev only, like spawn_enemy.
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 8 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`; only at night). They replaced the screen-size keys in the user ini.
@@ -1400,7 +1406,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   and DEFBINDS binds none of them. In code, `SurvBuild.IsStandalone()` (data.zs: the SURVIWAD marker lump
   standalone/surviwad.txt is present) makes SurvDayNight ignore the time netevents (surv_hourshift, surv_settime,
   surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
-  gate its netevent the same way (`netevent surv_learnall` and `spawn_enemy` are gated too: every dev console command is off in the
+  gate its netevent the same way (`netevent surv_learnall`, `spawn_enemy` and `give_item` are gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
 - Test maps stay out of the package: build_ipk3.py skips every maps/ wad whose name starts with TEST (`is_test_map`,
   TEST_MAP_PREFIX: TEST_BED) and `standalone_mapinfo` drops their Map blocks (with the comment lines above them) from
