@@ -31,6 +31,13 @@ class SurvDialogue
 		for (int i = 0; i < nodes.Size(); i++) if (nodes[i].key == node) return nodes[i];
 		return null;
 	}
+
+	// Its `dies` node (the NPC's last words), or null if it has none.
+	clearscope SurvDialogueNode LastWords() const
+	{
+		for (int i = 0; i < nodes.Size(); i++) if (nodes[i].dies) return nodes[i];
+		return null;
+	}
 }
 
 // One letter of a line an NPC says (SurvNPC.Say): a sprite that always faces the camera. All
@@ -78,6 +85,7 @@ class SurvNPC : Actor
 	Name dialogue;
 	bool dying;					// its last words are on the talk screen: dies when the game goes on
 	bool dead;					// can't be talked to any more
+	int lastWordsLeft;			// left its conversation early: saying its last words over its head, dies when they're done
 	int timesTalked;			// conversations opened so far (saved, kept through the hub)
 	String hint;				// said by itself to a player nearby who hasn't talked to it yet
 	double hintRange;
@@ -186,6 +194,12 @@ class SurvNPC : Actor
 			Perish();
 		}
 		if (dead) return;
+		if (lastWordsLeft > 0)
+		{
+			if (--lastWordsLeft <= 0) dying = true;		// dies next tic
+			if (sayLeft > 0 && --sayLeft > 0) UpdateSpeech();
+			return;
+		}
 		if (sayLeft > 0)
 		{
 			if (--sayLeft > 0) UpdateSpeech();
@@ -202,7 +216,20 @@ class SurvNPC : Actor
 	// It has just died (a `dies` node of its conversation): show it.
 	virtual void Perish() {}
 
-	clearscope String GetPrompt() const { return dead ? "" : "Talk to " .. GetTag(); }
+	clearscope String GetPrompt() const { return dead || lastWordsLeft > 0 ? "" : "Talk to " .. GetTag(); }
+
+	// The player closed the conversation (Escape, walking off) before its end, and it has last words (a `dies`
+	// node): it says them anyway, over its head, and dies once they've been up SAY_TICS.
+	void LeftEarly()
+	{
+		if (dead || dying || lastWordsLeft > 0) return;
+		let data = SurvData.Get();
+		let d = data ? data.FindDialogue(dialogue) : null;
+		let last = d ? d.LastWords() : null;
+		if (!last) return;
+		Say(last.text);
+		lastWordsLeft = SAY_TICS;
+	}
 
 	// Where the conversation opens.
 	clearscope Name FirstNode() const
@@ -215,7 +242,7 @@ class SurvNPC : Actor
 	override bool Used(Actor user)
 	{
 		let p = SurvivorPlayer(user);
-		if (!p || p.health <= 0 || dead) return false;
+		if (!p || p.health <= 0 || dead || lastWordsLeft > 0) return false;
 		timesTalked++;
 		ClearSpeech();			// now: the talk screen pauses the game
 		p.openNPC = self;

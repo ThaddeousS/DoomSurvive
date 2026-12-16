@@ -35,6 +35,17 @@ table corpse 1 2
 	SurvElectronicScrap  6 1 1
 	none             12
 
+// a dead scientist (SurvScientistCorpse): what a lab worker had on them
+table scientist 1 2
+	SurvChemicals        15 1 1
+	SurvElectronicScrap  15 1 2
+	SurvPlasticScrap     12 1 2
+	SurvBrokenGlass      10 1 2
+	SurvGlassBottle       8 1 1
+	SurvBandage          10 1 1
+	SurvFiberScrap       10 2 2
+	none                 12
+
 table desk 1 3
 	SurvFiberScrap   15 2 4
 	SurvWoodScrap    10 2 2

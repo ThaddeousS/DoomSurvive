@@ -13,6 +13,9 @@ sliver along the bottom, in Freedoom's blood colours. The plain pools of blood a
 Writes sprites/dead_marine/ SVDG<A-C>0 (organ piles), SVBF<A-C>0 (scraps of meat and gut), SVBN<A-B>0
 (brains), SVBP<A-C>0 (pools of blood), cropped, grAb at the bottom centre (the floor line: nothing hangs
 below it). Their actor scale is SurvCorpse.GIB_SCALE = PIXEL.
+
+--scientist: only the organ piles, from references/npc/scientist/gore/pile_<a-c>.png (tools/gen_scientists.py: the marines'
+piles redrawn with scraps of a white lab coat and safety goggles), as sprites/dead_scientist/SVDJ<A-C>0.
 """
 import colorsys
 import os
@@ -113,7 +116,13 @@ def save(name, img, full, centre):
 
 
 def main():
-    for n, (name, (src, units, squash, spread, height)) in enumerate(SPRITES.items()):
+    global SRC
+    sprites, pools = SPRITES, POOLS
+    if "--scientist" in sys.argv:
+        SRC = os.path.join(ROOT, "references", "npc", "scientist", "gore")
+        sprites = {"SVDJ" + k[4:]: v for k, v in SPRITES.items() if k.startswith("SVDG")}
+        pools = {}
+    for n, (name, (src, units, squash, spread, height)) in enumerate(sprites.items()):
         rng = random.Random(500 + n)
         small, solid = shrink(src, round(units / PIXEL), squash)
         pad = spread[1] + 1
@@ -122,7 +131,7 @@ def main():
         w = full.shape[1]
         pool(img, full, pad - rng.randint(*spread), w - 1 - pad + rng.randint(*spread), height, rng, 1)
         save(name, img, full, w // 2)
-    for n, (name, units) in enumerate(POOLS.items()):
+    for n, (name, units) in enumerate(pools.items()):
         w = round(units / PIXEL)
         img, full = np.zeros((POOL_HEIGHT, w, 3)), np.zeros((POOL_HEIGHT, w), bool)
         pool(img, full, 0, w - 1, POOL_HEIGHT, random.Random(600 + n), 3)

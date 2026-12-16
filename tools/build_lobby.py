@@ -188,6 +188,9 @@ SEATED_MARINE = 20118                                         # SurvSeatedMarine
 SCRAP = 20010
 TRASH_CAN, CORPSE, PLANKS, ELECTRONICS, FOOD = 20022, 20003, 20024, 20098, 20014
 GIBBED_MARINE, GIBS, BLOOD_POOL = 20110, 20111, 20112   # SurvGibbedMarine (organ pile), SurvBloodFlesh, SurvBloodPool
+# dead staff: SurvDeadScientist / SurvScientistCorpse (arg0 0-8: head first / feet first / side x fair / olive / dark) and
+# SurvDeadFemaleScientist / SurvFemaleScientistCorpse (arg0 0-5: head first / side x fair / olive / dark); *_CORPSE searchable
+SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20144, 20146, 20147, 20148
 
 
 def chair_row(x0, y0, dx, dy, n, angle):
@@ -221,6 +224,8 @@ def build_things():
           (112, 620, 200, OFFICE_CHAIR, 1), (190, 606, 250, OFFICE_CHAIR, 0)]
     # a survivor to talk to, slumped on the floor against the front of the desk
     t.append((-112, 516, 270, SEATED_MARINE, 0))
+    # the reception staff, dead behind their desk (staff platform, back of it): a man (searchable) and a woman
+    t += [(-200, 724, 0, SCIENTIST_CORPSE, 1), (168, 716, 0, FEMALE_SCIENTIST, 5), (150, 690, 0, BLOOD_POOL, 2)]
     # lobby seating: a group either side of the aisle, two rows facing each other
     for side in (-1, 1):
         xs = -560 if side < 0 else 488
@@ -382,6 +387,8 @@ def kitchen_things():
     # the fighting reached in here too
     t += [(40, 1110, 0, BLOOD_POOL, 0), (-120, 1000, 0, GIBS, 2),
           (100, 980, 0, FOOD, 0)]
+    # two of the staff caught on their break: a woman (searchable) by the fridge, a man by the sink
+    t += [(100, 1140, 0, FEMALE_SCIENTIST_CORPSE, 0), (-96, 1136, 0, SCIENTIST, 8)]
     # the door: push side = the lobby; EMPLOYEES ONLY over it on the lobby side
     t.append((0, KITCHEN_DOOR_Y, 270, SWING_DOOR, DOOR_IDS[KITCHEN_DOOR]))
     t.append((0, LOBBY_N - 1, 270, SIGN, SIGN_EMPLOYEES, 100))

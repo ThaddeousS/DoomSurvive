@@ -38,6 +38,9 @@ DIRS = {
     "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
     "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import_gibbed_marine.py)
+    "SVDS": "dead_scientist",                           # dead scientists (import_dead_marine.py --scientist, 9 frames)
+    "SVDF": "dead_scientist",                           # dead woman scientists (import_dead_marine.py --female, 6 frames)
+    "SVDJ": "dead_scientist",                           # gibbed scientist (import_gibbed_marine.py --scientist)
     "SVAP": "acid_puddle", "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie", "SVZD": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
     "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie",   # ... and their deaths
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie",   # ... climbing out of the floor

@@ -1908,6 +1908,13 @@ class SurvTalkMenu : SurvGridMenu
 
 	override bool StillValid() { return node != null && Speaker() != null; }
 
+	// Closed (Escape, walking off) before the NPC's last words: it says them over its head and dies anyway.
+	override void OnDestroy()
+	{
+		if (node && !node.dies && talk && talk.LastWords()) EventHandler.SendNetworkEvent("surv_npc_left");
+		Super.OnDestroy();
+	}
+
 	override void Setup()
 	{
 		let npc = Speaker();

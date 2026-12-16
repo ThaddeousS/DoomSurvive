@@ -16,7 +16,9 @@ of Use; files: Comfy-Org/stable-audio-3).
                          (from the 512 stage: the props end up at 2.6 pixels per map unit, so more would be lost)
   sfx(prompt, ...)       text to a sound effect -> FLAC bytes (44.1 kHz stereo; tools/gen_sfx.py makes game sounds of it)
   music(tags, ...)       text to music -> FLAC bytes (MUSIC_GRAPH: the same graph as ComfyUI's own ACE-Step 1.5 template)
-All return / write PNG, GLB or FLAC bytes; nothing here touches the game's files.
+  text(prompt, ...)      a local language model's answer (Qwen3.5-9B, Apache 2.0, int8, files: Comfy-Org/Qwen3.5;
+                         ComfyUI's own Generate Text node) -> str; tools/localcode.py asks it for code
+All return / write PNG, GLB or FLAC bytes (text: a string); nothing here touches the game's files.
 """
 import json
 import os
@@ -234,3 +236,35 @@ def sfx_graph(prompt, seconds=3.0, seed=1, steps=8):
 def sfx(prompt, **options):
     """Text to a sound effect: FLAC bytes. Options: see sfx_graph."""
     return fetch(run(sfx_graph(prompt, **options))["o"]["audio"][0])
+
+
+# Qwen3.5-9B (int8; the bf16 file is 19 GB, more than a 12 GB card holds), run by ComfyUI's core Generate Text node
+TEXT_MODEL = "qwen3.5_9b_int8_convrot.safetensors"
+
+
+def text_graph(prompt, system="", max_tokens=4096, temperature=0.7, seed=1, thinking=False, model=TEXT_MODEL):
+    """The ComfyUI graph (API format): CLIPLoader -> Generate Text -> Preview Any (whose ui text is the answer).
+    Sampling as Qwen recommends for Qwen3.5 (no thinking: temperature 0.7, top_p 0.8, top_k 20, presence penalty 1.5;
+    thinking: 1.0 / 0.95 / 20 / 1.5): lower, without the penalty, it falls into loops. temperature 0 = greedy."""
+    gen = dict(clip=["c", 0], prompt=prompt, max_length=int(max_tokens), thinking=bool(thinking), use_default_template=True,
+               mtp="auto")
+    if temperature > 0:
+        gen.update({"sampling_mode": "on", "sampling_mode.temperature": float(temperature), "sampling_mode.top_k": 20,
+                    "sampling_mode.top_p": 0.95 if thinking else 0.8, "sampling_mode.min_p": 0.0,
+                    "sampling_mode.repetition_penalty": 1.0, "sampling_mode.presence_penalty": 1.5,
+                    "sampling_mode.seed": int(seed)})
+    else:
+        gen["sampling_mode"] = "off"
+    g = {"c": node("CLIPLoader", clip_name=model, type="stable_diffusion", device="default"),
+         "t": node("TextGenerateV2", **gen),
+         "o": node("PreviewAny", source=["t", 0])}
+    if system:
+        g["s"] = node("PrimitiveStringMultiline", value=system)
+        g["t"]["inputs"]["system_prompt"] = ["s", 0]
+    return g
+
+
+def text(prompt, **options):
+    """A local language model's answer to prompt (str). Options: see text_graph."""
+    out = run(text_graph(prompt, **options))["o"]["text"]
+    return "".join(out) if isinstance(out, list) else out

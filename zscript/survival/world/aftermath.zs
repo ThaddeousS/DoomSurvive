@@ -221,10 +221,10 @@ class SurvDeadMarine : Actor
 		return SCALES[clamp(variant, 0, VARIANTS - 1)];
 	}
 
-	// Shows variant v on any actor whose state uses SVDM.
-	static void Show(Actor a, int v)
+	// Shows variant v (of count) on any actor whose state uses SVDM / SVDS / SVDF.
+	static void Show(Actor a, int v, int count = VARIANTS)
 	{
-		v = clamp(v, 0, VARIANTS - 1);
+		v = clamp(v, 0, count - 1);
 		a.frame = v;
 		double s = ScaleOf(v);
 		a.scale = (s, s);
@@ -234,6 +234,41 @@ class SurvDeadMarine : Actor
 	{
 		Super.PostBeginPlay();
 		Show(self, args[0]);
+	}
+}
+
+// A dead scientist from the facility's staff: the dead marines' nine poses and tones (tools/gen_scientists.py,
+// import_dead_marine.py --scientist: SVDS A-I, same frames and scales), a white lab coat and safety goggles.
+// arg0 = variant 0-8 like SurvDeadMarine. Drawing only; SurvScientistCorpse is the searchable one.
+class SurvDeadScientist : SurvDeadMarine
+{
+	States
+	{
+	Spawn:
+		SVDS A -1;
+		Stop;
+	}
+}
+
+// A dead woman scientist (references/npc/female_scientist.jpg, its look only: lab coat over a blue dress, stethoscope,
+// gloves): tools/gen_scientists.py --female over the male scientist's pictures, import_dead_marine.py --female.
+// Only two positions: SVDF A-C head toward the camera, D-F on her side, each fair / olive / dark;
+// arg0 = variant 0-5 = position * 3 + tone. Drawing only; SurvFemaleScientistCorpse is the searchable one.
+class SurvDeadFemaleScientist : SurvDeadMarine
+{
+	const FEMALE_VARIANTS = 6;
+
+	States
+	{
+	Spawn:
+		SVDF A -1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Actor.PostBeginPlay();
+		Show(self, args[0], FEMALE_VARIANTS);
 	}
 }
 
@@ -263,6 +298,18 @@ class SurvGibbedMarine : Actor
 		Super.PostBeginPlay();
 		frame = abs(args[0]) % SurvCorpse.GIBS;
 		scale = (SurvCorpse.GIB_SCALE, SurvCorpse.GIB_SCALE);
+	}
+}
+
+// A scientist hacked apart: an organ pile with scraps of a lab coat and goggles (SVDJ A-C, import_gibbed_marine.py
+// --scientist; a broken SurvScientistCorpse leaves the same). arg0 picks the pile (% 3). Drawing only.
+class SurvGibbedScientist : SurvGibbedMarine
+{
+	States
+	{
+	Spawn:
+		SVDJ A -1;
+		Stop;
 	}
 }
 

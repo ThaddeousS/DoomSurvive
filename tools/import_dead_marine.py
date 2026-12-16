@@ -19,6 +19,12 @@ toward the camera, D-F feet toward the camera, G-I side; fair, olive, dark), cro
 grAb at the bottom centre (the body's lowest row on the floor, so nothing
 hangs below it: a sprite reaching under the floor gets lifted and floats). Prints SCALES: each image's actor
 scale so the bodies come out the same size in the world (SurvDeadMarine.SCALES).
+
+--scientist: the same for the dead scientists (SurvDeadScientist): sources references/npc/scientist/corpses/ (tools/
+gen_scientists.py: the marines' pictures redrawn as scientists in white lab coats, same poses and tones), sprites
+sprites/dead_scientist/SVDS<frame>0, the same damage, frames and scales.
+--female: the woman scientist (SurvDeadFemaleScientist): references/npc/scientist_female/corpses/ (gen_scientists.py
+--female), head first and side only: SVDF A-C (head, fair / olive / dark), D-F (side).
 """
 import colorsys
 import math
@@ -43,7 +49,12 @@ WORLD_WIDTH = {"head": 60, "feet": 52, "side": 62}
 PIXEL = 0.38             # map units per sprite pixel: the seated marine's scale
 SQUASH = {"head": 0.88, "feet": 0.88, "side": 1.0}      # the photos look down a little more than the game's floor view
 COLOURS = 30
+SKIN_SAT, SKIN_VAL = 1.25, 0.88     # skin and hair: more colour, a little darker
+SCIENTIST_SKIN = (0.95, 1.3)        # the scientists' pictures are lit dimmer: the marines' push made every tone one tan
+SCIENTIST_COLOURS = 48   # the white coat's greys take most of 30: the skin tones all fell into one brown
 SEED = 41
+SHINE = True             # --female: off (her dim pictures have no burnt-out skin; beside her white coat, gloves and
+                         # sheer tights it painted flat brown patches)
 SHINE_S, SHINE_MAX, SHINE_REACH = 0.45, 0.8, 6         # skin highlights: saturation, brightest value, how far from skin
 # where the head is in each position (fractions of the image: x0, x1, y0, y1): no wounds on the face
 HEADS = {"head": (0.40, 0.60, 0.35, 1.0), "feet": (0.40, 0.60, 0.0, 0.25), "side": (0.0, 0.19, 0.0, 1.0)}
@@ -73,7 +84,7 @@ def tone(c, shine=0):
     if 195 <= deg <= 290 and s > 0.10 and v2 < 0.6:
         return colorsys.hsv_to_rgb(224 / 360, min(0.42, s * 0.95 + 0.05), v2 * 0.94)
     if (deg < 48 or deg > 345) and s > 0.28 and v > 0.2:                # skin, hair
-        return colorsys.hsv_to_rgb(h, min(0.65, s * 1.25), v * 0.88)
+        return colorsys.hsv_to_rgb(h, min(0.65, s * SKIN_SAT), min(1, v * SKIN_VAL))
     return colorsys.hsv_to_rgb(h, s * 0.5, v2)
 
 
@@ -118,7 +129,7 @@ def sprite(name, width, squash):
     lab, n = ndimage.label(solid, np.ones((3, 3)))          # the body only, no loose specks
     if n > 1:
         solid = lab == 1 + np.bincount(lab[lab > 0])[1:].argmax()
-    out = seated.paint(rgb, solid, skin_shine(rgb, solid), tone)
+    out = seated.paint(rgb, solid, skin_shine(rgb, solid) if SHINE else np.zeros(solid.shape), tone)
     cs = seated.palette(out[solid], COLOURS)
     q = cs[((out[..., None, :] - cs) ** 2).sum(-1).argmin(-1)].astype(int)
     return [[tuple(int(v) for v in q[y, x]) + (255,) if solid[y, x] else (0, 0, 0, 0) for x in range(width)]
@@ -232,17 +243,30 @@ def crop(img):
 
 
 def main():
+    global SRC, COLOURS, SKIN_SAT, SKIN_VAL, SHINE
+    prefix = "SVDM"
+    if "--scientist" in sys.argv:
+        SRC, prefix = os.path.join(ROOT, "references", "npc", "scientist", "corpses"), "SVDS"
+        COLOURS = SCIENTIST_COLOURS
+        SKIN_SAT, SKIN_VAL = SCIENTIST_SKIN
+    positions = POSITIONS
+    if "--female" in sys.argv:      # the woman scientist: head first and side only (A-C, D-F)
+        SRC, prefix = os.path.join(ROOT, "references", "npc", "scientist_female", "corpses"), "SVDF"
+        COLOURS = SCIENTIST_COLOURS
+        SKIN_SAT, SKIN_VAL = SCIENTIST_SKIN
+        positions = ("head", "side")
+        SHINE = False
     scales = []
-    for pi, pos in enumerate(POSITIONS):
+    for pi, pos in enumerate(positions):
         for ti, skin in enumerate(TONES):
             width = round(WORLD_WIDTH[pos] / PIXEL)
             img = sprite("%s_%s" % (pos, skin), width, SQUASH[pos])
             img = add_damage(img, pos, SEED * 31 + pi * 7 + ti, k=width / 112)
             img, x0, _ = crop(img)
             frame = chr(ord("A") + pi * 3 + ti)
-            write_png(sprite_path("SVDM%s0" % frame), img, alpha=True, grab=(width // 2 - x0, len(img)))
+            write_png(sprite_path("%s%s0" % (prefix, frame)), img, alpha=True, grab=(width // 2 - x0, len(img)))
             scales.append(WORLD_WIDTH[pos] / width)
-            print("SVDM%s0  %s, %s skin  %dx%d  scale %.3f" % (frame, pos, skin, len(img[0]), len(img), scales[-1]))
+            print("%s%s0  %s, %s skin  %dx%d  scale %.3f" % (prefix, frame, pos, skin, len(img[0]), len(img), scales[-1]))
     print("SCALES = { %s };" % ", ".join("%.3f" % s for s in scales))
 
 

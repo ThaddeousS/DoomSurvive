@@ -6,7 +6,9 @@
 //   ask  <node> <text>      a reply; picking it goes to that node ("end" closes the screen)
 //                           ("End" as the text: shown without a number)
 //   dies                    these are its last words: no replies, the screen closes by itself
-//                           after a moment and the NPC dies (it can't be talked to any more)
+//                           after a moment and the NPC dies (it can't be talked to any more).
+//                           Leaving the conversation earlier (Escape, walking off) doesn't save it:
+//                           it says these words over its head and dies
 //
 // The first conversation opens on node "start", later ones on "again" if there is one.
 // A node without any reply gets a plain "Leave." Up to 9 replies a node (keys 1-9).
@@ -22,7 +24,7 @@ ask happened What happened here?
 // Whichever of the two is asked first leads only to the other one; the "2" nodes say the
 // same, once both have been asked, and lead to his last words.
 node squad
-say Half of them went to the basement to try and fix the backup generator, and the other half went to floor 5 to try and get into the security systems up there.
+say Half of them went to the basement to try and fix the power generators down there, seems like some are working now. and the other half went to the fifth floor to try and get into the security systems on that floor.
 ask happened2 What happened here?
 
 node happened
@@ -30,7 +32,7 @@ say Whoa, you must have hit your head pretty hard eh? We were called in to stop 
 ask squad2   Where is the rest of your squad?
 
 node squad2
-say Half of them went to the basement to try and fix the backup generator, and the other half went to floor 5 to try and get into the security systems up there.
+say Half of them went to the basement to try and fix the power generators down there, seems like some are working now. and the other half went to the fifth floor to try and get into the security systems on that floor.
 ask dying    End
 
 node happened2
@@ -40,3 +42,4 @@ ask dying    End
 node dying
 say Night time....monsters....elevator.....ahhh
 dies
+e

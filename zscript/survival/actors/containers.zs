@@ -367,13 +367,15 @@ class SurvCorpse : SurvContainer
 	override void Tick()
 	{
 		Super.Tick();
-		if (sprite == GetSpriteIndex('SVDM'))
+		bool woman = sprite == GetSpriteIndex('SVDF');
+		if (woman || sprite == GetSpriteIndex('SVDM') || sprite == GetSpriteIndex('SVDS'))	// a body (marine / scientist)
 		{
-			int v = clamp(args[0], 0, SurvDeadMarine.VARIANTS - 1);
+			int count = woman ? SurvDeadFemaleScientist.FEMALE_VARIANTS : SurvDeadMarine.VARIANTS;
+			int v = clamp(args[0], 0, count - 1);
 			if (frame != v || scale.x != SurvDeadMarine.ScaleOf(v))
-				SurvDeadMarine.Show(self, v);
+				SurvDeadMarine.Show(self, v, count);
 		}
-		else if (sprite == GetSpriteIndex('SVDG'))
+		else if (sprite == GetSpriteIndex('SVDG') || sprite == GetSpriteIndex('SVDJ'))	// its organ pile
 		{
 			int g = abs(args[0]) % GIBS;
 			if (frame != g || scale.x != GIB_SCALE)
@@ -382,6 +384,39 @@ class SurvCorpse : SurvContainer
 				scale = (GIB_SCALE, GIB_SCALE);
 			}
 		}
+	}
+}
+
+// A dead scientist that can be searched (loot "scientist": lab odds and ends) and hacked apart: SurvCorpse with the
+// scientists' images (SVDS A-I by arg0, like SurvDeadScientist) and their organ pile (SVDJ).
+class SurvScientistCorpse : SurvCorpse
+{
+	Default
+	{
+		Tag "Dead Scientist";
+		SurvContainer.LootTable "scientist";
+	}
+	States
+	{
+	Spawn:
+	Searched:
+		SVDS A -1;
+		Stop;
+	Broken:
+		SVDJ A -1;
+		Stop;
+	}
+}
+
+// The woman scientist, searchable: SVDF A-F by arg0 (0-5, like SurvDeadFemaleScientist), the scientists' loot and pile.
+class SurvFemaleScientistCorpse : SurvScientistCorpse
+{
+	States
+	{
+	Spawn:
+	Searched:
+		SVDF A -1;
+		Stop;
 	}
 }
 
