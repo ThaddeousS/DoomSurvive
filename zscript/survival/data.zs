@@ -137,7 +137,7 @@ class SurvWaveMonster
 class SurvWorldConfig : Thinker
 {
 	// defaults = the game before World Settings; the sliders' ranges are in MENUDEF
-	const DAY_MINUTES = 20;			// real minutes for one 24h game day
+	const DAY_MINUTES = 10;			// real minutes for one 24h game day
 	const HUNGER_MINUTES = 12.0;	// food full -> empty
 	const THIRST_MINUTES = 8.0;		// water full -> empty
 	const DEFAULT_STACK = 15;		// items per block, for every item that stacks

@@ -195,7 +195,8 @@ class SurvStatusBar : BaseStatusBar
 	}
 
 	// The watch, right of the health number under the food and water bars: the day, the time
-	// (12 hours), AM / PM, DAY or NIGHT with a sun or a moon. Always on. Its images and fonts are
+	// (12 hours), AM / PM, the section of the day (MORNING / DAY / DUSK / NIGHT, SurvClock.Period)
+	// with a sun (morning, day) or a moon (dusk, night). Always on. Its images and fonts are
 	// made by tools/make_watch.py at WATCH_RES texels per HUD unit.
 	const WATCH_D = 33;
 	const WATCH_X = 88.;		// its centre
@@ -207,7 +208,9 @@ class SurvStatusBar : BaseStatusBar
 		let dn = SurvDayNight.Get();
 		if (!dn || !dn.clock) return;
 		let clock = dn.clock;
-		bool night = clock.IsNight();
+		int period = clock.Period();
+		bool moon = period == SurvClock.PERIOD_NIGHT || period == SurvClock.PERIOD_DUSK;
+		static const int PERIOD_COLOR[] = { Font.CR_LIGHTBLUE, Font.CR_YELLOW, Font.CR_GOLD, Font.CR_ORANGE };
 		int minutes = clock.MinuteOfDay();
 		int hour = minutes / 60 % 12;
 		if (hour == 0) hour = 12;
@@ -216,12 +219,12 @@ class SurvStatusBar : BaseStatusBar
 		int mid = flags | DI_TEXT_ALIGN_CENTER;
 		Vector2 sc = (1 / WATCH_RES, 1 / WATCH_RES);
 		DrawImage("SVWFACE", (WATCH_X, WATCH_Y), flags | DI_ITEM_CENTER, 1., (-1, -1), sc);
-		DrawImage(night ? "SVWMOON" : "SVWSUN", (WATCH_X, WATCH_Y - 13.2), flags | DI_ITEM_CENTER, 1., (-1, -1), sc * 0.9);
+		DrawImage(moon ? "SVWMOON" : "SVWSUN", (WATCH_X, WATCH_Y - 13.2), flags | DI_ITEM_CENTER, 1., (-1, -1), sc * 0.9);
 		DrawString(mWatchSmall, String.Format("DAY %d", clock.Day()), (WATCH_X, WATCH_Y - 10.6), mid, scale: sc);
 		DrawString(mWatch, String.Format("%02d", hour), (WATCH_X - 0.9, WATCH_Y - 4.6), flags | DI_TEXT_ALIGN_RIGHT, scale: sc);
 		DrawString(mWatch, String.Format("%02d", minutes % 60), (WATCH_X + 0.3, WATCH_Y - 4.6), flags, scale: sc);
 		DrawString(mWatchSmall, minutes < 12 * 60 ? "AM" : "PM", (WATCH_X, WATCH_Y + 5.4), mid, scale: sc * 0.85);
-		DrawString(mWatchSmall, night ? "NIGHT" : "DAY", (WATCH_X, WATCH_Y + 10.3), mid, night ? Font.CR_LIGHTBLUE : Font.CR_GOLD, scale: sc * 0.68);
+		DrawString(mWatchSmall, SurvClock.PeriodName(period), (WATCH_X, WATCH_Y + 10.3), mid, PERIOD_COLOR[period], scale: sc * 0.68);
 	}
 
 	void DrawSurvivalBars(SurvivorPlayer p)

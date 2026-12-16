@@ -10,7 +10,7 @@ server noarchive bool surv_forceintro = false;
 // game starts with. Skill 1-5 becomes the game's skill; the rest is copied into the game when it
 // starts (SurvWorldConfig, data.zs), so a save keeps the settings it was started with.
 server int surv_world_skill = 1;
-server int surv_world_daymin = 20;		// real minutes per game day
+server int surv_world_daymin = 10;		// real minutes per game day
 server int surv_world_hunger = 12;		// minutes for food to run out (3-30)
 server int surv_world_thirst = 8;		// minutes for water to run out (3-30)
 server int surv_world_stack = 15;		// items per inventory block (5-50)

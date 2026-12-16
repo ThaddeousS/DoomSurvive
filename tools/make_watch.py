@@ -7,7 +7,7 @@ Writes
   graphics/watch/svwface.png          the face, with a dark rim
   graphics/watch/svwsun / svwmoon     the day / night icon
   fonts/survwatch/                    SurvWatch: the time's digits, thin strokes, all equally wide
-  fonts/survwatchsm/                  SurvWatchSm: DAY n, AM / PM, NIGHT: digits and the letters those need
+  fonts/survwatchsm/                  SurvWatchSm: DAY n, AM / PM, MORNING / DAY / DUSK / NIGHT: digits and the letters those need
 
 Everything is drawn here as strokes (lines and arcs) with smooth edges, RES texels per HUD unit
 (hud.zs draws it at 1 / RES: WATCH_RES). Pure stdlib.
@@ -51,9 +51,15 @@ GLYPHS = {
     "G": [arc(0.5, 0.5, 0.5, 0.5, 315, 90) + arc(0.5, 0.5, 0.5, 0.5, 90, 0) + [(0.55, 0.5)]],
     "H": [[(0.05, 0), (0.05, 1)], [(0.95, 0), (0.95, 1)], [(0.05, 0.48), (0.95, 0.48)]],
     "I": [[(0.5, 0), (0.5, 1)]],
+    "K": [[(0.05, 0), (0.05, 1)], [(0.95, 0), (0.05, 0.6)], [(0.33, 0.42), (0.95, 1)]],
     "M": [[(0, 1), (0, 0), (0.5, 0.62), (1, 0), (1, 1)]],
     "N": [[(0.05, 1), (0.05, 0), (0.95, 1), (0.95, 0)]],
+    "O": [arc(0.5, 0.5, 0.5, 0.5, 0, 360)],
     "P": [[(0.05, 1), (0.05, 0), (0.5, 0)] + arc(0.5, 0.28, 0.48, 0.28, 270, 450) + [(0.05, 0.56)]],
+    "R": [[(0.05, 1), (0.05, 0), (0.5, 0)] + arc(0.5, 0.28, 0.48, 0.28, 270, 450) + [(0.05, 0.56)],
+          [(0.45, 0.56), (0.95, 1)]],
+    "S": [arc(0.5, 0.25, 0.45, 0.25, 330, 90) + arc(0.5, 0.75, 0.47, 0.25, -90, 150)],
+    "U": [[(0.05, 0)] + arc(0.5, 0.62, 0.45, 0.38, 180, 0) + [(0.95, 0)]],
     "T": [[(0, 0), (1, 0)], [(0.5, 0), (0.5, 1)]],
     "Y": [[(0, 0), (0.5, 0.5), (1, 0)], [(0.5, 0.5), (0.5, 1)]],
 }
@@ -131,4 +137,4 @@ if __name__ == "__main__":
     image("svwsun", 24, sun)
     image("svwmoon", 24, moon)
     write_font("survwatch", "0123456789", BIG, GREEN, 4, 20)
-    write_font("survwatchsm", "0123456789ADGHIMNPTY", SMALL, PALE, 1, 9)
+    write_font("survwatchsm", "0123456789ADGHIKMNOPRSTUY", SMALL, PALE, 1, 9)

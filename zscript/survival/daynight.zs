@@ -1,13 +1,16 @@
 // Day/night cycle. One game day = SurvClock.DayLengthTics() of real time (World Settings "Day
-// length", 20 minutes by default): 6:00 AM - 6:00 PM is day, 6:00 PM - 6:00 AM is night.
+// length", 10 minutes by default), in four sections (SurvClock.Period(), shown on the HUD
+// watch): NIGHT 7 PM - 2 AM, MORNING 2 AM - noon, DAY noon - 5 PM, DUSK 5 PM - 7 PM.
+// Only the NIGHT section is night for the game (IsNight: the waves, monsters).
 //
 // SurvClock holds the time. It is a STAT_STATIC thinker, so it survives map
 // changes (the hub) and is saved with the game. Static thinkers don't tick by
 // themselves; SurvDayNight advances it every tic and sets the light:
 //   outdoor (sky-ceiling) sectors follow the sun: a tint (white by day, orange at
 //   dawn / dusk, blue at night) times a brightness that rises through the morning,
-//   peaks at noon, falls toward dusk and is darkest at midnight (SunLight);
-//   indoor sectors go over to dim red emergency lighting at night and back at dawn
+//   peaks in the middle of the day (2:30 PM), fades through dusk and is darkest
+//   at night (SunLight); indoor sectors go over to dim red
+//   emergency lighting through dusk and back through the morning
 //   (their own colours are kept in SurvLightBase), and so do the ceiling fixtures'
 //   dynamic lights (SurvCeilingLight, IndoorNight).
 
@@ -16,10 +19,15 @@ class SurvClock : Thinker
 	// real time for one 24h game day: this game's World Settings (SurvWorldConfig)
 	static clearscope int DayLengthTics() { return SurvWorldConfig.DayLengthTics(); }
 	const SECONDS_PER_DAY = 86400;
-	const START_HOUR = 18;		// a new game starts at 6 PM, day 1: dusk, the night begins
-	const DAWN_HOUR = 6;
-	const DUSK_HOUR = 18;
-	const TWILIGHT_HOURS = 1.0;	// light fades over +/- this around dawn and dusk
+	// the four sections of a day, by the hour each begins: NIGHT 19-2, MORNING 2-12, DAY 12-17, DUSK 17-19
+	const NIGHT_HOUR = 19;		// the night begins
+	const MORNING_HOUR = 2;		// the night ends
+	const DAY_HOUR = 12;
+	const DUSK_HOUR = 17;
+	const SUN_PEAK = 14.5;		// the sun's highest: the middle of the day section
+	const START_HOUR = NIGHT_HOUR;	// a new game starts as night 1 begins, 7 PM on day 1 (game hours,
+					// so whatever the day length)
+	enum EPeriod { PERIOD_NIGHT, PERIOD_MORNING, PERIOD_DAY, PERIOD_DUSK }
 
 	int elapsedTics;
 
@@ -53,31 +61,70 @@ class SurvClock : Thinker
 		return (t - floor(t / SECONDS_PER_DAY) * SECONDS_PER_DAY) / 3600.;
 	}
 
+	// Hours since the night began (0 at 7 PM .. 24).
+	clearscope double SinceNight() const
+	{
+		double h = HourOfDay() - NIGHT_HOUR;
+		return h < 0 ? h + 24 : h;
+	}
+
+	// When each section begins, in hours since the night began (PERIOD_* order), and 24.
+	static clearscope double PeriodStart(int period)
+	{
+		static const double STARTS[] = { NIGHT_HOUR, MORNING_HOUR, DAY_HOUR, DUSK_HOUR };
+		if (period >= 4) return 24;
+		double h = STARTS[period] - NIGHT_HOUR;
+		return h < 0 ? h + 24 : h;
+	}
+
+	// Which section of the day it is (PERIOD_*, in the order they come from 7 PM).
+	clearscope int Period() const
+	{
+		double h = SinceNight();
+		for (int p = PERIOD_DUSK; p > PERIOD_NIGHT; p--) if (h >= PeriodStart(p)) return p;
+		return PERIOD_NIGHT;
+	}
+
+	// How far into its section the time is, 0..1.
+	clearscope double PeriodProgress() const
+	{
+		int p = Period();
+		double a = PeriodStart(p);
+		return clamp((SinceNight() - a) / (PeriodStart(p + 1) - a), 0., 1.);
+	}
+
+	static clearscope String PeriodName(int period)
+	{
+		static const String NAMES[] = { "NIGHT", "MORNING", "DAY", "DUSK" };
+		return NAMES[clamp(period, 0, 3)];
+	}
+
+	// Night for the game (monster waves): the NIGHT section only, 7 PM to 2 AM.
 	clearscope bool IsNight() const
 	{
-		double h = HourOfDay();
-		return h < DAWN_HOUR || h >= DUSK_HOUR;
+		return Period() == PERIOD_NIGHT;
 	}
 
-	// 1 = full day, 0 = full night, in between around dawn and dusk.
+	// 1 = full day, 0 = full night: 0 through the night, rising smoothly through the whole
+	// morning, 1 through the day, falling smoothly through dusk.
 	clearscope double Daylight() const
 	{
-		double h = HourOfDay();
-		double dawn = clamp((h - (DAWN_HOUR - TWILIGHT_HOURS)) / (2 * TWILIGHT_HOURS), 0., 1.);
-		double dusk = clamp(((DUSK_HOUR + TWILIGHT_HOURS) - h) / (2 * TWILIGHT_HOURS), 0., 1.);
-		return min(dawn, dusk);
+		int p = Period();
+		if (p == PERIOD_NIGHT) return 0;
+		if (p == PERIOD_DAY) return 1;
+		double t = PeriodProgress();
+		double sm = t * t * (3 - 2 * t);
+		return p == PERIOD_MORNING ? sm : 1 - sm;
 	}
 
-	// The sun's height: sine of its angle over the horizon (0 at 6 AM / 6 PM,
-	// 1 at noon, -1 at midnight).
+	// The sun's height: 1 at SUN_PEAK (2:30 PM), 0 six hours either side, -1 twelve hours off.
 	clearscope double SunHeight() const
 	{
-		return sin((HourOfDay() - DAWN_HOUR) * 15);
+		return cos((HourOfDay() - SUN_PEAK) * 15);
 	}
 
-	// Outdoor brightness, 0..1: NIGHT_DARK at midnight, NIGHT_LIGHT at the end of
-	// dusk, DAY_LOW just after dawn / before dusk, 1 at noon; Daylight blends
-	// between night and day over the twilight.
+	// Outdoor brightness, 0..1: NIGHT_DARK in the middle of the night, DAY_LOW .. 1 by day
+	// with the sun's height; Daylight blends between night and day over the morning / dusk.
 	const NIGHT_DARK = 0.34;
 	const NIGHT_LIGHT = 0.45;
 	const DAY_LOW = 0.72;
@@ -89,11 +136,11 @@ class SurvClock : Thinker
 		return night + (day - night) * Daylight();
 	}
 
-	// Which night it is (1 = the night that starts at 6 PM on day 1), or 0 by day.
+	// Which night it is (1 = the game's first, 7 PM day 1 - 2 AM day 2), or 0 outside the night.
 	clearscope int NightNumber() const
 	{
 		if (!IsNight()) return 0;
-		return int(floor((TotalSeconds() - DUSK_HOUR * 3600.) / SECONDS_PER_DAY)) + 1;
+		return int(floor((TotalSeconds() - NIGHT_HOUR * 3600.) / SECONDS_PER_DAY)) + 1;
 	}
 
 	// Whole minutes since midnight. The epsilon: 7:59.9999 shows as 8:00.
@@ -170,6 +217,7 @@ class SurvDayNight : EventHandler
 	SurvLightBase indoor;
 	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
+	int wasPeriod;
 	// Maps whose sky is one of SKY_PAIRS' day skies get its night sky swapped in after dusk:
 	// the giant-roof skybox (tools/make_facility_sky.py, CANYON now), the plain sky
 	// (tools/make_plain_sky.py) and the old skybox (tools/make_skybox.py), both unused for now.
@@ -199,6 +247,7 @@ class SurvDayNight : EventHandler
 	{
 		clock = SurvClock.GetOrCreate();
 		wasNight = clock.IsNight();
+		wasPeriod = clock.Period();
 		outdoorSectors.Clear();
 		for (int i = 0; i < level.Sectors.Size(); i++)
 		{
@@ -257,9 +306,15 @@ class SurvDayNight : EventHandler
 		bool night = clock.IsNight();
 		if (night != wasNight)
 		{
-			if (night) Console.Printf("\cfThe sun goes down. Night %d begins... something is coming.", clock.NightNumber());
-			else Console.Printf("\cdDawn breaks. Day %d. The creatures fade away.", clock.Day());
+			if (night) Console.Printf("\cgNight %d begins... something is coming.", clock.NightNumber());
+			else Console.Printf("\cdThe night is over. The creatures fade away.");
 			wasNight = night;
+		}
+		int period = clock.Period();
+		if (period != wasPeriod)
+		{
+			if (period == SurvClock.PERIOD_DUSK) Console.Printf("\cfThe sun is going down. Night comes at 7 PM.");
+			wasPeriod = period;
 		}
 	}
 
@@ -328,7 +383,7 @@ class SurvDayNight : EventHandler
 
 	// Testing:
 	//   "netevent surv_settime <hour 0-23>" skips ahead to that hour.
-	//   "netevent surv_night" (+ key) skips ahead to 9 PM, "netevent surv_day" (- key) to 8 AM,
+	//   "netevent surv_night" (+ key) skips ahead to 8 PM, "netevent surv_day" (- key) to 8 AM,
 	//   unless it is already night / day.
 	//   "netevent surv_hourshift <n>" (] key +1, [ key -1) moves the clock n hours.
 	override void NetworkProcess(ConsoleEvent e)
@@ -347,11 +402,11 @@ class SurvDayNight : EventHandler
 		else if (e.Name ~== "surv_night")
 		{
 			if (clock.IsNight()) { Console.Printf("It's already night."); return; }
-			hour = 21;
+			hour = 20;
 		}
 		else if (e.Name ~== "surv_day")
 		{
-			if (!clock.IsNight()) { Console.Printf("It's already day."); return; }
+			if (!clock.IsNight()) { Console.Printf("It isn't night."); return; }
 			hour = 8;
 		}
 		if (hour < 0) return;

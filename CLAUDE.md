@@ -474,7 +474,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (surv_world_skill) = MAPINFO skill index + 1 (SurvWorldSettings.SkillIndex): the game's real
                         skill, saved with it. Skills: 1 AmmoFactor 2 / DamageFactor 0.5 (old Recruit; DefaultSkill,
                         slider default 1), 2 (old Marine), 3 DamageFactor 1.5 (old Veteran), 4 1.75, 5 2; SkillFactor
-                        index / 4 = 0 .. 1. The other sliders: Day length 5-60 minutes (default 20), Food lasts 3-30
+                        index / 4 = 0 .. 1. The other sliders: Day length 5-60 minutes (default 10), Food lasts 3-30
                         minutes (12), Water lasts 3-30 minutes (8), Stack size
                         5-50 (15). All server CVars (CVARINFO surv_world_*), copied into the game when it starts:
                         SurvWorldConfig (data.zs). Above Start Game, "Player Settings" (OptionMenuItemSurvMenuLink,
@@ -818,16 +818,21 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 
 ## Day/night cycle
 - One game day = the World Settings "Day length" (`SurvClock.DayLengthTics()` = `SurvWorldConfig`,
-  20 real minutes by default, 5-60): day 6 AM–6 PM, night 6 PM–6 AM, half each. A new game starts at 6 PM on day 1 (START_HOUR 18: night 1 has just begun,
-  mid-twilight; the night sky / lit windows come ~18 game minutes in, at daylight < 0.35).
+  10 real minutes by default, 5-60), in four sections (`SurvClock.Period()`: PERIOD_NIGHT / _MORNING / _DAY / _DUSK,
+  `PeriodName`, `PeriodStart`, `PeriodProgress`; each begins at its const NIGHT_HOUR / MORNING_HOUR / DAY_HOUR / DUSK_HOUR):
+  NIGHT 7 PM–2 AM (7 h), MORNING 2 AM–noon (10 h), DAY noon–5 PM (5 h), DUSK 5–7 PM (2 h). Only the NIGHT section is night for the game (`IsNight()`: waves, monsters, the night number;
+  `SurvDayNight` prints "The sun is going down" as dusk begins, "Night n begins" and "The night is over"). A new game starts
+  as night 1 begins, 7 PM on day 1 (START_HOUR = NIGHT_HOUR, in game hours, so at any day length); a night lasts 7 / 24 of
+  the day (just under 3 real minutes by default).
 - `SurvClock` is a STAT_STATIC thinker (persists across hub maps and saves). Static thinkers
   don't tick, so `SurvDayNight.WorldTick` advances it.
 - Lighting (`SurvDayNight.ApplyLight`, every 4 tics):
-  - Outdoor (sky-ceiling) sectors: colour = tint (white → dusk orange → night blue, by `Daylight`, 1-hour
-    twilight ramp) × `SurvClock.SunLight()`: brightness follows the sun's height (`SunHeight`), DAY_LOW just
-    after dawn / before dusk up to 1 at noon, NIGHT_LIGHT after dusk down to NIGHT_DARK at midnight.
+  - Outdoor (sky-ceiling) sectors: colour = tint (white → dusk orange → night blue, by `Daylight`: 0 through
+    the night, a smooth rise over the whole morning (half at 7 AM), 1 through the day, a smooth fall over dusk (half at 6 PM); the
+    night sky / lit windows at daylight < 0.35, from about 6:10 PM to 5:55 AM) × `SurvClock.SunLight()`: brightness follows the sun's height (`SunHeight`: 1 at SUN_PEAK 2:30 PM, the day's
+    middle, -1 at 2:30 AM), DAY_LOW up to 1 by day, NIGHT_LIGHT down to NIGHT_DARK at night.
   - Indoor (non-sky) sectors: blended from their own colour to dim red emergency lighting (NIGHT_R/G/B) by
-    `IndoorNight()` (= 1 - Daylight) and back at dawn. Their own colours are recorded once per map in a
+    `IndoorNight()` (= 1 - Daylight: through dusk) and back through the morning. Their own colours are recorded once per map in a
     `SurvLightBase` thinker (saved with the map, so the hub keeps them; a revisit at night must not take
     the red for the base).
   - `SurvCeilingLight` fixtures: their dynamic lights blend to EMERGENCY_COLOR at EMERGENCY_DIM the same way
@@ -845,8 +850,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   a ceiling no higher than CEILING_PORTAL_MAX, WALL_CHANCE of the rest out of a solid wall within WALL_REACH
   (`WallPortal`: moves the monster in front of it, facing out, if it fits and the room is tall enough for
   the rift), the rest out of the floor. They come out awake once the portal is open (`SurvWaves.Awaken`:
-  target = closest player, jump to See state); `LastHeard` alone doesn't wake normal monsters. At dawn
-  (and on entering a hub map by day) a portal opens under every tagged demon and takes it, and the
+  target = closest player, jump to See state); `LastHeard` alone doesn't wake normal monsters. When the night ends (2 AM)
+  (and on entering a hub map outside the night) a portal opens under every tagged demon and takes it, and the
   bodies of those killed in the night too (`SendHome` -> `LeaveByPortal`, at its current position; one still held by its arrival portal is taken back by
   that portal instead: the tag stays on a dead monster
   until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either.
@@ -861,20 +866,21 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
   "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
   bonus, per-wave count, type mult and interval. Now: LOBBY 3 / 0 / 15 s, BASEMENT01 4 / 1 / 18 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
-- Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); dusk
-  falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
+- Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); night
+  (7 PM) falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
 - HUD watch (`SurvStatusBar.DrawWatch`): always on, right of the health number under the food / water bars (the old T
   clock is gone, key and cvar too): a round black watch face after references/watch/watch_face.png with a sun / moon,
-  DAY n, the 12-hour time, AM / PM and DAY / NIGHT. Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
+  DAY n, the 12-hour time, AM / PM and the section (MORNING yellow / DAY gold / DUSK orange / NIGHT light blue; a sun in
+  the morning and day, a moon at dusk and night). Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
   thin green digits, fonts/survwatchsm the small lettering: only the characters it needs) are drawn by
   tools/make_watch.py at 6 texels per HUD unit (WATCH_RES). The game has no armor: no armor items, nothing on the HUD.
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
-  Test keys: `+`/`=` or keypad + skips to 9 PM (`netevent surv_night`), `-` or keypad - to 8 AM
-  (`netevent surv_day`). They replaced the screen-size keys in the user ini.
+  Test keys: `+`/`=` or keypad + skips to 8 PM (`netevent surv_night`), `-` or keypad - to 8 AM
+  (`netevent surv_day`; only at night). They replaced the screen-size keys in the user ini.
   `]` / `[` move the clock 1 hour forward / back (`netevent surv_hourshift <n>`, `SurvClock.ShiftHours`; never
-  before the game's start). Waves and lights just follow the clock (crossing dusk schedules the first wave,
-  crossing dawn sends the creatures home). They replaced invnext / invprev in the user ini.
+  before the game's start). Waves and lights just follow the clock (crossing 7 PM schedules the first wave,
+  crossing 2 AM sends the creatures home). They replaced invnext / invprev in the user ini.
 
 ## Maps
 - CANYON "The Canyon" (cluster 1, hub): circular desert canyon with terraced cliffs; the facility rises

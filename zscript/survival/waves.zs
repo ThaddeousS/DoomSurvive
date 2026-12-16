@@ -1,4 +1,4 @@
-// Night demon waves. Demons only come at night: after dusk, waves come through
+// Night demon waves. Demons only come at night (SurvClock.IsNight: 7 PM - 2 AM): waves come through
 // portals (SurvPortal, portal.zs) at random valid spots away from the players. At dawn
 // portals open under every wave demon and take it away again, and the bodies of those killed in the night go with them.
 // How many come, how often and how big they are are the map's own waves.txt settings
@@ -44,7 +44,7 @@ class SurvWaves : EventHandler
 
 		// New map, or back to a hub map: start fresh for the current time of day.
 		// Walking in at night, the first wave comes at once (on the first tick, once the
-		// player is in place); dusk falling inside a map gives first_wave seconds' grace.
+		// player is in place); night falling inside a map gives first_wave seconds' grace.
 		wasNight = clock.IsNight();
 		if (wasNight) nextWave = level.time;
 		else SendHome();

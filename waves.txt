@@ -14,7 +14,7 @@
 //   enemy_wave_inter:                   value - value x (skill / 4)   (waves come sooner; 5 s at least)
 //
 // Fixed settings:
-//   first_wave     seconds after dusk before the first wave (entering a map at night: at once)
+//   first_wave     seconds after the night begins (7 PM) before the first wave (entering a map at night: at once)
 //   max_alive      no new monsters come while this many are alive
 //   min_distance   monsters never appear closer than this (map units) to a player
 //   max_distance   they come in within this of a player, where they can be seen if possible
