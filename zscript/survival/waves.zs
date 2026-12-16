@@ -68,6 +68,65 @@ class SurvWaves : EventHandler
 		SpawnWave(data);
 	}
 
+	// Dev console command "spawn_enemy <name> [amount]" (KEYCONF alias -> netevent surv_spawn_enemy:<name> <amount>):
+	// brings that many in at once, by day too, the way a wave does (TeleportIn: through portals, around the player, in
+	// view first). They carry SurvNightSpawn, so the next dawn takes them like any wave's. Off in the package (dev only).
+	// name: a short name (ENEMY_NAMES: shambler, limper, stalker, zombie = one of the three at random, bloater,
+	// spider) or any monster class name (Cacodemon, SurvZombieBloater, ...); none or unknown: lists the names.
+	static const String ENEMY_NAMES[] = {
+		"shambler", "SurvZombieShambler", "limper", "SurvZombieLimper", "stalker", "SurvZombieStalker",
+		"bloater", "SurvZombieBloater", "spider", "SurvSpider" };
+	const SPAWN_MAX = 50;
+	const SPAWN_STEP = 48;		// each next one this much further out, like a wave's
+
+	override void NetworkProcess(ConsoleEvent e)
+	{
+		String key = "surv_spawn_enemy:";
+		if (e.Name.Left(key.Length()) != key) return;
+		if (SurvBuild.IsStandalone()) return;		// dev only: not in the package
+		String what = e.Name.Mid(key.Length());
+		int amount = clamp(e.Args[0] > 0 ? e.Args[0] : 1, 1, SPAWN_MAX);
+		let data = SurvData.Get();
+		if (!data) return;
+		class<Actor> cls = EnemyClass(what);
+		if (!cls && !(what ~== "zombie"))
+		{
+			String names = "";
+			for (int i = 0; i < ENEMY_NAMES.Size(); i += 2) names = names .. ENEMY_NAMES[i] .. ", ";
+			for (int i = 0; i < data.waveMonsters.Size(); i++)
+			{
+				let c = data.waveMonsters[i].cls;
+				if (!c) continue;
+				String cn = c.GetClassName();
+				bool aliased = false;
+				for (int k = 1; k < ENEMY_NAMES.Size(); k += 2) if (cn ~== ENEMY_NAMES[k]) aliased = true;
+				if (!aliased) names = names .. cn .. ", ";
+			}
+			Console.Printf("Usage: spawn_enemy <name> [amount 1-%d]. %s%s", SPAWN_MAX,
+				what.Length() ? String.Format("No enemy called '%s'. ", what) : "", "Names: " .. names .. "zombie (any of the three), or any monster class.");
+			return;
+		}
+		int spawned = 0;
+		for (int i = 0; i < amount; i++)
+		{
+			class<Actor> c = cls;
+			if (!c) c = ENEMY_NAMES[random[SurvWave](0, 2) * 2 + 1];
+			let mo = TeleportIn(c, data.minDistance, data.maxDistance, data.minDistance + i * SPAWN_STEP);
+			if (mo) spawned++;
+		}
+		Console.Printf("Spawned %d of %d %s%s.", spawned, amount, what, spawned < amount ? " (no room for the rest)" : "");
+	}
+
+	// A short name (ENEMY_NAMES) or a monster class name; null if neither.
+	class<Actor> EnemyClass(String what)
+	{
+		for (int i = 0; i < ENEMY_NAMES.Size(); i += 2)
+			if (what ~== ENEMY_NAMES[i]) return ENEMY_NAMES[i + 1];
+		class<Actor> c = what;
+		if (c && GetDefaultByType(c).bIsMonster) return c;
+		return null;
+	}
+
 	// Test keys (SurvDayNight's surv_night / surv_day): act at once instead of
 	// waiting for the first wave, and report what happened.
 	void ForceNight()

@@ -42,3 +42,5 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvNailBoard        = SurvScrapMetal 1, SurvWoodPlank 1
        SurvSwitchPart       = SurvScrapMetal 3, SurvWiring 4, SurvChemicals 1
        SurvMetalCogs        = SurvScrapMetal 4 table
+       SurvGlassBottle      = SurvBrokenGlass 3 table
+       SurvPlasticBottle    = SurvPlasticScrap 3 table

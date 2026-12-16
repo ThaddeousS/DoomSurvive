@@ -5,6 +5,7 @@ alias surv_nightkey "netevent surv_night"
 alias surv_daykey "netevent surv_day"
 alias surv_hourfwd "netevent surv_hourshift 1"
 alias surv_hourback "netevent surv_hourshift -1"
+alias spawn_enemy "netevent surv_spawn_enemy:%1 %2"
 
 addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory

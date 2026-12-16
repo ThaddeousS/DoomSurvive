@@ -24,6 +24,7 @@ class SurvivorPlayer : DoomPlayer
 	int hungerBand;
 	int thirstBand;
 	String lookPrompt;	// what the crosshair is on, shown by the HUD
+	SurvAcidPuddle lookPuddle;	// the acid puddle the view ends on (UpdateLookPrompt): use fills a bottle there
 	Array<Name> knownRecipes;	// SurvRecipe.key of every recipe this survivor can craft
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
@@ -722,6 +723,14 @@ class SurvivorPlayer : DoomPlayer
 		}
 
 		if (level.time % 4 == 0) UpdateLookPrompt();
+		// use pressed with the view on an acid puddle: fill a bottle (the engine's use reaches no NOBLOCKMAP actor)
+		if (lookPuddle && !seated && PlacingClass() == null && (player.cmd.buttons & BT_USE) && !(player.oldbuttons & BT_USE))
+		{
+			let pud = lookPuddle;
+			lookPuddle = null;
+			pud.Collect(self);
+			UpdateLookPrompt();
+		}
 	}
 
 	// 0 = fine, 1 = low, 2 = critical, 3 = empty
@@ -768,9 +777,15 @@ class SurvivorPlayer : DoomPlayer
 	void UpdateLookPrompt()
 	{
 		lookPrompt = "";
+		lookPuddle = null;
 		FLineTraceData t;
-		if (LineTrace(angle, UseRange + 16, pitch, TRF_ALLACTORS, player.viewz - pos.z, data: t)
-			&& t.HitType == TRACE_HitActor)
+		bool hit = LineTrace(angle, UseRange + 16, pitch, TRF_ALLACTORS, player.viewz - pos.z, data: t);
+		if (hit && t.HitType == TRACE_HitFloor)	// looking down at the floor: an acid puddle there?
+		{
+			lookPuddle = SurvAcidPuddle.At(t.HitLocation);
+			if (lookPuddle) lookPrompt = lookPuddle.GetPrompt(self);
+		}
+		if (hit && t.HitType == TRACE_HitActor)
 		{
 			let blocker = SurvTruckBlocker(t.HitActor);	// a truck's rear: its supply box; the generator
 			let c = SurvContainer(blocker ? blocker.proxy : t.HitActor);

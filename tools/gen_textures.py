@@ -122,6 +122,7 @@ SURFACES = {
     "elevator_leaf": ((24, 100), "One plain brushed stainless steel lift door leaf, vertical brushing, scratches, dents, dirt."),
     "steel_brushed": ((64, 64), "Plain brushed stainless steel sheet, horizontal brushing, scratches, smudges, dirt."),
     "cabinet_grey": ((64, 64), "Plain clean light grey powder coated sheet steel, smooth even satin finish, factory new, perfectly clean, no scratches, no rust, no dirt, no stains, no marks."),
+    "acid_green": ((48, 48), "Close-up of thick glossy bright green toxic slime spread flat, a wet shiny gel surface with bright specular highlights, vivid neon lime green, a few small bubbles, slightly uneven blobby surface.", {"vivid": True}),
     "sign_yellow": ((64, 64), "Plain clean bright safety yellow enamelled steel sign plate, smooth glossy even colour, factory new, perfectly clean, no text, no marks, no dirt, no scratches."),
     "steel_grey": ((64, 64), "Plain mid grey painted steel sheet, scratches, chipped paint, small rust spots, dirt."),
     "steel_black": ((64, 64), "Plain black powder coated steel sheet, scuffed, dusty."),
@@ -422,8 +423,12 @@ def read_size(path):
 
 def surface(name, seed):
     size, text = SURFACES[name][:2]
+    o = SURFACES[name][2] if len(SURFACES[name]) > 2 else {}
     w, h = canvas(size, 0)
-    open(where("surface", name), "wb").write(comfy.picture(text + FLAT.replace("Seamless texture photograph", "Photograph"), width=w, height=h, seed=seed))
+    tail = FLAT.replace("Seamless texture photograph", "Photograph")
+    if o.get("vivid"):                                     # a bright colour of its own (acid), not muted
+        tail = tail.replace(" muted natural colours.", " vivid saturated colours.")
+    open(where("surface", name), "wb").write(comfy.picture(text + tail, width=w, height=h, seed=seed))
 
 
 if __name__ == "__main__":

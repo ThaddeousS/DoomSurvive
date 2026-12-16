@@ -701,6 +701,35 @@ def fence_gate():
     return {"A": net(s, leaves, plane=(0, 2))}
 
 
+PUDDLE_R = 12.0       # the acid puddle's mean radius (SurvAcidPuddle.RADIUS; the actor's Scale grows it)
+PUDDLE_H = 0.45       # its height: a flat top, the rim rounding down to the floor
+
+
+def acid_puddle():
+    """A puddle of the bloater's acid (SurvAcidPuddle), after the look of references/zombie/acid.jpg (a stock picture: its
+    look only): smooth vivid green with soft darker patches (Build.CALM), an outline of rounded lobes. One patch of acid_green
+    pushed onto the outline, flat on top with a rounded rim, glowing faintly (the acid shows in the dark). A-D: four outlines."""
+    out = {}
+    for k, f in enumerate("ABCD"):
+        rng = np.random.default_rng(31 + k)
+        waves = [(n, rng.uniform(0.10, 0.24) / (1 + 0.25 * n), rng.uniform(0, 2 * math.pi)) for n in (2, 3, 4, 5, 7)]
+
+        def radius(a, waves=waves):
+            return PUDDLE_R * (1 + sum(amp * np.sin(n * a + ph) for n, amp, ph in waves))
+
+        def top(u, v, radius=radius):                        # a square grid pushed onto the outline, flat-topped
+            x, y = u * 2 - 1, v * 2 - 1
+            m = np.maximum(np.maximum(abs(x), abs(y)), 1e-9)
+            a = np.arctan2(y, x)
+            r = radius(a) * m
+            h = 0.05 + PUDDLE_H * np.sqrt(np.clip(1 - m ** 8, 0, 1))
+            return np.stack((r * np.cos(a), h, r * np.sin(a)), -1)
+        b = Build()
+        b.patch(top, 2.6 * PUDDLE_R, 2.6 * PUDDLE_R, "acid_green", nu=32, nv=32, glow=0.3)
+        out[f] = b.shape(seed=11 + k)
+    return out
+
+
 # name: (sprite prefix, builder, {intact frame: its first cracked copy})
 EXACT = {
     "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),
@@ -712,6 +741,6 @@ EXACT = {
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
     "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}),
     "electrical_box": ("SVEQ", electrical_box, {}), "box_lamp": ("SVEK", box_lamp, {}), "bollard": ("SVBL", bollard, {}),
-    "tube_light": ("SVTL", tube_light, {}),
+    "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

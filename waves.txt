@@ -63,7 +63,7 @@ monster SurvZombieShambler  1  20     // our zombies (actors/zombies.zs), melee 
 monster SurvZombieLimper    1  20
 monster SurvZombieStalker   1  20
 monster SurvSpider          1  40     // our mutant spider (actors/spider.zs), melee only
-monster ShotgunGuy    2  30
+monster SurvZombieBloater   2  30     // our bloater (actors/bloater.zs): spews acid
 monster LostSoul      2  10
 monster Demon         3  25
 monster ChaingunGuy   3  20

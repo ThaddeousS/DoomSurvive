@@ -1,7 +1,7 @@
 // Breakable world props: mixed into SurvContainer (loot containers), SurvProp
 // (furniture) and SurvCraftingTable. Every such prop has a Health, a Drops list and a BREAKABLE flag. A
-// breakable one can be smashed with a melee weapon (other damage does nothing;
-// bullets just stop on it). At 0 health it breaks apart (the class's Die calls
+// breakable one can be smashed with a melee weapon or eaten away by a bloater's acid (other damage does
+// nothing; bullets just stop on it). At 0 health it breaks apart (the class's Die calls
 // BreakApart): its Drops (a container: and its contents) spill onto the floor.
 //   +SURVCONTAINER.BREAKABLE / +SURVPROP.BREAKABLE
 //   SurvContainer.Drops "SurvWoodScrap 2-4, SurvScrapMetal 1";   // class [n | min-max], ...
@@ -58,10 +58,10 @@ mixin class SurvBreakable
 		crackShown = frame;
 	}
 
-	// Only melee hits from a player count (a wrench, the fist), and only on breakable props.
+	// Only melee hits from a player count (a wrench, the fist), and a bloater's acid (SurvAcidSpit), only on breakable props.
 	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
 	{
-		if (!bBreakable || !IsMeleeHit(source)) return 0;
+		if (!bBreakable || !(IsMeleeHit(source) || inflictor is "SurvAcidSpit")) return 0;
 		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
 	}
 

@@ -100,7 +100,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   hud/inventory.zs      SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
   actors/breakable.zs   mixin SurvBreakable, used by SurvContainer, SurvProp and SurvCraftingTable: Health, `Drops` ("Class
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
-                        DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit
+                        DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit (or a bloater's acid, SurvAcidSpit)
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
                         scatter like a player's drop (SpawnDrop: one-item pickups, at most SurvivorPlayer.MAX_DROP_PILES
                         per item, thrown at 2-6 speed in a direction it has room in: TossSpot puts each at the first spot clear of
@@ -335,8 +335,29 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/spider.zs      SurvSpider "Mutant Spider" (`replaces DoomImp`; waves.txt tier 1, weight 40): eight legs, a face of teeth; the imp's
                         strength (Health 60, bite 3-24, GibHealth 10), Radius 24, Speed 5 every 2 tics = its steps. Melee only (no Missile
                         state: it runs up and bites, like the zombies); the spit it had is gone (its sprites stay, unused). Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
+  actors/bloater.zs     SurvZombieBloater "Bloater" (a SurvZombie, `replaces ShotgunGuy`; waves.txt tier 2, weight 30): a huge fat zombie
+                        (Health 60, GibHealth 20, Radius 24, Mass 400, Speed 2.2 every 3 tics: a waddle). No claw: Melee and Missile
+                        both spew (MaxTargetRange 480): rears back (SVZD O, P, surv/vomit), then Spew() every 2 tics over Q, R: SPEW_PER_TIC
+                        SurvAcidSpit gobs (SPREAD, LOB) all one way: AimSpew (at the retch, frame P) faces the target once and fixes spewAngle /
+                        spewPitch (mouth to the target's middle); the spew doesn't follow, so stepping aside dodges it; a gush of drops at the mouth (SPEW_Z). SurvAcidSpit: an invisible
+                        missile (RenderStyle None, Gravity 0.2: arcs) drawn only by particles (static Drop(): green, some fullbright,
+                        falling and fading; DROPS a tic behind it, a splash where it lands, sometimes surv/acidsplat). A hit does
+                        DAMAGE 2 (DamageType Acid): a player also gets SurvAcidBurn (an unseen Inventory: BURN_DAMAGE 1 every
+                        BURN_EVERY 15 tics for BURN_TICS 105 after the last hit, surv/acidburn, green A_SetBlend, smoke wisps; credits the
+                        bloater); a breakable prop / container takes it too (SurvBreakable.DamageMobj accepts a SurvAcidSpit inflictor).
+                        One full spew is ~25 health on a player standing in it. A gob that hits no actor or wall and lands on a floor
+                        (not a liquid one) leaves a SurvAcidPuddle there (Splash -> SurvAcidPuddle.Land): a flat glossy green model (SVAP A-D,
+                        random frame and angle; props_exact.py acid_puddle after references/zombie/acid.jpg, its look only: surface acid_green,
+                        gen_textures SURFACES option "vivid", smoothed by props3d Build.CALM (blur, contrast)), spreading out from small; a gob
+                        landing on one or within JOIN of its edge grows it instead (Scale.x only, to MAX_SCALE) and restarts its LASTS 20 s, the
+                        last FADE tics fading. A player on the floor inside it takes HURT_DAMAGE 2 every HURT_EVERY 18 tics (SurvAcidStep: an
+                        unseen cooldown item, so overlapping puddles don't add up), hiss and green tint; it credits the bloater.
+                        Collecting: NOBLOCKMAP, so neither the look trace nor the engine's use finds it; SurvivorPlayer.UpdateLookPrompt
+                        checks where the view meets the floor (SurvAcidPuddle.At) and sets lookPuddle + "Collect Acid" (no bottle:
+                        "... (needs an empty bottle)"); a use press (Tick, BT_USE edge, not seated / placing) calls Collect: one empty
+                        bottle (plastic first, then glass: BottleOf) becomes one Chemicals, the puddle shrinks by FILL 0.7, gone under MIN_LEFT. Sprites: see "Zombie sprites" (D)
   actors/monsters.zs    No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
-                        crafted (recipes.txt Clip / Shell). SurvShotgunGuy / SurvChaingunGuy / SurvWolfensteinSS replace
+                        crafted (recipes.txt Clip / Shell). SurvChaingunGuy / SurvWolfensteinSS replace
                         the engine's just to empty the drop list (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
   actors/npc.zs         People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
@@ -545,7 +566,7 @@ sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 take
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -748,7 +769,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
 - Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
-  Scrap (by hand). From the user's list references/recipies.txt (name : recipe : type : description).
+  Scrap (by hand); Glass Bottle (SurvGlassBottle 20142, SVGB) 3 Broken Glass and Plastic Bottle (SurvPlasticBottle 20143, SVPO)
+  3 Plastic Scrap (both `table`; gen_props.py glass_bottle / plastic_bottle, props_scans tint), empty bottles filled at a bloater's acid puddle
+  for Chemicals (bloater.zs). From the user's list references/recipies.txt (name : recipe : type : description).
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
@@ -875,6 +898,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the morning and day, a moon at dusk and night). Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
   thin green digits, fonts/survwatchsm the small lettering: only the characters it needs) are drawn by
   tools/make_watch.py at 6 texels per HUD unit (WATCH_RES). The game has no armor: no armor items, nothing on the HUD.
+- Debug: console `spawn_enemy <name> [amount]` (KEYCONF alias -> netevent `surv_spawn_enemy:<name> <amount>`,
+  `SurvWaves.NetworkProcess`; amount 1-50, default 1) brings enemies in at any time of day, the way a wave does (TeleportIn:
+  portals around the player, in view first; tagged, so the next dawn takes them). Names: shambler, limper, stalker, bloater,
+  spider, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
+  list. Dev only: in DEV_COMMANDS and gated by SurvBuild.IsStandalone().
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 8 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`; only at night). They replaced the screen-size keys in the user ini.
@@ -1164,13 +1192,15 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   scratch / bite at the fixed spots WOUNDS, where neither the arm nor the head moves over them), the same in every frame. A seated figure must be drawn from floor level: the sprite stands
   on its lowest pixel and the floor hides anything under it, so one seen from above floats on its boots. If the seated scale changes, change
   SurvMarineFlash's too.
-- Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each;
+- Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker / D bloater): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each;
   SVX<n> A-G death, H-O torn apart, one image; SVI<n> A-N (stalker A-J) climbing out of the floor, one front view, only what is above the
-  floor drawn (poses in rise_a / rise_b / rise_c: climb(hips' height over the floor, ...), hands and feet planted on fixed spots by
+  floor drawn (poses in rise_a / rise_b / rise_c / rise_d: climb(hips' height over the floor, ...), hands and feet planted on fixed spots by
   plant(); `--sheet DIR --rise` = only those, quickly; they take the other sprites' palette). tools/make_zombies.py (numpy + scipy, ~3 min per zombie; `--sheet DIR` = contact sheets only)
-  renders them from references/zombie/models/zombie_<a|b|c>.glb (git-ignored): Z-Image Turbo pictures of one original man in an A-pose
-  (references/zombie/concept/) turned into meshes by TRELLIS.2 in the local ComfyUI. The script rigs the mesh (JOINTS), poses it (classes Shambler /
-  Limper / Stalker: change a gait, idle or attack there), draws it from eight sides at the marines' pixel size with their outline and
+  renders them from references/zombie/models/zombie_<a|b|c|d>.glb (git-ignored): Z-Image Turbo pictures of one original man in an A-pose
+  (references/zombie/concept/) turned into meshes by TRELLIS.2 in the local ComfyUI. The bloater (d) is another, fat man (CONCEPT_D, drawn over
+  pose_fat.png, the pose map widened for his girth; references/zombie/fat.jpg was a guide to the general idea only) with his own skeleton:
+  RIGS["d"] (joints, tips, radii, the arm / body dividing line ARM_LINE, LEG_TOP, the A-pose arm angle ARM_REST), put in place by use_rig().
+  The script rigs the mesh (JOINTS), poses it (classes Shambler / Limper / Stalker / Bloater: change a gait, idle or attack there), draws it from eight sides at the marines' pixel size with their outline and
   one palette per zombie; the gibs are the body's own parts flying apart (gibbed()) over the marines' organ pile.
   references/zombie/zombie.jpg (another studio's sculpt) is a guide to the general look only: never copy it.
 - Spider sprites (sprites/spider/): SVQA A-F idle, G-N walk, O-S bite, T-W spit, X pain, 8 rotations; SVQX A-G death (onto its back),
@@ -1370,7 +1400,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   and DEFBINDS binds none of them. In code, `SurvBuild.IsStandalone()` (data.zs: the SURVIWAD marker lump
   standalone/surviwad.txt is present) makes SurvDayNight ignore the time netevents (surv_hourshift, surv_settime,
   surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
-  gate its netevent the same way (`netevent surv_learnall` is gated too: every dev console command is off in the
+  gate its netevent the same way (`netevent surv_learnall` and `spawn_enemy` are gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
 - Test maps stay out of the package: build_ipk3.py skips every maps/ wad whose name starts with TEST (`is_test_map`,
   TEST_MAP_PREFIX: TEST_BED) and `standalone_mapinfo` drops their Map blocks (with the comment lines above them) from

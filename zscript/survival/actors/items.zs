@@ -230,6 +230,44 @@ class SurvBrokenGlass : SurvResource
 	}
 }
 
+// Empty bottles (recipes.txt, crafting table: 3 Broken Glass / 3 Plastic Scrap). Filled at a bloater's acid puddle
+// (SurvAcidPuddle.Collect): one bottle -> one Chemicals.
+class SurvGlassBottle : SurvResource
+{
+	Default
+	{
+		Tag "Glass Bottle";
+		Inventory.Icon "SVGBICON";
+		Inventory.PickupMessage "Picked up an empty glass bottle.";
+		SurvResource.StackSize 5;
+		SurvResource.Desc "An empty glass bottle. Fill it at a puddle of acid for Chemicals.";
+	}
+	States
+	{
+	Spawn:
+		SVGB A -1;
+		Stop;
+	}
+}
+
+class SurvPlasticBottle : SurvResource
+{
+	Default
+	{
+		Tag "Plastic Bottle";
+		Inventory.Icon "SVPOICON";
+		Inventory.PickupMessage "Picked up an empty plastic bottle.";
+		SurvResource.StackSize 5;
+		SurvResource.Desc "An empty plastic bottle. Fill it at a puddle of acid for Chemicals.";
+	}
+	States
+	{
+	Spawn:
+		SVPO A -1;
+		Stop;
+	}
+}
+
 // Metal Cogs: cut from scrap at a crafting table. A machine part: the elevator brake unit needs
 // them and Metal Tubing to run (SurvGenerator, machines.zs).
 class SurvMetalCogs : SurvResource

@@ -139,6 +139,8 @@ DoomEdNums
 	20139 = SurvStairRail
 	20140 = SurvPowerGenerator
 	20141 = SurvElectricalBox
+	20142 = SurvGlassBottle       // empty bottles: filled at an acid puddle (actors/bloater.zs)
+	20143 = SurvPlasticBottle
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

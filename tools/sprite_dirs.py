@@ -38,9 +38,9 @@ DIRS = {
     "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
     "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import_gibbed_marine.py)
-    "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
-    "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie",   # ... and their deaths
-    "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie",   # ... climbing out of the floor
+    "SVAP": "acid_puddle", "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie", "SVZD": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
+    "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie",   # ... and their deaths
+    "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie",   # ... climbing out of the floor
     "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine",                            # seated marine + muzzle flash (tools/import_seated_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
@@ -89,6 +89,7 @@ ITEM_DIRS = {
     "SVCO": "metal_cogs", "SVKM": "cooked_meat",
     "SVBX": "backpack", "SVPN": "protein_bar", "SVCY": "camp_chair",
     "SVKI": "cooking_table", "SVSW": "meat_stew",
+    "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
 }
 
 MESHES = os.path.join(ROOT, "meshes")

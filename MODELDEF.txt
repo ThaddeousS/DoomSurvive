@@ -3,6 +3,46 @@
 // sprite (materials in meshes/gldefs.txt). Meshes are in map units; Scale z = the
 // 1.2 pixel stretch sprites get, AngleOffset turns the OBJ's front (z) to the actor's angle.
 
+Model SurvAcidPuddle
+{
+	Path "meshes/acid_puddle"
+	Model 0 "svapa.obj"
+	Skin 0 "svapa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAP A 0 0
+}
+
+Model SurvAcidPuddle
+{
+	Path "meshes/acid_puddle"
+	Model 0 "svapb.obj"
+	Skin 0 "svapb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAP B 0 0
+}
+
+Model SurvAcidPuddle
+{
+	Path "meshes/acid_puddle"
+	Model 0 "svapc.obj"
+	Skin 0 "svapc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAP C 0 0
+}
+
+Model SurvAcidPuddle
+{
+	Path "meshes/acid_puddle"
+	Model 0 "svapd.obj"
+	Skin 0 "svapd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAP D 0 0
+}
+
 Model SurvBackpack
 {
 	Path "meshes/backpack"
@@ -1627,6 +1667,16 @@ Model SurvGenerator
 	FrameIndex SVGN A 0 0
 }
 
+Model SurvGlassBottle
+{
+	Path "meshes/glass_bottle"
+	Model 0 "svgba.obj"
+	Skin 0 "svgba.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGB A 0 0
+}
+
 Model SurvHandCraft
 {
 	Path "meshes/crafting_table"
@@ -2975,6 +3025,16 @@ Model SurvPayStation
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVPY A 0 0
+}
+
+Model SurvPlasticBottle
+{
+	Path "meshes/plastic_bottle"
+	Model 0 "svpoa.obj"
+	Skin 0 "svpoa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPO A 0 0
 }
 
 Model SurvPlasticScrap

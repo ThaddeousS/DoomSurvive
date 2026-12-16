@@ -118,6 +118,8 @@ PROPS = {
     "backpack": (None, "A worn olive green canvas military rucksack, full, a flap closed with two buckled straps, a side pocket, padded shoulder straps, patched and dusty, standing upright."),
     "protein_bar": (None, "One rectangular protein bar in a plain silver and brown foil wrapper without text, one end torn open showing the brown oat bar, lying flat.", {"look": False}),
     "meat_stew": (None, "A dented steel camping bowl full of thick brown meat stew with chunks of meat and vegetables, a steel spoon resting in it."),
+    "glass_bottle": (None, "One empty clear pale green glass bottle standing upright, round body, long neck, no cap, no label, dusty and smudged, a small chip on its lip."),
+    "plastic_bottle": (None, "One empty clear plastic drinks bottle standing upright, slightly crumpled, white screw cap, no label, scuffed and dusty."),
     # BASEMENT01's parking garage
     # the garage's parked cars: only the kind of car and its finish come from references/cars/car1.jpg,
     # references/cars/car2.jpg and references/cars/car3.jpg. The image model draws real
