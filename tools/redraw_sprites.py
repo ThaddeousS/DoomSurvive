@@ -47,21 +47,11 @@ GROUPS = {
     "wrench_pickup": (["SVWPA0"], "A big adjustable spanner with a chipped red painted handle and scratched steel jaws, lying on its side.", {"denoise": 0.65, "colours": 24}),
     "nailboard": (run("SVNB", "ABC"), "First person view of " + GLOVE + "gripping a pale brown wooden plank club, many long thick steel nails with round heads sticking out of both sides of its upper end.", {"denoise": 0.4}),
     "nailboard_pickup": (["SVNPA0"], "A rough wooden plank club with long rusty nails driven through its end, lying on its side.", {"denoise": 0.62, "colours": 24}),
-    "pistol": (run("SVPS", "AB") + run("SVPR", "ABCDEFGHIJKLMNOPQRSTUV"), "First person view of " + GLOVE + "holding " + GUN + ".", {"denoise": 0.5, "colours": 72}),
-    "pistol_hand": (["SVPHA0"], "A hand in a worn olive green leather and cloth tactical glove with black knuckle guards and a bare forearm, holding one brass cartridge between"
-                    " finger and thumb.", {"denoise": 0.5}),
-    "pistol_pickup": (["SVPGA0"], "A heavy home made revolver pistol built from scrap, dark scratched steel, wooden grip, seen from the side.", {"denoise": 0.6, "colours": 24}),
-    "casing": (run("SVPB", "ABCD"), "One empty brass cartridge case, scratched, seen from the side.", {"denoise": 0.55, "colours": 12, "alpha": "plan", "outline": 0.6}),
+    # the pistol (SVPS, SVPR, SVPH, SVPM, SVPG) is no longer drawn here: tools/make_pistol.py renders it from its mesh
     "fire": (["SVFLA0"], "One single tall flame tongue, orange and yellow, burning upward, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
     "smoke": (["SVSMA0"], "One soft round puff of light grey smoke, billowing, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
 }
-# frames drawn from one picture: the rest of the frame stays as in the first (the cylinder fills round by round)
-# the open revolver stays closer to its plan: its cylinder has to show the same chambers in every frame
-FINE = {"SVPR%s0" % f: (0.34, "a heavy home made break-open revolver swung open, dark scratched steel, the round end of its cylinder facing the viewer with six"
-                        " round chambers in a ring, wooden grip") for f in "FGHIJKLMNOPQ"}
-FACE = (71, 29, 10.5)       # the cylinder's end in frames H-N: centre, radius (SurvPistol.CYL_X / _Y): the plan's own, toned down
-SAME = {"SVPR%s0" % f: "SVPRH0" for f in "IJKLMN"}
-COPIES = {"SVPRA0": "SVPSA0"}
+FINE, SAME, COPIES = {}, {}, {}
 
 
 def where(kind, lump):
@@ -151,13 +141,6 @@ def finished(lump, o):
         if n:
             size = ndimage.sum(A, lab, np.arange(1, n + 1))
             A *= np.isin(lab, 1 + np.nonzero(size > size.max() * 0.02)[0])
-    if lump in SAME or lump in SAME.values():
-        yy, xx = np.mgrid[0:H, 0:W]
-        d = np.hypot(yy - FACE[1], xx - FACE[0])
-        face = (d < FACE[2]) & (a[..., 3] > 100)
-        g = a[..., :3] @ (0.3, 0.59, 0.11)
-        C[face] = np.clip(g[:, :, None] + (a[..., :3] - g[:, :, None]) * 0.8, 0, 255)[face] * 0.92
-        A[face] = 1
     if lump == "SVPSB0":
         old = a[..., :3]
         hot = (a[..., 3] > 100) & (old[..., 0] > 190) & (old[..., 0] - old[..., 2] > 60) & (np.arange(H)[:, None] < H * 0.42)
@@ -287,7 +270,7 @@ def ammo():
     """The engine's ammo pickups (cut-outs by tools/gen_props.py), bullet puff and blood. TEXTURES.txt gives their size."""
     from gen_textures import SPRITES, definitions
     K = 1 / 0.38
-    for lump, src in (("CLIPA0", "bullets"), ("SHELA0", "shells"), ("SVWPA0", None), ("SVNPA0", None), ("SVPGA0", None)):
+    for lump, src in (("CLIPA0", "bullets"), ("SHELA0", "shells"), ("SVWPA0", None), ("SVNPA0", None)):
         path = os.path.join(ROOT, "references", "props", "cut", src + ".png") if src else where("cut", lump)
         if not os.path.exists(path):
             continue

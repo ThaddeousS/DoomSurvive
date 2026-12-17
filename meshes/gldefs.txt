@@ -247,6 +247,17 @@ material texture "meshes/broken_glass/svgla.png"
 	texture aomap "meshes/broken_glass/svgla_ao.png"
 }
 
+material texture "meshes/broken_pistol/svbza.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/broken_pistol/svbza_n.png"
+	specular "meshes/broken_pistol/svbza_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/broken_pistol/svbza_r.png"
+	texture aomap "meshes/broken_pistol/svbza_ao.png"
+}
+
 material texture "meshes/bush/svbua.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3998,6 +4009,39 @@ material texture "meshes/pay_station/svpya.png"
 	texture aomap "meshes/pay_station/svpya_ao.png"
 }
 
+material texture "meshes/pay_station/svpyb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/pay_station/svpyb_n.png"
+	specular "meshes/pay_station/svpyb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/pay_station/svpyb_r.png"
+	texture aomap "meshes/pay_station/svpyb_ao.png"
+}
+
+material texture "meshes/pay_station/svpyc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/pay_station/svpyc_n.png"
+	specular "meshes/pay_station/svpyc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/pay_station/svpyc_r.png"
+	texture aomap "meshes/pay_station/svpyc_ao.png"
+}
+
+material texture "meshes/pay_station/svpyd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/pay_station/svpyd_n.png"
+	specular "meshes/pay_station/svpyd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/pay_station/svpyd_r.png"
+	texture aomap "meshes/pay_station/svpyd_ao.png"
+}
+
 material texture "meshes/plastic_bottle/svpoa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4613,6 +4657,72 @@ material texture "meshes/sink/svskb.png"
 	specularlevel 0.6
 	texture roughmap "meshes/sink/svskb_r.png"
 	texture aomap "meshes/sink/svskb_ao.png"
+}
+
+material texture "meshes/sink/svskc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svskc_n.png"
+	specular "meshes/sink/svskc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svskc_r.png"
+	texture aomap "meshes/sink/svskc_ao.png"
+}
+
+material texture "meshes/sink/svskd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svskd_n.png"
+	specular "meshes/sink/svskd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svskd_r.png"
+	texture aomap "meshes/sink/svskd_ao.png"
+}
+
+material texture "meshes/sink/svske.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svske_n.png"
+	specular "meshes/sink/svske_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svske_r.png"
+	texture aomap "meshes/sink/svske_ao.png"
+}
+
+material texture "meshes/sink/svskf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svskf_n.png"
+	specular "meshes/sink/svskf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svskf_r.png"
+	texture aomap "meshes/sink/svskf_ao.png"
+}
+
+material texture "meshes/sink/svskg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svskg_n.png"
+	specular "meshes/sink/svskg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svskg_r.png"
+	texture aomap "meshes/sink/svskg_ao.png"
+}
+
+material texture "meshes/sink/svskh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink/svskh_n.png"
+	specular "meshes/sink/svskh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink/svskh_r.png"
+	texture aomap "meshes/sink/svskh_ao.png"
 }
 
 material texture "meshes/stair_rail/svhra.png"

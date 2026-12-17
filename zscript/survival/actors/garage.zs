@@ -56,6 +56,13 @@ class SurvPayStation : SurvContainer
 {
 	Default
 	{
+		// Breakable: steel cabinet, screen, card reader and ticket printer; spills its contents
+		+SURVCONTAINER.BREAKABLE
+		Health 120;
+		SurvContainer.Drops "SurvScrapMetal 2-3, SurvElectronicScrap 1-2, SurvPlasticScrap 1, SurvBrokenGlass 1";
+		SurvContainer.DebrisColor "90 96 104";
+		SurvContainer.CrackFrames "A";
+		SurvContainer.CrackStart "B";
 		Tag "Pay Station";
 		Radius 12;
 		Height 60;

@@ -13,6 +13,7 @@ class SurvGrid ui
 	int rows;
 	int sel;
 	int topRow;
+	bool hasSelection;
 	bool fixedSlots;		// every cell is a slot (ref < 0 = empty); used by the hotbar
 	bool numbered;			// small 1..n labels in the corners
 	bool internalDrop;		// blocks can be dragged within this grid (rearranging)
@@ -171,6 +172,7 @@ class SurvGridMenu : GenericMenu
 	virtual String OtherCommand() { return ""; }	// key that switches to OtherMenu
 	virtual Name OtherMenu() { return 'None'; }
 	virtual bool StillValid() { return true; }
+	virtual bool IndependentSelection() { return false; }
 	virtual class<Inventory> PlayerBlockClass(int g, int index) { return null; }	// item of a player-grid block
 
 	// Right-click on a player's block: a stack gives up one item into a block of its
@@ -187,6 +189,7 @@ class SurvGridMenu : GenericMenu
 		}
 		focus = gi;
 		grids[gi].sel = index;
+		grids[gi].hasSelection = true;
 		if (grids[gi].count[index] > 1) EventHandler.SendNetworkEvent("surv_split:" .. cls.GetClassName());
 		else if (sp.LooseCount(cls) > 0) EventHandler.SendNetworkEvent("surv_merge:" .. cls.GetClassName());
 		else
@@ -296,12 +299,18 @@ class SurvGridMenu : GenericMenu
 			else MoveFocus(1, g.sel % g.cols);
 			break;
 		case MKEY_Enter:
-			if (g.Size() > 0) Activate(focus, g.sel);
+			if (g.Size() > 0)
+			{
+				if (IndependentSelection() && !g.hasSelection) MenuSound("menu/cursor");
+				else Activate(focus, g.sel);
+				g.hasSelection = true;
+			}
 			return true;
 		default:
 			return Super.MenuEvent(mkey, fromcontroller);
 		}
 		grids[focus].ClampSelection();
+		if (grids[focus].Size() > 0) grids[focus].hasSelection = true;
 		if (focus != oldFocus || grids[focus].sel != oldSel) MenuSound("menu/cursor");
 		return true;
 	}
@@ -388,10 +397,13 @@ class SurvGridMenu : GenericMenu
 			int g = GridAt(mouseX, mouseY);
 			int idx = g >= 0 ? SlotAt(g, mouseX, mouseY) : -1;
 			if (idx < 0) return true;
-			pressWasSelected = (g == focus && idx == grids[g].sel);
+			pressWasSelected = IndependentSelection()
+				? (g == focus && grids[g].hasSelection && idx == grids[g].sel)
+				: (g == focus && idx == grids[g].sel);
 			if (!pressWasSelected) MenuSound("menu/cursor");
 			focus = g;
 			grids[g].sel = idx;
+			grids[g].hasSelection = true;
 			pressed = true;
 			dragging = false;
 			dragGrid = g;
@@ -499,9 +511,14 @@ class SurvGridMenu : GenericMenu
 	// (green: an action, a recipe), the last two wrapped at detailW.
 	void DetailLines(double y, String head, String desc, String extra = "")
 	{
-		y = TextWrapped(SmallFont, Font.CR_GOLD, detailX, y, head, 1, detailW);
-		if (desc.Length()) y = TextWrapped(SmallFont, Font.CR_WHITE, detailX, y, desc, 1, detailW);
-		if (extra.Length()) TextWrapped(SmallFont, Font.CR_GREEN, detailX, y, extra, 1, detailW);
+		DetailLinesAt(detailX, detailW, y, head, desc, extra);
+	}
+
+	void DetailLinesAt(double x, double width, double y, String head, String desc, String extra = "")
+	{
+		y = TextWrapped(SmallFont, Font.CR_GOLD, x, y, head, 1, width);
+		if (desc.Length()) y = TextWrapped(SmallFont, Font.CR_WHITE, x, y, desc, 1, width);
+		if (extra.Length()) TextWrapped(SmallFont, Font.CR_GREEN, x, y, extra, 1, width);
 	}
 
 	// A breakable tool's durability: a thin bar, green -> yellow -> red as it wears.
@@ -541,6 +558,9 @@ class SurvGridMenu : GenericMenu
 				if (g.capacity > 0 && idx >= g.capacity && idx >= g.Size()) continue;	// past the inventory's size
 				double x = g.x + c * PITCH;
 				double y = g.y + r * PITCH;
+				bool selected = IndependentSelection()
+					? g.hasSelection && idx == g.sel
+					: gi == focus && idx == g.sel;
 				bool filled = g.Filled(idx);
 				Rect(x, y, SLOT, SLOT, filled ? Color(78, 72, 62) : Color(30, 28, 24));
 				Frame(x, y, SLOT, SLOT, Color(14, 12, 10));
@@ -549,7 +569,7 @@ class SurvGridMenu : GenericMenu
 				{
 					// a machine's ghosted part: the icon of what goes here, faint
 					if (g.fixedSlots && idx < g.Size() && g.icon[idx].IsValid()) Icon(g.icon[idx], x + 4, y + 4, SLOT - 8, 0.3);
-					if (g.fixedSlots && gi == focus && idx == g.sel) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
+					if (g.fixedSlots && selected) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
 					continue;
 				}
 				bool beingDragged = dragging && gi == dragGrid && idx == dragIndex;
@@ -557,7 +577,7 @@ class SurvGridMenu : GenericMenu
 				if (g.count[idx] > 1) Text(SmallFont, Font.CR_WHITE, x + SLOT - 2, y + SLOT - 9, String.Format("%d", g.count[idx]), 2);
 				if (g.wear[idx] >= 0) WearBar(x + 3, y + SLOT - 5, SLOT - 6, g.wear[idx]);
 				if (g.disabled[idx]) Rect(x, y, SLOT, SLOT, Color(220, 20, 20), 0.45);
-				if (gi == focus && idx == g.sel) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
+				if (selected) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
 			}
 		}
 		if (g.topRow > 0) Text(SmallFont, Font.CR_GRAY, g.x + gw + 10, g.y, "^");
@@ -616,10 +636,15 @@ class SurvGridMenu : GenericMenu
 	// Name, amount and description of an item block.
 	void DrawItemDetails(class<Inventory> cls, int amount, double y, String actionText)
 	{
+		DrawItemDetailsAt(detailX, detailW, y, cls, amount, actionText);
+	}
+
+	void DrawItemDetailsAt(double x, double width, double y, class<Inventory> cls, int amount, String actionText)
+	{
 		let def = GetDefaultByType(cls);
 		// a weapon is one per block: no count (several of a kind are blocks of their own)
 		String head = (def is "Weapon" || def is "SurvAttachment") ? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
-		DetailLines(y, head, SurvInvUtil.Describe(def), actionText);
+		DetailLinesAt(x, width, y, head, SurvInvUtil.Describe(def), actionText);
 	}
 }
 
@@ -1144,21 +1169,26 @@ class SurvMachineMenu : SurvGridMenu
 
 // ---------------------------------------------------------------------------
 // Crafting table screen (placement.zs SurvCraftingTable): the table's blocks and its
-// result slot on the left, your inventory on the right. Drag a block across to move
-// all of it, Enter / click twice to move one item. When the items on the table make
-// something, it shows in the result slot: Enter / click it twice / drag it to your
-// inventory to make it.
+// scrollable 4x2 recipe grid on the left, your inventory on the right. Drag a block
+// across to move all of it, Enter / click twice to move one item. Click a matching recipe
+// to craft it; a completed result stays in that recipe's cell until taken.
 // ---------------------------------------------------------------------------
 
 class SurvTableMenu : SurvGridMenu
 {
 	const TABLE_X = 30;
 	const TOP_Y = 48;
-	const TEXT_W = 190;			// the item details, under the result slot
-	const RESULT_GAP = 26;		// from the blocks down to the result slot
+	const RECIPE_GAP = 26;		// between the table blocks and recipe grid
+	const RECIPE_COLS = 4;
+	const RECIPE_ROWS = 2;
 	const PLAYER_COLS = 6;
+	const RECIPE_DETAIL_W = 176;
+	const RECIPE_DETAIL_SCALE = 0.9;
+	const RECIPE_DETAIL_LINE = 10;
 
 	Array<class<Inventory> > playerClass;
+	Array<int> recipeList;		// recipe indices shown in the grid
+	int resultRecipe;			// recipe cell holding the table's output; -1 = no visible match
 
 	// Closed (any way): recipes worked out here are announced now, like a pickup.
 	override void OnDestroy()
@@ -1167,38 +1197,45 @@ class SurvTableMenu : SurvGridMenu
 		Super.OnDestroy();
 	}
 
-	// Browsing: while the result slot is empty (nothing on the table, or no known recipe),
-	// the arrows beside the slot (or Left / Right with the slot selected) cycle through a
-	// "?" blank (browse 0, the default: no recipe, just experiment) and ghosts of the known
-	// recipes' items that this screen lists (Browses: here the table-only ones, "table" in
-	// recipes.txt; by hand all of them); browse k = browseList[k - 1].
-	// Pointing at a ghost shows its recipe, like a machine's ghosted part.
-	Array<int> browseList;		// recipe indices
-	int browse;			// 0 = "?", else 1 + position in browseList (from browseRecipe, each Rebuild)
-	int browseRecipe;		// the recipe browsed to or picked (index; -1 = "?"). When the items make it,
-					// it's the result, even if they'd make something bigger
-	int picked;			// picked on the Known Recipes screen: in browseList whatever it is (-1 = none)
-	int ghostRecipe;		// the recipe whose ghost is in the empty result slot (-1 = "?")
-	String pickedWith;		// the items here when it was picked: its ghost stays in place of what
-	bool pinned;			// they'd make, until they change
-	const ARROW_GAP = 18;		// arrow centre distance from the slot's side
-
-	// Several known recipes the items here make (e.g. 3 Fiber Scrap: Protein Bar or Cloth): the result slot shows
-	// the one using the most items (TotalInput) and the arrows / wheel / Left / Right step down to the cheaper ones.
-	Array<int> matchList;		// recipe indices, most items per craft first
-	int matchSel;			// the one shown; back to 0 whenever the items change
-	String matchKey;		// ItemsKey() matchSel belongs to
-	int pickWant;			// picked on the Known Recipes screen: shown if the items make it (-1 = none)
-	// The result slot: labelled "Recipes" while it shows a ghost (a recipe the items make, craftRecipe, made
-	// craftTimes times by a click; or the browser's), "Result" while it holds what was crafted (holdsResult:
-	// SurvCraftingTable.resultClass / resultAmount), until a click or drag takes it into the inventory.
+	// A crafted result occupies the cell for its output recipe until it is taken.
 	bool holdsResult;
-	int craftRecipe;
-	int craftTimes;
 
-	virtual bool Browses(SurvRecipe r) { return r.needsTable; }
+	virtual bool Browses(SurvRecipe r) { return Makes(r); }
+	override bool IndependentSelection() { return true; }
 	virtual int Blocks() { return SurvCraftingTable.BLOCKS; }
 	virtual String BlocksLabel() { return "On the table"; }
+
+	void RecipeText(int color, double x, double y, String text)
+	{
+		x -= SmallFont.StringWidth(text) * RECIPE_DETAIL_SCALE / 2.;
+		screen.DrawText(SmallFont, color, offX + x, offY + y,
+			text, DTA_VirtualWidthF, virtW, DTA_VirtualHeightF, virtH,
+			DTA_KeepRatio, true, DTA_ScaleX, RECIPE_DETAIL_SCALE, DTA_ScaleY, RECIPE_DETAIL_SCALE);
+	}
+
+	double RecipeTextWrapped(int color, double x, double y, String text)
+	{
+		let lines = SmallFont.BreakLines(text, int(RECIPE_DETAIL_W / RECIPE_DETAIL_SCALE));
+		int n = lines.Count();
+		for (int i = 0; i < n; i++)
+			RecipeText(color, x, y + i * RECIPE_DETAIL_LINE, lines.StringAt(i));
+		return y + max(n, 1) * RECIPE_DETAIL_LINE;
+	}
+
+	void RecipeDetails(double x, double y, String head, String desc, String extra = "")
+	{
+		y = RecipeTextWrapped(Font.CR_GOLD, x, y, head);
+		if (desc.Length()) y = RecipeTextWrapped(Font.CR_WHITE, x, y, desc);
+		if (extra.Length()) RecipeTextWrapped(Font.CR_GREEN, x, y, extra);
+	}
+
+	void RecipeItemDetails(double x, double y, class<Inventory> cls, int amount, String actionText)
+	{
+		let def = GetDefaultByType(cls);
+		String head = (def is "Weapon" || def is "SurvAttachment")
+			? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
+		RecipeDetails(x, y, head, SurvInvUtil.Describe(def), actionText);
+	}
 
 	virtual bool Makes(SurvRecipe r)	// can it be made here?
 	{
@@ -1206,114 +1243,63 @@ class SurvTableMenu : SurvGridMenu
 		return t ? t.CanMake(r) : !r.needsCook;
 	}
 
-	// Right-click on the result slot: the Known Recipes screen, over this one.
 	override void RightClicked(int gi, int index)
 	{
-		if (gi != 1) { Super.RightClicked(gi, index); return; }
-		pressed = dragging = false;
-		MenuSound("menu/choose");
-		Menu.SetMenu('SurvRecipeMenu');
+		if (gi != 1) Super.RightClicked(gi, index);
 	}
 
-	// The mouse wheel over the result slot (its arrows and the lines under it too) cycles
-	// through the recipes like the arrows.
+	void ScrollRecipes(int dir)
+	{
+		let g = grids[1];
+		int rows = (g.Size() + g.cols - 1) / g.cols;
+		int top = clamp(g.topRow + dir, 0, max(0, rows - g.rows));
+		if (top == g.topRow) return;
+		g.topRow = top;
+		int first = top * g.cols;
+		int end = min(g.Size(), (top + g.rows) * g.cols);
+		if (g.sel < first || g.sel >= end) g.sel = first;
+		focus = 1;
+		MenuSound("menu/cursor");
+	}
+
 	override bool OnUIEvent(UIEvent ev)
 	{
 		if (ev.Type == UIEvent.Type_WheelUp || ev.Type == UIEvent.Type_WheelDown)
 		{
-			let rg = grids[1];
-			// (a wheel event brings no position: the last one the mouse was at)
-			if (abs(mouseX - (rg.x + SLOT / 2.)) <= TEXT_W / 2 && mouseY >= rg.y - 17 && mouseY <= rg.y + SLOT + 36)
-			{
-				if (Browsing()) CycleBrowse(ev.Type == UIEvent.Type_WheelUp ? -1 : 1);
-				else if (!holdsResult) CycleMatch(ev.Type == UIEvent.Type_WheelUp ? -1 : 1);
-				return true;
-			}
+			if (grids.Size() > 1 && GridAt(mouseX, mouseY) == 1)
+				ScrollRecipes(ev.Type == UIEvent.Type_WheelUp ? -1 : 1);
+			return true;
 		}
 		return Super.OnUIEvent(ev);
 	}
 
-	// Where the item details go: under the result slot and its count / NEW RECIPE /
-	// "needs a Crafting Table" lines.
-	double DetailY()
+	override bool MouseEvent(int type, int mx, int my)
 	{
-		let rg = grids[1];
+		bool handled = Super.MouseEvent(type, mx, my);
+		if (type == MOUSE_Move && !dragging)
+		{
+			mouseX = mx / scale - offX;
+			mouseY = my / scale - offY;
+			if (GridAt(mouseX, mouseY) == 1)
+			{
+				int index = SlotAt(1, mouseX, mouseY);
+				if (index >= 0)
+				{
+					focus = 1;
+					grids[1].sel = index;
+					grids[1].hasSelection = true;
+				}
+			}
+		}
+		return handled;
+	}
+
+	int TimesFor(int recipe)
+	{
 		let data = SurvData.Get();
-		bool needsTable = data && Browsing() && ghostRecipe >= 0 && !Makes(data.recipes[ghostRecipe]);
-		return rg.y + SLOT + 8 + DETAIL_LINE * (needsTable ? 2 : 1) + 1;
-	}
-
-	// A recipe picked there: show it in the result slot.
-	void Pick(int recipe)
-	{
-		browseRecipe = picked = pickWant = recipe;
-		pinned = true;
-		pickedWith = ItemsKey();
-		focus = 1;
-		grids[1].sel = 0;
-		Rebuild();
-	}
-
-	String ItemsKey()
-	{
 		let t = Table();
-		String s;
-		for (int i = 0; t && i < t.contentClass.Size(); i++) s.AppendFormat("%s %d,", t.contentClass[i].GetClassName(), t.contentAmount[i]);
-		return s;
-	}
-
-	bool Browsing() { return !holdsResult && craftRecipe < 0; }
-	int BrowseCount() { return browseList.Size() + 1; }
-
-	// New recipes the player has scrolled off with the arrows: no NEW RECIPE on them any more.
-	Array<class<Inventory> > newSeen;
-
-	// NEW RECIPE under the result: learned on this table just now, not scrolled off yet.
-	bool ShowsNew(class<Inventory> output)
-	{
-		let pmo = SurvivorPlayer(players[consoleplayer].mo);
-		return pmo && pmo.LearnedJustNow(output) && newSeen.Find(output) == newSeen.Size();
-	}
-
-	void CycleBrowse(int dir)
-	{
-		if (BrowseCount() < 2) return;
-		let data = SurvData.Get();
-		if (ghostRecipe >= 0 && data)	// leaving a recipe: its NEW RECIPE goes
-		{
-			let leaving = data.recipes[ghostRecipe].output;
-			if (newSeen.Find(leaving) == newSeen.Size()) newSeen.Push(leaving);
-		}
-		browse = (browse + dir + BrowseCount()) % BrowseCount();
-		browseRecipe = browse > 0 ? browseList[browse - 1] : -1;
-		pinned = false;
-		MenuSound("menu/cursor");
-		Rebuild();
-	}
-
-	void CycleMatch(int dir)
-	{
-		int n = matchList.Size();
-		if (n < 2) return;
-		let data = SurvData.Get();
-		if (data)	// leaving a recipe: its NEW RECIPE goes
-		{
-			let leaving = data.recipes[matchList[matchSel]].output;
-			if (newSeen.Find(leaving) == newSeen.Size()) newSeen.Push(leaving);
-		}
-		matchSel = (matchSel + dir + n) % n;
-		MenuSound("menu/cursor");
-		Rebuild();
-	}
-
-	// The ghost is pointed at: the mouse over the result slot or its arrows, or the
-	// keyboard selection on it.
-	bool GhostPointed()
-	{
-		if (holdsResult || ghostRecipe < 0) return false;
-		let rg = grids[1];
-		if (mouseX >= rg.x - ARROW_GAP - 6 && mouseX <= rg.x + SLOT + ARROW_GAP + 6 && mouseY >= rg.y && mouseY <= rg.y + SLOT) return true;
-		return focus == 1;
+		if (!data || !t || recipe < 0 || recipe >= data.recipes.Size() || !Makes(data.recipes[recipe])) return 0;
+		return data.recipes[recipe].MatchTimes(t.contentClass, t.contentAmount);
 	}
 
 	virtual SurvCraftingTable Table()
@@ -1326,20 +1312,21 @@ class SurvTableMenu : SurvGridMenu
 	override class<Inventory> PlayerBlockClass(int gi, int index) { return gi == 2 ? playerClass[grids[2].ref[index]] : null; }
 	override String ToggleCommand() { return "+use"; }
 	override String Title() { return "CRAFTING TABLE"; }
-	override String EmptyText(int g) { return g == 2 ? "Your inventory is empty." : ""; }
+	override String EmptyText(int g)
+	{
+		return g == 1 ? "No known recipes." : g == 2 ? "Your inventory is empty." : "";
+	}
 
 
 	override void Setup()
 	{
-		browseRecipe = picked = ghostRecipe = pickWant = craftRecipe = -1;
 		let tg = AddGrid(TABLE_X, TOP_Y, 4, Blocks() / 4);
 		tg.fixedSlots = true;
-		let rg = AddGrid(TABLE_X + (4 * PITCH - GAP) / 2. - SLOT / 2., tg.y + tg.Height() + RESULT_GAP, 1, 1);
-		rg.fixedSlots = true;
+		let rg = AddGrid(TABLE_X, tg.y + tg.Height() + RECIPE_GAP, RECIPE_COLS, RECIPE_ROWS);
 		rg.label = "Recipes";
-		detailX = rg.x + SLOT / 2.;
-		detailW = TEXT_W;
 		AddPlayerGrid(VW - TABLE_X - (PLAYER_COLS * PITCH - GAP), TOP_Y, PLAYER_COLS, 4);
+		detailX = VW - TABLE_X - (PLAYER_COLS * PITCH - GAP) / 2.;
+		detailW = 220;
 		focus = 2;
 	}
 
@@ -1361,65 +1348,39 @@ class SurvTableMenu : SurvGridMenu
 			while (tg.Size() < t.BlockCount()) tg.Add(none, 0, -1);
 			tg.label = String.Format("%s  (%d / %d)", BlocksLabel(), t.BlocksUsed(), t.BlockCount());
 			let data = SurvData.Get();
-			browseList.Clear();
+			recipeList.Clear();
 			for (int i = 0; data && pmo && i < data.recipes.Size(); i++)
 			{
-				if ((Browses(data.recipes[i]) || i == picked) && pmo.KnowsRecipe(data.recipes[i])) browseList.Push(i);
+				if (Browses(data.recipes[i]) && pmo.KnowsRecipe(data.recipes[i])) recipeList.Push(i);
 			}
-			browse = browseList.Find(browseRecipe) + 1;
-			if (browse >= BrowseCount()) { browse = 0; browseRecipe = -1; }
 
-			// the result: of the known recipes the items make, the one using the most items,
-			// or a cheaper one the arrows stepped to (matchSel) or picked on Known Recipes
-			int r = -1, times = 0;
-			String key = ItemsKey();
-			if (pinned && pickedWith != key) pinned = false;
-			if (key != matchKey) { matchKey = key; matchSel = 0; }
-			matchList.Clear();
-			for (int i = 0; data && pmo && i < data.recipes.Size(); i++)
-			{
-				let rec = data.recipes[i];
-				if (!Makes(rec) || !pmo.KnowsRecipe(rec) || rec.MatchTimes(t.contentClass, t.contentAmount) <= 0) continue;
-				int pos = matchList.Size();
-				while (pos > 0 && data.recipes[matchList[pos - 1]].TotalInput() < rec.TotalInput()) pos--;
-				matchList.Insert(pos, i);
-			}
-			if (pickWant >= 0)
-			{
-				int at = matchList.Find(pickWant);
-				if (at < matchList.Size()) matchSel = at;
-				pickWant = -1;
-			}
-			if (matchList.Size())
-			{
-				matchSel = clamp(matchSel, 0, matchList.Size() - 1);
-				r = matchList[matchSel];
-				times = data.recipes[r].MatchTimes(t.contentClass, t.contentAmount);
-			}
-			ghostRecipe = craftRecipe = -1;
-			craftTimes = 0;
 			holdsResult = t.resultAmount > 0 && t.resultClass;
-			rg.label = holdsResult ? "Result" : "Recipes";
-			if (holdsResult) rg.Add(SurvInvUtil.IconFor(t.resultClass), t.resultAmount, 0);
-			else if (r >= 0)
+			resultRecipe = -1;
+			for (int i = 0; data && i < recipeList.Size(); i++)
 			{
-				// the ghost of what the items make: a click crafts it into the slot
-				craftRecipe = ghostRecipe = r;
-				craftTimes = times;
-				rg.Add(SurvInvUtil.IconFor(data.recipes[r].output), 0, -1);
+				if (holdsResult && data.recipes[recipeList[i]].output == t.resultClass)
+				{
+					resultRecipe = recipeList[i];
+					break;
+				}
 			}
-			else if (data && pmo)
+			for (int i = 0; data && i < recipeList.Size(); i++)
 			{
-				// a ghost (not filled: ref -1): the recipe browsed to, or what these items
-				// would make if this were the place for it (a table recipe, by hand)
-				ghostRecipe = browseRecipe;
-				if (ghostRecipe < 0) [ghostRecipe, times] = data.MatchRecipe(t.contentClass, t.contentAmount);
-				if (ghostRecipe >= 0 && !pmo.KnowsRecipe(data.recipes[ghostRecipe])) ghostRecipe = -1;
-				TextureID ic;
-				if (ghostRecipe >= 0) ic = SurvInvUtil.IconFor(data.recipes[ghostRecipe].output);
-				rg.Add(ic, 0, -1);
+				int recipe = recipeList[i];
+				bool isResult = recipe == resultRecipe;
+				bool disabled = !isResult && (holdsResult || !Makes(data.recipes[recipe]) || TimesFor(recipe) <= 0);
+				rg.Add(SurvInvUtil.IconFor(isResult ? t.resultClass : data.recipes[recipe].output),
+					isResult ? t.resultAmount : 0, recipe, disabled);
 			}
+			int totalRows = (rg.Size() + rg.cols - 1) / rg.cols;
+			rg.topRow = clamp(rg.topRow, 0, max(0, totalRows - rg.rows));
+			int visibleStart = rg.topRow * rg.cols;
+			int visibleEnd = min(rg.Size(), (rg.topRow + rg.rows) * rg.cols);
+			rg.label = rg.Size() > 0
+				? String.Format("Recipes  (%d-%d / %d)", visibleStart + 1, visibleEnd, rg.Size())
+				: "Recipes";
 		}
+		else { holdsResult = false; resultRecipe = -1; }
 		Array<Inventory> items;
 		SurvInvUtil.Collect(pmo, items);
 		for (int i = 0; i < items.Size(); i++)
@@ -1436,10 +1397,13 @@ class SurvTableMenu : SurvGridMenu
 	{
 		let g = grids[gi];
 		if (!g.Filled(index)) return;
-		if (gi == 1)	// the crafted result into the inventory
+		if (gi == 1)
 		{
-			EventHandler.SendNetworkEvent("surv_table_result");
-			MenuSound("menu/choose");
+			if (holdsResult && g.ref[index] == resultRecipe)
+			{
+				EventHandler.SendNetworkEvent("surv_table_result");
+				MenuSound("menu/choose");
+			}
 			return;
 		}
 		int n = all ? g.count[index] : 1;
@@ -1451,10 +1415,19 @@ class SurvTableMenu : SurvGridMenu
 
 	override void Activate(int gi, int index)
 	{
-		if (gi == 1 && !holdsResult)	// the ghost of a recipe the items make: craft it into the slot
+		if (gi == 1)
 		{
-			if (craftRecipe < 0) return;
-			EventHandler.SendNetworkEvent("surv_table_craft", craftRecipe + 1);
+			let g = grids[1];
+			if (!g.Filled(index)) return;
+			if (g.disabled[index]) { MenuSound("menu/invalid"); return; }
+			if (holdsResult)
+			{
+				if (g.ref[index] == resultRecipe) MoveBlock(gi, index, false);
+				else MenuSound("menu/invalid");
+				return;
+			}
+			if (TimesFor(g.ref[index]) <= 0) return;
+			EventHandler.SendNetworkEvent("surv_table_craft", g.ref[index] + 1);
 			MenuSound("menu/choose");
 			return;
 		}
@@ -1463,122 +1436,85 @@ class SurvTableMenu : SurvGridMenu
 
 	override bool OneClick(int g) { return g == 1; }
 
-	override bool MenuEvent(int mkey, bool fromcontroller)
-	{
-		if (focus == 1 && (mkey == MKEY_Left || mkey == MKEY_Right))
-		{
-			if (Browsing()) CycleBrowse(mkey == MKEY_Left ? -1 : 1);
-			else if (!holdsResult && matchList.Size() > 1) CycleMatch(mkey == MKEY_Left ? -1 : 1);
-			else return Super.MenuEvent(mkey, fromcontroller);
-			return true;
-		}
-		return Super.MenuEvent(mkey, fromcontroller);
-	}
-
-	override bool ClickExtras(double x, double y)
-	{
-		bool matches = !holdsResult && craftRecipe >= 0 && matchList.Size() > 1;
-		if (!matches && (!Browsing() || BrowseCount() < 2)) return false;
-		let rg = grids[1];
-		if (y < rg.y || y > rg.y + SLOT) return false;
-		int dir = 0;
-		if (abs(x - (rg.x - ARROW_GAP)) <= 7) dir = -1;
-		else if (abs(x - (rg.x + SLOT + ARROW_GAP)) <= 7) dir = 1;
-		if (dir == 0) return false;
-		focus = 1;
-		grids[1].sel = 0;
-		if (matches) CycleMatch(dir);
-		else CycleBrowse(dir);
-		return true;
-	}
+	override bool ClickExtras(double x, double y) { return false; }
 
 	override void Dropped(int fromGrid, int index, int toGrid, int toIndex)
 	{
-		if (fromGrid == 1 && toGrid != 2) return;			// the result only goes to your inventory
-		if (fromGrid != 1 && (toGrid == 1 || toGrid == fromGrid)) return;
+		if (fromGrid == 1)
+		{
+			if (toGrid == 2 && holdsResult && grids[1].ref[index] == resultRecipe)
+				MoveBlock(fromGrid, index, true);
+			return;
+		}
+		if (toGrid == 1 || toGrid == fromGrid) return;
 		MoveBlock(fromGrid, index, true);
 	}
 
 	override void DrawExtras()
 	{
-		let rg = grids[1];
-		if (holdsResult)	// crafted, waiting to be taken
-		{
-			Frame(rg.x - 3, rg.y - 3, SLOT + 6, SLOT + 6, Color(110, 200, 90), 1);
-			return;
-		}
 		let data = SurvData.Get();
-		double my = rg.y + SLOT / 2. - 4;
-		bool matching = craftRecipe >= 0;
-		// arrows: through the recipes these items make (cheaper ones), or the browser's
-		int n = matching ? matchList.Size() : BrowseCount();
-		if (!matching || n > 1)
+		let rg = grids[1];
+		let pmo = SurvivorPlayer(players[consoleplayer].mo);
+		let t = Table();
+		let pg = grids[2];
+		if (data)
 		{
-			int arrowCol = n > 1 ? Font.CR_GOLD : Font.CR_DARKGRAY;	// nothing to cycle to
-			Text(BigFont, arrowCol, rg.x - ARROW_GAP, my - 3, "<", 1);
-			Text(BigFont, arrowCol, rg.x + SLOT + ARROW_GAP, my - 3, ">", 1);
+			int first = rg.topRow * rg.cols;
+			int end = min(rg.Size(), (rg.topRow + rg.rows) * rg.cols);
+			for (int i = first; i < end; i++)
+			{
+				int recipe = rg.ref[i];
+				int row = i / rg.cols - rg.topRow;
+				int col = i % rg.cols;
+				double x = rg.x + col * PITCH;
+				double y = rg.y + row * PITCH;
+				if (recipe == resultRecipe) Frame(x - 3, y - 3, SLOT + 6, SLOT + 6, Color(110, 200, 90), 1);
+				else if (!holdsResult && TimesFor(recipe) > 0) Frame(x - 3, y - 3, SLOT + 6, SLOT + 6, Color(70, 120, 60), 1);
+				if (pmo && pmo.LearnedJustNow(data.recipes[recipe].output))
+					Text(SmallFont, Font.CR_GOLD, x + SLOT - 2, y + 2, "NEW", 2);
+			}
 		}
-		if (ghostRecipe < 0 || !data)
+
+		double recipeCenter = rg.x + rg.Width() / 2.;
+		double recipeY = rg.y + rg.Height() + 10;
+		if (rg.hasSelection && data && rg.Filled(rg.sel))
 		{
-			Text(BigFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., my - 3, "?", 1);
-			return;
+			int recipe = rg.ref[rg.sel];
+			let rec = data.recipes[recipe];
+			if (holdsResult && recipe == resultRecipe)
+				RecipeItemDetails(recipeCenter, recipeY, t.resultClass, t.resultAmount,
+					"Click or drag to take result");
+			else
+			{
+				String recipeText = "Ingredients: " .. rec.Describe();
+				String recipeDetails;
+				if (!Makes(rec)) recipeDetails = "\crNeeds a " .. rec.Station() .. ". " .. recipeText;
+				else if (holdsResult) recipeDetails = "\crTake the result first. " .. recipeText;
+				else if (TimesFor(recipe) > 0)
+					recipeDetails = String.Format("Click to craft %d. ", rec.outCount * TimesFor(recipe)) .. recipeText;
+				else recipeDetails = "\crMissing components. " .. recipeText;
+				RecipeDetails(recipeCenter, recipeY, rec.OutputName(),
+					SurvInvUtil.Describe(GetDefaultByType(rec.output)), recipeDetails);
+			}
 		}
-		let rec = data.recipes[ghostRecipe];
-		int makes = rec.outCount * max(1, craftTimes);
-		if (matching)
+
+		double playerCenter = pg.x + pg.Width() / 2.;
+		double playerY = pg.y + pg.Height() + 20;
+		if (pg.hasSelection && pg.Filled(pg.sel))
 		{
-			Frame(rg.x - 3, rg.y - 3, SLOT + 6, SLOT + 6, Color(70, 120, 60), 1);
-			if (makes > 1) Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT - 3, rg.y + SLOT - 11, String.Format("%d", makes), 2);
+			let cls = playerClass[pg.ref[pg.sel]];
+			DrawItemDetailsAt(playerCenter, detailW, playerY, cls,
+				players[consoleplayer].mo.CountInv(cls), "");
 		}
-		double ly = rg.y + SLOT + 8;
-		String line = "";
-		if (matching) { if (n > 1) line = String.Format("%d / %d", matchSel + 1, n); }
-		else if (browse > 0) line = String.Format("%d / %d", browse, browseList.Size());
-		if (ShowsNew(rec.output)) line = line .. (line.Length() ? "   " : "") .. "\cfNEW RECIPE";
-		Text(SmallFont, Font.CR_DARKGRAY, rg.x + SLOT / 2., ly, line, 1);
-		if (!matching && !Makes(rec)) Text(SmallFont, Font.CR_RED, rg.x + SLOT / 2., ly + DETAIL_LINE, "needs a " .. rec.Station(), 1);
-		if (!GhostPointed()) return;
-		let def = GetDefaultByType(rec.output);
-		String name = makes > 1 ? String.Format("%s  x%d", def.GetTag(), makes) : def.GetTag();
-		if (!matching)
-		{
-			DetailLines(DetailY(), name, SurvInvUtil.Describe(def), "Recipe: " .. rec.Describe(false));
-			return;
-		}
-		String uses;
-		for (int i = 0; i < rec.inItems.Size(); i++)
-			uses = uses .. (i > 0 ? ", " : "") .. rec.inCounts[i] * craftTimes .. " " .. GetDefaultByType(rec.inItems[i]).GetTag();
-		DetailLines(DetailY(), name, SurvInvUtil.Describe(def), "Uses: " .. uses);
 	}
 
-	override void DrawDetails(int gi, int index, double y)
-	{
-		let g = grids[gi];
-		let t = Table();
-		if (!t || GhostPointed()) return;		// the ghost's recipe is showing there
-		y = DetailY();
-		if (gi == 1)
-		{
-			if (holdsResult) DrawItemDetails(t.resultClass, t.resultAmount, y, "");
-		}
-		else if (gi == 0)
-		{
-			if (g.ref[index] >= t.contentClass.Size()) return;
-			let cls = t.contentClass[g.ref[index]];
-			DrawItemDetails(cls, t.contentAmount[g.ref[index]], y, "");
-		}
-		else
-		{
-			let cls = playerClass[g.ref[index]];
-			DrawItemDetails(cls, players[consoleplayer].mo.CountInv(cls), y, "");
-		}
-	}
+	override void DrawDetails(int gi, int index, double y) {}
 }
 
 // ---------------------------------------------------------------------------
-// Crafting by hand (C): the crafting table's screen with half its blocks, anywhere. It works
-// the same (the right items teach a recipe), but can't make or teach the table-only ones; its arrows
-// go through every known recipe. What's left on it goes back to the inventory on closing.
+// Crafting by hand (C): the crafting table's screen with half its blocks, anywhere. It lists
+// all known recipes, with table-only and cooking recipes marked unavailable. What's left on
+// it goes back to the inventory on closing.
 // ---------------------------------------------------------------------------
 
 class SurvCraftMenu : SurvTableMenu
@@ -1605,7 +1541,7 @@ class SurvCraftMenu : SurvTableMenu
 		if (!data || !pmo) return;
 		int unknown = 0;
 		for (int i = 0; i < data.recipes.Size(); i++) if (!pmo.KnowsRecipe(data.recipes[i])) unknown++;
-		if (unknown > 0) Text(SmallFont, Font.CR_DARKGRAY, VW / 2, VH - 24,
+		if (unknown > 0) Text(SmallFont, Font.CR_DARKGRAY, VW / 2, grids[1].y - 18,
 			String.Format("%d recipe%s still to discover", unknown, unknown == 1 ? "" : "s"), 1);
 	}
 }
@@ -1620,136 +1556,6 @@ class SurvCookingMenu : SurvTableMenu
 	override String Title() { return "COOKING TABLE"; }
 	override bool Browses(SurvRecipe r) { return r.needsCook; }
 	override String BlocksLabel() { return "On the stove"; }
-}
-
-// ---------------------------------------------------------------------------
-// Known Recipes: right-click on the result slot of the crafting table's or the C screen.
-// Every learned recipe's item, PAGE to a page; arrows at the sides (or Left / Right past the
-// edge) turn the pages when there are more. By hand the table-only ones are red and can't be
-// picked. One click (or Enter) picks one: back to the
-// screen it came from, with it in the result slot. Esc, Tab or E: back without picking.
-// ---------------------------------------------------------------------------
-
-class SurvRecipeMenu : SurvGridMenu
-{
-	const COLS = 5;
-	const PAGE = 20;
-	const TOP_Y = 48;
-	const ARROW_GAP = 24;		// arrow centre distance from the grid's side
-
-	Array<int> known;		// recipe indices
-	int page0;			// page shown
-
-	SurvTableMenu Opener() { return SurvTableMenu(mParentMenu); }
-
-	override bool StillValid() { return Opener() && Opener().StillValid(); }
-	override String ToggleCommand() { return "surv_crafting"; }
-	override String Title() { return "KNOWN RECIPES"; }
-	override void RightClicked(int gi, int index) {}
-
-	int Pages() { return max(1, (known.Size() + PAGE - 1) / PAGE); }
-
-	override void Setup()
-	{
-		let g = AddGrid(VW / 2 - (COLS * PITCH - GAP) / 2., TOP_Y, COLS, PAGE / COLS);
-		g.fixedSlots = true;
-	}
-
-	override void Rebuild()
-	{
-		let g = grids[0];
-		g.Clear();
-		known.Clear();
-		let data = SurvData.Get();
-		let pmo = SurvivorPlayer(players[consoleplayer].mo);
-		if (!data || !pmo) return;
-		for (int i = 0; i < data.recipes.Size(); i++) if (pmo.KnowsRecipe(data.recipes[i])) known.Push(i);
-		page0 = clamp(page0, 0, Pages() - 1);
-		TextureID none;
-		for (int i = page0 * PAGE; i < (page0 + 1) * PAGE; i++)
-		{
-			if (i >= known.Size()) { g.Add(none, 0, -1); continue; }
-			let rec = data.recipes[known[i]];
-			g.Add(SurvInvUtil.IconFor(rec.output), rec.outCount, known[i], Opener() && !Opener().Makes(rec));
-		}
-	}
-
-	bool TurnPage(int dir)
-	{
-		if (page0 + dir < 0 || page0 + dir >= Pages()) return false;
-		page0 += dir;
-		MenuSound("menu/cursor");
-		Rebuild();
-		return true;
-	}
-
-	override bool MenuEvent(int mkey, bool fromcontroller)
-	{
-		let g = grids[0];
-		if (mkey == MKEY_PageUp || mkey == MKEY_PageDown)
-		{
-			TurnPage(mkey == MKEY_PageUp ? -1 : 1);
-			return true;
-		}
-		if (mkey == MKEY_Left && g.sel % COLS == 0)
-		{
-			if (TurnPage(-1)) g.sel += COLS - 1;
-			return true;
-		}
-		if (mkey == MKEY_Right && g.sel % COLS == COLS - 1)
-		{
-			if (TurnPage(1)) g.sel -= COLS - 1;
-			return true;
-		}
-		return Super.MenuEvent(mkey, fromcontroller);
-	}
-
-	// Pointing at a recipe selects it (its details show), one click picks it.
-	override bool MouseEvent(int type, int mx, int my)
-	{
-		mouseX = mx / scale - offX;
-		mouseY = my / scale - offY;
-		let g = grids[0];
-		int idx = GridAt(mouseX, mouseY) == 0 ? SlotAt(0, mouseX, mouseY) : -1;
-		if (g.Filled(idx)) g.sel = idx;
-		if (type != MOUSE_Click) return true;
-		if (g.Filled(idx)) Activate(0, idx);
-		else if (mouseY >= g.y && mouseY <= g.y + g.Height())
-		{
-			if (abs(mouseX - (g.x - ARROW_GAP)) <= 10) TurnPage(-1);
-			else if (abs(mouseX - (g.x + g.Width() + ARROW_GAP)) <= 10) TurnPage(1);
-		}
-		return true;
-	}
-
-	override void Activate(int gi, int index)
-	{
-		let g = grids[0];
-		if (!g.Filled(index) || !Opener()) return;
-		if (g.disabled[index]) { MenuSound("menu/invalid"); return; }
-		MenuSound("menu/choose");
-		Opener().Pick(g.ref[index]);
-		Close();
-	}
-
-	override void DrawExtras()
-	{
-		if (Pages() < 2) return;
-		let g = grids[0];
-		double y = g.y + g.Height() / 2. - BigFont.GetHeight() / 2.;
-		if (page0 > 0) Text(BigFont, Font.CR_GOLD, g.x - ARROW_GAP, y, "<", 1);
-		if (page0 < Pages() - 1) Text(BigFont, Font.CR_GOLD, g.x + g.Width() + ARROW_GAP, y, ">", 1);
-		Text(SmallFont, Font.CR_DARKGRAY, VW / 2, g.y + g.Height() + 9, String.Format("%d / %d", page0 + 1, Pages()), 1);
-	}
-
-	override void DrawDetails(int gi, int index, double y)
-	{
-		let data = SurvData.Get();
-		if (!data) return;
-		let rec = data.recipes[grids[0].ref[index]];
-		DetailLines(y + 10, rec.OutputName(), SurvInvUtil.Describe(GetDefaultByType(rec.output)),
-			(grids[0].disabled[index] ? "\cg" : "") .. "Recipe: " .. rec.Describe());
-	}
 }
 
 // ---------------------------------------------------------------------------

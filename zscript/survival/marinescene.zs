@@ -4,9 +4,11 @@
 // (SurvWaves.SpawnWave hands it over: WaveCame). At least WAVE_DELAY tics later,
 // once its portals have closed (zombies take their time climbing out), the world freezes (level.setFrozen), the camera flies from the player's
 // eyes to the seated marine, he raises his pistol, fires SHOTS times at the creatures behind the
-// camera (a yellow flash each), every creature of that wave falls dead and the camera flies back.
+// camera (a yellow flash each), every creature of that wave falls dead, the pistol bursts in his
+// hand (BREAK_AT: SurvSeatedMarine.BreakGun) and he lowers the empty hand, and the camera flies back.
 // Then the screen fades to black, and in the dark (Morning) the clock goes on to MORNING_HOUR, the
-// night's creatures are gone and the player stands in front of the marine; it fades in again
+// night's creatures are gone, the pistol's wreck lies beside him (SurvBrokenPistol: using it teaches
+// the pistol's recipe) and the player stands in front of the marine; it fades in again
 // and their conversation opens (the talk screen). Coming in by day the first time, it never plays. Dev runs that start on LOBBY
 // don't come from CANYON: surv_forcemarine 1 plays it there too.
 //
@@ -25,11 +27,12 @@ class SurvMarineScene : EventHandler
 	const FIRST_SHOT = 80;
 	const SHOT_GAP = 13;
 	const SHOTS = 5;
-	const ZOOM_BACK = 165;			// the flight back starts
-	const BACK_AT = 215;			// back at the player: the screen starts to fade
-	const BLACK_AT = 255;			// all black: Morning()
-	const LIGHT_AT = 290;			// starts to fade in again (the lamps have changed over by then)
-	const END_AT = 345;
+	const BREAK_AT = 140;			// the pistol bursts, a little after the last shot (FIRST_SHOT + 4 * SHOT_GAP)
+	const ZOOM_BACK = 185;			// the flight back starts (he has lowered the empty hand)
+	const BACK_AT = 235;			// back at the player: the screen starts to fade
+	const BLACK_AT = 275;			// all black: Morning()
+	const LIGHT_AT = 310;			// starts to fade in again (the lamps have changed over by then)
+	const END_AT = 365;
 	const MORNING_HOUR = 8.0;
 	const LOOK_DOWN = 12.0;			// looking a little down at him
 	const STAND_DIST = 64.0;		// where the player then stands, in front of the marine: in reach to talk
@@ -189,6 +192,7 @@ class SurvMarineScene : EventHandler
 		if (tic == BLACK_AT) Morning();
 
 		if (tic == RAISE_AT) marine.RaiseGun();
+		if (tic == BREAK_AT) marine.BreakGun();
 		int shot = tic - FIRST_SHOT;
 		if (shot >= 0 && shot % SHOT_GAP == 0 && shot / SHOT_GAP < SHOTS)
 		{
@@ -247,6 +251,12 @@ class SurvMarineScene : EventHandler
 			gone[i].Destroy();
 		}
 		SurvClock.GetOrCreate().SkipToHour(MORNING_HOUR);
+		if (marine.gunBroken)			// his pistol's wreck, by his hand
+		{
+			Vector2 at = marine.GunSpot();
+			let gun = Actor.Spawn("SurvBrokenPistol", (at, level.PointInSector(at).floorplane.ZatPoint(at)));
+			if (gun) gun.angle = marine.angle + 200;
+		}
 		let w = SurvWaves(EventHandler.Find("SurvWaves"));
 		if (w) w.wasNight = false;		// nobody left to send home
 

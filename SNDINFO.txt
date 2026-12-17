@@ -2,12 +2,12 @@
 // references/sfx/; references/sfx/all/PICKS.txt = which take, prompt and seed for each of the older sounds).
 // Code plays the logical names (A_StartSound("surv/pistol")).
 
-surv/pistol         svpist      // SurvPistol shot
+surv/pistol         svpist      // SurvPistol shot: gen_sfx takes pistolc_10 (the deep boom) + pistolb_1 x 0.45 (the crack), layered at the shot (references/sfx/pistol_mix.wav), --length 0.7
 surv/marinedeath    dspldeth    // the seated marine's last breath (Freedoom's)
 surv/pistoldry      svpdry      // SurvPistol fired with no ammo
-surv/cylopen        svcylop     // SurvPistol reload: cylinder swings out
-surv/roundin        svround     // SurvPistol reload: one round thumbed in
-surv/cylclose       svcylcl     // SurvPistol reload: cylinder snapped shut
+surv/magout         svmagout    // SurvPistol reload: magazine released, drops out (gen_sfx take references/sfx/magout_2)
+surv/magin          svmagin     // SurvPistol reload: a full magazine slapped in (magin_1)
+surv/rack           svrack      // SurvPistol reload: the slide pulled back and let go (rack_4)
 surv/swing          svwswg      // wrench swing
 surv/wrenchhit      svwhit      // wrench hits a creature
 surv/wrenchmetal    svwmtl      // wrench hits a wall / floor; breaking down a wall pipe

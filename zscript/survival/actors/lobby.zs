@@ -692,6 +692,13 @@ class SurvSink : SurvDeadFixture
 {
 	Default
 	{
+		// Breakable: porcelain basin (shards like glass), chrome tap and handles, the pipes under it
+		+SURVPROP.BREAKABLE
+		Health 90;
+		SurvProp.Drops "SurvScrapMetal 1-2, SurvBrokenGlass 1-2, SurvPlasticScrap 1";
+		SurvProp.DebrisColor "226 224 216";
+		SurvProp.CrackFrames "AB";
+		SurvProp.CrackStart "C";
 		Tag "Sink";
 		Radius 10;
 		Height 32;

@@ -3,15 +3,20 @@
 //   [known] <output class> [count] = <input class> [count], <input class> [count] ... [table | cook]
 //
 // Counts default to 1. Any Inventory class works as input or output (including Doom ammo
-// such as Clip and Shell). Order here = order in the crafting screens' browser.
+// such as Clip and Shell). Order here = order in the crafting screens' recipe grid.
 //
-// A crafting table (SurvCraftingTable) makes any recipe: the player puts items on it and
-// whatever recipe they match (exactly the recipe's item types, each amount at least the
-// recipe's) shows in its result slot; crafting makes as many as fit and leaves the rest
-// on the table. If two recipes use the same item types, the one using more items per
-// craft wins. Matching a recipe the player doesn't know
-// teaches it. Crafting by hand (the C screen) works the same way anywhere, except for
-// "table" recipes: those are only made on a crafting table (the C screen still lists them).
+// A crafting table (SurvCraftingTable) makes any non-"cook" recipe. Its 4x2 visible,
+// scrollable recipe grid lists known recipes for that station; recipes whose input item
+// types and amounts match are highlighted, while recipes missing ingredients are disabled
+// in red. The required ingredients remain listed in the recipe details. Select one to
+// craft as many times as the items allow, leaving any unused items on the table. The output
+// stays in that recipe's cell until taken. If multiple recipes match the same items,
+// select the one you want. Recipe details and the selected inventory item's details are
+// shown in separate panels below their respective grids.
+// Matching a recipe the player doesn't know teaches it. Crafting by hand (the C screen)
+// works the same way anywhere, except for "table" and "cook" recipes: table recipes are
+// only made on a crafting table, cooking recipes only on a cooking table (the C screen
+// lists these station-specific recipes as unavailable).
 //
 // "cook" recipes are only made on a cooking table (SurvCookingTable), and that table makes only them.
 //
@@ -44,3 +49,4 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvMetalCogs        = SurvScrapMetal 4 table
        SurvGlassBottle      = SurvBrokenGlass 3 table
        SurvPlasticBottle    = SurvPlasticScrap 3 table
+       SurvPistol           = SurvMetalTubing 2, SurvMetalCogs 1, SurvWoodPlank 1, SurvScrapMetal 2 table

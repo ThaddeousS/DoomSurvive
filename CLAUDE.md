@@ -116,7 +116,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crate, locker, desk, computer, trash can, military supply box, janitor cart,
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
                         LOBBY lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
-                        chairs, coffee table, potted plant; LOBBY kitchen counter segments, cupboards, microwave, table and chairs.
+                        chairs, coffee table, potted plant; LOBBY kitchen counter segments, cupboards, microwave, table and chairs; the restroom
+                        sinks (SurvSink: scrap metal, broken glass, plastic); BASEMENT01's pay stations (spill their contents).
   actors/containers.zs  SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
@@ -164,7 +165,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car), 2
                         for now ends the game: ExitLevel -> the map's Next = EndTitle (cluster 1's ExitText, then the title)).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
-                        SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked),
+                        SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
                         only prints a message (elevator doors / buttons, dry sinks); its prompt shows on look.
                         SurvSwingDoor 20073 (restroom push door: thing mid-doorway, angle = push side, arg0 =
@@ -224,7 +225,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         picked for no emblem; props_scans scan(clean=True): debadge wipes the nose's and tail's centre line (badges, plates,
                         lettering TRELLIS invents on the unseen rear) from beside it, smooth_paint evens the paint; build_basement01 puts
                         each nose CAR_*_NOSE in its bay),
-                        SurvPayStation 20132 (SVPY, searchable, loot "pay_station"), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
+                        SurvPayStation 20132 (SVPY, searchable, loot "pay_station"; breakable, cracks B-D), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
                         the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^, 8 POWER; lettering on both faces,
                         the back's arrows swapped so they point the same way in the world; props_exact.hanging_sign), SurvRailing 20134 (SVRL,
                         64 units of yellow pipe railing, drawing only: the map's blocking line is the collision), SurvBollard 20135 (SVBL),
@@ -309,22 +310,34 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
                         git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
                         SurvPistol (ednum 20095, slot 2; its own DoomWeapon, not a replacement of the engine's
-                        Pistol; found loaded): a revolver built from scrap, held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96;
-                        the engine scales toward the screen bottom). Fires from a 6-round cylinder, ammo 1 =
-                        SurvPistolChamber (Ammo, no icon: never in the grids, takes no block). Reload (+reload, R;
-                        A_WeaponReady(WRF_ALLOWRELOAD)): the gun breaks open on its hinge (SVPR A-H), spent casings
-                        (empty chambers) fly out as overlays (SVPB, moved in DoEffect), the second hand (overlay SVPH: a floating glove, the gun hand's size, forearm cut off square at
-                        the gun hand's length by import_pistol.py ARM_EXT / ARM_CUT)
-                        thumbs one round per chamber in from ammo 2 = Clip (Bullets) until full or out (A_ReloadTick
-                        timeline; SVPR H+k = k rounds showing), then it snaps shut (SVPR O-V). All reload frames share
-                        hand_ready's 128x128 canvas; chamber centres / the hand's round tip are canvas pixels printed by
-                        import_pistol.py (CHAMBER_X / _Y, TIP_X / _Y in SurvPistol).
+                        Pistol; found loaded): the seated marine's broken semi-automatic put back together by hand (wooden grip
+                        panels, a wooden block under the barrel, wire), held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96; the engine
+                        scales toward the screen bottom). Fires from a MAG_SIZE 6-round magazine, ammo 1 = SurvPistolChamber (Ammo,
+                        no icon: never in the grids, takes no block). Reload (+reload, R; A_WeaponReady(WRF_ALLOWRELOAD)): turned on
+                        its side (SVPR B-E, F), the magazine drops out of the grip (A_DropMag: overlay MAG_LAYER SVPM A, tumbling B,
+                        moved in DoEffect), the other hand (overlay HAND_LAYER 2, in front of the pistol: SVPH A, a fist wrapped
+                        round a magazine; the magazine itself SVPH C on HELD_LAYER -2, behind the pistol, moved with it) pushes a
+                        full one up the grip's axis (SVPR G empty -> F, refilled from ammo 2 = Clip (Bullets)), then (SVPH B, empty,
+                        placed by PINCH_*) pulls the slide back (SVPR H) and lets go, and it turns back up (SVPR E-B); A_ReloadTick's
+                        timeline (DROP_WAIT, HAND_IN, PUSH, TO_SLIDE, PULL, HOLD, HAND_OUT); sounds surv/magout, surv/magin,
+                        surv/rack. The magazines (dropped and held) are negative layers, drawn behind the pistol, so they go into /
+                        come out of the grip. Every sprite of it is on one 128x128 canvas with the same offsets: MAG_*, GRASP_*
+                        (the magazine's base in the fist), PINCH_*, RACK_*, PULL_* are canvas pixels, printed by tools/make_pistol.py.
                         AMMO_OPTIONAL: empty it stays in hand and the trigger dry-clicks (DryFire). The HUD shows
-                        loaded "/6", the Bullets above it and "R: RELOAD" when empty with bullets left
-                        Sprites SVPS A (ready) / B (firing, flash drawn in;
-                        the Flash layer only lights the room: A_MuzzleLight, a short dynamic light, not A_Light1) and SVPG (pickup + icon), cut by
-                        tools/import_pistol.py from PixelLab art in references/pistol/ and references/pistol/reload/
-                        (git-ignored, local only)
+                        loaded "/6", the Bullets above it and "R: RELOAD" when empty with bullets left.
+                        Sprites (SVPS A ready / B firing, an X-shaped flash centred on the muzzle (cross(): FLASH_* arms coloured from the old flame's colours, MUZZLE), behind the gun: the pistol and hand hide its middle; the Flash layer only lights the room: A_MuzzleLight,
+                        a short dynamic light, not A_Light1; SVPR, SVPH, SVPM; SVPG pickup + icon) by tools/make_pistol.py: the
+                        repaired pistol's mesh (gen_props.py repaired_pistol, drawn over broken_pistol's outlines) rendered into
+                        the revolver's old hands (references/sprites/revolver/, git-ignored: the glove and forearm kept pixel for
+                        pixel, hand_mask: olive / skin seeds, dark pixels to whichever of hand or revolver is nearer, then only what
+                        lies within CORE_REACH of the glove's solid body, so cuff, pads and fingers stay and the revolver's
+                        olive-tinted steel goes), posed to cover where the revolver was (POSES, found by --fit: silhouettes matched
+                        outside the hand), except the ready frame, turned about the grip to point ahead (AHEAD: seen from behind,
+                        the slide over the fist), and the shot = it kicked (KICK) and moved with the old shot's glove; the side frames
+                        F-H turn E's pose SIDE_TURN further; the magazine is boxes (magazine(), leaning MAG_LEAN with the grip, its
+                        base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload fist
+                        (fist()) is SVPRE0's gun hand mirrored into a left hand and turned to the magazine's axis, the magazine
+                        through its curled fingers (FIST_SHIFT, FIST_DOWN). redraw_sprites.py no longer draws the pistol
   actors/zombies.zs     Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
                         Scale 0.38; Claw(low, high) = the hit, Lunge(speed)) and its three versions, one man in different rags, each with its
                         own gait, idle and attack: SurvZombieShambler (torn undershirt, slow lurch, one-arm overhand claw 6-12;
@@ -389,7 +402,12 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvNPC.Hint = a line it says by itself when a player comes within .HintRange (320, distance only), again HINT_DELAY
                         (175 tics = 5 s) after each time it has faded while they stay there, until first talked to
                         SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against LOBBY's front desk. Until first talked to he
-                        raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs).
+                        raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs),
+                        where it bursts in his hand after the last shot (BreakGun: Burst state SVMY F-J, a SurvGunBurst (SVMZ sparks, orange light),
+                        surv/toolbreak); from then on gunBroken (saved): no pistol, no raising (SVMY K, dead DyingBare -> L). GunSpot() = where its wreck lies.
+                        SurvBrokenPistol 20150 (a SurvDeadFixture, not solid; model SVBZ: gen_props broken_pistol draws it whole, props_scans broken_pistol() cuts it into frame / rear slide / front slide,
+                        laid flat and apart: PISTOL_SLIDE / _BREAK / _LAY): "Examine Broken Pistol",
+                        use = learns the SurvPistol recipe ("Learned recipe: Pistol" at once), later only a message.
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
   actors/exit.zs        SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
@@ -473,9 +491,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
                         he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
                         SVMQ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
-                        fall while frozen), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
-                        (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
-                        him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
+                        fall while frozen), at BREAK_AT the pistol bursts in his hand (BreakGun) and he lowers the empty hand, the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
+                        (8 AM), the night's creatures / bodies and missiles are removed, a SurvBrokenPistol is put by his gun hand (GunSpot), the player is put STAND_DIST in front of the marine facing
+                        him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10.5 s (the tic consts).
                         Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst stand still, and from
                         the scene proper on (SurvMarineScene.Stopped(), not while holding) the clock and the waves too (the skipped night costs none). Never by day or on a later visit. Started on LOBBY directly (dev): only
                         with +surv_forcemarine 1
@@ -529,8 +547,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         identifiers ignore case) and a clearscope getter, and the code using it
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
                         SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: crafting by hand, a SurvTableMenu
-                        with half the blocks), SurvRecipeMenu (Known Recipes), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; empty result slot = recipe browser), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game; the weapon is out of view meanwhile: SurvivorPlayer.HideWeapon, back on the first tic after it). All the others are non-pausing. Every one closes back to
+                        with half the blocks), SurvLootMenu (opens on searching a container: container grid +
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; 4x2 visible scrollable recipe grid), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game; the weapon is out of view meanwhile: SurvivorPlayer.HideWeapon, back on the first tic after it). All the others are non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
@@ -585,7 +603,7 @@ sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 take
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -674,7 +692,7 @@ maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking gara
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        import_pistol.py, import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_spider.py, make_hound.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_spider.py, make_hound.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), clean_textures.py / clean_sounds.py /
@@ -790,62 +808,52 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
   Scrap (by hand); Glass Bottle (SurvGlassBottle 20142, SVGB) 3 Broken Glass and Plastic Bottle (SurvPlasticBottle 20143, SVPO)
   3 Plastic Scrap (both `table`; gen_props.py glass_bottle / plastic_bottle, props_scans tint), empty bottles filled at a bloater's acid puddle
-  for Chemicals (bloater.zs). From the user's list references/recipies.txt (name : recipe : type : description).
+  for Chemicals (bloater.zs). Pistol (SurvPistol) 2 Metal Tubing + 1 Metal Cogs + 1 Wood Plank + 2 Metal Scrap (`table`; also learned
+  from the seated marine's SurvBrokenPistol). From the user's list references/recipies.txt (name : recipe : type : description).
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
-  container; they stay on it). Use = `SurvTableMenu` (menus.zs): the table's 4x2 grid with the result slot
-  under it on the left, the player's grid (6 wide) on the right. Drag = the whole block, Enter / click
+  container; they stay on it). Use = `SurvTableMenu` (menus.zs): the table's 4x2 grid with a 4x2
+  scrollable recipe grid below it on the left, the player's grid (6 wide) on the right. The recipe grid
+  lists known recipes available at that station; use the mouse wheel or keyboard selection to scroll.
+  Drag a table item block = the whole block, Enter / click
   twice = one item. Netevents `surv_table_put:<class>` (arg amount), `surv_table_take` (entry, amount),
   `surv_table_craft`.
-- `SurvData.MatchRecipe` / `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are
-  exactly its item types (no other type), each amount at least the recipe's; k = the smallest
-  amount / count, so k crafts at once. When several recipes match (Clip and Shell share item types), the
-  one with the most inputs per craft (`TotalInput`) wins. The result slot, labelled "Recipes", shows a known match as a
-  ghost (faint icon, `SurvTableMenu.craftRecipe` / `craftTimes`); one click on it (or Enter; `OneClick`) crafts
-  (`surv_table_craft` -> `CraftFor`): k x each input used, the rest left on the table, the output held on the table
-  (`SurvCraftingTable.resultClass` / `resultAmount`, `holdsResult`) and the slot labelled "Result". A click or a drag into the
-  inventory takes it (`surv_table_result` -> `TakeResult`, as much as fits); then the ghost of whatever the items left make
-  comes back. Closing either screen (`surv_table_closed` -> `ReturnToPlayer`) puts the result (first) and everything on the
-  table / crafting spots back into the inventory as far as it fits; the rest stays there for next time ("the rest stays on the
-  crafting table" / "in your crafting spots (C)", `LeftText`). A result not taken spills when the table breaks. Every match the player doesn't know is
-  learned at once (`Discover`: all of them, so 3 Fiber Scrap teaches the Protein Bar and Cloth): the result slot
-  shows NEW RECIPE in gold under it (`SurvivorPlayer.LearnedJustNow`; also under that recipe's browse ghost,
-  until the arrows move off it: `SurvTableMenu.newSeen` / `ShowsNew`) and "Learned recipe: X" shows as a pickup message
-  when the table's screen closes (SurvTableMenu.OnDestroy -> netevent surv_table_closed -> AnnounceLearned). The table's
-  own kit recipe (LearnOwnKit) is announced the same way.
+- `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are exactly its item types (no other
+  type), each amount at least the recipe's; k = the smallest amount / count, so k crafts at once. Multiple
+  matching recipes each remain selectable in the grid (e.g. Clip or Shell from the same ingredients). Click
+  a matching recipe (or press Enter with it selected) to craft k times (`surv_table_craft` -> `CraftFor`):
+  k x each input is used and leftovers stay on the table. The output is held on the table
+  (`SurvCraftingTable.resultClass` / `resultAmount`) and appears in its recipe cell; click or drag it to the
+  inventory (`surv_table_result` -> `TakeResult`) to collect as much as fits. Other recipes are unavailable
+  until the held result is taken. Closing either screen (`surv_table_closed` -> `ReturnToPlayer`) puts the
+  result (first) and everything on the table / crafting spots back into the inventory as far as it fits; the
+  rest stays there for next time ("the rest stays on the crafting table" / "in your crafting spots (C)",
+  `LeftText`). A result not taken spills when the table breaks. Every match the player doesn't know is learned
+  at once (`Discover`: all of them, so 3 Fiber Scrap teaches the Protein Bar and Cloth); "NEW" appears on
+  newly learned recipes, and "Learned recipe: X" is announced when the screen closes. The table's own kit
+  recipe (`LearnOwnKit`) is announced the same way.
 - **Crafting by hand (C)**: `SurvCraftMenu` is a `SurvTableMenu` with 4 blocks (half of `BLOCKS`), anywhere. Its store is
   `SurvHandCraft` (placement.zs), an unseen `SurvCraftingTable` the player owns (`SurvivorPlayer.handCraft`), made
   `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it. Leaving a map,
   `ReturnAll` gives everything back (no room = dropped at the player's feet: the store stays in that map). It discovers
-  recipes like a table, except the table-only ones. Its browser lists every known recipe (`Browses`), the table's only the table-only ones.
+  recipes like a table, except the table-only ones. Its grid lists every known recipe; unavailable table-only and
+  cooking recipes are shown disabled.
 - **Cooking table** (placement.zs `SurvCookingTable` 20129, a SurvCraftingTable; kit `SurvCookingTableKit` 20128, recipe 1 Metal
   Tubing + 1 Wood Plank + 2 Chemicals + 2 Metal Scrap `table`; model SVKT / ghost SVKG / kit SVKI, make_props.py cooking_table): the same screen
   (`SurvCookingMenu`, "COOKING TABLE", "On the stove", sound surv/cook = svcook, gen_sfx take references/sfx/cook_2) for the
   recipes marked `cook` (`SurvRecipe.needsCook`, `Station()`), which are made only there; it makes nothing else (`CanMake`: the
-  crafting table and C refuse `cook`, their ghosts say "needs a Cooking Table"). Cook recipes now: Cooked Meat = 1 Raw Meat, Clean
+  crafting table and C refuse `cook`). Its grid lists known cooking recipes only. Cook recipes now: Cooked Meat = 1 Raw Meat, Clean
   Water = 1 Dirty Water (known: shares Clean Water's key), Meat Stew (`SurvMeatStew` 20130, SVSW: +70 food, +20 water, +25 health) =
   2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens; LearnOwnKit matches the exact class.
 - recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
-  learned; if the player knows it, its items show its ghost with "needs a Crafting Table".
-- **Known Recipes**: right-click on the result slot (both screens) opens `SurvRecipeMenu` over it: every known recipe, 20 a
-  page (`PAGE`), arrows at the sides when there are more; opened from the C screen, the table-only ones are red and
-  can't be picked; one click picks one (`SurvTableMenu.Pick`) and goes back, with it
-  in the result slot (its ghost, until the items here change; or the result, if they make it).
-- Several known matches (`SurvTableMenu.matchList`, most items per craft first): the result slot always shows the biggest
-  first (`matchSel` 0, reset whenever the items change); `<` / `>` arrows beside the filled slot, the wheel over it or Left /
-  Right with it focused step to the cheaper ones (`CycleMatch`, wraps, "n / N" under it), e.g. Metal Tubing from 4+ Metal
-  Scrap instead of Metal Cogs, Cloth instead of the Protein Bar. A recipe picked on Known Recipes that the items make is
-  shown (`pickWant`). Clicking the ghost crafts the one shown (`surv_table_craft` arg = recipe index + 1).
-- Recipe browser: while the result slot is empty (nothing on the table, or no known match), `<` / `>` arrows
-  either side of it cycle through a "?" blank (`browse` 0, the default every time the table opens: no
-  recipe, put items on and experiment) and ghosts (faint icons) of the known `table` recipes' outputs, "n / N"
-  under them (`SurvTableMenu.browseList` = known table-only recipes, browse k = browseList[k - 1];
-  `BrowseCount`, `Browsing()`). Click an arrow, the mouse wheel over the slot, or Left / Right with the result slot focused (`CycleBrowse`,
-  wraps; arrows dim with no table recipe known). Pointing at a ghost (mouse, or keyboard focus on the slot:
-  `GhostPointed`) shows its name, description and green "Recipe: ..." line in place of the item details,
-  like a machine's ghosted part. On this screen (and C) the item details stand under the result slot (`DetailY`, `TEXT_W`
-  wide; SurvGridMenu.detailX / detailW), not under the inventory.
+  learned; known ones appear as disabled recipe cells marked "Needs a Crafting Table".
+- The recipe grid has four columns and two visible rows. Mouse-wheel scrolling moves one row; keyboard
+  navigation scrolls the selected recipe into view. Recipes with matching inputs are outlined green; recipes
+  missing ingredients or unavailable at the station are disabled in red. The recipe and its required
+  ingredients remain in the left detail panel, while the selected player-inventory item's description is
+  shown separately in the right detail panel. Newly learned entries are marked "NEW". The output occupies its
+  recipe cell until taken, preserving the existing result capacity and inventory-room checks.
 
 ## Recipe learning
 - Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
@@ -1233,6 +1241,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   scratch / bite at the fixed spots WOUNDS, where neither the arm nor the head moves over them), the same in every frame. A seated figure must be drawn from floor level: the sprite stands
   on its lowest pixel and the floor hides anything under it, so one seen from above floats on its boots. If the seated scale changes, change
   SurvMarineFlash's too.
+  Without his pistol (it bursts in LOBBY's cutscene): F / G the pistol in pieces flying off his aimed hand (arm_aim's pistol cut into PIECES,
+  thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
+  pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
 - Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker / D bloater): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each;
   SVX<n> A-G death, H-O torn apart, one image; SVI<n> A-N (stalker A-J) climbing out of the floor, one front view, only what is above the
   floor drawn (poses in rise_a / rise_b / rise_c / rise_d: climb(hips' height over the floor, ...), hands and feet planted on fixed spots by

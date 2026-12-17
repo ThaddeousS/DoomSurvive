@@ -18,7 +18,7 @@ DIRS = {
     "SVWN": "wrench", "SVWP": "wrench",                 # first person, pickup
     "SVNB": "nailboard", "SVNP": "nailboard",           # first person, pickup
     "SVPS": "pistol", "SVPG": "pistol",                 # first person, pickup
-    "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol",  # reload: gun frames, left hand, casing
+    "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol", "SVPM": "pistol",  # reload: gun frames, left hand, casing, magazine
     # (item pickups - materials, food, water, medical, kits - have no sprite images:
     #  see ITEM_DIRS)
     # fortifying / placing
@@ -46,7 +46,8 @@ DIRS = {
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie",   # ... climbing out of the floor
     "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
     "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make_hound.py)
-    "SVMY": "seated_marine", "SVMQ": "seated_marine",                            # seated marine + muzzle flash (tools/import_seated_marine.py)
+    "SVMY": "seated_marine", "SVMQ": "seated_marine", "SVMZ": "seated_marine",  # + his pistol bursting
+    "SVBZ": "broken_pistol",                                                     # his pistol, broken (make_props.py)                            # seated marine + muzzle flash (tools/import_seated_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
     "SVBP": "dead_marine",                              # pool of blood (tools/import_gibbed_marine.py)
     "SVBN": "dead_marine",                              # pool of brains (tools/import_gibbed_marine.py)

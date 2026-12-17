@@ -190,6 +190,28 @@ def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, clean
     return crispen(s, colours=colours, **finish)
 
 
+# the seated marine's pistol (gen_props broken_pistol: drawn whole, standing on its edge, muzzle at -x) cut into three
+# pieces, each laid flat on its side and thrown a little apart: (piece, its turn about the upright, where it lies (x, z))
+PISTOL_SLIDE = 4.8                  # height of the slide's bottom edge on the standing pistol
+PISTOL_BREAK = ((-1, -0.35, 0), -1.4)    # the slanted break through the slide (n, d: front piece where n . p > d)
+PISTOL_LAY = {"frame": (12, (1.5, 0.5)), "front": (-28, (-6.0, 3.5)), "rear": (20, (1.0, -4.5))}
+
+
+def broken_pistol():
+    s = scan("broken_pistol", (-5, 5), (0, 7), (-1.25, 1.25), turn=0)
+    slide, frame = s.cut_by((0, 1, 0), PISTOL_SLIDE)
+    front, rear = slide.cut_by(*PISTOL_BREAK)
+    flat = np.array(((1, 0, 0), (0, 0, -1), (0, 1, 0)))   # its side up: up -> back, front -> up
+    out = []
+    for piece, name in ((frame, "frame"), (front, "front"), (rear, "rear")):
+        yaw, (x, z) = PISTOL_LAY[name]
+        c, n = np.cos(np.radians(yaw)), np.sin(np.radians(yaw))
+        q = piece.moved(turn=np.array(((c, 0, n), (0, 1, 0), (-n, 0, c))) @ flat)
+        mid = (q.v.min(0) + q.v.max(0)) / 2
+        out.append(q.moved(by=(x - mid[0], -q.v[:, 1].min(), z - mid[2])))
+    return out
+
+
 def single(name, x, y, z, **k):
     return lambda: {"A": scan(name, x, y, z, **k)}
 
@@ -633,7 +655,7 @@ SCANNED = {
     "janitor_shelf": ("SVJS", janitor_shelf, {"A": "C", "B": "F"}), "microwave": ("SVMW", microwave, {"A": "C", "B": "F"}),
     "kitchen_chair": ("SVKC", kitchen_chair, {"A": "C", "B": "F"}), "office_chair": ("SVOC", office_chair, {"A": "C", "B": "F"}),
     "lobby_chair": ("SVLC", lobby_chair, {"A": "E", "B": "H", "C": "K", "D": "N"}),
-    "potted_plant": ("SVPL", potted_plant, {"A": "D", "B": "G", "C": "J"}), "sink": ("SVSK", sink, {}),
+    "potted_plant": ("SVPL", potted_plant, {"A": "D", "B": "G", "C": "J"}), "sink": ("SVSK", sink, {"A": "C", "B": "F"}),
     "break_table": ("SVBT", single("break_table", (-24, 24), (0, 34), (-24, 24), tint=(0.72, 0.95, 0.95, 0.95)), {"A": "B"}),
     "coffee_table": ("SVCF", single("coffee_table", (-24, 24), (0, 18), (-14, 14)), {"A": "B"}),
     "crafting_table": ("SVCT", crafting_bench, {"A": "B"}), "crafting_ghost": ("SVCG", crafting_ghost, {}), "crafting_kit": ("SVCI", crafting_kit, {}),
@@ -672,10 +694,12 @@ SCANNED = {
     "backpack": ("SVBX", single("backpack", (-7, 7), (0, 16), (-5, 5)), {}),
     # BASEMENT01's parking garage: three bodies, each in five colours (car_frames, CAR_BODIES / CAR_COLOURS); long axis front / back (z)
     "car": ("SVCV", lambda: car_frames(), {}),
-    "pay_station": ("SVPY", single("pay_station", (-11, 11), (0, 60), (-9, 9), turn=0), {}),
+    "pay_station": ("SVPY", single("pay_station", (-11, 11), (0, 60), (-9, 9), turn=0), {"A": "B"}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "glass_bottle": ("SVGB", single("glass_bottle", (-3, 3), (0, 15), (-3, 3), tint=(1, 0.86, 1.04, 0.88)), {}),
     "plastic_bottle": ("SVPO", single("plastic_bottle", (-3.2, 3.2), (0, 17), (-3.2, 3.2), tint=(1, 0.95, 1.0, 1.1)), {}),
+    # the seated marine's pistol, burst in his hand (LOBBY, marinescene.zs): laid flat, the torn-off piece beside it
+    "broken_pistol": ("SVBZ", lambda: {"A": broken_pistol()}, {}),
     "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),
 }

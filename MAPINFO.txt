@@ -147,6 +147,7 @@ DoomEdNums
 	20147 = SurvDeadFemaleScientist  // arg0 = variant 0-5 (head first / side x fair / olive / dark)
 	20148 = SurvFemaleScientistCorpse
 	20149 = SurvHound                // the hound monster (actors/hound.zs; waves bring it, maps don't place monsters)
+	20150 = SurvBrokenPistol         // the seated marine's burst pistol (actors/npc.zs; LOBBY's cutscene spawns it): use = the pistol's recipe
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

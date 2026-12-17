@@ -82,11 +82,10 @@ class SurvCraftingTableGhost : SurvPlaceGhost
 }
 
 // A workbench with BLOCKS item blocks on it. Using it opens SurvTableMenu (its blocks and
-// result slot beside the player's inventory). Whatever recipe the items on it match
-// (SurvData.MatchRecipe: exactly the recipe's item types, each amount at least the
-// recipe's) shows in the result slot; a match the player doesn't know yet teaches it.
-// Taking the result makes as many as the items allow; what's left over stays on the
-// table. Recipes marked "table" in recipes.txt are only made here.
+// a 4x2 visible recipe grid beside the player's inventory). Known recipes with matching inputs
+// can be selected in the grid; a match the player doesn't know yet teaches it. Taking
+// the held result makes as many as the items allow; what's left over stays on the table.
+// Recipes marked "table" in recipes.txt are only made here.
 // Breakable (breakable.zs): comes apart into its kit, to be placed again, and spills
 // what's on it.
 class SurvCraftingTable : Actor
@@ -99,7 +98,7 @@ class SurvCraftingTable : Actor
 
 	Array<class<Inventory> > contentClass;
 	Array<int> contentAmount;
-	// what was crafted, waiting in the result slot until the player takes it (TakeResult)
+	// what was crafted, waiting in its recipe cell until the player takes it (TakeResult)
 	class<Inventory> resultClass;
 	int resultAmount;
 
@@ -278,8 +277,7 @@ class SurvCraftingTable : Actor
 	virtual clearscope bool CanMake(SurvRecipe r) const { return !r.needsCook; }
 
 	// The right combination of an unknown recipe teaches it (by hand: not the table-only ones). Every
-	// recipe the items make is learned (3 Fiber Scrap: the Protein Bar and Cloth), so the result slot's
-	// arrows can step from the biggest to the cheaper ones.
+	// recipe the items make is learned (3 Fiber Scrap: the Protein Bar and Cloth), so it appears in the grid.
 	void Discover(SurvivorPlayer p)
 	{
 		let data = SurvData.Get();
@@ -351,9 +349,9 @@ class SurvCraftingTable : Actor
 		p.A_StartSound("surv/pickup", CHAN_ITEM, CHANF_UI);
 	}
 
-	// Makes what the table shows (as many as the items allow) into the result slot, where it waits
-	// for the player to take it (TakeResult); leftovers stay on the table.
-	// want: the recipe shown (SurvData.recipes index), if the items make it; else the best match.
+	// Makes the chosen recipe (as many as the items allow), holding the output for the player
+	// to take (TakeResult); leftovers stay on the table.
+	// want: the chosen recipe (SurvData.recipes index), if the items make it; else the best match.
 	void CraftFor(SurvivorPlayer p, int want = -1)
 	{
 		int r, times;

@@ -243,6 +243,16 @@ Model SurvBrokenGlass
 	FrameIndex SVGL A 0 0
 }
 
+Model SurvBrokenPistol
+{
+	Path "meshes/broken_pistol"
+	Model 0 "svbza.obj"
+	Skin 0 "svbza.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBZ A 0 0
+}
+
 Model SurvBush
 {
 	Path "meshes/bush"
@@ -3027,6 +3037,36 @@ Model SurvPayStation
 	FrameIndex SVPY A 0 0
 }
 
+Model SurvPayStation
+{
+	Path "meshes/pay_station"
+	Model 0 "svpyb.obj"
+	Skin 0 "svpyb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPY B 0 0
+}
+
+Model SurvPayStation
+{
+	Path "meshes/pay_station"
+	Model 0 "svpyc.obj"
+	Skin 0 "svpyc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPY C 0 0
+}
+
+Model SurvPayStation
+{
+	Path "meshes/pay_station"
+	Model 0 "svpyd.obj"
+	Skin 0 "svpyd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPY D 0 0
+}
+
 Model SurvPlasticBottle
 {
 	Path "meshes/plastic_bottle"
@@ -3595,6 +3635,66 @@ Model SurvSink
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSK B 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svskc.obj"
+	Skin 0 "svskc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK C 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svskd.obj"
+	Skin 0 "svskd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK D 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svske.obj"
+	Skin 0 "svske.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK E 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svskf.obj"
+	Skin 0 "svskf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK F 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svskg.obj"
+	Skin 0 "svskg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK G 0 0
+}
+
+Model SurvSink
+{
+	Path "meshes/sink"
+	Model 0 "svskh.obj"
+	Skin 0 "svskh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSK H 0 0
 }
 
 Model SurvSkyRoof
