@@ -1,4 +1,4 @@
-// Placeable props built by crafting (crafting table, more later).
+// Shared support for placeable props built by crafting.
 //
 // The item sits in the inventory / on the hotbar. Using it (hotbar key, or Enter
 // on the inventory screen) starts placement mode on the player (SurvivorPlayer.
@@ -53,44 +53,9 @@ class SurvPlaceGhost : Actor
 	}
 }
 
-// --- crafting table -------------------------------------------------------------
-
-class SurvCraftingTableKit : SurvPlaceableItem
-{
-	Default
-	{
-		Tag "Crafting Table";
-		Inventory.Icon "SVCIICON";
-		Inventory.PickupMessage "Picked up a crafting table (flat-packed).";
-		SurvPlaceableItem.PlaceClass "SurvCraftingTable";
-		SurvPlaceableItem.GhostClass "SurvCraftingTableGhost";
-	}
-	States
-	{
-	Spawn:
-		SVCI A -1;
-		Stop;
-	}
-}
-
-class SurvCraftingTableGhost : SurvPlaceGhost
-{
-	States
-	{
-	Spawn:		// frame A = fits (green), B = blocked (red); set by the player
-		SVCG A -1;
-		Stop;
-	}
-}
-
-// A workbench with BLOCKS item blocks on it. Using it opens SurvTableMenu (its blocks and
-// a 4x2 visible recipe grid beside the player's inventory). Known recipes with matching inputs
-// can be selected in the grid; a match the player doesn't know yet teaches it. Taking
-// the held result makes as many as the items allow; what's left over stays on the table.
-// Recipes marked "table" in recipes.txt are only made here.
-// Breakable (breakable.zs): comes apart into its kit, to be placed again, and spills
-// what's on it.
-class SurvCraftingTable : Actor
+// Shared storage, crafting and break behavior for table props and the player's hand-crafting
+// store. Concrete placeable tables are defined in craftable_props.zs.
+class SurvCraftingTableBase : Actor
 {
 	mixin SurvBreakable;
 	mixin SurvWearStore;
@@ -103,37 +68,6 @@ class SurvCraftingTable : Actor
 	// what was crafted, waiting in its recipe cell until the player takes it (TakeResult)
 	class<Inventory> resultClass;
 	int resultAmount;
-
-	Default
-	{
-		Tag "Crafting Table";
-		+SURVCRAFTINGTABLE.BREAKABLE
-		+SHOOTABLE
-		+NOICEDEATH
-		Health 100;
-		PainChance 0;
-		SurvCraftingTable.Drops "SurvCraftingTableKit 1";
-		SurvCraftingTable.DebrisColor "130 92 54";
-		SurvCraftingTable.BreakSound "surv/break";
-		SurvCraftingTable.CrackFrames "A";
-		SurvCraftingTable.CrackStart "B";
-		Radius 22;
-		Height 34;
-		Mass 100000;
-		+SOLID
-		+DONTTHRUST
-		+NOBLOOD
-		+NOTAUTOAIMED
-	}
-	States
-	{
-	Spawn:
-		SVCT A -1;
-		Stop;
-	Broken:
-		TNT1 A 1;
-		Stop;
-	}
 
 	override void Tick()
 	{
@@ -395,12 +329,12 @@ class SurvCraftingTable : Actor
 // Crafting by hand (the C key, SurvCraftMenu): an unseen crafting table of its own for the
 // player, with half the blocks, that can't make "table" recipes. Its items go back to the
 // player when the screen closes (ReturnAll). Opened by the surv_hands_open netevent.
-class SurvHandCraft : SurvCraftingTable
+class SurvHandCraft : SurvCraftingTableBase
 {
 	Default
 	{
 		Tag "Crafting";
-		-SURVCRAFTINGTABLE.BREAKABLE
+		-SURVCRAFTINGTABLEBASE.BREAKABLE
 		-SHOOTABLE
 		Radius 1;
 		Height 1;
@@ -467,58 +401,4 @@ class SurvHandCraft : SurvCraftingTable
 		contentClass.Clear();
 		contentAmount.Clear();
 	}
-}
-
-// --- cooking table ----------------------------------------------------------------
-
-// A camp stove on a table (recipes.txt, on a crafting table). Works like the crafting table
-// (items on it, a recipe ghost, click to cook, take the result) but makes only the recipes
-// marked "cook": grilled meat, boiled water and dishes. Using it teaches its own kit.
-class SurvCookingTableKit : SurvPlaceableItem
-{
-	Default
-	{
-		Tag "Cooking Table";
-		Inventory.Icon "SVKIICON";
-		Inventory.PickupMessage "Picked up a cooking table (flat-packed).";
-		SurvPlaceableItem.PlaceClass "SurvCookingTable";
-		SurvPlaceableItem.GhostClass "SurvCookingTableGhost";
-		SurvPlaceableItem.Description "A cooking table for preparing food and complex dishes.";
-	}
-	States
-	{
-	Spawn:
-		SVKI A -1;
-		Stop;
-	}
-}
-
-class SurvCookingTableGhost : SurvPlaceGhost
-{
-	States
-	{
-	Spawn:		// frame A = fits (green), B = blocked (red); set by the player
-		SVKG A -1;
-		Stop;
-	}
-}
-
-class SurvCookingTable : SurvCraftingTable
-{
-	Default
-	{
-		Tag "Cooking Table";
-		SurvCraftingTable.Drops "SurvCookingTableKit 1";
-		SurvCraftingTable.DebrisColor "120 100 80";
-	}
-	States
-	{
-	Spawn:
-		SVKT A -1;
-		Stop;
-	}
-
-	override bool CanMake(SurvRecipe r) const { return r.needsCook; }
-	override Name ScreenMenu() const { return 'SurvCookingMenu'; }
-	override String CraftSound() const { return "surv/cook"; }
 }

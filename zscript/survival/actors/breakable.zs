@@ -1,5 +1,5 @@
 // Breakable world props: mixed into SurvContainer (loot containers), SurvProp
-// (furniture) and SurvCraftingTable. Every such prop has a Health, a Drops list and a BREAKABLE flag. A
+// (furniture) and SurvCraftingTableBase. Every such prop has a Health, a Drops list and a BREAKABLE flag. A
 // breakable one can be smashed with a melee weapon or eaten away by a bloater's acid (other damage does
 // nothing; bullets just stop on it). At 0 health it breaks apart (the class's Die calls
 // BreakApart): its Drops (a container: and its contents) spill onto the floor.
@@ -145,7 +145,7 @@ mixin class SurvBreakable
 			let tool = SurvWeapon(it);
 			Actor me = self;
 			let store = SurvContainer(me);
-			let table = SurvCraftingTable(me);
+			let table = SurvCraftingTableBase(me);
 			if (tool && (store || table))
 			{
 				double d = store ? store.PopWear(cls) : table.PopWear(cls);

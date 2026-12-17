@@ -130,18 +130,20 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         GIB_SCALE 0.38), misc/gibbed. SurvScientistCorpse 20146 (a SurvCorpse, "Dead Scientist", loot "scientist":
                         chemicals, scrap, glass, a bottle, a bandage): the scientists' images SVDS / pile SVDJ (Tick handles both sprite pairs).
                         SurvFemaleScientistCorpse 20148 (a SurvScientistCorpse): the woman's SVDF A-F (6 variants), the same pile and loot.
-  actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor
-  actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass / Description) -> placement mode on the player;
-                        SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
-                        workbench model; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
+  actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor, breakable back into its kit
+  actors/placement.zs   Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting/storage behavior
+                        (SurvCraftingTableBase) and the player's non-breakable hand-crafting store (SurvHandCraft)
   actors/chair.zs       SurvChairKit 20126 (SVCY, placeable; recipe 2 Metal Tubing + 2 Cloth + 1 Wood Plank, `table`) -> SurvChair 20127
                         (SVCJ, a SurvProp: breakable into its kit, cracks B-D; ghost SurvChairGhost SVCU, make_props.py camp_chair /
                         _ghost / _kit, props_scans.placed_ghosts). Use = sit (SurvivorPlayer.SitOn): held on the seat (chair not solid
                         meanwhile), facing its way, eye eased down to SIT_EYE 30 (sitBlend, CalcHeight); moving, jumping or use
                         (once let go) gets up (UpdateSeat -> StandUp: in front, else left / right / back, TryMove with no wall
                         between; no room = stays seated). Map change / chair broken: LeaveSeat
-  actors/craftable_props.zs placeable kits and ghosts for the trash can, toilet, sink, reception desk, potted plant,
-                        microwave, security desk and parking kiosk recipes; use the existing prop actors and their models
+  actors/craftable_props.zs placeable prop kits, ghosts and actors: SurvCraftingTableKit (ednum 20026) ->
+                        SurvCraftingTable (ednum 20025), SurvCookingTableKit (ednum 20128) ->
+                        SurvCookingTable (ednum 20129), plus kits and ghosts for the trash can, toilet, sink,
+                        reception desk, potted plant,                         microwave, security desk and parking kiosk. Craftable prop actors are breakable;
+                        the table actors use SurvBreakable through SurvCraftingTableBase
   actors/lobby.zs       LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
@@ -787,7 +789,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `AttachedTick(SurvivorPlayer)`. A new attachment: a subclass with Tag, Icon, pickup sprite / model and an
   ednum, its properties, and a way to get it (loot.txt, recipes.txt).
 
-## Placing props (placement.zs)
+## Placing props (placement.zs shared behavior; craftable_props.zs prop definitions)
 - A `SurvPlaceableItem` (usable, StackSize 1, goes on the hotbar) starts placement mode when used:
   `SurvivorPlayer.StartPlacing` spawns its ghost (tinted model with a floor arrow showing
   the front). `UpdatePlacement` (every tic) puts it where the crosshair meets the floor (in
@@ -848,7 +850,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   `ReturnAll` gives everything back (no room = dropped at the player's feet: the store stays in that map). It discovers
   recipes like a table, except the table-only ones. Its grid lists every known recipe; unavailable table-only and
   cooking recipes are shown disabled.
-- **Cooking table** (placement.zs `SurvCookingTable` 20129, a SurvCraftingTable; kit `SurvCookingTableKit` 20128, recipe 1 Metal
+- **Cooking table** (craftable_props.zs `SurvCookingTable` 20129, a SurvCraftingTable; kit `SurvCookingTableKit` 20128, recipe 1 Metal
   Tubing + 1 Wood Plank + 2 Chemicals + 2 Metal Scrap `table`; model SVKT / ghost SVKG / kit SVKI, make_props.py cooking_table): the same screen
   (`SurvCookingMenu`, "COOKING TABLE", "On the stove", sound surv/cook = svcook, gen_sfx take references/sfx/cook_2) for the
   recipes marked `cook` (`SurvRecipe.needsCook`, `Station()`), which are made only there; it makes nothing else (`CanMake`: the

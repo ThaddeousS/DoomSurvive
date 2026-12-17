@@ -53,13 +53,13 @@ class SurvGrid ui
 	void SetLastWear(double w) { if (wear.Size()) wear[wear.Size() - 1] = w; }
 
 	// Stored items (a container's or the table's): AddStacks, plus each breakable tool's
-	// durability. The store is a SurvWearStore (SurvContainer or SurvCraftingTable).
+	// durability. The store is a SurvWearStore (SurvContainer or SurvCraftingTableBase).
 	void AddStoredStacks(Actor store, class<Inventory> cls, int amount, int r)
 	{
 		int first = Size();
 		AddStacks(cls, amount, r);
 		let c = SurvContainer(store);
-		let t = SurvCraftingTable(store);
+		let t = SurvCraftingTableBase(store);
 		for (int i = first; i < Size(); i++)
 			wear[i] = c ? c.StoredWear(cls, i - first) : t ? t.StoredWear(cls, i - first) : -1.;
 	}
@@ -1170,7 +1170,7 @@ class SurvMachineMenu : SurvGridMenu
 }
 
 // ---------------------------------------------------------------------------
-// Crafting table screen (placement.zs SurvCraftingTable): the table's blocks and its
+// Crafting table screen (placement.zs SurvCraftingTableBase): the table's blocks and its
 // scrollable 4x2 recipe grid on the left, your inventory on the right. Drag a block
 // across to move all of it, Enter / click twice to move one item. Click a matching recipe
 // to craft it; a completed result stays in that recipe's cell until taken.
@@ -1204,7 +1204,7 @@ class SurvTableMenu : SurvGridMenu
 
 	virtual bool Browses(SurvRecipe r) { return Makes(r); }
 	override bool IndependentSelection() { return true; }
-	virtual int Blocks() { return SurvCraftingTable.BLOCKS; }
+	virtual int Blocks() { return SurvCraftingTableBase.BLOCKS; }
 	virtual String BlocksLabel() { return "On the table"; }
 
 	void RecipeText(int color, double x, double y, String text)
@@ -1306,7 +1306,7 @@ class SurvTableMenu : SurvGridMenu
 		return data.recipes[recipe].MatchTimes(t.contentClass, t.contentAmount);
 	}
 
-	virtual SurvCraftingTable Table()
+	virtual SurvCraftingTableBase Table()
 	{
 		let p = SurvivorPlayer(players[consoleplayer].mo);
 		return p ? p.ReachableTable() : null;
@@ -1547,12 +1547,12 @@ class SurvCraftMenu : SurvTableMenu
 		Super.Init(parent);
 	}
 
-	override SurvCraftingTable Table() { return SurvHandCraft(Super.Table()); }
+	override SurvCraftingTableBase Table() { return SurvHandCraft(Super.Table()); }
 	override bool StillValid() { return true; }
 	override String ToggleCommand() { return "surv_crafting"; }
 	override String Title() { return "CRAFTING"; }
 	override bool Browses(SurvRecipe r) { return true; }
-	override int Blocks() { return SurvCraftingTable.BLOCKS / 2; }
+	override int Blocks() { return SurvCraftingTableBase.BLOCKS / 2; }
 	override String BlocksLabel() { return "Crafting"; }
 
 	override void DrawExtras()
@@ -1574,7 +1574,7 @@ class SurvCraftMenu : SurvTableMenu
 
 class SurvCookingMenu : SurvTableMenu
 {
-	override SurvCraftingTable Table() { return SurvCookingTable(Super.Table()); }
+	override SurvCraftingTableBase Table() { return SurvCookingTable(Super.Table()); }
 	override String Title() { return "COOKING TABLE"; }
 	override bool Browses(SurvRecipe r) { return r.needsCook; }
 	override String BlocksLabel() { return "On the stove"; }

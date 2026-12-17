@@ -30,7 +30,7 @@ class SurvivorPlayer : DoomPlayer
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
 	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
 	Array<class<Inventory> > learnedNew;	// ... their outputs (the table marks them NEW RECIPE meanwhile)
-	SurvCraftingTable openTable;	// crafting table whose screen is open (placement.zs)
+	SurvCraftingTableBase openTable;	// crafting table whose screen is open (placement.zs)
 	SurvHandCraft handCraft;	// what holds the C screen's items (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (npc.zs)
 	// The weapon's layers while it's out of view (HideWeapon), and what each showed.
@@ -483,7 +483,7 @@ class SurvivorPlayer : DoomPlayer
 	}
 
 	// The open crafting table, or null if it's gone or out of reach.
-	clearscope SurvCraftingTable ReachableTable() const
+	clearscope SurvCraftingTableBase ReachableTable() const
 	{
 		if (!openTable || health <= 0) return null;
 		if (openTable == handCraft) return openTable;	// crafting by hand: always in reach
@@ -792,7 +792,7 @@ class SurvivorPlayer : DoomPlayer
 			let sw = SurvExitSwitch(t.HitActor);
 			let door = SurvBlastDoor(t.HitActor);
 			let pipe = SurvWallPipe(t.HitActor);
-			let table = SurvCraftingTable(t.HitActor);
+			let table = SurvCraftingTableBase(t.HitActor);
 			let fixture = SurvDeadFixture(blocker ? blocker.proxy : t.HitActor);
 			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);

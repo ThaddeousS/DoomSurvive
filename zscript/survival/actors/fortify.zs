@@ -61,14 +61,20 @@ class SurvBarricadeKit : Inventory
 // Blocks movement and shots. Demons don't target it yet, but it stops them.
 class SurvBarricade : Actor
 {
+	mixin SurvBreakable;
+
 	Default
 	{
 		Tag "Barricade";
+		+SURVBARRICADE.BREAKABLE
 		Health 200;
 		Radius 24;
 		Height 40;
 		Mass 100000;
 		PainChance 0;
+		SurvBarricade.Drops "SurvBarricadeKit 1";
+		SurvBarricade.DebrisColor "118 92 64";
+		SurvBarricade.BreakSound "surv/break";
 		RenderStyle "Translucent";
 		Alpha 1.0;
 		+SOLID
@@ -83,13 +89,16 @@ class SurvBarricade : Actor
 	Spawn:
 		SVBR A -1;
 		Stop;
-	Death:
-		SVBR A 1
-		{
-			A_NoBlocking();
-			A_StartSound("world/barrelx", CHAN_BODY, 0, 0.5);
-		}
-		SVBR A 1 A_FadeOut(0.08);
-		Wait;
+	Broken:
+		TNT1 A 1;
+		Stop;
+	}
+
+	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
+	{
+		Array<class<Inventory> > cls;
+		Array<int> amt;
+		ParseDrops(BreakDrops(), cls, amt);
+		BreakApart(cls, amt);
 	}
 }

@@ -237,3 +237,114 @@ class SurvParkingKioskGhost : SurvPlaceGhost
 		Stop;
 	}
 }
+
+class SurvCraftingTableKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Crafting Table";
+		Inventory.Icon "SVCIICON";
+		Inventory.PickupMessage "Picked up a crafting table (flat-packed).";
+		SurvPlaceableItem.PlaceClass "SurvCraftingTable";
+		SurvPlaceableItem.GhostClass "SurvCraftingTableGhost";
+	}
+	States
+	{
+	Spawn:
+		SVCI A -1;
+		Stop;
+	}
+}
+
+class SurvCraftingTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVCG A -1;
+		Stop;
+	}
+}
+
+class SurvCraftingTable : SurvCraftingTableBase
+{
+	Default
+	{
+		Tag "Crafting Table";
+		+SURVCRAFTINGTABLEBASE.BREAKABLE
+		+SHOOTABLE
+		+NOICEDEATH
+		Health 100;
+		PainChance 0;
+		SurvCraftingTableBase.Drops "SurvCraftingTableKit 1";
+		SurvCraftingTableBase.DebrisColor "130 92 54";
+		SurvCraftingTableBase.BreakSound "surv/break";
+		SurvCraftingTableBase.CrackFrames "A";
+		SurvCraftingTableBase.CrackStart "B";
+		Radius 22;
+		Height 34;
+		Mass 100000;
+		+SOLID
+		+DONTTHRUST
+		+NOBLOOD
+		+NOTAUTOAIMED
+	}
+	States
+	{
+	Spawn:
+		SVCT A -1;
+		Stop;
+	Broken:
+		TNT1 A 1;
+		Stop;
+	}
+}
+
+class SurvCookingTableKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Cooking Table";
+		Inventory.Icon "SVKIICON";
+		Inventory.PickupMessage "Picked up a cooking table (flat-packed).";
+		SurvPlaceableItem.PlaceClass "SurvCookingTable";
+		SurvPlaceableItem.GhostClass "SurvCookingTableGhost";
+		SurvPlaceableItem.Description "A cooking table for preparing food and complex dishes.";
+	}
+	States
+	{
+	Spawn:
+		SVKI A -1;
+		Stop;
+	}
+}
+
+class SurvCookingTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVKG A -1;
+		Stop;
+	}
+}
+
+class SurvCookingTable : SurvCraftingTable
+{
+	Default
+	{
+		Tag "Cooking Table";
+		SurvCraftingTableBase.Drops "SurvCookingTableKit 1";
+		SurvCraftingTableBase.DebrisColor "120 100 80";
+	}
+	States
+	{
+	Spawn:
+		SVKT A -1;
+		Stop;
+	}
+
+	override bool CanMake(SurvRecipe r) const { return r.needsCook; }
+	override Name ScreenMenu() const { return 'SurvCookingMenu'; }
+	override String CraftSound() const { return "surv/cook"; }
+}
