@@ -157,7 +157,9 @@ add up to three short lines of notes starting with NOTE:.
 
 """ + FACTS
 
-EDIT_RE = re.compile(r"FILE:\s*(\S+)\s*\n<<<<<<< OLD\n(.*?)(?:^|\n)=======\n(.*?)(?:^|\n)>>>>>>> NEW", re.S | re.M)
+# also the usual variants of the markers (SEARCH / REPLACE, ORIGINAL / UPDATED), which the model sometimes writes instead
+EDIT_RE = re.compile(r"FILE:\s*(\S+)\s*\n<<<<<<< ?(?:OLD|SEARCH|ORIGINAL)[ \t]*\n(.*?)(?:^|\n)=======[ \t]*\n(.*?)(?:^|\n)"
+                     r">>>>>>> ?(?:NEW|REPLACE|UPDATED)", re.S | re.M)
 REQ_RE = re.compile(r"^\s*(READ|SEARCH|LIST)\s+(.+?)\s*$", re.M)
 
 

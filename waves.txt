@@ -41,9 +41,9 @@ enemies_per_wave  LOBBY     3     // the reception / lobby
 enemy_type_mult   LOBBY     0     // tier 1 only: the weakest monsters
 enemy_wave_inter  LOBBY    15
 
-enemies_per_wave  BASEMENT01  4     // the parking garage, level B1
-enemy_type_mult   BASEMENT01  1
-enemy_wave_inter  BASEMENT01 18
+enemies_per_wave  BASEMENT01  3     // the parking garage, level B1 (same as LOBBY)
+enemy_type_mult   BASEMENT01  0     // tier 1 only: same as LOBBY
+enemy_wave_inter  BASEMENT01  15    // same as LOBBY
 
 enemies_per_wave  TEST_BED  3
 enemy_type_mult   TEST_BED  1
@@ -64,7 +64,7 @@ monster SurvZombieLimper    1  20
 monster SurvZombieStalker   1  20
 monster SurvSpider          1  40     // our mutant spider (actors/spider.zs), melee only
 monster SurvZombieBloater   2  30     // our bloater (actors/bloater.zs): spews acid
-monster LostSoul      2  10
+monster SurvHound           2  10     // our hound (actors/hound.zs): bites, spits fire, leaps
 monster Demon         3  25
 monster ChaingunGuy   3  20
 monster Spectre       4  15

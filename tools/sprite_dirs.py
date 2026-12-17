@@ -45,6 +45,7 @@ DIRS = {
     "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie",   # ... and their deaths
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie",   # ... climbing out of the floor
     "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
+    "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make_hound.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine",                            # seated marine + muzzle flash (tools/import_seated_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
     "SVBP": "dead_marine",                              # pool of blood (tools/import_gibbed_marine.py)
