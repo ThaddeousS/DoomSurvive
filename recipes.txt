@@ -36,7 +36,11 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvWiring           = SurvPlasticScrap 1, SurvElectronicScrap 1
        SurvBarricadeKit     = SurvScrapMetal 4, SurvCloth 1
        SurvCraftingTableKit = SurvMetalTubing 2, SurvWoodPlank 2
-       SurvChairKit         = SurvMetalTubing 2, SurvCloth 2, SurvWoodPlank 1 table
+       SurvOfficeChairKit   = SurvMetalTubing 2, SurvCloth 2 table
+       SurvLobbyChairKit    = SurvMetalTubing 3, SurvCloth 2 table
+       SurvLockerKit        = SurvScrapMetal 2, SurvMetalTubing 1, SurvMetalCogs 1 table
+       SurvJanitorCartKit   = SurvMetalTubing 2, SurvPlasticScrap 2 table
+       SurvJanitorShelfKit  = SurvMetalTubing 4, SurvFiberScrap 2, SurvScrapMetal 2 table
        SurvBackpack         = SurvCloth 3, SurvWiring 2 table
        SurvCookingTableKit  = SurvMetalTubing 1, SurvWoodPlank 1, SurvChemicals 2, SurvScrapMetal 2 table
 

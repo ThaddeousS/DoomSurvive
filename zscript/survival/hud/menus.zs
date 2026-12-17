@@ -1306,6 +1306,17 @@ class SurvTableMenu : SurvGridMenu
 		return data.recipes[recipe].MatchTimes(t.contentClass, t.contentAmount);
 	}
 
+	bool HasIngredients(SurvivorPlayer p, SurvRecipe r)
+	{
+		if (!p || !r) return false;
+		for (int i = 0; i < r.inItems.Size(); i++)
+		{
+			let item = p.FindInventory(r.inItems[i]);
+			if (!item || item.Amount < r.inCounts[i]) return false;
+		}
+		return true;
+	}
+
 	virtual SurvCraftingTableBase Table()
 	{
 		let p = SurvivorPlayer(players[consoleplayer].mo);
@@ -1372,7 +1383,8 @@ class SurvTableMenu : SurvGridMenu
 			{
 				int recipe = recipeList[i];
 				bool isResult = recipe == resultRecipe;
-				bool disabled = !isResult && (holdsResult || !Makes(data.recipes[recipe]) || TimesFor(recipe) <= 0);
+				bool available = TimesFor(recipe) > 0 || HasIngredients(pmo, data.recipes[recipe]);
+				bool disabled = !isResult && (holdsResult || !Makes(data.recipes[recipe]) || !available);
 				rg.Add(SurvInvUtil.IconFor(isResult ? t.resultClass : data.recipes[recipe].output),
 					isResult ? t.resultAmount : 0, recipe, disabled);
 			}
@@ -1514,6 +1526,7 @@ class SurvTableMenu : SurvGridMenu
 				else if (holdsResult) recipeDetails = "\crTake the result first. " .. recipeText;
 				else if (TimesFor(recipe) > 0)
 					recipeDetails = String.Format("Click to craft %d. ", rec.outCount * TimesFor(recipe)) .. recipeText;
+				else if (HasIngredients(pmo, rec)) recipeDetails = "\cyMove ingredients to the table to craft. " .. recipeText;
 				else recipeDetails = "\crMissing components. " .. recipeText;
 				RecipeDetails(recipeCenter, recipeY, rec.OutputName(),
 					SurvInvUtil.Describe(GetDefaultByType(rec.output)), recipeDetails);

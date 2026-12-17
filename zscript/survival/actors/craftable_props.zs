@@ -6,6 +6,93 @@ class SurvCraftedPropKit : SurvPlaceableItem
 	}
 }
 
+class SurvLockerKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Storage Locker";
+		Inventory.Icon "SVKQICON";
+		Inventory.PickupMessage "Picked up a storage locker kit.";
+		SurvPlaceableItem.PlaceClass "SurvLocker";
+		SurvPlaceableItem.GhostClass "SurvLockerGhost";
+		SurvPlaceableItem.Description "A searchable storage locker.";
+	}
+	States
+	{
+	Spawn:
+		SVKQ A -1;
+		Stop;
+	}
+}
+
+class SurvLockerGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVKH A -1;
+		Stop;
+	}
+}
+
+class SurvJanitorCartKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Janitor's Cart";
+		Inventory.Icon "SVJQICON";
+		Inventory.PickupMessage "Picked up a janitor's cart kit.";
+		SurvPlaceableItem.PlaceClass "SurvJanitorCart";
+		SurvPlaceableItem.GhostClass "SurvJanitorCartGhost";
+		SurvPlaceableItem.Description "A searchable janitor's cart.";
+	}
+	States
+	{
+	Spawn:
+		SVJQ A -1;
+		Stop;
+	}
+}
+
+class SurvJanitorCartGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVJH A -1;
+		Stop;
+	}
+}
+
+class SurvJanitorShelfKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Supply Shelf";
+		Inventory.Icon "SVSHICON";
+		Inventory.PickupMessage "Picked up a supply shelf kit.";
+		SurvPlaceableItem.PlaceClass "SurvJanitorShelf";
+		SurvPlaceableItem.GhostClass "SurvJanitorShelfGhost";
+		SurvPlaceableItem.Description "A searchable supply shelf.";
+	}
+	States
+	{
+	Spawn:
+		SVSH A -1;
+		Stop;
+	}
+}
+
+class SurvJanitorShelfGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVSY A -1;
+		Stop;
+	}
+}
+
 class SurvTrashCanKit : SurvCraftedPropKit
 {
 	Default
@@ -235,6 +322,159 @@ class SurvParkingKioskGhost : SurvPlaceGhost
 	Spawn:
 		SVYG A -1;
 		Stop;
+	}
+}
+
+class SurvOfficeChairKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Office Chair";
+		Inventory.Icon "SVOQICON";
+		Inventory.PickupMessage "Picked up an office chair kit.";
+		SurvPlaceableItem.PlaceClass "SurvOfficeChair";
+		SurvPlaceableItem.GhostClass "SurvOfficeChairGhost";
+		SurvPlaceableItem.Description "An office chair that can be sat on.";
+	}
+	States
+	{
+	Spawn:
+		SVOQ A -1;
+		Stop;
+	}
+}
+
+class SurvOfficeChairGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVOH A -1;
+		Stop;
+	}
+}
+
+// arg0: 0 upright, 1 tipped over on its back. The lobby's office chair can also
+// be crafted, placed and sat on; breaking it returns its kit.
+class SurvOfficeChair : SurvProp
+{
+	const SIT_EYE = 30.;
+	SurvivorPlayer sitter;
+
+	Default
+	{
+		+SURVPROP.BREAKABLE
+		Health 50;
+		SurvProp.Drops "SurvOfficeChairKit 1";
+		SurvProp.DebrisColor "40 40 44";
+		SurvProp.CrackFrames "AB";
+		SurvProp.CrackStart "C";
+		Tag "Office Chair";
+		Radius 10;
+		Height 36;
+	}
+	States
+	{
+	Spawn:
+		SVOC A -1;
+		Stop;
+	Tipped:
+		SVOC B -1;
+		Stop;
+	}
+
+	override State VariantState(int v)
+	{
+		if (v != 1) return null;
+		A_SetSize(-1, 20);
+		return ResolveState("Tipped");
+	}
+
+	clearscope String GetPrompt() const
+	{
+		return sitter ? "" : "Sit down";
+	}
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p || sitter || p.seated) return false;
+		p.SitOn(self);
+		return true;
+	}
+}
+
+class SurvLobbyChairKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Lobby Chair";
+		Inventory.Icon "SVLQICON";
+		Inventory.PickupMessage "Picked up a lobby chair kit.";
+		SurvPlaceableItem.PlaceClass "SurvLobbyChair";
+		SurvPlaceableItem.GhostClass "SurvLobbyChairGhost";
+		SurvPlaceableItem.Description "A waiting-room chair from the lobby.";
+	}
+	States
+	{
+	Spawn:
+		SVLQ A -1;
+		Stop;
+	}
+}
+
+class SurvLobbyChairGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVLG A -1;
+		Stop;
+	}
+}
+
+// Waiting-room seat, 24 wide: a row of them joins up into a bench.
+// arg0: 0 seat with one armrest (its left), 1 end seat (both armrests).
+// One in four seats (picked from the position) has a torn, stained cushion.
+class SurvLobbyChair : SurvProp
+{
+	Default
+	{
+		+SURVPROP.BREAKABLE
+		Health 60;
+		SurvProp.Drops "SurvFiberScrap 2-4, SurvScrapMetal 1, SurvPlasticScrap 1";
+		SurvProp.DebrisColor "70 80 110";
+		SurvProp.CrackFrames "ABCD";
+		SurvProp.CrackStart "E";
+		Tag "Lobby Chair";
+		Radius 11;
+		Height 32;
+	}
+	States
+	{
+	Spawn:
+		SVLC A -1;
+		Stop;
+	End:
+		SVLC B -1;
+		Stop;
+	Torn:
+		SVLC C -1;
+		Stop;
+	TornEnd:
+		SVLC D -1;
+		Stop;
+	}
+	override State VariantState(int v)
+	{
+		bool torn = (int(floor(pos.x / 24)) * 7 + int(floor(pos.y / 24)) * 3) % 4 == 0;
+		if (v == 1)
+		{
+			if (torn) return ResolveState("TornEnd");
+			return ResolveState("End");
+		}
+		if (torn) return ResolveState("Torn");
+		return null;
 	}
 }
 

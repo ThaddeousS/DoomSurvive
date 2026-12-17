@@ -3013,6 +3013,41 @@ material texture "meshes/janitor_cart/svjch.png"
 	texture aomap "meshes/janitor_cart/svjch_ao.png"
 }
 
+material texture "meshes/janitor_cart_ghost/svjha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_cart_ghost/svjha_n.png"
+	specular "meshes/janitor_cart_ghost/svjha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_cart_ghost/svjha_r.png"
+	texture aomap "meshes/janitor_cart_ghost/svjha_ao.png"
+	brightmap "meshes/janitor_cart_ghost/svjha_b.png"
+}
+
+material texture "meshes/janitor_cart_ghost/svjhb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_cart_ghost/svjhb_n.png"
+	specular "meshes/janitor_cart_ghost/svjhb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_cart_ghost/svjhb_r.png"
+	texture aomap "meshes/janitor_cart_ghost/svjhb_ao.png"
+	brightmap "meshes/janitor_cart_ghost/svjhb_b.png"
+}
+
+material texture "meshes/janitor_cart_kit/svjqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_cart_kit/svjqa_n.png"
+	specular "meshes/janitor_cart_kit/svjqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_cart_kit/svjqa_r.png"
+	texture aomap "meshes/janitor_cart_kit/svjqa_ao.png"
+}
+
 material texture "meshes/janitor_shelf/svjsa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3099,6 +3134,41 @@ material texture "meshes/janitor_shelf/svjsh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/janitor_shelf/svjsh_r.png"
 	texture aomap "meshes/janitor_shelf/svjsh_ao.png"
+}
+
+material texture "meshes/janitor_shelf_ghost/svsya.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_shelf_ghost/svsya_n.png"
+	specular "meshes/janitor_shelf_ghost/svsya_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_shelf_ghost/svsya_r.png"
+	texture aomap "meshes/janitor_shelf_ghost/svsya_ao.png"
+	brightmap "meshes/janitor_shelf_ghost/svsya_b.png"
+}
+
+material texture "meshes/janitor_shelf_ghost/svsyb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_shelf_ghost/svsyb_n.png"
+	specular "meshes/janitor_shelf_ghost/svsyb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_shelf_ghost/svsyb_r.png"
+	texture aomap "meshes/janitor_shelf_ghost/svsyb_ao.png"
+	brightmap "meshes/janitor_shelf_ghost/svsyb_b.png"
+}
+
+material texture "meshes/janitor_shelf_kit/svsha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/janitor_shelf_kit/svsha_n.png"
+	specular "meshes/janitor_shelf_kit/svsha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/janitor_shelf_kit/svsha_r.png"
+	texture aomap "meshes/janitor_shelf_kit/svsha_ao.png"
 }
 
 material texture "meshes/kitchen_cabinet/svkba.png"
@@ -3541,6 +3611,41 @@ material texture "meshes/lobby_chair/svlcp.png"
 	texture aomap "meshes/lobby_chair/svlcp_ao.png"
 }
 
+material texture "meshes/lobby_chair_ghost/svlga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/lobby_chair_ghost/svlga_n.png"
+	specular "meshes/lobby_chair_ghost/svlga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/lobby_chair_ghost/svlga_r.png"
+	texture aomap "meshes/lobby_chair_ghost/svlga_ao.png"
+	brightmap "meshes/lobby_chair_ghost/svlga_b.png"
+}
+
+material texture "meshes/lobby_chair_ghost/svlgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/lobby_chair_ghost/svlgb_n.png"
+	specular "meshes/lobby_chair_ghost/svlgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/lobby_chair_ghost/svlgb_r.png"
+	texture aomap "meshes/lobby_chair_ghost/svlgb_ao.png"
+	brightmap "meshes/lobby_chair_ghost/svlgb_b.png"
+}
+
+material texture "meshes/lobby_chair_kit/svlqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/lobby_chair_kit/svlqa_n.png"
+	specular "meshes/lobby_chair_kit/svlqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/lobby_chair_kit/svlqa_r.png"
+	texture aomap "meshes/lobby_chair_kit/svlqa_ao.png"
+}
+
 material texture "meshes/lobby_light/svlla.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3673,6 +3778,41 @@ material texture "meshes/locker/svlkh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/locker/svlkh_r.png"
 	texture aomap "meshes/locker/svlkh_ao.png"
+}
+
+material texture "meshes/locker_ghost/svkha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/locker_ghost/svkha_n.png"
+	specular "meshes/locker_ghost/svkha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/locker_ghost/svkha_r.png"
+	texture aomap "meshes/locker_ghost/svkha_ao.png"
+	brightmap "meshes/locker_ghost/svkha_b.png"
+}
+
+material texture "meshes/locker_ghost/svkhb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/locker_ghost/svkhb_n.png"
+	specular "meshes/locker_ghost/svkhb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/locker_ghost/svkhb_r.png"
+	texture aomap "meshes/locker_ghost/svkhb_ao.png"
+	brightmap "meshes/locker_ghost/svkhb_b.png"
+}
+
+material texture "meshes/locker_kit/svkqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/locker_kit/svkqa_n.png"
+	specular "meshes/locker_kit/svkqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/locker_kit/svkqa_r.png"
+	texture aomap "meshes/locker_kit/svkqa_ao.png"
 }
 
 material texture "meshes/meat_stew/svswa.png"
@@ -4042,6 +4182,41 @@ material texture "meshes/office_chair/svoch.png"
 	specularlevel 0.6
 	texture roughmap "meshes/office_chair/svoch_r.png"
 	texture aomap "meshes/office_chair/svoch_ao.png"
+}
+
+material texture "meshes/office_chair_ghost/svoha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/office_chair_ghost/svoha_n.png"
+	specular "meshes/office_chair_ghost/svoha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/office_chair_ghost/svoha_r.png"
+	texture aomap "meshes/office_chair_ghost/svoha_ao.png"
+	brightmap "meshes/office_chair_ghost/svoha_b.png"
+}
+
+material texture "meshes/office_chair_ghost/svohb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/office_chair_ghost/svohb_n.png"
+	specular "meshes/office_chair_ghost/svohb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/office_chair_ghost/svohb_r.png"
+	texture aomap "meshes/office_chair_ghost/svohb_ao.png"
+	brightmap "meshes/office_chair_ghost/svohb_b.png"
+}
+
+material texture "meshes/office_chair_kit/svoqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/office_chair_kit/svoqa_n.png"
+	specular "meshes/office_chair_kit/svoqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/office_chair_kit/svoqa_r.png"
+	texture aomap "meshes/office_chair_kit/svoqa_ao.png"
 }
 
 material texture "meshes/parking_kiosk_ghost/svyga.png"

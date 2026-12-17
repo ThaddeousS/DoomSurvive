@@ -123,8 +123,8 @@ DoomEdNums
 	20123 = SurvWorkLamp
 	20124 = SurvBackpack
 	20125 = SurvProteinBar
-	20126 = SurvChairKit
-	20127 = SurvChair
+	20126 = SurvOfficeChairKit
+	20127 = SurvOfficeChair
 	20128 = SurvCookingTableKit
 	20129 = SurvCookingTable
 	20130 = SurvMeatStew
@@ -148,6 +148,10 @@ DoomEdNums
 	20148 = SurvFemaleScientistCorpse
 	20149 = SurvHound                // the hound monster (actors/hound.zs; waves bring it, maps don't place monsters)
 	20150 = SurvBrokenPistol         // the seated marine's burst pistol (actors/npc.zs; LOBBY's cutscene spawns it): use = the pistol's recipe
+	20151 = SurvLobbyChairKit
+	20152 = SurvLockerKit
+	20153 = SurvJanitorCartKit
+	20154 = SurvJanitorShelfKit
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

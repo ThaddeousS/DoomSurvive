@@ -123,7 +123,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
-                        and can be used as storage. `ExtraLoot` = a second table also rolled (guarantees).
+                        and can be used as storage. Containers placed by the player start empty rather than rolling loot.
+                        `ExtraLoot` = a second table also rolled (guarantees).
                         Breakable (breakable.zs): breaking also spills the contents (rolled first if never searched).
                         Corpse (SurvCorpse): SurvDeadMarine's images, arg0 = its variant (Tick shows it, with its scale);
                         breaks into raw meat + its loot, leaves a pile of organs and blood (SVDG A-C, frame = arg0 % GIBS,
@@ -133,17 +134,22 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor, breakable back into its kit
   actors/placement.zs   Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting/storage behavior
                         (SurvCraftingTableBase) and the player's non-breakable hand-crafting store (SurvHandCraft)
-  actors/chair.zs       SurvChairKit 20126 (SVCY, placeable; recipe 2 Metal Tubing + 2 Cloth + 1 Wood Plank, `table`) -> SurvChair 20127
-                        (SVCJ, a SurvProp: breakable into its kit, cracks B-D; ghost SurvChairGhost SVCU, make_props.py camp_chair /
-                        _ghost / _kit, props_scans.placed_ghosts). Use = sit (SurvivorPlayer.SitOn): held on the seat (chair not solid
-                        meanwhile), facing its way, eye eased down to SIT_EYE 30 (sitBlend, CalcHeight); moving, jumping or use
-                        (once let go) gets up (UpdateSeat -> StandUp: in front, else left / right / back, TryMove with no wall
-                        between; no room = stays seated). Map change / chair broken: LeaveSeat
   actors/craftable_props.zs placeable prop kits, ghosts and actors: SurvCraftingTableKit (ednum 20026) ->
                         SurvCraftingTable (ednum 20025), SurvCookingTableKit (ednum 20128) ->
-                        SurvCookingTable (ednum 20129), plus kits and ghosts for the trash can, toilet, sink,
-                        reception desk, potted plant,                         microwave, security desk and parking kiosk. Craftable prop actors are breakable;
-                        the table actors use SurvBreakable through SurvCraftingTableBase
+                        SurvCookingTable (ednum 20129), SurvOfficeChairKit (ednum 20126; recipe 2 Metal Tubing +
+                        2 Cloth, `table`) -> SurvOfficeChair (ednum 20062 / 20127; breakable into its kit, cracks B-D),
+                        and SurvLobbyChairKit (ednum 20151; recipe 3 Metal Tubing + 2 Cloth, `table`) ->
+                        SurvLobbyChair (ednum 20063; uses the lobby-chair model, icon and placement ghost).
+                        SurvLockerKit (ednum 20152; recipe 2 Metal Scrap + 1 Metal Tubing + 1 Metal Cogs,
+                        `table`) places the searchable SurvLocker using the locker model, icon and placement ghost.
+                        SurvJanitorCartKit (ednum 20153; recipe 2 Metal Tubing + 2 Plastic Scrap, `table`) places
+                        the searchable, breakable SurvJanitorCart using its model, icon and placement ghost.
+                        SurvJanitorShelfKit (ednum 20154; recipe 4 Metal Tubing + 2 Fiber Scrap + 2 Metal Scrap,
+                        `table`) places the searchable SurvJanitorShelf using its model, icon and placement ghost.
+                        The office chair can be sat on (SurvivorPlayer.SitOn). This file also has kits and ghosts
+                        for the trash can, toilet, sink, reception desk, potted plant, microwave, security desk
+                        and parking kiosk. Craftable prop actors are breakable; the table actors use SurvBreakable
+                        through SurvCraftingTableBase
   actors/lobby.zs       LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
@@ -810,7 +816,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
-- Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
+- Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth (`table`); Lobby Chair: 3 Metal Tubing + 2 Cloth
+  (`table`); Storage Locker: 2 Metal Scrap + 1 Metal Tubing + 1 Metal Cogs (`table`); Janitor's Cart: 2 Metal Tubing +
+  2 Plastic Scrap (`table`); Supply Shelf: 4 Metal Tubing + 2 Fiber Scrap + 2 Metal Scrap (`table`); Backpack
+  3 Cloth + 2 Wiring
+  (`table`); Protein Bar 3 Fiber
   Scrap (by hand); Glass Bottle (SurvGlassBottle 20142, SVGB) 3 Broken Glass and Plastic Bottle (SurvPlasticBottle 20143, SVPO)
   3 Plastic Scrap (both `table`; gen_props.py glass_bottle / plastic_bottle, props_scans tint), empty bottles filled at a bloater's acid puddle
   for Chemicals (bloater.zs). Protein bars can be cooked in the microwave (SurvCookedProteinBar; gen_props.py
@@ -861,8 +871,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   learned; known ones appear as disabled recipe cells marked "Needs a Crafting Table".
 -   The recipe grid has four columns and two visible rows. Mouse-wheel scrolling moves one row; yellow
   vertical arrows scroll a page when clicked, and keyboard navigation scrolls the selected recipe into view.
-  Recipes with matching inputs are outlined green; recipes
-  missing ingredients or unavailable at the station are disabled in red. The recipe and its required
+  Recipes with matching inputs on the table are outlined green; a recipe with all required components in
+  the player's inventory is not disabled in red, but those components still need to be moved onto the table
+  to craft. Recipes with missing components or unavailable at the station are disabled in red. The recipe and its required
   ingredients remain in the left detail panel, while the selected player-inventory item's description is
   shown separately in the right detail panel. Newly learned entries are marked "NEW". The output occupies its
   recipe cell until taken, preserving the existing result capacity and inventory-room checks.
@@ -874,7 +885,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Learning: the right combination on a crafting table or by hand (C; not `table` recipes), using a crafting table (its own kit's recipe:
   `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
   using a machine that needs a specific part
-  (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Picking items up teaches
+  (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Breaking a craftable prop
+  with a player's melee weapon also teaches its matching placeable recipe, if unknown. Picking items up teaches
   nothing.
 - Debug: console `netevent surv_learnall` teaches every recipe.
 
@@ -1322,7 +1334,9 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
-  SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
+  SurvBackpack 20124, SurvProteinBar 20125, SurvOfficeChairKit 20126, SurvOfficeChair 20127, SurvLobbyChairKit 20151,
+  SurvLockerKit 20152, SurvJanitorCartKit 20153, SurvJanitorShelfKit 20154
+  (gen_props.py backpack / protein_bar / office_chair / lobby_chair),
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,

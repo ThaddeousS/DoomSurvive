@@ -99,6 +99,6 @@ class SurvBarricade : Actor
 		Array<class<Inventory> > cls;
 		Array<int> amt;
 		ParseDrops(BreakDrops(), cls, amt);
-		BreakApart(cls, amt);
+		BreakApart(cls, amt, source);
 	}
 }

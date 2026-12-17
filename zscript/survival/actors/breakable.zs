@@ -71,8 +71,19 @@ mixin class SurvBreakable
 	}
 
 	// Spill the items, splinters, dust and the crash; then the Broken state.
-	void BreakApart(Array<class<Inventory> > cls, Array<int> amt)
+	void BreakApart(Array<class<Inventory> > cls, Array<int> amt, Actor source)
 	{
+		SurvivorPlayer player = SurvivorPlayer(source);
+		let data = SurvData.Get();
+		for (int i = 0; player && data && i < data.recipes.Size(); i++)
+		{
+			let recipe = data.recipes[i];
+			let kit = SurvPlaceableItem(GetDefaultByType(recipe.output));
+			if (!kit || kit.placeClass != GetClass() || player.KnowsRecipe(recipe)) continue;
+			player.LearnRecipe(recipe);
+			Inventory.PrintPickupMessage(player.CheckLocalView(), "Learned recipe: " .. recipe.OutputName());
+		}
+
 		for (int i = 0; i < cls.Size(); i++) SpawnDrop(cls[i], amt[i]);
 		A_StartSound(breakSound, CHAN_BODY);
 		for (int i = 0; i < 28; i++)		// splinters

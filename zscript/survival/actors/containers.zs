@@ -97,6 +97,14 @@ class SurvContainer : Actor
 		if (data && extraLoot != 'None') data.RollLoot(extraLoot, contentClass, contentAmount);
 	}
 
+	void StartEmpty()
+	{
+		contentClass.Clear();
+		contentAmount.Clear();
+		rolled = true;
+		refillAt = 0;
+	}
+
 	// --- breaking ------------------------------------------------------------
 
 	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
@@ -109,7 +117,7 @@ class SurvContainer : Actor
 		contentClass.Clear();
 		contentAmount.Clear();
 		ParseDrops(BreakDrops(), cls, amt);
-		BreakApart(cls, amt);
+		BreakApart(cls, amt, source);
 	}
 
 	// --- contents ------------------------------------------------------------

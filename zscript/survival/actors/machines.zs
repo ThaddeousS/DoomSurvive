@@ -161,7 +161,7 @@ class SurvMachine : SurvProp
 		}
 		contents.Clear();
 		ParseDrops(BreakDrops(), cls, amt);
-		BreakApart(cls, amt);
+		BreakApart(cls, amt, source);
 	}
 }
 

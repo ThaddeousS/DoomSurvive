@@ -39,9 +39,9 @@ class SurvivorPlayer : DoomPlayer
 	Array<int> hiddenFrame;
 	int hiddenTic;
 	SurvElevatorButtons openButtons;	// elevator floor buttons whose screen is open (lobby.zs)
-	// sitting on a chair (chair.zs): seated until StandUp; seat = the chair (null once it's gone)
+	// sitting on an office chair (craftable_props.zs): seated until StandUp; seat = the chair
 	bool seated;
-	SurvChair seat;
+	SurvOfficeChair seat;
 	int seatTic;			// when they sat down
 	bool seatUseUp;			// the use key let go since sitting down: pressing it again stands up
 	double sitBlend;		// 0 standing eye .. 1 seated eye (eases both ways)
@@ -569,15 +569,15 @@ class SurvivorPlayer : DoomPlayer
 		else if (sitBlend > 0 && player)
 		{
 			double t = sitBlend * sitBlend * (3 - 2 * sitBlend);
-			player.viewz += (pos.z + SurvChair.SIT_EYE - player.viewz) * t;
+			player.viewz += (pos.z + SurvOfficeChair.SIT_EYE - player.viewz) * t;
 		}
 	}
 
-	// --- sitting on a chair (chair.zs) ------------------------------------------------
+	// --- sitting on an office chair (craftable_props.zs) ------------------------------
 
 	const SIT_EASE = 1. / 8;		// sitBlend per tic
 
-	void SitOn(SurvChair c)
+	void SitOn(SurvOfficeChair c)
 	{
 		if (!c || seated) return;
 		StopPlacing();
@@ -626,7 +626,7 @@ class SurvivorPlayer : DoomPlayer
 		if (seat)
 		{
 			seat.sitter = null;
-			seat.bSolid = true;
+			if (seat.health > 0) seat.bSolid = true;
 		}
 		seat = null;
 		seated = false;
@@ -797,7 +797,7 @@ class SurvivorPlayer : DoomPlayer
 			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
 			let sdoor = SurvSwingDoor(t.HitActor);
 			let npc = SurvNPC(t.HitActor);
-			let chair = SurvChair(t.HitActor);
+			let chair = SurvOfficeChair(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();
 			else if (npc) lookPrompt = npc.GetPrompt();
 			else if (sdoor) lookPrompt = sdoor.GetPrompt();
@@ -909,6 +909,8 @@ class SurvivorPlayer : DoomPlayer
 		let a = Spawn(GetDefaultByType(cls).placeClass, placeGhost.pos, ALLOW_REPLACE);
 		if (!a) return;
 		a.angle = placeGhost.angle;
+		let container = SurvContainer(a);
+		if (container) container.StartEmpty();
 		a.A_StartSound("plats/pt1_stop", CHAN_BODY);
 		Notify(a.GetTag() .. " placed.");
 		TakeInventory(cls, 1);

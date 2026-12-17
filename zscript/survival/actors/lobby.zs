@@ -50,7 +50,7 @@ class SurvProp : Actor
 		Array<class<Inventory> > cls;
 		Array<int> amt;
 		ParseDrops(BreakDrops(), cls, amt);
-		BreakApart(cls, amt);
+		BreakApart(cls, amt, source);
 	}
 }
 
@@ -161,83 +161,6 @@ class SurvReceptionDrawers : SurvContainer
 	Searched:		// top drawer pulled out
 		SVRD B -1;
 		Stop;
-	}
-}
-
-// arg0: 0 upright, 1 tipped over on its back.
-class SurvOfficeChair : SurvProp
-{
-	Default
-	{
-		+SURVPROP.BREAKABLE
-		Health 50;
-		SurvProp.Drops "SurvScrapMetal 1, SurvFiberScrap 2, SurvPlasticScrap 1";
-		SurvProp.DebrisColor "40 40 44";
-		SurvProp.CrackFrames "AB";
-		SurvProp.CrackStart "C";
-		Tag "Office Chair";
-		Radius 10;
-		Height 36;
-	}
-	States
-	{
-	Spawn:
-		SVOC A -1;
-		Stop;
-	Tipped:
-		SVOC B -1;
-		Stop;
-	}
-	override State VariantState(int v)
-	{
-		if (v != 1) return null;
-		A_SetSize(-1, 20);
-		return ResolveState("Tipped");
-	}
-}
-
-// Waiting-room seat, 24 wide: a row of them joins up into a bench.
-// arg0: 0 seat with one armrest (its left), 1 end seat (both armrests).
-// One in four seats (picked from the position) has a torn, stained cushion.
-class SurvLobbyChair : SurvProp
-{
-	Default
-	{
-		+SURVPROP.BREAKABLE
-		Health 60;
-		SurvProp.Drops "SurvFiberScrap 2-4, SurvScrapMetal 1, SurvPlasticScrap 1";
-		SurvProp.DebrisColor "70 80 110";
-		SurvProp.CrackFrames "ABCD";
-		SurvProp.CrackStart "E";
-		Tag "Lobby Chair";
-		Radius 11;
-		Height 32;
-	}
-	States
-	{
-	Spawn:
-		SVLC A -1;
-		Stop;
-	End:
-		SVLC B -1;
-		Stop;
-	Torn:
-		SVLC C -1;
-		Stop;
-	TornEnd:
-		SVLC D -1;
-		Stop;
-	}
-	override State VariantState(int v)
-	{
-		bool torn = (int(floor(pos.x / 24)) * 7 + int(floor(pos.y / 24)) * 3) % 4 == 0;
-		if (v == 1)
-		{
-			if (torn) return ResolveState("TornEnd");
-			return ResolveState("End");
-		}
-		if (torn) return ResolveState("Torn");
-		return null;
 	}
 }
 

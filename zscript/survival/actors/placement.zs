@@ -88,7 +88,7 @@ class SurvCraftingTableBase : Actor
 			resultAmount = 0;
 		}
 		ParseDrops(BreakDrops(), cls, amt);
-		BreakApart(cls, amt);
+		BreakApart(cls, amt, source);
 	}
 
 	clearscope String GetPrompt() const
