@@ -25,6 +25,9 @@ DIRS = {
     "SVBR": "barricade",                                # placed barricade
     "SVCT": "crafting_table", "SVCG": "crafting_table", # table, ghost
     "SVCI": "crafting_table",                           # crafting table kit (the table at half size)
+    "SVTG": "trash_can_ghost", "SVUG": "toilet_ghost", "SVSG": "sink_ghost",
+    "SVRG": "reception_counter_ghost", "SVPZ": "potted_plant_ghost",
+    "SVMG": "microwave_ghost", "SVDQ": "security_desk_ghost", "SVYG": "parking_kiosk_ghost",
     # containers
     "SVCR": "crate", "SVLK": "locker", "SVDK": "desk", "SVPC": "computer",
     "SVTC": "trash_can", "SVWT": "water_tank", "SVMB": "supply_box",
@@ -95,6 +98,10 @@ ITEM_DIRS = {
     "SVBX": "backpack", "SVPN": "protein_bar", "SVCY": "camp_chair",
     "SVKI": "cooking_table", "SVSW": "meat_stew",
     "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
+    "SVTQ": "trash_can_kit", "SVUQ": "toilet_kit", "SVSQ": "sink_kit",
+    "SVRQ": "reception_counter_kit", "SVPQ": "potted_plant_kit",
+    "SVMX": "microwave_kit", "SVDX": "security_desk_kit", "SVYQ": "parking_kiosk_kit",
+    "SVCP": "cooked_protein_bar",
 }
 
 MESHES = os.path.join(ROOT, "meshes")

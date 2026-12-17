@@ -374,17 +374,17 @@ class SurvCannedFood : SurvConsumable
 	}
 }
 
-// A protein bar pressed from fibre scrap (recipes.txt, by hand). Foil wrapped: no microwave.
+// A protein bar pressed from fibre scrap (recipes.txt, by hand).
 class SurvProteinBar : SurvConsumable
 {
 	Default
 	{
 		Tag "Protein Bar";
-		+SURVCONSUMABLE.METAL		// foil wrapper
 		Inventory.Icon "SVPNICON";
 		Inventory.PickupMessage "Picked up a protein bar.";
 		SurvConsumable.HungerGain 25;
 		SurvConsumable.HealAmount 15;
+		SurvConsumable.CooksInto "SurvCookedProteinBar";
 		Inventory.UseSound "surv/eat";
 		SurvConsumable.UseMessage "You chew the dry, dense bar. It keeps you going.";
 	}
@@ -392,6 +392,26 @@ class SurvProteinBar : SurvConsumable
 	{
 	Spawn:
 		SVPN A -1;
+		Stop;
+	}
+}
+
+class SurvCookedProteinBar : SurvConsumable
+{
+	Default
+	{
+		Tag "Cooked Protein Bar";
+		Inventory.Icon "SVCPICON";
+		Inventory.PickupMessage "Picked up a cooked protein bar.";
+		SurvConsumable.HungerGain 25;
+		SurvConsumable.HealAmount 15;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "The warm bar is easier to chew.";
+	}
+	States
+	{
+	Spawn:
+		SVCP A -1;
 		Stop;
 	}
 }

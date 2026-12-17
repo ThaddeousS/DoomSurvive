@@ -23,10 +23,52 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import props3d as P  # noqa: E402
 from props_exact import EXACT  # noqa: E402
-from props_scans import SCANNED  # noqa: E402
+from props_scans import SCANNED, placed_ghosts  # noqa: E402
 from sprite_dirs import ROOT, ITEM_DIRS, mesh_path, sprite_path  # noqa: E402
 
 PROPS = {**SCANNED, **EXACT}
+
+PLACEABLES = {
+    "trash_can": ("SVTQ", "SVTG", 12),
+    "toilet": ("SVUQ", "SVUG", 15),
+    "sink": ("SVSQ", "SVSG", 9),
+    "reception_counter": ("SVRQ", "SVRG", 16),
+    "potted_plant": ("SVPQ", "SVPZ", 16),
+    "microwave": ("SVMX", "SVMG", 8),
+    "desk": ("SVDX", "SVDQ", 13),
+    "pay_station": ("SVYQ", "SVYG", 10),
+}
+
+
+def frame_shapes(frame):
+    return list(frame) if isinstance(frame, (list, tuple)) else [frame]
+
+
+def placeable_kit(source):
+    def build_kit():
+        shapes = frame_shapes(PROPS[source][1]()["A"])
+        return {"A": [shape.moved(scale=0.5) for shape in shapes]}
+    return build_kit
+
+
+def placeable_ghost(source, front):
+    def build_ghost():
+        ghosts = {"A": [], "B": []}
+        arrows = {}
+        for shape in frame_shapes(PROPS[source][1]()["A"]):
+            pair = placed_ghosts(shape, front)
+            for frame in ("A", "B"):
+                ghosts[frame].append(pair[frame][0])
+                if frame not in arrows:
+                    arrows[frame] = pair[frame][1]
+        return {frame: ghosts[frame] + [arrows[frame]] for frame in ("A", "B")}
+    return build_ghost
+
+
+for source, prefixes in PLACEABLES.items():
+    kit_sprite, ghost_sprite, front = prefixes
+    PROPS[source + "_kit"] = (kit_sprite, placeable_kit(source), {})
+    PROPS[source + "_ghost"] = (ghost_sprite, placeable_ghost(source, front), {})
 
 
 def crack(shapes, stage, seed):

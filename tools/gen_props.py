@@ -145,6 +145,7 @@ PROPS = {
     "car_luxury": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy pure white paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
              {"faces": 6000, "look": None, "strength": 0.7, "edges": "car_luxury_ref", "seed": 51}),
     "pay_station": (None, "A freestanding parking garage pay machine: a tall grey steel cabinet on a plinth with a slanted front panel, a small dark screen, a coin slot, a card slot, a few square buttons, a small receipt slot, a yellow top cap, no text, scratched and dusty.", {"faces": 4000}),
+    "cooked_protein_bar": (None, "A single toasted protein bar made from compressed grains and seeds, browned lightly on the surface, cut cleanly across both ends, no wrapper, no plate, no text, small compact rectangular bar, realistic food prop for a survival video game.", {"faces": 1800, "look": False}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"

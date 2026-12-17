@@ -11,10 +11,12 @@ class SurvPlaceableItem : Inventory
 {
 	class<Actor> placeClass;	// what gets built
 	class<Actor> ghostClass;	// its placement ghost (tinted model + facing arrow)
+	String itemDescription;		// inventory text describing the placed prop
 	int stackSize;			// items per inventory block
 
 	property PlaceClass: placeClass;
 	property GhostClass: ghostClass;
+	property Description: itemDescription;
 	property StackSize: stackSize;
 
 	Default
@@ -481,6 +483,7 @@ class SurvCookingTableKit : SurvPlaceableItem
 		Inventory.PickupMessage "Picked up a cooking table (flat-packed).";
 		SurvPlaceableItem.PlaceClass "SurvCookingTable";
 		SurvPlaceableItem.GhostClass "SurvCookingTableGhost";
+		SurvPlaceableItem.Description "A cooking table for preparing food and complex dishes.";
 	}
 	States
 	{

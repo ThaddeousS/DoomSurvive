@@ -13,6 +13,7 @@ class SurvChairKit : SurvPlaceableItem
 		Inventory.PickupMessage "Picked up a chair (folded).";
 		SurvPlaceableItem.PlaceClass "SurvChair";
 		SurvPlaceableItem.GhostClass "SurvChairGhost";
+		SurvPlaceableItem.Description "A chair that can be sat on.";
 	}
 	States
 	{

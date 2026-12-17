@@ -124,7 +124,10 @@ class SurvInvUtil
 		let att = SurvAttachment(item);
 		if (att) return att.Description();
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
-		if (item is "SurvPlaceableItem") return "Put it on the hotbar to place it. Wheel: rotate.";
+		let placeable = SurvPlaceableItem(item);
+		if (placeable) return placeable.itemDescription.Length()
+			? placeable.itemDescription .. " Put it on the hotbar to place it. Wheel: rotate."
+			: "Put it on the hotbar to place it. Wheel: rotate.";
 		if (item is "Ammo") return "Ammunition.";
 		if (item is "SurvWeapon") return "Melee weapon / tool.";
 		if (item is "Weapon") return "Weapon.";

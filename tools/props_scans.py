@@ -697,6 +697,7 @@ SCANNED = {
     "pay_station": ("SVPY", single("pay_station", (-11, 11), (0, 60), (-9, 9), turn=0), {"A": "B"}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
+    "cooked_protein_bar": ("SVCP", single("cooked_protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "glass_bottle": ("SVGB", single("glass_bottle", (-3, 3), (0, 15), (-3, 3), tint=(1, 0.86, 1.04, 0.88)), {}),
     "plastic_bottle": ("SVPO", single("plastic_bottle", (-3.2, 3.2), (0, 17), (-3.2, 3.2), tint=(1, 0.95, 1.0, 1.1)), {}),
     # the seated marine's pistol, burst in his hand (LOBBY, marinescene.zs): laid flat, the torn-off piece beside it

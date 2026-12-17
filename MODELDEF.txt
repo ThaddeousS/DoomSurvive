@@ -523,6 +523,16 @@ Model SurvCookedMeat
 	FrameIndex SVKM A 0 0
 }
 
+Model SurvCookedProteinBar
+{
+	Path "meshes/cooked_protein_bar"
+	Model 0 "svcpa.obj"
+	Skin 0 "svcpa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVCP A 0 0
+}
+
 Model SurvCookingTable
 {
 	Path "meshes/crafting_table"
@@ -2617,6 +2627,36 @@ Model SurvMicrowave
 	FrameIndex SVMW H 0 0
 }
 
+Model SurvMicrowaveGhost
+{
+	Path "meshes/microwave_ghost"
+	Model 0 "svmga.obj"
+	Skin 0 "svmga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMG A 0 0
+}
+
+Model SurvMicrowaveGhost
+{
+	Path "meshes/microwave_ghost"
+	Model 0 "svmgb.obj"
+	Skin 0 "svmgb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMG B 0 0
+}
+
+Model SurvMicrowaveKit
+{
+	Path "meshes/microwave_kit"
+	Model 0 "svmxa.obj"
+	Skin 0 "svmxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMX A 0 0
+}
+
 Model SurvMilitarySupplyBox
 {
 	Path "meshes/supply_box"
@@ -3027,6 +3067,36 @@ Model SurvParkedCar
 	FrameIndex SVCV O 0 0
 }
 
+Model SurvParkingKioskGhost
+{
+	Path "meshes/parking_kiosk_ghost"
+	Model 0 "svyga.obj"
+	Skin 0 "svyga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVYG A 0 0
+}
+
+Model SurvParkingKioskGhost
+{
+	Path "meshes/parking_kiosk_ghost"
+	Model 0 "svygb.obj"
+	Skin 0 "svygb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVYG B 0 0
+}
+
+Model SurvParkingKioskKit
+{
+	Path "meshes/parking_kiosk_kit"
+	Model 0 "svyqa.obj"
+	Skin 0 "svyqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVYQ A 0 0
+}
+
 Model SurvPayStation
 {
 	Path "meshes/pay_station"
@@ -3207,6 +3277,36 @@ Model SurvPottedPlant
 	FrameIndex SVPL L 0 0
 }
 
+Model SurvPottedPlantGhost
+{
+	Path "meshes/potted_plant_ghost"
+	Model 0 "svpza.obj"
+	Skin 0 "svpza.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPZ A 0 0
+}
+
+Model SurvPottedPlantGhost
+{
+	Path "meshes/potted_plant_ghost"
+	Model 0 "svpzb.obj"
+	Skin 0 "svpzb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPZ B 0 0
+}
+
+Model SurvPottedPlantKit
+{
+	Path "meshes/potted_plant_kit"
+	Model 0 "svpqa.obj"
+	Skin 0 "svpqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVPQ A 0 0
+}
+
 Model SurvPowerGenerator
 {
 	Path "meshes/generator"
@@ -3365,6 +3465,36 @@ Model SurvReceptionCounter
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVRC M 0 0
+}
+
+Model SurvReceptionDeskGhost
+{
+	Path "meshes/reception_counter_ghost"
+	Model 0 "svrga.obj"
+	Skin 0 "svrga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVRG A 0 0
+}
+
+Model SurvReceptionDeskGhost
+{
+	Path "meshes/reception_counter_ghost"
+	Model 0 "svrgb.obj"
+	Skin 0 "svrgb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVRG B 0 0
+}
+
+Model SurvReceptionDeskKit
+{
+	Path "meshes/reception_counter_kit"
+	Model 0 "svrqa.obj"
+	Skin 0 "svrqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVRQ A 0 0
 }
 
 Model SurvReceptionDrawers
@@ -3547,6 +3677,36 @@ Model SurvSearchHint
 	FrameIndex SVHA A 0 0
 }
 
+Model SurvSecurityDeskGhost
+{
+	Path "meshes/security_desk_ghost"
+	Model 0 "svdqa.obj"
+	Skin 0 "svdqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVDQ A 0 0
+}
+
+Model SurvSecurityDeskGhost
+{
+	Path "meshes/security_desk_ghost"
+	Model 0 "svdqb.obj"
+	Skin 0 "svdqb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVDQ B 0 0
+}
+
+Model SurvSecurityDeskKit
+{
+	Path "meshes/security_desk_kit"
+	Model 0 "svdxa.obj"
+	Skin 0 "svdxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVDX A 0 0
+}
+
 Model SurvSign
 {
 	Path "meshes/sign"
@@ -3695,6 +3855,36 @@ Model SurvSink
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSK H 0 0
+}
+
+Model SurvSinkGhost
+{
+	Path "meshes/sink_ghost"
+	Model 0 "svsga.obj"
+	Skin 0 "svsga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSG A 0 0
+}
+
+Model SurvSinkGhost
+{
+	Path "meshes/sink_ghost"
+	Model 0 "svsgb.obj"
+	Skin 0 "svsgb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSG B 0 0
+}
+
+Model SurvSinkKit
+{
+	Path "meshes/sink_kit"
+	Model 0 "svsqa.obj"
+	Skin 0 "svsqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSQ A 0 0
 }
 
 Model SurvSkyRoof
@@ -3957,6 +4147,36 @@ Model SurvToilet
 	FrameIndex SVTO H 0 0
 }
 
+Model SurvToiletGhost
+{
+	Path "meshes/toilet_ghost"
+	Model 0 "svuga.obj"
+	Skin 0 "svuga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVUG A 0 0
+}
+
+Model SurvToiletGhost
+{
+	Path "meshes/toilet_ghost"
+	Model 0 "svugb.obj"
+	Skin 0 "svugb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVUG B 0 0
+}
+
+Model SurvToiletKit
+{
+	Path "meshes/toilet_kit"
+	Model 0 "svuqa.obj"
+	Skin 0 "svuqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVUQ A 0 0
+}
+
 Model SurvToiletStall
 {
 	Path "meshes/toilet_stall"
@@ -4105,6 +4325,36 @@ Model SurvTrashCan
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVTC L 0 0
+}
+
+Model SurvTrashCanGhost
+{
+	Path "meshes/trash_can_ghost"
+	Model 0 "svtga.obj"
+	Skin 0 "svtga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTG A 0 0
+}
+
+Model SurvTrashCanGhost
+{
+	Path "meshes/trash_can_ghost"
+	Model 0 "svtgb.obj"
+	Skin 0 "svtgb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTG B 0 0
+}
+
+Model SurvTrashCanKit
+{
+	Path "meshes/trash_can_kit"
+	Model 0 "svtqa.obj"
+	Skin 0 "svtqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVTQ A 0 0
 }
 
 Model SurvTubeLight

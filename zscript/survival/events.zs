@@ -55,7 +55,7 @@ class SurvEvents : EventHandler
 	// (metal_scrap, glass_bottle, clean_water), case ignored, or its class name (SurvScrapMetal, Clip). None or unknown: lists the names.
 	const GIVE_MAX = 999;
 
-	// Items give_item knows: ours (Surv*) and ammo, with an inventory icon, the kinds the grids show (and Clean Water).
+	// Includes placeable kits and consumables when they have an inventory icon and appear in the grids.
 	static bool Givable(class<Actor> c)
 	{
 		let ic = (class<Inventory>)(c);
@@ -123,6 +123,76 @@ class SurvEvents : EventHandler
 		Console.Printf("Gave %d of %d %s%s.", given, amount, GetDefaultByType(cls).GetTag(), given < amount ? " (no room for the rest)" : "");
 	}
 
+	// Dev console command give_recipe <name>: the output tag with underscores or its output class name.
+	static String RecipeShortName(SurvRecipe recipe)
+	{
+		String recipeName = GetDefaultByType(recipe.output).GetTag().MakeLower();
+		recipeName.Replace(" ", "_");
+		return recipeName;
+	}
+
+	static SurvRecipe FindRecipe(String what)
+	{
+		if (!what.Length()) return null;
+		String shortName = what.MakeLower();
+		shortName.Replace(" ", "_");
+		let data = SurvData.Get();
+		for (int i = 0; data && i < data.recipes.Size(); i++)
+		{
+			let recipe = data.recipes[i];
+			String className = recipe.output.GetClassName();
+			if (className ~== what || RecipeShortName(recipe) == shortName) return recipe;
+		}
+		return null;
+	}
+
+	void GiveRecipeCommand(SurvivorPlayer p, String what)
+	{
+		let data = SurvData.Get();
+		if (what ~== "all")
+		{
+			if (!data)
+			{
+				Console.Printf("No recipes are loaded.");
+				return;
+			}
+			bool learnedAny = false;
+			for (int i = 0; i < data.recipes.Size(); i++)
+			{
+				let recipe = data.recipes[i];
+				if (!p.KnowsRecipe(recipe))
+				{
+					p.LearnRecipe(recipe);
+					learnedAny = true;
+				}
+			}
+			Console.Printf(learnedAny ? "Learned every recipe." : "Already know every recipe.");
+			return;
+		}
+		let recipe = FindRecipe(what);
+		if (!recipe)
+		{
+			Array<String> names;
+			for (int i = 0; data && i < data.recipes.Size(); i++)
+			{
+				String recipeName = RecipeShortName(data.recipes[i]);
+				if (names.Find(recipeName) == names.Size()) names.Push(recipeName);
+			}
+			String list = "";
+			for (int i = 0; i < names.Size(); i++) list = list .. (i ? ", " : "") .. names[i];
+			Console.Printf("Usage: give_recipe <name>. %sRecipes: %s (or an output class name).",
+				what.Length() ? String.Format("No recipe called '%s'. ", what) : "", list);
+			return;
+		}
+		if (p.KnowsRecipe(recipe))
+		{
+			Console.Printf("Already know the %s recipe.", recipe.OutputName());
+			return;
+		}
+		p.LearnRecipe(recipe);
+		Console.Printf("Learned recipe: %s.", recipe.OutputName());
+	}
+
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		if (e.Player < 0 || e.Player >= MAXPLAYERS || !playeringame[e.Player]) return;
@@ -132,6 +202,10 @@ class SurvEvents : EventHandler
 		if (e.Name.Left(15) ~== "surv_give_item:")	// dev console command give_item (KEYCONF alias)
 		{
 			if (!SurvBuild.IsStandalone()) GiveItemCommand(p, e.Name.Mid(15), e.Args[0]);
+		}
+		else if (e.Name.Left(17) ~== "surv_give_recipe:")
+		{
+			if (!SurvBuild.IsStandalone()) GiveRecipeCommand(p, e.Name.Mid(17));
 		}
 		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then the surv_table_* ones)
 		{

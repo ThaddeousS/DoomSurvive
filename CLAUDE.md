@@ -88,13 +88,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         20098 (computer, desk monitor, fridge, microwave; also most loot tables and floor pickups in the maps; with Plastic Scrap it makes Wiring), SurvFiberScrap 20099 (potted plants, office / lobby chairs, janitor cart; also most loot tables; 2 make a Cloth; model by make_models.py fiber_scrap), SurvPlasticScrap
                         20100 (computer, monitor, fridge, microwave, kitchen counter / table, chairs, janitor cart, toilet,
                         rain tank), SurvBrokenGlass 20101
-                        (computer, monitor, fridge, microwave). No recipe uses them yet. SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
+                        (computer, monitor, fridge, microwave; also used in craftable-prop recipes). SurvMetalCogs 20102 (machine part: repairs the elevator brake unit,
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
                         Food heals too (HealAmount): canned food +35 food / +10 health, raw meat +25 / +5, cooked meat +50 / +15.
-                        SurvProteinBar 20125 (SVPN): +25 food / +15 health, foil wrapped (+METAL: no microwave); recipe 3 Fiber Scrap
-                        by hand (Cloth is 2 Fiber Scrap: 3+ show the bar first, the arrows step to Cloth)
-                        SurvConsumable.CooksInto (raw meat -> cooked meat), +SURVCONSUMABLE.METAL (canned food: no
-                        microwave). Their pickups
+                        SurvProteinBar 20125 (SVPN): +25 food / +15 health; recipe 3 Fiber Scrap
+                        by hand (Cloth is 2 Fiber Scrap: 3+ show the bar first, the arrows step to Cloth);
+                        SurvCookedProteinBar (SVCP) is made by cooking it in a microwave
+                        SurvConsumable.CooksInto (raw meat -> cooked meat, protein bar -> cooked protein bar);
+                        +SURVCONSUMABLE.METAL (canned food: no microwave). Their pickups
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
                         rendered from the meshes (make_models.py ensure_sprites); Inventory.Icon = graphics/icons/<SPR>ICON
   hud/inventory.zs      SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
@@ -130,7 +131,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         chemicals, scrap, glass, a bottle, a bandage): the scientists' images SVDS / pile SVDJ (Tick handles both sprite pairs).
                         SurvFemaleScientistCorpse 20148 (a SurvScientistCorpse): the woman's SVDF A-F (6 variants), the same pile and loot.
   actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor
-  actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass) -> placement mode on the player;
+  actors/placement.zs   SurvPlaceableItem (PlaceClass / GhostClass / Description) -> placement mode on the player;
                         SurvCraftingTableKit (crafted, ednum 20026) -> SurvCraftingTable (ednum 20025,
                         workbench model; use = its crafting screen, see "Crafting table"); SurvPlaceGhost
   actors/chair.zs       SurvChairKit 20126 (SVCY, placeable; recipe 2 Metal Tubing + 2 Cloth + 1 Wood Plank, `table`) -> SurvChair 20127
@@ -139,6 +140,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         meanwhile), facing its way, eye eased down to SIT_EYE 30 (sitBlend, CalcHeight); moving, jumping or use
                         (once let go) gets up (UpdateSeat -> StandUp: in front, else left / right / back, TryMove with no wall
                         between; no room = stays seated). Map change / chair broken: LeaveSeat
+  actors/craftable_props.zs placeable kits and ghosts for the trash can, toilet, sink, reception desk, potted plant,
+                        microwave, security desk and parking kiosk recipes; use the existing prop actors and their models
   actors/lobby.zs       LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
@@ -794,7 +797,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Input: `SurvEvents.InputProcess` eats the mouse wheel (`surv_place_rotate` +-15 degrees),
   attack (`surv_place_confirm`) and alt attack (`surv_place_cancel`) while placing. Using the same
   hotbar slot again, another slot, dying or changing maps cancels. Placing uses up one item.
-- New placeable: an item class with PlaceClass/GhostClass, the prop actor, a ghost class whose
+- New placeable: an item class with PlaceClass/GhostClass and optional Description, the prop actor, a ghost class whose
   Spawn state is the ghost frames, and models (Mesh.save(ghost=(r, g, b)) in make_models.py writes a tinted, all-lit ghost copy;
   the crafting table's are meshes/crafting_table/svcga / svcgb).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (`table`: only made on a crafting table); no prop or
@@ -808,8 +811,14 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Chair (chair.zs): 2 Metal Tubing + 2 Cloth + 1 Wood Plank (`table`); Backpack 3 Cloth + 2 Wiring (`table`); Protein Bar 3 Fiber
   Scrap (by hand); Glass Bottle (SurvGlassBottle 20142, SVGB) 3 Broken Glass and Plastic Bottle (SurvPlasticBottle 20143, SVPO)
   3 Plastic Scrap (both `table`; gen_props.py glass_bottle / plastic_bottle, props_scans tint), empty bottles filled at a bloater's acid puddle
-  for Chemicals (bloater.zs). Pistol (SurvPistol) 2 Metal Tubing + 1 Metal Cogs + 1 Wood Plank + 2 Metal Scrap (`table`; also learned
-  from the seated marine's SurvBrokenPistol). From the user's list references/recipies.txt (name : recipe : type : description).
+  for Chemicals (bloater.zs). Protein bars can be cooked in the microwave (SurvCookedProteinBar; gen_props.py
+  cooked_protein_bar). Pistol (SurvPistol) 1 Wiring + 1 Metal Scrap + 2 Wood Scrap (`table`; also learned from the
+  seated marine's SurvBrokenPistol). Trash Can (4 Metal Scrap + 1 Plastic Scrap), Toilet (4 Broken Glass + 1 Metal Tubing),
+  Reception Desk (4 Wood Planks + 2 Metal Tubing), Potted Plant (3 Fiber Scrap + 1 Plastic Scrap), Microwave (2 Electronic
+  Scrap + 3 Plastic Scrap + 1 Metal Tubing + 1 Broken Glass), Security Desk (2 Metal Scrap + 1 Fiber Scrap), and Parking
+  Kiosk (1 Metal Tubing + 2 Metal Scrap + 1 Broken Glass + 1 Electronic Scrap) are `table` recipes; Sink (3 Broken Glass +
+  1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse existing prop models.
+  From the user's list references/recipes.txt (name : recipe : type : description).
 
 ## Crafting table
 - `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
@@ -848,8 +857,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens; LearnOwnKit matches the exact class.
 - recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
   learned; known ones appear as disabled recipe cells marked "Needs a Crafting Table".
-- The recipe grid has four columns and two visible rows. Mouse-wheel scrolling moves one row; keyboard
-  navigation scrolls the selected recipe into view. Recipes with matching inputs are outlined green; recipes
+-   The recipe grid has four columns and two visible rows. Mouse-wheel scrolling moves one row; yellow
+  vertical arrows scroll a page when clicked, and keyboard navigation scrolls the selected recipe into view.
+  Recipes with matching inputs are outlined green; recipes
   missing ingredients or unavailable at the station are disabled in red. The recipe and its required
   ingredients remain in the left detail panel, while the selected player-inventory item's description is
   shown separately in the right detail panel. Newly learned entries are marked "NEW". The output occupies its
@@ -933,9 +943,14 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Debug: console `give_item <name> [amount]` (KEYCONF alias -> netevent `surv_give_item:<name> <amount>`,
   `SurvEvents.GiveItemCommand`; amount 1-999 (GIVE_MAX), default 1) gives the player that item, one at a time through the
   inventory's room check (what doesn't fit isn't given: "Gave n of N ... (no room for the rest)"). Names: the item's tag lower
-  case with _ for spaces (metal_scrap, glass_bottle, clean_water, nail_board; `ShortName`) or its class name (SurvScrapMetal,
-  Clip); givable = our Surv* items and ammo with an inventory icon, of the kinds the grids show, plus Clean Water (`Givable`;
-  untagged base classes left out); none / unknown prints the list. Dev only, like spawn_enemy.
+  case with _ for spaces (metal_scrap, glass_bottle, clean_water, trash_can, cooked_protein_bar; `ShortName`) or its class
+  name (SurvScrapMetal, Clip); this includes the crafted placeable kits and cooked protein bar, since they are grid items with
+  icons (`Givable`); untagged base classes are left out. None / unknown prints the list. Dev only, like spawn_enemy.
+- Debug: console `give_recipe <name|all>` (KEYCONF alias -> netevent `surv_give_recipe:<name>`, `SurvEvents.GiveRecipeCommand`)
+  instantly teaches a recipe. Name is the output tag in lower case with underscores (trash_can, pistol) or its output class
+  name (SurvTrashCanKit, SurvPistol); `all` teaches every recipe. None / unknown prints the available recipe names.
+  Already-known recipes are reported without adding duplicates. Dev only; removed from the standalone package by
+  `DEV_COMMANDS` and ignored when `SurvBuild.IsStandalone()`.
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 8 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`; only at night). They replaced the screen-size keys in the user ini.
@@ -1306,6 +1321,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvChairKit 20126, SurvChair 20127 (gen_props.py backpack / protein_bar / camp_chair),
+  SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/hound.zs),
@@ -1478,11 +1494,11 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   too. Checked: dist/aftermath.ipk3 runs (title, LOBBY, dynamic lights, no log errors) from an engine copy
   without them. Don't reference them, and define any light / brightmap we need in our own GLDEFS.
 - Dev tools stay out of the package: make_standalone.py `DEV_COMMANDS` lists the test-key aliases (= / - night /
-  day, ] / [ hour shift); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
+  day, ] / [ hour shift, `give_item`, `give_recipe`); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
   and DEFBINDS binds none of them. In code, `SurvBuild.IsStandalone()` (data.zs: the SURVIWAD marker lump
   standalone/surviwad.txt is present) makes SurvDayNight ignore the time netevents (surv_hourshift, surv_settime,
   surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
-  gate its netevent the same way (`netevent surv_learnall`, `spawn_enemy` and `give_item` are gated too: every dev console command is off in the
+  gate its netevent the same way (`netevent surv_learnall`, `spawn_enemy`, `give_item` and `give_recipe` are gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
 - Test maps stay out of the package: build_ipk3.py skips every maps/ wad whose name starts with TEST (`is_test_map`,
   TEST_MAP_PREFIX: TEST_BED) and `standalone_mapinfo` drops their Map blocks (with the comment lines above them) from

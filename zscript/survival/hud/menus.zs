@@ -165,6 +165,7 @@ class SurvGridMenu : GenericMenu
 	virtual void DrawDetails(int g, int index, double y) {}
 	virtual void DrawExtras() {}
 	virtual bool ClickExtras(double x, double y) { return false; }
+	virtual bool YellowScrollArrows(int gi) { return false; }
 	virtual bool OnKey(int ch) { return false; }
 	virtual String Title() { return ""; }
 	virtual String EmptyText(int g) { return ""; }
@@ -580,8 +581,9 @@ class SurvGridMenu : GenericMenu
 				if (selected) Frame(x - 2, y - 2, SLOT + 4, SLOT + 4, Color(255, 200, 60), 2);
 			}
 		}
-		if (g.topRow > 0) Text(SmallFont, Font.CR_GRAY, g.x + gw + 10, g.y, "^");
-		if ((g.topRow + g.rows) * g.cols < g.Size()) Text(SmallFont, Font.CR_GRAY, g.x + gw + 10, g.y + gh - 8, "v");
+		int arrowColor = YellowScrollArrows(gi) ? Font.CR_YELLOW : Font.CR_GRAY;
+		if (g.topRow > 0) Text(SmallFont, arrowColor, g.x + gw + 10, g.y, "^");
+		if ((g.topRow + g.rows) * g.cols < g.Size()) Text(SmallFont, arrowColor, g.x + gw + 10, g.y + gh - 8, "v");
 		if (g.Size() == 0) Text(SmallFont, Font.CR_DARKGRAY, g.x + gw / 2, g.y + gh / 2 - 4, EmptyText(gi), 1);
 	}
 
@@ -1248,11 +1250,13 @@ class SurvTableMenu : SurvGridMenu
 		if (gi != 1) Super.RightClicked(gi, index);
 	}
 
-	void ScrollRecipes(int dir)
+	override bool YellowScrollArrows(int gi) { return gi == 1; }
+
+	void ScrollRecipes(int dir, int page = 1)
 	{
 		let g = grids[1];
 		int rows = (g.Size() + g.cols - 1) / g.cols;
-		int top = clamp(g.topRow + dir, 0, max(0, rows - g.rows));
+		int top = clamp(g.topRow + dir * page, 0, max(0, rows - g.rows));
 		if (top == g.topRow) return;
 		g.topRow = top;
 		int first = top * g.cols;
@@ -1436,7 +1440,25 @@ class SurvTableMenu : SurvGridMenu
 
 	override bool OneClick(int g) { return g == 1; }
 
-	override bool ClickExtras(double x, double y) { return false; }
+	override bool ClickExtras(double x, double y)
+	{
+		let g = grids[1];
+		int totalRows = (g.Size() + g.cols - 1) / g.cols;
+		double arrowX = g.x + g.Width() + 10;
+		if (g.topRow > 0 && x >= arrowX - 4 && x <= arrowX + 12 && y >= g.y - 4 && y <= g.y + 12)
+		{
+			ScrollRecipes(-1, RECIPE_ROWS);
+			return true;
+		}
+		double downY = g.y + g.Height() - 8;
+		if (g.topRow + g.rows < totalRows && x >= arrowX - 4 && x <= arrowX + 12
+			&& y >= downY - 4 && y <= downY + 12)
+		{
+			ScrollRecipes(1, RECIPE_ROWS);
+			return true;
+		}
+		return false;
+	}
 
 	override void Dropped(int fromGrid, int index, int toGrid, int toIndex)
 	{

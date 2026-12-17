@@ -726,6 +726,17 @@ material texture "meshes/cooked_meat/svkma.png"
 	texture aomap "meshes/cooked_meat/svkma_ao.png"
 }
 
+material texture "meshes/cooked_protein_bar/svcpa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/cooked_protein_bar/svcpa_n.png"
+	specular "meshes/cooked_protein_bar/svcpa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/cooked_protein_bar/svcpa_r.png"
+	texture aomap "meshes/cooked_protein_bar/svcpa_ao.png"
+}
+
 material texture "meshes/cooking_table/svkga.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3800,6 +3811,41 @@ material texture "meshes/microwave/svmwh.png"
 	brightmap "meshes/microwave/svmwh_b.png"
 }
 
+material texture "meshes/microwave_ghost/svmga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/microwave_ghost/svmga_n.png"
+	specular "meshes/microwave_ghost/svmga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/microwave_ghost/svmga_r.png"
+	texture aomap "meshes/microwave_ghost/svmga_ao.png"
+	brightmap "meshes/microwave_ghost/svmga_b.png"
+}
+
+material texture "meshes/microwave_ghost/svmgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/microwave_ghost/svmgb_n.png"
+	specular "meshes/microwave_ghost/svmgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/microwave_ghost/svmgb_r.png"
+	texture aomap "meshes/microwave_ghost/svmgb_ao.png"
+	brightmap "meshes/microwave_ghost/svmgb_b.png"
+}
+
+material texture "meshes/microwave_kit/svmxa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/microwave_kit/svmxa_n.png"
+	specular "meshes/microwave_kit/svmxa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/microwave_kit/svmxa_r.png"
+	texture aomap "meshes/microwave_kit/svmxa_ao.png"
+}
+
 material texture "meshes/military_truck/svtka.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3996,6 +4042,41 @@ material texture "meshes/office_chair/svoch.png"
 	specularlevel 0.6
 	texture roughmap "meshes/office_chair/svoch_r.png"
 	texture aomap "meshes/office_chair/svoch_ao.png"
+}
+
+material texture "meshes/parking_kiosk_ghost/svyga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/parking_kiosk_ghost/svyga_n.png"
+	specular "meshes/parking_kiosk_ghost/svyga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/parking_kiosk_ghost/svyga_r.png"
+	texture aomap "meshes/parking_kiosk_ghost/svyga_ao.png"
+	brightmap "meshes/parking_kiosk_ghost/svyga_b.png"
+}
+
+material texture "meshes/parking_kiosk_ghost/svygb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/parking_kiosk_ghost/svygb_n.png"
+	specular "meshes/parking_kiosk_ghost/svygb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/parking_kiosk_ghost/svygb_r.png"
+	texture aomap "meshes/parking_kiosk_ghost/svygb_ao.png"
+	brightmap "meshes/parking_kiosk_ghost/svygb_b.png"
+}
+
+material texture "meshes/parking_kiosk_kit/svyqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/parking_kiosk_kit/svyqa_n.png"
+	specular "meshes/parking_kiosk_kit/svyqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/parking_kiosk_kit/svyqa_r.png"
+	texture aomap "meshes/parking_kiosk_kit/svyqa_ao.png"
 }
 
 material texture "meshes/pay_station/svpya.png"
@@ -4196,6 +4277,41 @@ material texture "meshes/potted_plant/svpll.png"
 	texture aomap "meshes/potted_plant/svpll_ao.png"
 }
 
+material texture "meshes/potted_plant_ghost/svpza.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/potted_plant_ghost/svpza_n.png"
+	specular "meshes/potted_plant_ghost/svpza_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/potted_plant_ghost/svpza_r.png"
+	texture aomap "meshes/potted_plant_ghost/svpza_ao.png"
+	brightmap "meshes/potted_plant_ghost/svpza_b.png"
+}
+
+material texture "meshes/potted_plant_ghost/svpzb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/potted_plant_ghost/svpzb_n.png"
+	specular "meshes/potted_plant_ghost/svpzb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/potted_plant_ghost/svpzb_r.png"
+	texture aomap "meshes/potted_plant_ghost/svpzb_ao.png"
+	brightmap "meshes/potted_plant_ghost/svpzb_b.png"
+}
+
+material texture "meshes/potted_plant_kit/svpqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/potted_plant_kit/svpqa_n.png"
+	specular "meshes/potted_plant_kit/svpqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/potted_plant_kit/svpqa_r.png"
+	texture aomap "meshes/potted_plant_kit/svpqa_ao.png"
+}
+
 material texture "meshes/protein_bar/svpna.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4359,6 +4475,41 @@ material texture "meshes/reception_counter/svrcm.png"
 	specularlevel 0.6
 	texture roughmap "meshes/reception_counter/svrcm_r.png"
 	texture aomap "meshes/reception_counter/svrcm_ao.png"
+}
+
+material texture "meshes/reception_counter_ghost/svrga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_counter_ghost/svrga_n.png"
+	specular "meshes/reception_counter_ghost/svrga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_counter_ghost/svrga_r.png"
+	texture aomap "meshes/reception_counter_ghost/svrga_ao.png"
+	brightmap "meshes/reception_counter_ghost/svrga_b.png"
+}
+
+material texture "meshes/reception_counter_ghost/svrgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_counter_ghost/svrgb_n.png"
+	specular "meshes/reception_counter_ghost/svrgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_counter_ghost/svrgb_r.png"
+	texture aomap "meshes/reception_counter_ghost/svrgb_ao.png"
+	brightmap "meshes/reception_counter_ghost/svrgb_b.png"
+}
+
+material texture "meshes/reception_counter_kit/svrqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_counter_kit/svrqa_n.png"
+	specular "meshes/reception_counter_kit/svrqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_counter_kit/svrqa_r.png"
+	texture aomap "meshes/reception_counter_kit/svrqa_ao.png"
 }
 
 material texture "meshes/reception_drawers/svrda.png"
@@ -4560,6 +4711,41 @@ material texture "meshes/search_hint/svhaa.png"
 	brightmap "meshes/search_hint/svhaa_b.png"
 }
 
+material texture "meshes/security_desk_ghost/svdqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_desk_ghost/svdqa_n.png"
+	specular "meshes/security_desk_ghost/svdqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_desk_ghost/svdqa_r.png"
+	texture aomap "meshes/security_desk_ghost/svdqa_ao.png"
+	brightmap "meshes/security_desk_ghost/svdqa_b.png"
+}
+
+material texture "meshes/security_desk_ghost/svdqb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_desk_ghost/svdqb_n.png"
+	specular "meshes/security_desk_ghost/svdqb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_desk_ghost/svdqb_r.png"
+	texture aomap "meshes/security_desk_ghost/svdqb_ao.png"
+	brightmap "meshes/security_desk_ghost/svdqb_b.png"
+}
+
+material texture "meshes/security_desk_kit/svdxa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_desk_kit/svdxa_n.png"
+	specular "meshes/security_desk_kit/svdxa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_desk_kit/svdxa_r.png"
+	texture aomap "meshes/security_desk_kit/svdxa_ao.png"
+}
+
 material texture "meshes/sign/svrsa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4723,6 +4909,41 @@ material texture "meshes/sink/svskh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/sink/svskh_r.png"
 	texture aomap "meshes/sink/svskh_ao.png"
+}
+
+material texture "meshes/sink_ghost/svsga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink_ghost/svsga_n.png"
+	specular "meshes/sink_ghost/svsga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink_ghost/svsga_r.png"
+	texture aomap "meshes/sink_ghost/svsga_ao.png"
+	brightmap "meshes/sink_ghost/svsga_b.png"
+}
+
+material texture "meshes/sink_ghost/svsgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink_ghost/svsgb_n.png"
+	specular "meshes/sink_ghost/svsgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink_ghost/svsgb_r.png"
+	texture aomap "meshes/sink_ghost/svsgb_ao.png"
+	brightmap "meshes/sink_ghost/svsgb_b.png"
+}
+
+material texture "meshes/sink_kit/svsqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sink_kit/svsqa_n.png"
+	specular "meshes/sink_kit/svsqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sink_kit/svsqa_r.png"
+	texture aomap "meshes/sink_kit/svsqa_ao.png"
 }
 
 material texture "meshes/stair_rail/svhra.png"
@@ -4967,6 +5188,41 @@ material texture "meshes/toilet/svtoh.png"
 	texture aomap "meshes/toilet/svtoh_ao.png"
 }
 
+material texture "meshes/toilet_ghost/svuga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/toilet_ghost/svuga_n.png"
+	specular "meshes/toilet_ghost/svuga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/toilet_ghost/svuga_r.png"
+	texture aomap "meshes/toilet_ghost/svuga_ao.png"
+	brightmap "meshes/toilet_ghost/svuga_b.png"
+}
+
+material texture "meshes/toilet_ghost/svugb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/toilet_ghost/svugb_n.png"
+	specular "meshes/toilet_ghost/svugb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/toilet_ghost/svugb_r.png"
+	texture aomap "meshes/toilet_ghost/svugb_ao.png"
+	brightmap "meshes/toilet_ghost/svugb_b.png"
+}
+
+material texture "meshes/toilet_kit/svuqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/toilet_kit/svuqa_n.png"
+	specular "meshes/toilet_kit/svuqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/toilet_kit/svuqa_r.png"
+	texture aomap "meshes/toilet_kit/svuqa_ao.png"
+}
+
 material texture "meshes/toilet_stall/svsta.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -5130,6 +5386,41 @@ material texture "meshes/trash_can/svtcl.png"
 	specularlevel 0.6
 	texture roughmap "meshes/trash_can/svtcl_r.png"
 	texture aomap "meshes/trash_can/svtcl_ao.png"
+}
+
+material texture "meshes/trash_can_ghost/svtga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/trash_can_ghost/svtga_n.png"
+	specular "meshes/trash_can_ghost/svtga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/trash_can_ghost/svtga_r.png"
+	texture aomap "meshes/trash_can_ghost/svtga_ao.png"
+	brightmap "meshes/trash_can_ghost/svtga_b.png"
+}
+
+material texture "meshes/trash_can_ghost/svtgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/trash_can_ghost/svtgb_n.png"
+	specular "meshes/trash_can_ghost/svtgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/trash_can_ghost/svtgb_r.png"
+	texture aomap "meshes/trash_can_ghost/svtgb_ao.png"
+	brightmap "meshes/trash_can_ghost/svtgb_b.png"
+}
+
+material texture "meshes/trash_can_kit/svtqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/trash_can_kit/svtqa_n.png"
+	specular "meshes/trash_can_kit/svtqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/trash_can_kit/svtqa_r.png"
+	texture aomap "meshes/trash_can_kit/svtqa_ao.png"
 }
 
 material texture "meshes/tube_light/svtla.png"
