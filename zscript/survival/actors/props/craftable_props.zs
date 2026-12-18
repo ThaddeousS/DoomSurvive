@@ -442,7 +442,7 @@ class SurvOfficeChairGhost : SurvPlaceGhost
 }
 
 // arg0: 0 upright, 1 tipped over on its back. The lobby's office chair can also
-// be crafted, placed and sat on; breaking it returns its kit.
+// be crafted, placed and sat on; only a player-placed chair returns its kit when broken.
 class SurvOfficeChair : SurvSeat
 {
 	Default

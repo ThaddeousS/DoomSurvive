@@ -16,6 +16,8 @@ class SurvNightSpawn : Inventory
 	}
 }
 
+// Runs each map's night schedule, brings monsters through portals near players,
+// and sends every wave-spawned monster (including its corpse) away at dawn.
 class SurvWaves : EventHandler
 {
 	const SPOT_TRIES = 64;		// random points tried per demon, per search phase
@@ -34,6 +36,8 @@ class SurvWaves : EventHandler
 	double minX, minY, maxX, maxY;	// map bounds, for picking random points
 	bool off;			// waves.txt no_waves: this map never gets demons
 
+	// Load the map's wave setting and bounds; preserve scheduled state from saves,
+	// otherwise start immediately if this map is entered during the night.
 	override void WorldLoaded(WorldEvent e)
 	{
 		clock = SurvClock.GetOrCreate();
@@ -50,6 +54,7 @@ class SurvWaves : EventHandler
 		else SendHome();
 	}
 
+	// Track night transitions, schedule waves, and dispatch each wave when due.
 	override void WorldTick()
 	{
 		if (!clock || off || SurvMarineScene.Stopped()) return;
@@ -79,6 +84,8 @@ class SurvWaves : EventHandler
 	const SPAWN_MAX = 50;
 	const SPAWN_STEP = 48;		// each next one this much further out, like a wave's
 
+	// Handle the dev-only spawn_enemy command, validating its name and amount
+	// before spawning monsters through the same portal path as regular waves.
 	override void NetworkProcess(ConsoleEvent e)
 	{
 		String key = "surv_spawn_enemy:";
@@ -143,6 +150,7 @@ class SurvWaves : EventHandler
 			came, came == 1 ? "" : "s");
 	}
 
+	// Test helper for ending the night immediately and sending its wave monsters home.
 	void ForceDay()
 	{
 		wasNight = false;
@@ -150,6 +158,7 @@ class SurvWaves : EventHandler
 		Console.Printf("Test: %d demon%s teleported out.", left, left == 1 ? "" : "s");
 	}
 
+	// Give the configured grace period before the first wave when night begins in-map.
 	void ScheduleFirstWave()
 	{
 		let data = SurvData.Get();
@@ -157,6 +166,7 @@ class SurvWaves : EventHandler
 		nextWave = level.time + max(secs, 1) * TICRATE;
 	}
 
+	// Cache the map's vertex bounds for TeleportIn's final, map-wide spot search.
 	void FindBounds()
 	{
 		minX = minY = double.max;
@@ -276,6 +286,7 @@ class SurvWaves : EventHandler
 		return mo;
 	}
 
+	// Return a random living player pawn, or null if no living player is present.
 	static Actor RandomPlayer()
 	{
 		Array<Actor> list;
@@ -391,6 +402,7 @@ class SurvWaves : EventHandler
 		SurvPortal.Take(a, SurvPortal.SURF_FLOOR, (a.pos.xy, a.floorz));
 	}
 
+	// Whether any in-game player pawn is within dist of a candidate spawn point.
 	static bool NearPlayer(Vector3 pos, double dist)
 	{
 		for (int i = 0; i < MAXPLAYERS; i++)
@@ -400,6 +412,7 @@ class SurvWaves : EventHandler
 		return false;
 	}
 
+	// Find the player pawn nearest to from, or null if there are no player pawns.
 	static Actor ClosestPlayer(Actor from)
 	{
 		Actor best = null;
