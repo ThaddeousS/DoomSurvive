@@ -35,6 +35,13 @@ surv/houndbite      svhndbit    // SurvHound's bite, on foot or leaping (houndbi
 surv/houndspit      svhndspt    // SurvHound spitting fire (houndspit_3)
 surv/houndleap      svhndlp     // SurvHound launching its leap (houndleap_1)
 surv/houndfirehit   svhndfh     // SurvHoundFireball bursting (houndfirehit_3)
+surv/chargersight   svchsee     // gen_sfx.py seed 5301: short guttural recognition roar
+surv/chargeractive  svchact     // gen_sfx.py seed 5302: low irregular growl
+surv/chargerwindup  svchwup     // gen_sfx.py seed 5303: deep breath, then aggressive roar
+surv/chargercharge  svchrun     // gen_sfx.py seed 5304: heavy sprinting footsteps and growl (loop)
+surv/chargerimpact  svchhit     // gen_sfx.py seed 5305: heavy body impact
+surv/chargerpain    svchpain    // gen_sfx.py seed 5306: short pained snarl
+surv/chargerdeath   svchdead    // gen_sfx.py seed 5307: low dying groan
 surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
 surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)
 surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latch click (door_thud_3)

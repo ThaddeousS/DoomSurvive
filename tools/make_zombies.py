@@ -1,25 +1,25 @@
-"""The zombies' sprites: three versions of one man, each with its own clothes, gait, idle and attack.
+"""The zombies' sprites: each build has its own clothes, gait, idle and attack.
 
-Run from anywhere:  python tools/make_zombies.py [a b c]     (numpy + scipy, ~3 minutes each)
-                    python tools/make_zombies.py --sheet DIR [a b c]     contact sheets only, no sprites
+Run from anywhere:  python tools/make_zombies.py [a b c d e]     (numpy + scipy, ~3 minutes each)
+                    python tools/make_zombies.py --sheet DIR [a b c d e]     contact sheets only, no sprites
 
-Sources (git-ignored): references/zombie/models/zombie_<a|b|c>.glb, textured meshes (a colour per
+Sources (git-ignored): references/zombie/models/zombie_<letter>.glb, textured meshes (a colour per
 vertex, ~400k triangles) made in the local ComfyUI: Z-Image Turbo drew the man in an A-pose (the pictures:
 references/zombie/concept/ zombie_a.png, zombie_b.png, zombie_c.png, all from one pose map, pose.png, and seed, so the three have the same build; an original
 character, with only the general look of references/zombie/zombie.jpg), TRELLIS.2 turned each picture into a mesh.
+The charger (e) has its own broad rig and wind-up / run poses; tools/make_charger.py regenerates its source mesh
+from references/zombie/charger.jpg.
 
-This script puts a skeleton in the mesh (JOINTS: the same for all three), poses it (the animations
+This script puts a skeleton in each mesh (the standard JOINTS or a custom RIGS entry), poses it (the animations
 below), and draws each pose from eight directions, level with the floor like the marines, at their pixel
 size, with their sharpening and dark outline (import_seated_marine.paint) and one palette per zombie, so
 nothing flickers from frame to frame or side to side.
 
-Writes sprites/zombie/, <n> = A (shambler), B (limper), C (stalker), D (bloater: the fat one that spews acid; its own
-skeleton, RIGS "d"; source references/zombie/concept/zombie_d.png, Z-Image Turbo over pose_fat.png (the pose map widened
-for his girth, strength 0.8), seed 12, 1024 x 1280, prompt CONCEPT_D; BiRefNet cut-out on black, TRELLIS.2 figure=True,
-dense 400000):
+Writes sprites/zombie/, <n> = A (shambler), B (limper), C (stalker), D (bloater), E (charger):
   SVZ<n>  A-F idle, G-N walk, O-S attack, T pain: 8 rotations each
-  SVI<n>  A-N (the stalker A-J) climbing out of a hole in the floor: one image, the floor hides what is under it
+  SVI<n>  A-N (stalker and charger A-J) climbing out of a hole in the floor: one image, the floor hides what is under it
   SVX<n>  A-G death, H-O gibbed (torn apart; G and O stay on the floor): one image facing the camera
+The charger uses A-F idle, G-N walk, O-Q wind-up, R-Y run, Z pain.
 Frame letters and timing: zscript/survival/actors/zombies.zs.
 
 Poses: degrees per joint, (x, y, z) = bend forward / back, turn, lean to a side. +x bends the trunk and head forward,
@@ -89,6 +89,15 @@ RIGS = {"d": {"joints": {"pelvis": (0, -0.06, -0.01), "spine": (0, 0.06, -0.02),
               "radius": {"pelvis": 0.15, "spine": 0.15, "chest": 0.15, "head": 0.065, "arm": 0.055, "fore": 0.045, "hand": 0.035,
                          "thigh": 0.075, "shin": 0.055, "foot": 0.04},
               "arm_line": (0.175, 0.03, 0.22), "leg_top": -0.07, "arm_rest": 38}}
+RIGS["e"] = {"joints": {"pelvis": (0, 0.015, -0.01), "spine": (0, 0.105, -0.01), "chest": (0, 0.235, -0.02), "head": (0, 0.38, -0.01),
+                         "arm": (0.13, 0.31, -0.025), "fore": (0.235, 0.17, -0.03), "hand": (0.31, 0.055, 0.0),
+                         "thigh": (0.075, -0.015, -0.015), "shin": (0.095, -0.22, -0.02), "foot": (0.12, -0.45, -0.035)},
+              "tips": {"pelvis": (0, 0.09, -0.01), "spine": (0, 0.235, -0.02), "chest": (0, 0.34, -0.02), "head": (0, 0.50, 0.0),
+                       "arm": "fore", "fore": "hand", "hand": (0.34, -0.04, 0.02), "thigh": "shin", "shin": "foot",
+                       "foot": (0.14, -0.49, 0.07)},
+              "radius": {"pelvis": 0.11, "spine": 0.105, "chest": 0.13, "head": 0.065, "arm": 0.048, "fore": 0.038, "hand": 0.03,
+                         "thigh": 0.06, "shin": 0.042, "foot": 0.035},
+              "arm_line": (0.11, 0.12, 0.29), "leg_top": -0.015, "arm_rest": 34}
 THIN = {"joints": dict(JOINTS), "tips": dict(TIPS), "radius": dict(RADIUS), "arm_line": ARM_LINE, "leg_top": LEG_TOP,
         "arm_rest": ARM_REST}
 
@@ -472,6 +481,77 @@ class Bloater:
         return o
 
 
+class Charger:
+    """e: a broad zombie that drops one shoulder, then sprints straight at its target."""
+
+    def idle(self, p):
+        o = {}
+        trunk(o, 16 + 3 * sin(p), yaw=5 * sin(p), side=3 * sin(p, 0.2), head=-18 + 3 * sin(p, 0.1),
+              look=8 * sin(p, 0.1), tilt=5 * sin(p, 0.3))
+        legs(o, 1, -8, 18, 5)
+        legs(o, -1, 4, 14, 5)
+        arms(o, 1, -22 + 4 * sin(p), 36 + 4 * sin(p), 18, 12)
+        arms(o, -1, -18 - 4 * sin(p, 0.3), 34, 18, 12)
+        return o
+
+    def walk(self, p):
+        o = {}
+        trunk(o, 30 + 4 * sin(2 * p), yaw=9 * sin(p), side=5 * sin(p), head=-28, look=-8 * sin(p),
+              tilt=4 * sin(p, 0.25), hips=-5 * sin(p))
+        for s in (1, -1):
+            walk_legs(o, p, s, 24, 20, 36, -12, 5)
+            arms(o, s, -38 + 20 * sin(p + (0.5 if s < 0 else 0)), 42 + 8 * sin(p, 0.3),
+                 20, 12 + 6 * sin(p))
+        return o
+
+    def windup(self, k):
+        o = {}
+        lean, knee, arm, elbow, head, side = [
+            (-4, 20, -12, 38, -20, 0),
+            (12, 32, -40, 54, -34, 8),
+            (52, 54, -96, 82, -52, 26),
+        ][k]
+        trunk(o, lean, yaw=[0, -4, -8][k], side=side, head=head, look=4, tilt=-4)
+        legs(o, 1, [-10, -20, -34][k], knee, 7)
+        legs(o, -1, [4, 10, 18][k], knee - 4, 7)
+        arms(o, 1, arm, elbow, 8, 10)
+        arms(o, -1, arm + 8, elbow - 4, 10, 12)
+        return o
+
+    def charge(self, k):
+        p = k / 8
+        o = {}
+        trunk(o, 80 + 4 * sin(2 * p), yaw=8 * sin(p), side=24 + 3 * sin(p), head=-62, look=-8 * sin(p),
+              tilt=4 * sin(p, 0.25), hips=-10 * sin(p))
+        for s in (1, -1):
+            phase = p + (0.5 if s < 0 else 0)
+            walk_legs(o, p, s, 39, 54, 60, -42, 8)
+            arms(o, s, -62 + 20 * sin(2 * math.pi * phase), 72 + 10 * sin(2 * math.pi * phase),
+                 -6, 8)
+        return o
+
+    def pain(self):
+        o = {}
+        trunk(o, -4, yaw=20, side=-14, head=-30, look=18, tilt=-16)
+        legs(o, 1, -18, 32, 8)
+        legs(o, -1, 10, 18, 8)
+        arms(o, 1, -42, 74, 26, 22)
+        arms(o, -1, 4, 46, 34, 10)
+        return o
+
+    def death(self, k):
+        o = {}
+        t = [0.0, 0.2, 0.45, 0.7, 0.92, 1.0, 1.0][k]
+        trunk(o, [-4, -18, -20, -8, 6, 2, 0][k], yaw=-14 * (1 - t),
+              head=[-18, -22, 4, 22, 20, -6, -8][k], tilt=-12, look=-20 * t)
+        legs(o, 1, [-10, -28, -44, -50, -34, -14, -8][k], [18, 42, 62, 66, 44, 22, 14][k], 8 + 8 * t, 12)
+        legs(o, -1, [4, -8, -18, -22, -12, -4, -2][k], [8, 14, 18, 20, 12, 6, 4][k], 10 + 8 * t, 16)
+        arms(o, 1, [-42, -76, -92, -74, -36, -4, 2][k], [54, 38, 28, 22, 16, 8, 6][k], 24 + 42 * t)
+        arms(o, -1, [-18, -54, -76, -60, -24, 0, 2][k], [36, 26, 22, 18, 14, 6, 6][k], 28 + 48 * t)
+        o["root"] = (-[0, 8, 26, 52, 78, 88, 89][k], 0, 0)
+        return o
+
+
 # ---------------------------------------------------------------- climbing out of the floor
 
 def plant(pose, bone, spot, point):
@@ -599,8 +679,25 @@ def rise_d():
             climb(0.41, 0.03, 16, (("up", -14, 20, 30), ("up", -18, 22, 30)), ((0.13, 0.01), (0.13, -0.03)), -10, side=2, tilt=8)]
 
 
-RISE = {"a": rise_a, "b": rise_b, "c": rise_c, "d": rise_d}
-ZOMBIES = {"a": Shambler(), "b": Limper(), "c": Stalker(), "d": Bloater()}
+def rise_e():
+    """Charger: shoulders and both fists rise over the edge before its legs haul the heavy frame up."""
+    R, L = (0.25, 0.06), (0.27, 0.08)
+    n = None
+    return [climb(-0.58, 0, 6, (("up", -170, 12, 26), ("up", 0, 10, 26)), (n, n), 24),
+            climb(-0.43, 0, 10, (("up", -166, 30, 30, 20), ("up", -2, 12, 28)), (n, n), 26, yaw=-8),
+            climb(-0.39, 0, 14, (("up", -160, 38, 30, 16), R), (n, n), 18, yaw=8, side=-5),
+            climb(-0.30, 0, 16, (L, R), (n, n), 2, side=-8, tilt=8),
+            climb(-0.20, 0.01, 20, (L, R), (n, n), -10, yaw=6, side=6, tilt=10),
+            climb(-0.08, 0.04, 30, (L, R), (n, n), 2, yaw=-4, side=-6, tilt=-8),
+            climb(0.04, 0.09, 52, (L, R), ((0.15, 0.02), n), -28, side=5, tilt=8),
+            climb(0.14, 0.12, 78, (L, R), ((0.15, 0.02), n), -42, side=-6, tilt=10),
+            climb(0.25, 0.12, 88, (L, R), ((0.14, 0.02), (0.17, -0.12)), -42, tilt=8),
+            climb(0.38, 0.05, 42, (("up", -26, 22, 28), ("up", -30, 26, 28)),
+                  ((0.13, 0.01), (0.14, -0.05)), -18, side=3, tilt=8)]
+
+
+RISE = {"a": rise_a, "b": rise_b, "c": rise_c, "d": rise_d, "e": rise_e}
+ZOMBIES = {"a": Shambler(), "b": Limper(), "c": Stalker(), "d": Bloater(), "e": Charger()}
 IDLE, WALK, ATTACK, DEATH, GIB = 6, 8, 5, 7, 8
 
 
@@ -685,8 +782,9 @@ def save(name, img, solid, colours):
 
 def frames(kind):
     """Every pose of the living animations, in frame order."""
-    return ([kind.idle(k / IDLE) for k in range(IDLE)] + [kind.walk(k / WALK) for k in range(WALK)]
-            + [kind.attack(k) for k in range(ATTACK)] + [kind.pain()])
+    attack = ([kind.windup(k) for k in range(3)] + [kind.charge(k) for k in range(8)]
+              if isinstance(kind, Charger) else [kind.attack(k) for k in range(ATTACK)])
+    return [kind.idle(k / IDLE) for k in range(IDLE)] + [kind.walk(k / WALK) for k in range(WALK)] + attack + [kind.pain()]
 
 
 def centred(v, share=0.5):
@@ -817,7 +915,7 @@ def build(letter, sheet=None, only=False):
         pose = kind.death(n)
         v = centred(body.posed(pose), 0.5 * (1 - n / (DEATH - 1)))
         pics.append(("SVX%s%s0" % (big, chr(65 + n)),) + finish(*render(body, v, pose.get("spin", 0))))
-    flesh = {"a": "pile_a", "b": "pile_b", "c": "pile_c", "d": "pile_a"}[letter]
+    flesh = {"a": "pile_a", "b": "pile_b", "c": "pile_c", "d": "pile_a", "e": "pile_b"}[letter]
     for n, (img, solid, t) in enumerate([] if only else gibbed(body, kind, 40 + ord(letter))):
         pics.append(("SVX%s%s0" % (big, chr(65 + DEATH + n)),) + heap(img, solid, flesh, t, 70 + n))
     climbing = [("SVI%s%s0" % (big, chr(65 + n)),) + finish(*render(body, body.posed(pose), 0))

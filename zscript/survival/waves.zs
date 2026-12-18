@@ -71,11 +71,11 @@ class SurvWaves : EventHandler
 	// Dev console command "spawn_enemy <name> [amount]" (KEYCONF alias -> netevent surv_spawn_enemy:<name> <amount>):
 	// brings that many in at once, by day too, the way a wave does (TeleportIn: through portals, around the player, in
 	// view first). They carry SurvNightSpawn, so the next dawn takes them like any wave's. Off in the package (dev only).
-	// name: a short name (ENEMY_NAMES: shambler, limper, stalker, zombie = one of the three at random, bloater, hound,
-	// spider) or any monster class name (Cacodemon, SurvZombieBloater, ...); none or unknown: lists the names.
+	// name: a short name (ENEMY_NAMES: shambler, limper, stalker, zombie = one of the three at random, bloater, charger,
+	// hound, spider) or any monster class name (Cacodemon, SurvZombieBloater, ...); none or unknown: lists the names.
 	static const String ENEMY_NAMES[] = {
 		"shambler", "SurvZombieShambler", "limper", "SurvZombieLimper", "stalker", "SurvZombieStalker",
-		"bloater", "SurvZombieBloater", "spider", "SurvSpider", "hound", "SurvHound" };
+		"bloater", "SurvZombieBloater", "charger", "SurvZombieCharger", "spider", "SurvSpider", "hound", "SurvHound" };
 	const SPAWN_MAX = 50;
 	const SPAWN_STEP = 48;		// each next one this much further out, like a wave's
 

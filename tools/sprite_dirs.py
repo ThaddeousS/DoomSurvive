@@ -48,9 +48,9 @@ DIRS = {
     "SVDS": "dead_scientist",                           # dead scientists (import_dead_marine.py --scientist, 9 frames)
     "SVDF": "dead_scientist",                           # dead woman scientists (import_dead_marine.py --female, 6 frames)
     "SVDJ": "dead_scientist",                           # gibbed scientist (import_gibbed_marine.py --scientist)
-    "SVAP": "acid_puddle", "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie", "SVZD": "zombie",   # zombies: idle, walk, attack, pain (tools/make_zombies.py)
-    "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie",   # ... and their deaths
-    "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie",   # ... climbing out of the floor
+    "SVAP": "acid_puddle", "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie", "SVZD": "zombie", "SVZE": "zombie",  # charger: wind-up O-Q, charge R-Y
+    "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie", "SVXE": "zombie",  # ... and their deaths
+    "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie", "SVIE": "zombie",  # ... climbing out of the floor
     "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
     "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make_hound.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine", "SVMZ": "seated_marine",  # + his pistol bursting

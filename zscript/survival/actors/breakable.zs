@@ -58,10 +58,11 @@ mixin class SurvBreakable
 		crackShown = frame;
 	}
 
-	// Only melee hits from a player count (a wrench, the fist), and a bloater's acid (SurvAcidSpit), only on breakable props.
+	// Only player melee, bloater acid and an active charger attack can damage breakables.
 	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
 	{
-		if (!bBreakable || !(IsMeleeHit(source) || inflictor is "SurvAcidSpit")) return 0;
+		let charger = SurvZombieCharger(source);
+		if (!bBreakable || !(IsMeleeHit(source) || inflictor is "SurvAcidSpit" || (charger && charger.IsCharging()))) return 0;
 		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
 	}
 
