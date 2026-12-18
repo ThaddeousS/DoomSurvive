@@ -909,6 +909,8 @@ class SurvivorPlayer : DoomPlayer
 		let a = Spawn(GetDefaultByType(cls).placeClass, placeGhost.pos, ALLOW_REPLACE);
 		if (!a) return;
 		a.angle = placeGhost.angle;
+		let prop = SurvProp(a);
+		if (prop) prop.placedByPlayer = true;
 		let container = SurvContainer(a);
 		if (container) container.StartEmpty();
 		a.A_StartSound("plats/pt1_stop", CHAN_BODY);

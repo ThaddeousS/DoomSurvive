@@ -1567,18 +1567,6 @@ class SurvCraftMenu : SurvTableMenu
 	override bool Browses(SurvRecipe r) { return true; }
 	override int Blocks() { return SurvCraftingTableBase.BLOCKS / 2; }
 	override String BlocksLabel() { return "Crafting"; }
-
-	override void DrawExtras()
-	{
-		Super.DrawExtras();
-		let data = SurvData.Get();
-		let pmo = SurvivorPlayer(players[consoleplayer].mo);
-		if (!data || !pmo) return;
-		int unknown = 0;
-		for (int i = 0; i < data.recipes.Size(); i++) if (!pmo.KnowsRecipe(data.recipes[i])) unknown++;
-		if (unknown > 0) Text(SmallFont, Font.CR_DARKGRAY, VW / 2, grids[1].y - 18,
-			String.Format("%d recipe%s still to discover", unknown, unknown == 1 ? "" : "s"), 1);
-	}
 }
 
 // ---------------------------------------------------------------------------

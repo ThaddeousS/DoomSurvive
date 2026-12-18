@@ -7,6 +7,7 @@
 class SurvProp : Actor
 {
 	mixin SurvBreakable;
+	bool placedByPlayer;
 
 	Default
 	{

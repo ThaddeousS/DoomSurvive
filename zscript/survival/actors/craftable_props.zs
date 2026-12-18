@@ -365,7 +365,7 @@ class SurvOfficeChair : SurvProp
 	{
 		+SURVPROP.BREAKABLE
 		Health 50;
-		SurvProp.Drops "SurvOfficeChairKit 1";
+		SurvProp.Drops "SurvCloth 1, SurvPlasticScrap 1, SurvScrapMetal 1";
 		SurvProp.DebrisColor "40 40 44";
 		SurvProp.CrackFrames "AB";
 		SurvProp.CrackStart "C";
@@ -373,6 +373,12 @@ class SurvOfficeChair : SurvProp
 		Radius 10;
 		Height 36;
 	}
+
+	override String BreakDrops()
+	{
+		return placedByPlayer ? drops .. ", SurvOfficeChairKit 1" : drops;
+	}
+
 	States
 	{
 	Spawn:
