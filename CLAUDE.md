@@ -74,7 +74,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Read anywhere (clearscope) through SurvWorldConfig.DayLengthTics / HungerSeconds / ThirstSeconds /
                         ItemsPerBlock / InvBlocks / StartHealth / StartWater / StartFood, which fall back to its defaults
                         (consts) before the first load
-  player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, look prompt.
+  player.zs             SurvivorPlayer: hunger/thirst drain, starvation damage, slow when weak, and stamina:
+                        running drains 20 points/s, walking restores 2.5/s, standing 10/s, sitting 15/s;
+                        at zero, running is capped at walking speed and movement is 70% until stamina reaches 25.
                         Starts with no weapon (the wrench lies on the ground by CANYON's start), 2 canned
                         food, 2 clean water (StartItem), then on its first tic ApplyStart (once per game: startApplied,
                         saved, travels through the hub) sets the Player Settings health, canned food and clean water
@@ -588,8 +590,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
                         above the inventory grid)
-  hud/hud.zs            SurvStatusBar. No message goes to the top-left notify lines (only chat): ProcessNotify keeps them
-                        all (pickups, SurvivorPlayer.Notify, any Console.Printf, the engine's own) and DrawPickups shows
+  hud/hud.zs            SurvStatusBar: food, water and stamina bars at the lower left. No message goes to the
+                        top-left notify lines (only chat): ProcessNotify keeps them all (pickups, SurvivorPlayer.Notify,
+                        any Console.Printf, the engine's own) and DrawPickups shows
                         them (BigFont x PICKUP_SCALE 0.64, gold unless the text has its own \c colour) at the top
                         centre (PICKUP_Y), wrapped at PICKUP_W of the screen's width, newest on top. On a grid screen
                         SurvGridMenu.DrawNotices shows them in place of the title. Log-only: Console.PrintfEx(PRINT_HIGH | PRINT_NONOTIFY),

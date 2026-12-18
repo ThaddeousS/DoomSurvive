@@ -3,6 +3,13 @@
 class SurvivorPlayer : DoomPlayer
 {
 	const STAT_MAX = 100.0;
+	const STAMINA_MAX = 100.0;
+	const STAMINA_RUN_DRAIN = 20.0;			// points per second; a full bar lasts 5 seconds
+	const STAMINA_WALK_RECHARGE = 2.5;		// points per second
+	const STAMINA_REST_RECHARGE = 10.0;		// standing still
+	const STAMINA_SEATED_RECHARGE = 15.0;
+	const STAMINA_RECOVERY = 25.0;			// running is re-enabled at 25%
+	const STAMINA_EXHAUSTED_SPEED = 0.7;
 	// full -> empty: this game's World Settings (SurvWorldConfig.HungerSeconds / ThirstSeconds;
 	// 12 / 8 minutes by default)
 	const STARVE_INTERVAL = 70;		// tics between damage while at 0
@@ -17,6 +24,9 @@ class SurvivorPlayer : DoomPlayer
 
 	double hunger;
 	double thirst;
+	double stamina;
+	bool staminaExhausted;
+	bool staminaInitialized;
 	// the opening cutscene (intro.zs) holds the eye introEye above the feet while introCam is set
 	bool introCam;
 	String cameFrom;		// the map the player was in before this one (marinescene.zs)
@@ -86,6 +96,9 @@ class SurvivorPlayer : DoomPlayer
 		Super.BeginPlay();
 		hunger = 80;
 		thirst = 70;
+		stamina = STAMINA_MAX;
+		staminaExhausted = false;
+		staminaInitialized = true;
 		attachedName = 'None';
 		hotbarSelection = -1;
 		hotbar.Clear();
@@ -739,6 +752,12 @@ class SurvivorPlayer : DoomPlayer
 		if (player && player.mo == self && health <= 0) StopPlacing();
 		if (!player || player.mo != self || health <= 0) return;
 
+		if (!staminaInitialized)
+		{
+			stamina = STAMINA_MAX;
+			staminaExhausted = false;
+			staminaInitialized = true;
+		}
 		if (!startApplied) ApplyStart();
 		if (SurvMarineScene.Playing()) return;	// the world stands still
 		ClearEmptyHotbarSlots();
@@ -748,6 +767,7 @@ class SurvivorPlayer : DoomPlayer
 		UpdateLoose();
 		UpdatePlacement();
 		UpdateSeat();
+		UpdateStamina();
 		double hungerMult = att ? att.hungerMult : 1.;
 		double thirstMult = att ? att.thirstMult : 1.;
 		hunger = max(0., hunger - hungerMult * STAT_MAX / (SurvWorldConfig.HungerSeconds() * TICRATE));
@@ -800,13 +820,41 @@ class SurvivorPlayer : DoomPlayer
 		thirstBand = tb;
 	}
 
+	// Running drains stamina; walking, standing still and sitting recover it at
+	// progressively faster rates. Exhaustion stays active until 25% is restored.
+	void UpdateStamina()
+	{
+		bool moving = player.cmd.forwardmove != 0 || player.cmd.sidemove != 0;
+		bool running = moving && (player.cmd.buttons & BT_SPEED) && !seated;
+		if (seated) stamina += STAMINA_SEATED_RECHARGE / TICRATE;
+		else if (staminaExhausted)
+			stamina += (moving ? STAMINA_WALK_RECHARGE : STAMINA_REST_RECHARGE) / TICRATE;
+		else if (running) stamina -= STAMINA_RUN_DRAIN / TICRATE;
+		else if (moving) stamina += STAMINA_WALK_RECHARGE / TICRATE;
+		else stamina += STAMINA_REST_RECHARGE / TICRATE;
+
+		stamina = clamp(stamina, 0., STAMINA_MAX);
+		if (stamina <= 0.) staminaExhausted = true;
+		else if (staminaExhausted && stamina >= STAMINA_RECOVERY) staminaExhausted = false;
+	}
+
 	override double, double TweakSpeeds(double forward, double side)
 	{
+		if (staminaExhausted)
+		{
+			forward = clamp(forward, -gameinfo.normforwardmove[0] * 256, gameinfo.normforwardmove[0] * 256);
+			side = clamp(side, -gameinfo.normsidemove[0] * 256, gameinfo.normsidemove[0] * 256);
+		}
 		[forward, side] = Super.TweakSpeeds(forward, side);
 		if (hunger < WEAK_LEVEL || thirst < WEAK_LEVEL)
 		{
 			forward *= WEAK_SPEED;
 			side *= WEAK_SPEED;
+		}
+		if (staminaExhausted)
+		{
+			forward *= STAMINA_EXHAUSTED_SPEED;
+			side *= STAMINA_EXHAUSTED_SPEED;
 		}
 		return forward, side;
 	}

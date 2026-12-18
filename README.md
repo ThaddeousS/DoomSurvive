@@ -47,6 +47,10 @@ development and is not included in the standalone package.
 Food and medical items are used from the hotbar or inventory. World and player
 settings are chosen before starting a new game.
 
+The stamina meter sits below food and water. Running drains stamina; walking
+restores it slowly, while standing still or sitting restores it faster. At zero
+stamina, running is disabled and movement is slowed until stamina reaches 25%.
+
 ## Development console
 
 The development run keeps UZDoom's console and test commands. Open the console

@@ -1,4 +1,4 @@
-// Survival HUD: health, hunger/thirst bars, the watch, ammo, the hotbar (keys 1-9),
+// Survival HUD: health, hunger/thirst/stamina bars, the watch, ammo, the hotbar (keys 1-9),
 // selected item and the "press Use" prompt for containers.
 
 class SurvStatusBar : BaseStatusBar
@@ -229,16 +229,17 @@ class SurvStatusBar : BaseStatusBar
 
 	void DrawSurvivalBars(SurvivorPlayer p)
 	{
-		DrawStatBar("FOOD", p.hunger, (6, -52), Color(255, 200, 140, 40));
-		DrawStatBar("WATER", p.thirst, (6, -42), Color(255, 60, 140, 230));
+		DrawStatBar("FOOD", p.hunger, (6, -72), Color(255, 200, 140, 40), SurvivorPlayer.WEAK_LEVEL);
+		DrawStatBar("WATER", p.thirst, (6, -62), Color(255, 60, 140, 230), SurvivorPlayer.WEAK_LEVEL);
+		DrawStatBar("STAMINA", p.stamina, (6, -52), Color(255, 100, 210, 90), SurvivorPlayer.STAMINA_RECOVERY);
 	}
 
-	void DrawStatBar(String label, double value, Vector2 pos, Color barColor)
+	void DrawStatBar(String label, double value, Vector2 pos, Color barColor, double criticalLevel)
 	{
 		int BAR_W = 70;
 		int BAR_H = 6;
 		double frac = clamp(value / SurvivorPlayer.STAT_MAX, 0., 1.);
-		bool critical = value <= SurvivorPlayer.WEAK_LEVEL;
+		bool critical = value <= criticalLevel;
 		bool flashOff = critical && (gametic / 8) % 2 == 0;
 
 		DrawString(mSmall, label, pos, DI_SCREEN_LEFT_BOTTOM, critical ? Font.CR_RED : Font.CR_GRAY);
