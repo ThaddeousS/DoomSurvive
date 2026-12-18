@@ -66,7 +66,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, MatchRecipe() (crafting table / by hand), RollLoot(),
-                        EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by skill), PickWaveMonster(typeMult).
+                        EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by MAPINFO skill or the current map's dev override), PickWaveMonster(typeMult).
                         SurvWorldConfig: the World / Player Settings a game started with (dayMinutes, hungerMinutes,
                         thirstMinutes, stackSize; healthAtStart, blockCount, waterAtStart, foodAtStart), a STAT_STATIC
                         thinker (saved, kept through the hub) made from the surv_world_* / surv_player_* CVars
@@ -966,11 +966,13 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   bodies of those killed in the night too (`SendHome` -> `LeaveByPortal`, at its current position; one still held by its arrival portal is taken back by
   that portal instead: the tag stays on a dead monster
   until then, and is taken off so a second SendHome doesn't send it twice; returns the living count). So no map places monster corpses either.
-- Waves are set per map, not per night (no "difficulty" any more): waves.txt `enemies_per_wave`, `enemy_type_mult`,
+- Waves are set per map, not per night (no night-number scaling): waves.txt `enemies_per_wave`, `enemy_type_mult`,
   `enemy_wave_inter` `<map|default> <value>` (`SurvMapSetting`: per-map base values, "default" for the rest).
-  The skill raises all three (`SurvData.SkillFactor()` = skill / 4, `skill` = the MAPINFO skill index: World Settings
+  The loaded MAPINFO skill raises all three (`SurvData.SkillFactor()` = skill index / 4; World Settings
   Skill 1-5 = index 0-4, so f = 0 .. 1): `EnemiesPerWave(map)` = v + v x f (rounded, at least 1), `EnemyTypeMult(map)` = v + v x f,
   `WaveInterval(map)` = v - v x f seconds (at least MIN_INTERVAL 5). `max_alive` is one fixed cap (30).
+  Dev command `set_difficulty 1-5` applies the matching skill index to subsequent waves on this map without reloading; it does not
+  change UZDoom's MAPINFO `DamageFactor` / `AmmoFactor`. The override clears when entering another map.
   Monsters have a tier (1 = weakest) and weight; `SurvWaveMonster.WeightAt(typeMult)` multiplies the weight by
   tier_up per tier above the type mult and tier_down per tier below, so the chance of bigger ones grows with it;
   tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
@@ -1002,6 +1004,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   name (SurvTrashCanKit, SurvPistol); `all` teaches every recipe. None / unknown prints the available recipe names.
   Already-known recipes are reported without adding duplicates. Dev only; removed from the standalone package by
   `DEV_COMMANDS` and ignored when `SurvBuild.IsStandalone()`.
+- Debug: console `set_difficulty <1-5>` (KEYCONF alias -> `surv_set_difficulty`) changes wave scaling for subsequent waves on this map;
+  it does not reload the map or change UZDoom's MAPINFO damage/ammo factors. The override clears on entering another map,
+  and while it is active the `surv_showpos` readout marks the selected difficulty with `*`. Dev only, removed from the
+  standalone package by `DEV_COMMANDS` and ignored when `SurvBuild.IsStandalone()`.
 - Debug: console `netevent surv_settime <hour>` (e.g. 17.5) skips forward to that hour.
   Test keys: `+`/`=` or keypad + skips to 8 PM (`netevent surv_night`), `-` or keypad - to 8 AM
   (`netevent surv_day`; only at night). They replaced the screen-size keys in the user ini.
@@ -1548,11 +1554,11 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   too. Checked: dist/aftermath.ipk3 runs (title, LOBBY, dynamic lights, no log errors) from an engine copy
   without them. Don't reference them, and define any light / brightmap we need in our own GLDEFS.
 - Dev tools stay out of the package: make_standalone.py `DEV_COMMANDS` lists the test-key aliases (= / - night /
-  day, ] / [ hour shift, `give_item`, `give_recipe`); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
+  day, ] / [ hour shift, `give_item`, `give_recipe`, `set_difficulty`); build_ipk3.py writes KEYCONF.txt without every line naming one (`standalone_keyconf`)
   and DEFBINDS binds none of them. In code, `SurvBuild.IsStandalone()` (data.zs: the SURVIWAD marker lump
   standalone/surviwad.txt is present) makes SurvDayNight ignore the time netevents (surv_hourshift, surv_settime,
   surv_night, surv_day) and the HUD skip the position readout. A new dev key: add its alias to DEV_COMMANDS and
-  gate its netevent the same way (`netevent surv_learnall`, `spawn_enemy`, `give_item` and `give_recipe` are gated too: every dev console command is off in the
+  gate its netevent the same way (`netevent surv_learnall`, `spawn_enemy`, `give_item`, `give_recipe` and `set_difficulty` are gated too: every dev console command is off in the
   package; the other netevents are what the game's own keys / menus send, and check the game state).
 - Test maps stay out of the package: build_ipk3.py skips every maps/ wad whose name starts with TEST (`is_test_map`,
   TEST_MAP_PREFIX: TEST_BED) and `standalone_mapinfo` drops their Map blocks (with the comment lines above them) from

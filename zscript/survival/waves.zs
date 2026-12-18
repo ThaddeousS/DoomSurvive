@@ -150,6 +150,14 @@ class SurvWaves : EventHandler
 			came, came == 1 ? "" : "s");
 	}
 
+	// Re-schedule the next wave when set_difficulty changes live wave scaling at night.
+	void DifficultyChanged()
+	{
+		if (!clock || !clock.IsNight() || off) return;
+		let data = SurvData.Get();
+		if (data) nextWave = level.time + data.WaveInterval(level.MapName) * TICRATE;
+	}
+
 	// Test helper for ending the night immediately and sending its wave monsters home.
 	void ForceDay()
 	{

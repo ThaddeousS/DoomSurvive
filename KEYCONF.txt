@@ -8,6 +8,7 @@ alias surv_hourback "netevent surv_hourshift -1"
 alias spawn_enemy "netevent surv_spawn_enemy:%1 %2"
 alias give_item "netevent surv_give_item:%1 %2"
 alias give_recipe "netevent surv_give_recipe:%1"
+alias set_difficulty "netevent surv_set_difficulty %1"
 
 addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory

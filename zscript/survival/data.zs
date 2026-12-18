@@ -264,14 +264,39 @@ class SurvData : StaticEventHandler
 	int maxDistance;		// wave spots are tried within this of a player first
 	int stepMin, stepMax;		// distance_step: how much further each next monster of a wave comes in
 	double tierUp, tierDown;	// monster weight factor per tier above / below the type multiplier
+	bool difficultyOverrideSet;
+	String difficultyMap;
+	int runtimeDifficulty;		// MAPINFO skill index, 0-4; used only on the map where it was set
 
 	const MIN_INTERVAL = 5;		// seconds: the shortest a wave interval gets
 
-	// What the skill adds: property += property * (skill / 4), skill = the MAPINFO skill
-	// index (World Settings Skill 1-5 = index 0-4): +0 / +25 / +50 / +75 / +100 %.
+	// Whether set_difficulty has overridden this map's MAPINFO skill for the current run.
+	clearscope bool HasDifficultyOverride() const
+	{
+		return difficultyOverrideSet && difficultyMap ~== level.MapName;
+	}
+
+	// Current MAPINFO skill index, or the live per-map override (0-4).
+	clearscope int DifficultyIndex() const
+	{
+		return HasDifficultyOverride() ? runtimeDifficulty : max(skill, 0);
+	}
+
+	// Set the live difficulty for this map without reloading it; 1-5 is the player-facing range.
+	bool SetRuntimeDifficulty(int difficulty)
+	{
+		if (difficulty < 1 || difficulty > 5) return false;
+		difficultyMap = level.MapName;
+		runtimeDifficulty = difficulty - 1;
+		difficultyOverrideSet = true;
+		return true;
+	}
+
+	// What the current difficulty adds: property += property * (skill index / 4),
+	// giving +0 / +25 / +50 / +75 / +100 % for difficulty 1-5.
 	clearscope double SkillFactor() const
 	{
-		return max(skill, 0) / 4.0;
+		return DifficultyIndex() / 4.0;
 	}
 
 	// Monsters per wave on this map, raised by the skill.
@@ -312,6 +337,11 @@ class SurvData : StaticEventHandler
 	override void WorldLoaded(WorldEvent e)
 	{
 		config = SurvWorldConfig.GetOrCreate();
+		if (!e.IsSaveGame)
+		{
+			difficultyOverrideSet = false;
+			difficultyMap = "";
+		}
 	}
 
 	override void OnRegister()

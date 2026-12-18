@@ -202,7 +202,27 @@ class SurvEvents : EventHandler
 		let p = SurvivorPlayer(players[e.Player].mo);
 		if (!p || p.health <= 0) return;
 
-		if (e.Name.Left(15) ~== "surv_give_item:")	// dev console command give_item (KEYCONF alias)
+		if (e.Name ~== "surv_set_difficulty")
+		{
+			if (SurvBuild.IsStandalone()) return;
+			int difficulty = e.Args[0];
+			if (difficulty < 1 || difficulty > 5)
+			{
+				Console.Printf("Usage: set_difficulty <1-5>.");
+				return;
+			}
+			let data = SurvData.Get();
+			if (!data || !data.SetRuntimeDifficulty(difficulty))
+			{
+				Console.Printf("Could not set the current map difficulty.");
+				return;
+			}
+			let waves = SurvWaves(EventHandler.Find("SurvWaves"));
+			if (waves) waves.DifficultyChanged();
+			Console.Printf("Current map difficulty set to %d (subsequent wave scaling +%d%%). Engine damage and ammo factors are unchanged.",
+				difficulty, (difficulty - 1) * 25);
+		}
+		else if (e.Name.Left(15) ~== "surv_give_item:")	// dev console command give_item (KEYCONF alias)
 		{
 			if (!SurvBuild.IsStandalone()) GiveItemCommand(p, e.Name.Mid(15), e.Args[0]);
 		}

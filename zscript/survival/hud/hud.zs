@@ -172,12 +172,14 @@ class SurvStatusBar : BaseStatusBar
 		int flags = DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT;
 		DrawString(mSmall, String.Format("X %d  Y %d  Z %d", int(mo.pos.x), int(mo.pos.y), int(mo.pos.z)),
 			(-6, 4), flags, Font.CR_WHITE);
+		let data = SurvData.Get();
+		String skillName = StringTable.Localize(G_SkillName()).MakeUpper();
+		if (data && data.HasDifficultyOverride()) skillName = String.Format("SKILL %d*", data.DifficultyIndex() + 1);
 		DrawString(mSmall, String.Format("ANGLE %d  %s  %s", (int(mo.angle) % 360 + 360) % 360, level.MapName,
-			StringTable.Localize(G_SkillName()).MakeUpper()),
+			skillName),
 			(-6, 13), flags, Font.CR_GRAY);
 
 		// this map's waves (waves.txt, with the skill bonus)
-		let data = SurvData.Get();
 		if (!data) return;
 		String m = level.MapName;
 		if (data.WavesOff(m))

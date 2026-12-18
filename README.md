@@ -61,9 +61,13 @@ development-only and are unavailable in the standalone game:
 spawn_enemy <name> [amount]  Spawn enemies through portals; amount is 1–50.
 give_item <name> [amount]    Give an item, subject to inventory capacity.
 give_recipe <name|all>       Learn one recipe or every recipe.
+set_difficulty <1-5>         Set this map's subsequent wave difficulty without reloading.
 netevent surv_learnall       Learn every recipe.
 netevent surv_settime <hour> Set the in-game time, e.g. 20 or 17.5.
 ```
+
+`set_difficulty` changes wave scaling for subsequent waves on the current map
+only. It does not change UZDoom's MAPINFO damage or ammo factors.
 
 Enemy names include `shambler`, `limper`, `stalker`, `zombie` (random zombie
 type), `bloater`, `charger`, `spider`, and `hound`. The spawn command also accepts
