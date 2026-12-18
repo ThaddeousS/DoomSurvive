@@ -3,7 +3,8 @@
 // tools/make_models.py); arg0 picks a variant (SurvProp).
 
 // Square break-room table (48x48), a few mugs and papers left on it. Breakable:
-// laminated particleboard top (wood scrap, plastic), steel pedestal.
+// laminated particleboard top (wood scrap, plastic), steel pedestal. A player-placed
+// table returns its kit when broken; the map-placed table keeps its salvage drops.
 class SurvBreakTable : SurvProp
 {
 	Default
@@ -14,7 +15,7 @@ class SurvBreakTable : SurvProp
 		SurvProp.DebrisColor "186 176 152";
 		SurvProp.CrackFrames "A";
 		SurvProp.CrackStart "B";
-		Tag "Table";
+		Tag "Break Room Table";
 		Radius 24;
 		Height 30;
 	}
@@ -23,6 +24,11 @@ class SurvBreakTable : SurvProp
 	Spawn:
 		SVBT A -1;
 		Stop;
+	}
+
+	override String BreakDrops()
+	{
+		return placedByPlayer ? drops .. ", SurvBreakTableKit 1" : drops;
 	}
 }
 

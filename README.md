@@ -39,6 +39,8 @@ development and is not included in the standalone package.
 - **C** — craft by hand
 - **H** — drink clean water
 - **1–9** — use a hotbar slot / select a weapon
+- **Mouse wheel** — cycle through and highlight all nine hotbar slots; weapons are selected,
+  blank slots holster the weapon, craftable prop kits enter placement mode, and other items are not used
 - **R** — reload
 - **E** — use, search, or interact
 

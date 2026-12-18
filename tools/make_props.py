@@ -37,6 +37,7 @@ PLACEABLES = {
     "microwave": ("SVMX", "SVMG", 8),
     "fridge": ("SVFQ", "SVFH", 8),
     "kitchen_chair": ("SVKX", "SVKY", 8),
+    "break_table": ("SVBQ", "SVBG", 24),
     "crate": ("SVXQ", "SVXH", 8),
     "desk": ("SVDX", "SVDQ", 13),
     "pay_station": ("SVYQ", "SVYG", 10),

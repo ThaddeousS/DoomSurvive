@@ -42,6 +42,7 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvJanitorCartKit   = SurvMetalTubing 2, SurvPlasticScrap 2 table
        SurvJanitorShelfKit  = SurvMetalTubing 4, SurvFiberScrap 2, SurvScrapMetal 2 table
        SurvCrateKit         = SurvWoodScrap 4, SurvWoodPlank 2 table
+       SurvBreakTableKit    = SurvPlasticScrap 2, SurvMetalTubing 2 table
        SurvBackpack         = SurvCloth 3, SurvWiring 2 table
        SurvCookingTableKit  = SurvMetalTubing 1, SurvWoodPlank 1, SurvChemicals 2, SurvScrapMetal 2 table
 

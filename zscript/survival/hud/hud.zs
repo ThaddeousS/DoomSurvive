@@ -301,7 +301,8 @@ class SurvStatusBar : BaseStatusBar
 			let tool = SurvWeapon(item);
 			if (equipped && tool) equipped = p.SlotUnit(i) == tool.activeUnit;	// the one in hand, of several
 			Fill(Color(170, 20, 18, 14), x, y, HB_SLOT, HB_SLOT, flags);
-			Color edge = equipped ? Color(255, 255, 200, 60) : Color(200, 90, 84, 70);
+			bool highlighted = equipped || p.hotbarSelection == i;
+			Color edge = highlighted ? Color(255, 255, 200, 60) : Color(200, 90, 84, 70);
 			Fill(edge, x, y, HB_SLOT, 1, flags);
 			Fill(edge, x, y + HB_SLOT - 1, HB_SLOT, 1, flags);
 			Fill(edge, x, y, 1, HB_SLOT, flags);
@@ -320,7 +321,7 @@ class SurvStatusBar : BaseStatusBar
 					DrawString(mSmall, FormatNumber(SurvInvUtil.HotbarAmount(p, i)), (x + HB_SLOT - 1, y + HB_SLOT - 5), flags | DI_TEXT_ALIGN_RIGHT,
 						Font.CR_WHITE, scale: (0.5, 0.5));
 			}
-			DrawString(mSmall, String.Format("%d", i + 1), (x + 1.5, y + 1), flags, equipped ? Font.CR_GOLD : Font.CR_GRAY,
+			DrawString(mSmall, String.Format("%d", i + 1), (x + 1.5, y + 1), flags, highlighted ? Font.CR_GOLD : Font.CR_GRAY,
 				scale: (0.5, 0.5));
 		}
 	}

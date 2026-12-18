@@ -155,6 +155,7 @@ DoomEdNums
 	20155 = SurvFridgeKit
 	20156 = SurvKitchenChairKit
 	20157 = SurvCrateKit
+	20158 = SurvBreakTableKit
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

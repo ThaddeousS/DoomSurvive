@@ -51,6 +51,8 @@ class SurvivorPlayer : DoomPlayer
 	// (see PickWeapon); the inventory screen drags items onto it. Each slot stores
 	// one block of its item outside the inventory grid (see inventory.zs).
 	Array<Name> hotbar;
+	// The last hotbar slot selected by a key or the mouse wheel; -1 before selection.
+	int hotbarSelection;
 	// Single items split off a stack (right-click in a grid): per class, how many of
 	// its grid items sit in blocks of one (see inventory.zs). looseSeen = the amount
 	// held last tic, so whatever is used up / moved away comes off the singles first.
@@ -85,6 +87,7 @@ class SurvivorPlayer : DoomPlayer
 		hunger = 80;
 		thirst = 70;
 		attachedName = 'None';
+		hotbarSelection = -1;
 		hotbar.Clear();
 		for (int i = 0; i < HOTBAR_SLOTS; i++) hotbar.Push('None');
 
@@ -425,6 +428,7 @@ class SurvivorPlayer : DoomPlayer
 	// Key 1-9 / clicking a hotbar slot: select the weapon or use the item.
 	void UseHotbar(int slot)
 	{
+		if (slot >= 0 && slot < HOTBAR_SLOTS) hotbarSelection = slot;
 		let cls = HotbarClass(slot);
 		if (placingItem != 'None')
 		{
@@ -448,19 +452,52 @@ class SurvivorPlayer : DoomPlayer
 		else if (SurvInvUtil.IsUsable(item)) UseInventory(item);
 	}
 
+	// Mouse-wheel selection advances through every slot, including empty ones.
+	// Weapons are equipped, placeables enter placement mode, and other items are
+	// only highlighted without being consumed.
+	void CycleHotbar(int direction)
+	{
+		if (direction == 0) return;
+		int current = hotbarSelection;
+		if (current < 0 || current >= HOTBAR_SLOTS)
+			current = direction > 0 ? HOTBAR_SLOTS - 1 : 0;
+		hotbarSelection = (current + (direction > 0 ? 1 : -1) + HOTBAR_SLOTS) % HOTBAR_SLOTS;
+
+		let cls = HotbarClass(hotbarSelection);
+		let item = cls ? FindInventory(cls) : null;
+		if (item is "Weapon")
+		{
+			ChooseToolFromSlot(hotbarSelection);
+			A_SelectWeapon((class<Weapon>)(cls));
+		}
+		else if (item is "SurvPlaceableItem") UseInventory(item);
+		else if (!item) UnequipWeapon();
+	}
+
+	// Lower the current weapon without choosing another one.
+	void UnequipWeapon()
+	{
+		if (!player) return;
+		player.PendingWeapon = null;
+		if (player.ReadyWeapon) DropWeapon();
+	}
+
 	// The engine's "slot N" command (keys 1-9) asks this which weapon to switch to.
 	// Here the keys mean hotbar slots: weapons are returned (the engine selects
 	// them), anything else is used through a network event.
 	override Weapon PickWeapon(int slot, bool checkammo)
 	{
-		let cls = HotbarClass(slot - 1);
+		int selected = slot - 1;
+		if (selected < 0 || selected >= HOTBAR_SLOTS) return player.ReadyWeapon;
+		hotbarSelection = selected;
+		let cls = HotbarClass(selected);
 		if (cls)
 		{
 			let w = Weapon(FindInventory(cls));
 			if (w)
 			{
 				StopPlacing();
-				ChooseToolFromSlot(slot - 1);
+				ChooseToolFromSlot(selected);
 				return w;
 			}
 			EventHandler.SendNetworkEvent("surv_slot", slot);

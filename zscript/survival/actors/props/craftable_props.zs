@@ -354,6 +354,35 @@ class SurvKitchenChairGhost : SurvPlaceGhost
 	}
 }
 
+class SurvBreakTableKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Break Room Table";
+		Inventory.Icon "SVBQICON";
+		Inventory.PickupMessage "Picked up a break room table kit.";
+		SurvPlaceableItem.PlaceClass "SurvBreakTable";
+		SurvPlaceableItem.GhostClass "SurvBreakTableGhost";
+		SurvPlaceableItem.Description "A table for a break room.";
+	}
+	States
+	{
+	Spawn:
+		SVBQ A -1;
+		Stop;
+	}
+}
+
+class SurvBreakTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVBG A -1;
+		Stop;
+	}
+}
+
 class SurvSecurityDeskKit : SurvCraftedPropKit
 {
 	Default

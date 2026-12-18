@@ -233,6 +233,36 @@ Model SurvBreakTable
 	FrameIndex SVBT D 0 0
 }
 
+Model SurvBreakTableGhost
+{
+	Path "meshes/break_room_table_ghost"
+	Model 0 "svbga.obj"
+	Skin 0 "svbga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBG A 0 0
+}
+
+Model SurvBreakTableGhost
+{
+	Path "meshes/break_room_table_ghost"
+	Model 0 "svbgb.obj"
+	Skin 0 "svbgb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBG B 0 0
+}
+
+Model SurvBreakTableKit
+{
+	Path "meshes/break_room_table_kit"
+	Model 0 "svbqa.obj"
+	Skin 0 "svbqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBQ A 0 0
+}
+
 Model SurvBrokenGlass
 {
 	Path "meshes/broken_glass"

@@ -192,6 +192,41 @@ material texture "meshes/boulder/svbof.png"
 	texture aomap "meshes/boulder/svbof_ao.png"
 }
 
+material texture "meshes/break_room_table_ghost/svbga.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/break_room_table_ghost/svbga_n.png"
+	specular "meshes/break_room_table_ghost/svbga_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/break_room_table_ghost/svbga_r.png"
+	texture aomap "meshes/break_room_table_ghost/svbga_ao.png"
+	brightmap "meshes/break_room_table_ghost/svbga_b.png"
+}
+
+material texture "meshes/break_room_table_ghost/svbgb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/break_room_table_ghost/svbgb_n.png"
+	specular "meshes/break_room_table_ghost/svbgb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/break_room_table_ghost/svbgb_r.png"
+	texture aomap "meshes/break_room_table_ghost/svbgb_ao.png"
+	brightmap "meshes/break_room_table_ghost/svbgb_b.png"
+}
+
+material texture "meshes/break_room_table_kit/svbqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/break_room_table_kit/svbqa_n.png"
+	specular "meshes/break_room_table_kit/svbqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/break_room_table_kit/svbqa_r.png"
+	texture aomap "meshes/break_room_table_kit/svbqa_ao.png"
+}
+
 material texture "meshes/break_table/svbta.png"
 {
 	shader "shaders/surv/surface.fp"

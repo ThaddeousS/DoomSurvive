@@ -12,18 +12,21 @@ class SurvEvents : EventHandler
 		else if (surv_forcehint) SurvIntro.ShowHint();
 	}
 
-	// Placement mode (placement.zs): the mouse wheel rotates the ghost instead of
-	// switching weapons, attack places it, alt attack cancels.
+	// Placement mode uses the wheel to rotate its ghost; otherwise the wheel cycles
+	// through hotbar slots. Attack places a ghost, alt attack cancels placement.
 	override bool InputProcess(InputEvent e)
 	{
 		if (e.Type != InputEvent.Type_KeyDown || gamestate != GS_LEVEL || Menu.GetCurrentMenu()) return false;
 		let p = SurvivorPlayer(players[consoleplayer].mo);
-		if (!p || p.placingItem == 'None') return false;
+		if (!p) return false;
 		if (e.KeyScan == InputEvent.Key_MWheelUp || e.KeyScan == InputEvent.Key_MWheelDown)
 		{
-			SendNetworkEvent("surv_place_rotate", e.KeyScan == InputEvent.Key_MWheelUp ? 1 : -1);
+			int direction = e.KeyScan == InputEvent.Key_MWheelUp ? 1 : -1;
+			if (p.placingItem != 'None') SendNetworkEvent("surv_place_rotate", direction);
+			else SendNetworkEvent("surv_hotbar_cycle", direction);
 			return true;
 		}
+		if (p.placingItem == 'None') return false;
 		String b = Bindings.GetBinding(e.KeyScan);
 		if (b ~== "+attack")
 		{
@@ -292,6 +295,10 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_slot")		// key 1-9 (via PickWeapon) or a hotbar click: arg = slot 1-9
 		{
 			p.UseHotbar(e.Args[0] - 1);
+		}
+		else if (e.Name ~== "surv_hotbar_cycle")	// mouse wheel: arg = direction (+1 / -1)
+		{
+			p.CycleHotbar(e.Args[0]);
 		}
 		else if (e.Name.Left(16) ~== "surv_hotbar_set:")	// "surv_hotbar_set:<class>", arg = slot 0-8
 		{

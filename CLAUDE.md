@@ -158,6 +158,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvCrateKit (ednum 20157; recipe 4 Wood Scrap + 2 Wood Plank, `table`; item tag
                         "Storage Crate", so give_item uses storage_crate) places an empty SurvCrate; breaking a
                         player-placed one returns its kit.
+                        SurvBreakTableKit (ednum 20158; recipe 2 Plastic Scrap + 2 Metal Tubing, `table`;
+                        item tag "Break Room Table", so give_item uses break_room_table) places SurvBreakTable;
+                        breaking a player-placed table returns its kit.
                         Upright office, lobby and plastic kitchen chairs can be sat on (SurvivorPlayer.SitOn);
                         tipped office and kitchen chairs cannot. This file also has kits and ghosts
                         for the trash can, toilet, sink, reception desk, potted plant, microwave, security desk
@@ -202,7 +205,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
                         "Open Gate"). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075
+  actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48; craftable with
+                        SurvBreakTableKit 20158, recipe 2 Plastic Scrap + 2 Metal Tubing, `table`; player-placed
+                        tables return their kit when broken), SurvKitchenChair 20075
                         (plastic on steel; craftable with SurvKitchenChairKit 20156, recipe 2 Plastic Scrap + 2 Metal Tubing,
                         `table`; a player-placed chair returns its kit; arg0 1 = knocked over; collision = full 32 height),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
@@ -774,6 +779,9 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Keys 1-9 keep the engine's `slot N` binding: the engine asks `SurvivorPlayer.PickWeapon(slot)`,
   which returns the slot's weapon (engine selects it) or sends `surv_slot N` to use the item.
   No keybinding / ini changes needed.
+- The mouse wheel cycles through all nine slots, including empty ones, and highlights the selected slot.
+  Weapons are equipped as they are reached; empty slots holster the weapon; craftable prop kits enter
+  placement mode without being consumed; other items are only highlighted and are not consumed.
 - Weapons (anything with an icon, or a pickup sprite via `SurvInvUtil.IconFor`) show in the
   inventory and take one block. `CanHotbar` = weapons + usable items.
 - **Hotbar slots are storage**: a slot holding class X stores one block of X (up to StackSize; a
@@ -835,7 +843,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
-- Storage Crate: 4 Wood Scrap + 2 Wood Plank (`table`); Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth
+- Storage Crate: 4 Wood Scrap + 2 Wood Plank (`table`); Break Room Table: 2 Plastic Scrap + 2 Metal Tubing
+  (`table`); Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth
   (`table`); Lobby Chair: 3 Metal Tubing + 2 Cloth
   (`table`); Storage Locker: 2 Metal Scrap + 1 Metal Tubing + 1 Metal Cogs (`table`); Janitor's Cart: 2 Metal Tubing +
   2 Plastic Scrap (`table`); Supply Shelf: 4 Metal Tubing + 2 Fiber Scrap + 2 Metal Scrap (`table`); Backpack
@@ -1360,7 +1369,8 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvOfficeChairKit 20126, SurvOfficeChair 20127, SurvLobbyChairKit 20151,
-  SurvLockerKit 20152, SurvJanitorCartKit 20153, SurvJanitorShelfKit 20154, SurvCrateKit 20157
+  SurvLockerKit 20152, SurvJanitorCartKit 20153, SurvJanitorShelfKit 20154, SurvCrateKit 20157,
+  SurvBreakTableKit 20158
   (gen_props.py backpack / protein_bar / office_chair / lobby_chair),
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
