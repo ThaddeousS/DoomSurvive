@@ -211,11 +211,17 @@ class SurvCrate : SurvContainer
 		SurvContainer.Drops "SurvWoodScrap 2-4";
 		SurvContainer.CrackFrames "AB";
 		SurvContainer.CrackStart "C";
-		Tag "Supply Crate";
+		Tag "Storage Crate";
 		Radius 20;
 		Height 36;
 		SurvContainer.LootTable "crate";
 	}
+
+	override String BreakDrops()
+	{
+		return placedByPlayer ? drops .. ", SurvCrateKit 1" : drops;
+	}
+
 	States
 	{
 	Spawn:

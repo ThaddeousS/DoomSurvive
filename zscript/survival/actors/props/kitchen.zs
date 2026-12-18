@@ -27,8 +27,8 @@ class SurvBreakTable : SurvProp
 }
 
 // Plastic stacking chair; the front faces the actor's angle. arg0: 1 = knocked over.
-// Breakable: plastic shell on steel legs.
-class SurvKitchenChair : SurvProp
+// Breakable: plastic shell on steel legs. A player-placed chair returns its kit.
+class SurvKitchenChair : SurvSeat
 {
 	Default
 	{
@@ -38,7 +38,7 @@ class SurvKitchenChair : SurvProp
 		SurvProp.DebrisColor "176 84 52";
 		SurvProp.CrackFrames "AB";
 		SurvProp.CrackStart "C";
-		Tag "Chair";
+		Tag "Plastic Chair";
 		Radius 8;
 		Height 32;		// the whole chair: as a 18-high seat it would be a step up onto the table
 	}
@@ -55,6 +55,12 @@ class SurvKitchenChair : SurvProp
 	{
 		if (v == 1) return ResolveState("Tipped");
 		return null;
+	}
+	override bool CanSit() const { return args[0] != 1; }
+
+	override String BreakDrops()
+	{
+		return placedByPlayer ? drops .. ", SurvKitchenChairKit 1" : drops;
 	}
 }
 

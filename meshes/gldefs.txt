@@ -3382,6 +3382,41 @@ material texture "meshes/kitchen_chair/svkch.png"
 	texture aomap "meshes/kitchen_chair/svkch_ao.png"
 }
 
+material texture "meshes/kitchen_chair_ghost/svkya.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_chair_ghost/svkya_n.png"
+	specular "meshes/kitchen_chair_ghost/svkya_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_chair_ghost/svkya_r.png"
+	texture aomap "meshes/kitchen_chair_ghost/svkya_ao.png"
+	brightmap "meshes/kitchen_chair_ghost/svkya_b.png"
+}
+
+material texture "meshes/kitchen_chair_ghost/svkyb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_chair_ghost/svkyb_n.png"
+	specular "meshes/kitchen_chair_ghost/svkyb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_chair_ghost/svkyb_r.png"
+	texture aomap "meshes/kitchen_chair_ghost/svkyb_ao.png"
+	brightmap "meshes/kitchen_chair_ghost/svkyb_b.png"
+}
+
+material texture "meshes/kitchen_chair_kit/svkxa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_chair_kit/svkxa_n.png"
+	specular "meshes/kitchen_chair_kit/svkxa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_chair_kit/svkxa_r.png"
+	texture aomap "meshes/kitchen_chair_kit/svkxa_ao.png"
+}
+
 material texture "meshes/kitchen_counter/svkna.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -5176,6 +5211,41 @@ material texture "meshes/stair_rail/svhrb.png"
 	specularlevel 0.6
 	texture roughmap "meshes/stair_rail/svhrb_r.png"
 	texture aomap "meshes/stair_rail/svhrb_ao.png"
+}
+
+material texture "meshes/storage_crate_ghost/svxha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/storage_crate_ghost/svxha_n.png"
+	specular "meshes/storage_crate_ghost/svxha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/storage_crate_ghost/svxha_r.png"
+	texture aomap "meshes/storage_crate_ghost/svxha_ao.png"
+	brightmap "meshes/storage_crate_ghost/svxha_b.png"
+}
+
+material texture "meshes/storage_crate_ghost/svxhb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/storage_crate_ghost/svxhb_n.png"
+	specular "meshes/storage_crate_ghost/svxhb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/storage_crate_ghost/svxhb_r.png"
+	texture aomap "meshes/storage_crate_ghost/svxhb_ao.png"
+	brightmap "meshes/storage_crate_ghost/svxhb_b.png"
+}
+
+material texture "meshes/storage_crate_kit/svxqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/storage_crate_kit/svxqa_n.png"
+	specular "meshes/storage_crate_kit/svxqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/storage_crate_kit/svxqa_r.png"
+	texture aomap "meshes/storage_crate_kit/svxqa_ao.png"
 }
 
 material texture "meshes/supply_box/svmba.png"

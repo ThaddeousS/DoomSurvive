@@ -27,7 +27,9 @@ DIRS = {
     "SVCI": "crafting_table",                           # crafting table kit (the table at half size)
     "SVTG": "trash_can_ghost", "SVUG": "toilet_ghost", "SVSG": "sink_ghost",
     "SVRG": "reception_counter_ghost", "SVPZ": "potted_plant_ghost",
-    "SVMG": "microwave_ghost", "SVFH": "fridge_ghost", "SVDQ": "security_desk_ghost", "SVYG": "parking_kiosk_ghost",
+    "SVMG": "microwave_ghost", "SVFH": "fridge_ghost", "SVKY": "kitchen_chair_ghost",
+    "SVXH": "storage_crate_ghost",
+    "SVDQ": "security_desk_ghost", "SVYG": "parking_kiosk_ghost",
     "SVOH": "office_chair_ghost", "SVLG": "lobby_chair_ghost",
     "SVKH": "locker_ghost",
     "SVJH": "janitor_cart_ghost",
@@ -108,7 +110,8 @@ ITEM_DIRS = {
     "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
     "SVTQ": "trash_can_kit", "SVUQ": "toilet_kit", "SVSQ": "sink_kit",
     "SVRQ": "reception_counter_kit", "SVPQ": "potted_plant_kit",
-    "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVDX": "security_desk_kit", "SVYQ": "parking_kiosk_kit",
+    "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVKX": "kitchen_chair_kit", "SVXQ": "storage_crate_kit",
+    "SVDX": "security_desk_kit", "SVYQ": "parking_kiosk_kit",
     "SVCP": "cooked_protein_bar",
 }
 

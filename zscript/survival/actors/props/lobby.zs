@@ -55,6 +55,27 @@ class SurvProp : Actor
 	}
 }
 
+class SurvSeat : SurvProp abstract
+{
+	const SIT_EYE = 30.;
+	SurvivorPlayer sitter;
+
+	virtual bool CanSit() const { return true; }
+
+	String GetPrompt() const
+	{
+		return health > 0 && CanSit() && !sitter ? "Sit down" : "";
+	}
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p || health <= 0 || !CanSit() || sitter || p.seated) return false;
+		p.SitOn(self);
+		return true;
+	}
+}
+
 // One 32-unit segment of the front desk; segments side by side make the counter.
 // arg0: 0 middle, 1 left end, 2 right end (seen from the front). Monitors are their
 // own props on top (SurvDeskMonitor).

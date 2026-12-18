@@ -6,6 +6,35 @@ class SurvCraftedPropKit : SurvPlaceableItem
 	}
 }
 
+class SurvCrateKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Storage Crate";
+		Inventory.Icon "SVXQICON";
+		Inventory.PickupMessage "Picked up a storage crate kit.";
+		SurvPlaceableItem.PlaceClass "SurvCrate";
+		SurvPlaceableItem.GhostClass "SurvCrateGhost";
+		SurvPlaceableItem.Description "A searchable storage crate.";
+	}
+	States
+	{
+	Spawn:
+		SVXQ A -1;
+		Stop;
+	}
+}
+
+class SurvCrateGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVXH A -1;
+		Stop;
+	}
+}
+
 class SurvLockerKit : SurvCraftedPropKit
 {
 	Default
@@ -296,6 +325,35 @@ class SurvFridgeGhost : SurvPlaceGhost
 	}
 }
 
+class SurvKitchenChairKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Plastic Chair";
+		Inventory.Icon "SVKXICON";
+		Inventory.PickupMessage "Picked up a plastic chair kit.";
+		SurvPlaceableItem.PlaceClass "SurvKitchenChair";
+		SurvPlaceableItem.GhostClass "SurvKitchenChairGhost";
+		SurvPlaceableItem.Description "A plastic chair on a steel frame.";
+	}
+	States
+	{
+	Spawn:
+		SVKX A -1;
+		Stop;
+	}
+}
+
+class SurvKitchenChairGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVKY A -1;
+		Stop;
+	}
+}
+
 class SurvSecurityDeskKit : SurvCraftedPropKit
 {
 	Default
@@ -385,11 +443,8 @@ class SurvOfficeChairGhost : SurvPlaceGhost
 
 // arg0: 0 upright, 1 tipped over on its back. The lobby's office chair can also
 // be crafted, placed and sat on; breaking it returns its kit.
-class SurvOfficeChair : SurvProp
+class SurvOfficeChair : SurvSeat
 {
-	const SIT_EYE = 30.;
-	SurvivorPlayer sitter;
-
 	Default
 	{
 		+SURVPROP.BREAKABLE
@@ -425,18 +480,7 @@ class SurvOfficeChair : SurvProp
 		return ResolveState("Tipped");
 	}
 
-	clearscope String GetPrompt() const
-	{
-		return sitter ? "" : "Sit down";
-	}
-
-	override bool Used(Actor user)
-	{
-		let p = SurvivorPlayer(user);
-		if (!p || sitter || p.seated) return false;
-		p.SitOn(self);
-		return true;
-	}
+	override bool CanSit() const { return args[0] != 1; }
 }
 
 class SurvLobbyChairKit : SurvCraftedPropKit
@@ -471,7 +515,7 @@ class SurvLobbyChairGhost : SurvPlaceGhost
 // Waiting-room seat, 24 wide: a row of them joins up into a bench.
 // arg0: 0 seat with one armrest (its left), 1 end seat (both armrests).
 // One in four seats (picked from the position) has a torn, stained cushion.
-class SurvLobbyChair : SurvProp
+class SurvLobbyChair : SurvSeat
 {
 	Default
 	{

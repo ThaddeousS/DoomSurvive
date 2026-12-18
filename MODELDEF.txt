@@ -723,6 +723,36 @@ Model SurvCrate
 	FrameIndex SVCR H 0 0
 }
 
+Model SurvCrateGhost
+{
+	Path "meshes/storage_crate_ghost"
+	Model 0 "svxha.obj"
+	Skin 0 "svxha.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXH A 0 0
+}
+
+Model SurvCrateGhost
+{
+	Path "meshes/storage_crate_ghost"
+	Model 0 "svxhb.obj"
+	Skin 0 "svxhb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXH B 0 0
+}
+
+Model SurvCrateKit
+{
+	Path "meshes/storage_crate_kit"
+	Model 0 "svxqa.obj"
+	Skin 0 "svxqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVXQ A 0 0
+}
+
 Model SurvDeadTree
 {
 	Path "meshes/dead_tree"
@@ -2125,6 +2155,36 @@ Model SurvKitchenChair
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVKC H 0 0
+}
+
+Model SurvKitchenChairGhost
+{
+	Path "meshes/kitchen_chair_ghost"
+	Model 0 "svkya.obj"
+	Skin 0 "svkya.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKY A 0 0
+}
+
+Model SurvKitchenChairGhost
+{
+	Path "meshes/kitchen_chair_ghost"
+	Model 0 "svkyb.obj"
+	Skin 0 "svkyb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKY B 0 0
+}
+
+Model SurvKitchenChairKit
+{
+	Path "meshes/kitchen_chair_kit"
+	Model 0 "svkxa.obj"
+	Skin 0 "svkxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKX A 0 0
 }
 
 Model SurvKitchenCounter

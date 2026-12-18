@@ -121,6 +121,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         chairs, coffee table, potted plant; LOBBY kitchen counter segments, cupboards, microwave, table and chairs; the restroom
                         sinks (SurvSink: scrap metal, broken glass, plastic); BASEMENT01's pay stations (spill their contents).
   actors/props/containers.zs SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
+                        SurvCrate 20001 is searchable and craftable with SurvCrateKit 20157; player-placed crates
+                        start empty and return their kit when broken.
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
@@ -150,7 +152,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvFridgeKit (ednum 20155; recipe 4 Metal Scrap + 3 Metal Tubing + 4 Plastic Scrap +
                         1 Electronic Scrap, `table`) places an empty, searchable SurvFridge; breaking the
                         player-placed fridge returns its kit.
-                        The office chair can be sat on (SurvivorPlayer.SitOn). This file also has kits and ghosts
+                        SurvKitchenChairKit (ednum 20156; recipe 2 Plastic Scrap + 2 Metal Tubing, `table`;
+                        item tag "Plastic Chair", so give_item uses plastic_chair) places SurvKitchenChair.
+                        SurvCrateKit (ednum 20157; recipe 4 Wood Scrap + 2 Wood Plank, `table`; item tag
+                        "Storage Crate", so give_item uses storage_crate) places an empty SurvCrate; breaking a
+                        player-placed one returns its kit.
+                        Upright office, lobby and plastic kitchen chairs can be sat on (SurvivorPlayer.SitOn);
+                        tipped office and kitchen chairs cannot. This file also has kits and ghosts
                         for the trash can, toilet, sink, reception desk, potted plant, microwave, security desk
                         and parking kiosk. Craftable prop actors are breakable; the table actors use SurvBreakable
                         through SurvCraftingTableBase
@@ -193,8 +201,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
                         "Open Gate"). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
-                        (1 knocked over; collision = full 32 height, or it's a step onto the table),
+  actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075
+                        (plastic on steel; craftable with SurvKitchenChairKit 20156, recipe 2 Plastic Scrap + 2 Metal Tubing,
+                        `table`; a player-placed chair returns its kit; arg0 1 = knocked over; collision = full 32 height),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
@@ -822,7 +831,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
-- Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth (`table`); Lobby Chair: 3 Metal Tubing + 2 Cloth
+- Storage Crate: 4 Wood Scrap + 2 Wood Plank (`table`); Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth
+  (`table`); Lobby Chair: 3 Metal Tubing + 2 Cloth
   (`table`); Storage Locker: 2 Metal Scrap + 1 Metal Tubing + 1 Metal Cogs (`table`); Janitor's Cart: 2 Metal Tubing +
   2 Plastic Scrap (`table`); Supply Shelf: 4 Metal Tubing + 2 Fiber Scrap + 2 Metal Scrap (`table`); Backpack
   3 Cloth + 2 Wiring
@@ -834,7 +844,8 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   seated marine's SurvBrokenPistol). Trash Can (4 Metal Scrap + 1 Plastic Scrap), Toilet (4 Broken Glass + 1 Metal Tubing),
   Reception Desk (4 Wood Planks + 2 Metal Tubing), Potted Plant (3 Fiber Scrap + 1 Plastic Scrap), Microwave (2 Electronic
   Scrap + 3 Plastic Scrap + 1 Metal Tubing + 1 Broken Glass), Fridge (4 Metal Scrap + 3 Metal Tubing + 4 Plastic Scrap +
-  1 Electronic Scrap), Security Desk (2 Metal Scrap + 1 Fiber Scrap), and Parking Kiosk (1 Metal Tubing + 2 Metal Scrap +
+  1 Electronic Scrap), Plastic Chair (2 Plastic Scrap + 2 Metal Tubing), Security Desk (2 Metal Scrap + 1 Fiber Scrap),
+  and Parking Kiosk (1 Metal Tubing + 2 Metal Scrap +
   1 Broken Glass + 1 Electronic Scrap) are `table` recipes;
   Sink (3 Broken Glass + 1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse
   existing prop models.
@@ -1343,7 +1354,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
   SurvBackpack 20124, SurvProteinBar 20125, SurvOfficeChairKit 20126, SurvOfficeChair 20127, SurvLobbyChairKit 20151,
-  SurvLockerKit 20152, SurvJanitorCartKit 20153, SurvJanitorShelfKit 20154
+  SurvLockerKit 20152, SurvJanitorCartKit 20153, SurvJanitorShelfKit 20154, SurvCrateKit 20157
   (gen_props.py backpack / protein_bar / office_chair / lobby_chair),
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
