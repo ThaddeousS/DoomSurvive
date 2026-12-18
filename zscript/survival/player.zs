@@ -912,7 +912,11 @@ class SurvivorPlayer : DoomPlayer
 		let prop = SurvProp(a);
 		if (prop) prop.placedByPlayer = true;
 		let container = SurvContainer(a);
-		if (container) container.StartEmpty();
+		if (container)
+		{
+			container.placedByPlayer = true;
+			container.StartEmpty();
+		}
 		a.A_StartSound("plats/pt1_stop", CHAN_BODY);
 		Notify(a.GetTag() .. " placed.");
 		TakeInventory(cls, 1);

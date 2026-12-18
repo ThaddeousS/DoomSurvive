@@ -59,6 +59,7 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvReceptionDeskKit = SurvWoodPlank 4, SurvMetalTubing 2 table
        SurvPottedPlantKit   = SurvFiberScrap 3, SurvPlasticScrap 1 table
        SurvMicrowaveKit     = SurvElectronicScrap 2, SurvPlasticScrap 3, SurvMetalTubing 1, SurvBrokenGlass 1 table
+       SurvFridgeKit        = SurvScrapMetal 4, SurvMetalTubing 3, SurvPlasticScrap 4, SurvElectronicScrap 1 table
        SurvSecurityDeskKit  = SurvScrapMetal 2, SurvFiberScrap 1 table
        SurvParkingKioskKit  = SurvMetalTubing 1, SurvScrapMetal 2, SurvBrokenGlass 1, SurvElectronicScrap 1 table
        SurvPistol           = SurvWiring 1, SurvScrapMetal 1, SurvWoodScrap 2 table

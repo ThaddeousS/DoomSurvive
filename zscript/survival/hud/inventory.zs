@@ -106,7 +106,7 @@ class SurvInvUtil
 		return max(1, n);
 	}
 
-	static clearscope String Describe(readonly<Inventory> item)
+	static clearscope String Describe(readonly<Inventory> item, bool includePlacementInstructions = true)
 	{
 		let c = SurvConsumable(item);
 		if (c)
@@ -125,6 +125,7 @@ class SurvInvUtil
 		if (att) return att.Description();
 		if (item is "SurvBarricadeKit") return "Places a barricade in front of you.";
 		let placeable = SurvPlaceableItem(item);
+		if (placeable && !includePlacementInstructions) return placeable.itemDescription;
 		if (placeable) return placeable.itemDescription.Length()
 			? placeable.itemDescription .. " Put it on the hotbar to place it. Wheel: rotate."
 			: "Put it on the hotbar to place it. Wheel: rotate.";

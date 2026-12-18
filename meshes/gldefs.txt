@@ -2804,6 +2804,41 @@ material texture "meshes/fridge/svfrh.png"
 	texture aomap "meshes/fridge/svfrh_ao.png"
 }
 
+material texture "meshes/fridge_ghost/svfha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/fridge_ghost/svfha_n.png"
+	specular "meshes/fridge_ghost/svfha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/fridge_ghost/svfha_r.png"
+	texture aomap "meshes/fridge_ghost/svfha_ao.png"
+	brightmap "meshes/fridge_ghost/svfha_b.png"
+}
+
+material texture "meshes/fridge_ghost/svfhb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/fridge_ghost/svfhb_n.png"
+	specular "meshes/fridge_ghost/svfhb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/fridge_ghost/svfhb_r.png"
+	texture aomap "meshes/fridge_ghost/svfhb_ao.png"
+	brightmap "meshes/fridge_ghost/svfhb_b.png"
+}
+
+material texture "meshes/fridge_kit/svfqa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/fridge_kit/svfqa_n.png"
+	specular "meshes/fridge_kit/svfqa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/fridge_kit/svfqa_r.png"
+	texture aomap "meshes/fridge_kit/svfqa_ao.png"
+}
+
 material texture "meshes/generator/svgna.png"
 {
 	shader "shaders/surv/surface.fp"

@@ -18,6 +18,7 @@ class SurvContainer : Actor
 	Name extraLoot;		// a second table, also rolled (e.g. guaranteed food + water)
 	String verb;
 	int refillTics;
+	bool placedByPlayer;
 
 	property LootTable: lootTable;
 	property ExtraLoot: extraLoot;

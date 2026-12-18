@@ -147,6 +147,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         the searchable, breakable SurvJanitorCart using its model, icon and placement ghost.
                         SurvJanitorShelfKit (ednum 20154; recipe 4 Metal Tubing + 2 Fiber Scrap + 2 Metal Scrap,
                         `table`) places the searchable SurvJanitorShelf using its model, icon and placement ghost.
+                        SurvFridgeKit (ednum 20155; recipe 4 Metal Scrap + 3 Metal Tubing + 4 Plastic Scrap +
+                        1 Electronic Scrap, `table`) places an empty, searchable SurvFridge; breaking the
+                        player-placed fridge returns its kit.
                         The office chair can be sat on (SurvivorPlayer.SitOn). This file also has kits and ghosts
                         for the trash can, toilet, sink, reception desk, potted plant, microwave, security desk
                         and parking kiosk. Craftable prop actors are breakable; the table actors use SurvBreakable
@@ -196,7 +199,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
                         (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
-                        (searchable, loot "fridge", searched = door swung open)
+                        (searchable, loot "fridge", searched = door swung open; also craftable as SurvFridgeKit
+                        20155, which places it empty)
   actors/props/utility.zs LOBBY mechanical / janitor room, all 3D models: SurvGenerator 20090 (props/machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
                         SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (LOBBY duct
@@ -829,9 +833,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   cooked_protein_bar). Pistol (SurvPistol) 1 Wiring + 1 Metal Scrap + 2 Wood Scrap (`table`; also learned from the
   seated marine's SurvBrokenPistol). Trash Can (4 Metal Scrap + 1 Plastic Scrap), Toilet (4 Broken Glass + 1 Metal Tubing),
   Reception Desk (4 Wood Planks + 2 Metal Tubing), Potted Plant (3 Fiber Scrap + 1 Plastic Scrap), Microwave (2 Electronic
-  Scrap + 3 Plastic Scrap + 1 Metal Tubing + 1 Broken Glass), Security Desk (2 Metal Scrap + 1 Fiber Scrap), and Parking
-  Kiosk (1 Metal Tubing + 2 Metal Scrap + 1 Broken Glass + 1 Electronic Scrap) are `table` recipes; Sink (3 Broken Glass +
-  1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse existing prop models.
+  Scrap + 3 Plastic Scrap + 1 Metal Tubing + 1 Broken Glass), Fridge (4 Metal Scrap + 3 Metal Tubing + 4 Plastic Scrap +
+  1 Electronic Scrap), Security Desk (2 Metal Scrap + 1 Fiber Scrap), and Parking Kiosk (1 Metal Tubing + 2 Metal Scrap +
+  1 Broken Glass + 1 Electronic Scrap) are `table` recipes;
+  Sink (3 Broken Glass + 1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse
+  existing prop models.
   From the user's list references/recipes.txt (name : recipe : type : description).
 
 ## Crafting table

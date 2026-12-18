@@ -267,6 +267,35 @@ class SurvMicrowaveGhost : SurvPlaceGhost
 	}
 }
 
+class SurvFridgeKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Fridge";
+		Inventory.Icon "SVFQICON";
+		Inventory.PickupMessage "Picked up a fridge kit.";
+		SurvPlaceableItem.PlaceClass "SurvFridge";
+		SurvPlaceableItem.GhostClass "SurvFridgeGhost";
+		SurvPlaceableItem.Description "A searchable refrigerator.";
+	}
+	States
+	{
+	Spawn:
+		SVFQ A -1;
+		Stop;
+	}
+}
+
+class SurvFridgeGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVFH A -1;
+		Stop;
+	}
+}
+
 class SurvSecurityDeskKit : SurvCraftedPropKit
 {
 	Default

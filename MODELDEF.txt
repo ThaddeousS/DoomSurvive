@@ -1607,6 +1607,36 @@ Model SurvFridge
 	FrameIndex SVFR H 0 0
 }
 
+Model SurvFridgeGhost
+{
+	Path "meshes/fridge_ghost"
+	Model 0 "svfha.obj"
+	Skin 0 "svfha.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFH A 0 0
+}
+
+Model SurvFridgeGhost
+{
+	Path "meshes/fridge_ghost"
+	Model 0 "svfhb.obj"
+	Skin 0 "svfhb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFH B 0 0
+}
+
+Model SurvFridgeKit
+{
+	Path "meshes/fridge_kit"
+	Model 0 "svfqa.obj"
+	Skin 0 "svfqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVFQ A 0 0
+}
+
 Model SurvGenerator
 {
 	Path "meshes/generator"

@@ -161,6 +161,12 @@ class SurvFridge : SurvContainer
 		SurvContainer.Verb "Search";
 		SurvContainer.LootTable "fridge";
 	}
+
+	override String BreakDrops()
+	{
+		return placedByPlayer ? drops .. ", SurvFridgeKit 1" : drops;
+	}
+
 	States
 	{
 	Spawn:

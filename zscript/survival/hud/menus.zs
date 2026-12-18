@@ -1236,7 +1236,7 @@ class SurvTableMenu : SurvGridMenu
 		let def = GetDefaultByType(cls);
 		String head = (def is "Weapon" || def is "SurvAttachment")
 			? def.GetTag() : String.Format("%s  x%d", def.GetTag(), amount);
-		RecipeDetails(x, y, head, SurvInvUtil.Describe(def), actionText);
+		RecipeDetails(x, y, head, SurvInvUtil.Describe(def, false), actionText);
 	}
 
 	virtual bool Makes(SurvRecipe r)	// can it be made here?
@@ -1526,10 +1526,10 @@ class SurvTableMenu : SurvGridMenu
 				else if (holdsResult) recipeDetails = "\crTake the result first. " .. recipeText;
 				else if (TimesFor(recipe) > 0)
 					recipeDetails = String.Format("Click to craft %d. ", rec.outCount * TimesFor(recipe)) .. recipeText;
-				else if (HasIngredients(pmo, rec)) recipeDetails = "\cyMove ingredients to the table to craft. " .. recipeText;
+				else if (HasIngredients(pmo, rec)) recipeDetails = recipeText;
 				else recipeDetails = "\crMissing components. " .. recipeText;
 				RecipeDetails(recipeCenter, recipeY, rec.OutputName(),
-					SurvInvUtil.Describe(GetDefaultByType(rec.output)), recipeDetails);
+					SurvInvUtil.Describe(GetDefaultByType(rec.output), false), recipeDetails);
 			}
 		}
 
