@@ -20,7 +20,7 @@ Writes sprites/zombie/, <n> = A (shambler), B (limper), C (stalker), D (bloater)
   SVI<n>  A-N (stalker and charger A-J) climbing out of a hole in the floor: one image, the floor hides what is under it
   SVX<n>  A-G death, H-O gibbed (torn apart; G and O stay on the floor): one image facing the camera
 The charger uses A-F idle, G-N walk, O-Q wind-up, R-Y run, Z pain.
-Frame letters and timing: zscript/survival/actors/zombies.zs.
+Frame letters and timing: zscript/survival/actors/enemies/zombies.zs.
 
 Poses: degrees per joint, (x, y, z) = bend forward / back, turn, lean to a side. +x bends the trunk and head forward,
 swings an arm or thigh BACK, and folds a knee; the left side (s = 1) is the model's own left, at +x.

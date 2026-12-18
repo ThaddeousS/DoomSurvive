@@ -128,7 +128,7 @@ DoomEdNums
 	20128 = SurvCookingTableKit
 	20129 = SurvCookingTable
 	20130 = SurvMeatStew
-	20131 = SurvParkedCar         // BASEMENT01's parking garage (actors/garage.zs)
+	20131 = SurvParkedCar         // BASEMENT01's parking garage (actors/props/garage.zs)
 	20132 = SurvPayStation
 	20133 = SurvHangingSign
 	20134 = SurvRailing
@@ -139,14 +139,14 @@ DoomEdNums
 	20139 = SurvStairRail
 	20140 = SurvPowerGenerator
 	20141 = SurvElectricalBox
-	20142 = SurvGlassBottle       // empty bottles: filled at an acid puddle (actors/bloater.zs)
+	20142 = SurvGlassBottle       // empty bottles: filled at an acid puddle (actors/enemies/bloater.zs)
 	20143 = SurvPlasticBottle
 	20144 = SurvDeadScientist     // dead scientists (world/aftermath.zs, arg0 = variant 0-8), gibbed, searchable
 	20145 = SurvGibbedScientist
 	20146 = SurvScientistCorpse
 	20147 = SurvDeadFemaleScientist  // arg0 = variant 0-5 (head first / side x fair / olive / dark)
 	20148 = SurvFemaleScientistCorpse
-	20149 = SurvHound                // the hound monster (actors/hound.zs; waves bring it, maps don't place monsters)
+	20149 = SurvHound                // the hound monster (actors/enemies/hound.zs; waves bring it, maps don't place monsters)
 	20150 = SurvBrokenPistol         // the seated marine's burst pistol (actors/npc.zs; LOBBY's cutscene spawns it): use = the pistol's recipe
 	20151 = SurvLobbyChairKit
 	20152 = SurvLockerKit

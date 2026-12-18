@@ -59,13 +59,13 @@ no_waves      CANYON          // the canyon outside the facility: safe, day and 
 tier_up    0.25
 tier_down  0.8
 
-monster SurvZombieShambler  1  20     // our zombies (actors/zombies.zs), melee only
+monster SurvZombieShambler  1  20     // our zombies (actors/enemies/zombies.zs), melee only
 monster SurvZombieLimper    1  20
 monster SurvZombieStalker   1  20
-monster SurvSpider          1  40     // our mutant spider (actors/spider.zs), melee only
-monster SurvZombieBloater   2  30     // our bloater (actors/bloater.zs): spews acid
-monster SurvHound           2  10     // our hound (actors/hound.zs): bites, spits fire, leaps
-monster SurvZombieCharger 3  25     // charging zombie (actors/charger.zs)
+monster SurvSpider          1  40     // our mutant spider (actors/enemies/spider.zs), melee only
+monster SurvZombieBloater   2  30     // our bloater (actors/enemies/bloater.zs): spews acid
+monster SurvHound           2  10     // our hound (actors/enemies/hound.zs): bites, spits fire, leaps
+monster SurvZombieCharger 3  25     // charging zombie (actors/enemies/charger.zs)
 monster ChaingunGuy   3  20
 monster Spectre       4  15
 monster Cacodemon     4  20

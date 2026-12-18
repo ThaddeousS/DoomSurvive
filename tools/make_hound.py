@@ -14,7 +14,7 @@ to the renderer's space (x its left, y up, z forward), puts a four-legged skelet
 skins it (each vertex follows its nearest bones), poses it and draws it with make_zombies.render / finish / save: the
 marines' pixel size, light and outline, one palette.
 
-Writes sprites/hound/ (frame letters and timing: zscript/survival/actors/hound.zs):
+Writes sprites/hound/ (frame letters and timing: zscript/survival/actors/enemies/hound.zs):
   SVHN  A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch, launch, in the air, landing), Y pain: 8 rotations
   SVHX  A-G death (falls on its side), H-O torn apart: one image, side on
 

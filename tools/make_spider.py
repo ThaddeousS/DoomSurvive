@@ -16,7 +16,7 @@ Drawn by make_zombies.render / finish / save: same pixel size, light, outline. W
   SVQX  A-G death (over on its back, the legs curl up), H-O torn apart: one image
   SVQR  A-J climbing out of the floor: one image, what is under the floor isn't drawn
   SVQS  A-B the gob of blood and teeth it spits, C-F that bursting: one image
-Frame letters and timing: zscript/survival/actors/spider.zs.
+Frame letters and timing: zscript/survival/actors/enemies/spider.zs.
 
 Lengths are map units; x = its left, y up, z forward.
 """

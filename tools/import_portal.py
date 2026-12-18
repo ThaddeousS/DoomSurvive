@@ -1,4 +1,4 @@
-"""Monster portal sprites (SurvPortal, zscript/survival/actors/portal.zs).
+"""Monster portal sprites (SurvPortal, zscript/survival/actors/enemies/portal.zs).
 
 Run from anywhere:  python tools/import_portal.py
 Pure standard library.

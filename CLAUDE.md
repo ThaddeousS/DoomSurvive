@@ -60,8 +60,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         engine also uses (e.g. zscript/events.zs) is a fatal "overriding
                         core lump" error. Sorted into world/ (non-interactive map decoration:
                         lights, plants, effects, wrecks, aftermath), hud/ (HUD, inventory menus
-                        and inventory management), weapons/ and actors/ (props, containers,
-                        machines, items, monsters, portals); the core systems (data, player,
+                        and inventory management), weapons/ and actors/ (enemies/ for monsters
+                        and their portals, props/ for world props and devices; items, NPCs and utility
+                        actors stay directly in actors/); the core systems (data, player,
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, MatchRecipe() (crafting table / by hand), RollLoot(),
@@ -99,7 +100,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
                         rendered from the meshes (make_models.py ensure_sprites); Inventory.Icon = graphics/icons/<SPR>ICON
   hud/inventory.zs      SurvInvUtil: which items show in grids, stack sizes, block counting, room checks
-  actors/breakable.zs   mixin SurvBreakable, used by SurvContainer, SurvProp and SurvCraftingTable: Health, `Drops` ("Class
+  actors/props/breakable.zs mixin SurvBreakable, used by SurvContainer, SurvProp and SurvCraftingTable: Health, `Drops` ("Class
                         [n | min-max], ..."; virtual BreakDrops() for variants), +SURVCONTAINER/SURVPROP.BREAKABLE,
                         DebrisColor, BreakSound. Breakable ones are shootable, but only a player's melee hit (or a bloater's acid, SurvAcidSpit)
                         (ReadyWeapon.bMeleeWeapon) damages them; at 0 health the class's Die calls BreakApart: drops
@@ -119,22 +120,22 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         LOBBY lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
                         chairs, coffee table, potted plant; LOBBY kitchen counter segments, cupboards, microwave, table and chairs; the restroom
                         sinks (SurvSink: scrap metal, broken glass, plastic); BASEMENT01's pay stations (spill their contents).
-  actors/containers.zs  SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
+  actors/props/containers.zs SurvContainer + crate/locker/desk/computer/trash can/corpse/water tank (refills).
                         SurvTrashCan (ednum 20022): swing-top bin, its Searched state animates the flap
                         opening (SVTC B-E) and rests open (F).
                         Containers hold their own contents (rolled from loot.txt on first search)
                         and can be used as storage. Containers placed by the player start empty rather than rolling loot.
                         `ExtraLoot` = a second table also rolled (guarantees).
-                        Breakable (breakable.zs): breaking also spills the contents (rolled first if never searched).
+                        Breakable (props/breakable.zs): breaking also spills the contents (rolled first if never searched).
                         Corpse (SurvCorpse): SurvDeadMarine's images, arg0 = its variant (Tick shows it, with its scale);
                         breaks into raw meat + its loot, leaves a pile of organs and blood (SVDG A-C, frame = arg0 % GIBS,
                         GIB_SCALE 0.38), misc/gibbed. SurvScientistCorpse 20146 (a SurvCorpse, "Dead Scientist", loot "scientist":
                         chemicals, scrap, glass, a bottle, a bandage): the scientists' images SVDS / pile SVDJ (Tick handles both sprite pairs).
                         SurvFemaleScientistCorpse 20148 (a SurvScientistCorpse): the woman's SVDF A-F (6 variants), the same pile and loot.
-  actors/fortify.zs     SurvBarricadeKit (inventory item) -> SurvBarricade actor, breakable back into its kit
-  actors/placement.zs   Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting/storage behavior
+  actors/props/fortify.zs SurvBarricadeKit (inventory item) -> SurvBarricade actor, breakable back into its kit
+  actors/props/placement.zs Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting/storage behavior
                         (SurvCraftingTableBase) and the player's non-breakable hand-crafting store (SurvHandCraft)
-  actors/craftable_props.zs placeable prop kits, ghosts and actors: SurvCraftingTableKit (ednum 20026) ->
+  actors/props/craftable_props.zs placeable prop kits, ghosts and actors: SurvCraftingTableKit (ednum 20026) ->
                         SurvCraftingTable (ednum 20025), SurvCookingTableKit (ednum 20128) ->
                         SurvCookingTable (ednum 20129), SurvOfficeChairKit (ednum 20126; recipe 2 Metal Tubing +
                         2 Cloth, `table`) -> SurvOfficeChair (ednum 20062 / 20127; breakable into its kit, cracks B-D),
@@ -150,7 +151,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         for the trash can, toilet, sink, reception desk, potted plant, microwave, security desk
                         and parking kiosk. Craftable prop actors are breakable; the table actors use SurvBreakable
                         through SurvCraftingTableBase
-  actors/lobby.zs       LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
+  actors/props/lobby.zs LOBBY furniture, all 3D models (SurvProp base: solid, arg0 -> variant state):
                         SurvReceptionCounter 20060 (32-unit desk segment: 0 mid, 1 left end, 2 right end; a melee
                         hit goes to a monitor standing on it first), SurvDeskMonitor 20097 (monitor + keyboard +
                         mouse, its own breakable prop: not solid, NOGRAVITY, placed 8.5 behind its segment's centre
@@ -189,14 +190,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
                         "Open Gate"). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
-  actors/kitchen.zs     LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
+  actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48), SurvKitchenChair 20075 (plastic on steel)
                         (1 knocked over; collision = full 32 height, or it's a step onto the table),
                         SurvKitchenCounter 20076 (32-unit segment, back to the wall; 1 = sink, which drops extra scrap; a melee
                         hit goes to the microwave standing on it first), SurvKitchenCabinet
                         20077 (searchable segment, loot "kitchen", searched = drawer out), SurvMicrowave 20078
                         (machines.zs; sits on the counter via UDMF height 36), SurvFridge 20079
                         (searchable, loot "fridge", searched = door swung open)
-  actors/utility.zs     LOBBY mechanical / janitor room, all 3D models: SurvGenerator 20090 (machines.zs), SurvJanitorCart 20091 and
+  actors/props/utility.zs LOBBY mechanical / janitor room, all 3D models: SurvGenerator 20090 (props/machines.zs), SurvJanitorCart 20091 and
                         SurvJanitorShelf 20092 (searchable, loot "janitor"; shelf's back at its position),
                         SurvMopBucket 20093, SurvWetFloorSign 20094 (not solid), SurvVentCover 20104 (LOBBY duct
                         cover: breakable steel grille, 60 health, scrap 1-2; not solid: the opening's line (arg0 = its id,
@@ -204,7 +205,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         inside the duct facing out, the model (meshes/vent_cover, pivot at its back) draws the
                         grille flush with the wall), SurvFallenVentCover 20105 (a pried-off cover lying on the floor,
                         SVVC E; drawing only)
-  actors/machines.zs    SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
+  actors/props/machines.zs SurvMachine (SurvProp): use = SurvMachineMenu (its Slots on top, the player's grid below; one
                         item per slot, dragged in / out). Refuses(cls) says what it won't take (those blocks are red);
                         RequiredItems "Class, Class" = only those parts, one per slot (RequiredFor(slot)), in any order, each drawn ghosted in its own empty slot: pointing at a ghost (mouse or
                         keyboard) shows it and its recipe (such a machine's screen opens with its first slot selected, so it shows at once; others open on the player's grid); using the machine (or pointing at the ghost, netevent
@@ -221,7 +222,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
-  actors/garage.zs      BASEMENT01's parking garage (after references/garage/entrance.jpg, its look only), models by make_props.py:
+  actors/props/garage.zs BASEMENT01's parking garage (after references/garage/entrance.jpg, its look only), models by make_props.py:
                         SurvParkedCar 20131 (SVCV, a SurvContainer, loot "car": arg0 the body, 0 two door coupe / 1 compact saloon /
                         2 long saloon; arg1 the paint, 0 white / 1 blue / 2 red / 3 gray / 4 black: frame A + arg0 * 5 + arg1, 15 frames
                         (props_scans car_frames: every body is modelled white (gen_props: the saloons, first drawn grey / black as
@@ -261,7 +262,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         room's height; solid; arg0 1 = frame B, also a galvanised conduit along the floor from each of the power room's six
                         generators into its sides: props_exact power_feeds, FEED_* = BASEMENT01's layout seen from the box (model +x = its
                         right seen from the front: west for this north-facing box); RenderRadius 288)
-  actors/salvage.zs     SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
+  actors/props/salvage.zs SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
   weapons/              one file per weapon class, each deriving from a shared base (new weapon: a class from
@@ -349,19 +350,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload fist
                         (fist()) is SVPRE0's gun hand mirrored into a left hand and turned to the magazine's axis, the magazine
                         through its curled fingers (FIST_SHIFT, FIST_DOWN). redraw_sprites.py no longer draws the pistol
-  actors/zombies.zs     Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
+  actors/enemies/zombies.zs Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
                         Scale 0.38; Claw(low, high) = the hit, Lunge(speed)) and its three versions, one man in different rags, each with its
                         own gait, idle and attack: SurvZombieShambler (torn undershirt, slow lurch, one-arm overhand claw 6-12;
                         `replaces ZombieMan`), SurvZombieLimper (half a jacket, drags a stiff leg, two-arm lunge 5-11), SurvZombieStalker
                         (bare chest, low and quick, springs 4-8). waves.txt: tier 1, weight 20 each. Walking: A_Chase every 2-3 tics with a small Speed
                         matched to the step length. Out of a floor portal they climb (Rise state: ClimbStart, ClimbExposed = can be hit from here on,
                         ClimbUp, ClimbEnd; killed before ClimbUp they crumple: LowDeath). Sprites: see "Zombie sprites". Sounds are still Freedoom's grunt/* and imp/melee
-  actors/climber.zs     SurvClimber (: Actor, abstract): what our own monsters share: climbing out of a floor portal (Rise / LowDeath states:
+  actors/enemies/climber.zs SurvClimber (: Actor, abstract): what our own monsters share: climbing out of a floor portal (Rise / LowDeath states:
                         ClimbStart, ClimbExposed, ClimbUp, ClimbEnd), Claw(low, high), Lunge(speed). SurvZombie and SurvSpider derive from it
-  actors/spider.zs      SurvSpider "Mutant Spider" (`replaces DoomImp`; waves.txt tier 1, weight 40): eight legs, a face of teeth; the imp's
+  actors/enemies/spider.zs SurvSpider "Mutant Spider" (`replaces DoomImp`; waves.txt tier 1, weight 40): eight legs, a face of teeth; the imp's
                         strength (Health 60, bite 3-24, GibHealth 10), Radius 24, Speed 5 every 2 tics = its steps. Melee only (no Missile
                         state: it runs up and bites, like the zombies); the spit it had is gone (its sprites stay, unused). Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
-  actors/hound.zs       SurvHound "Hound" (`replaces LostSoul`; waves.txt tier 2, weight 10; ednum 20149): a gaunt black beast, cracked skin
+  actors/enemies/hound.zs SurvHound "Hound" (`replaces LostSoul`; waves.txt tier 2, weight 10; ednum 20149): a gaunt black beast, cracked skin
                         glowing like embers (Health 80, GibHealth 15, Radius 20, Height 40, Speed 8 every 2 tics). Three attacks: Melee = the
                         bite (BITE_LOW-HIGH 4-14); Missile at a target LEAP_MIN..LEAP_MAX (128-384) away, one time in LEAP_CHANCE 3 (WantsLeap,
                         from the floor only), the leap: crouch (U), Launch (V: up LEAP_UP, forward LeapSpeed = the distance over its time in
@@ -371,7 +372,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         drawn by additive fullbright flame particles and some smoke (static Flame()), an orange attached light, a burst
                         where it hits, an orange tint on a player hit. Sounds surv/hound* (gen_sfx.py). Sprites: see "Hound sprites".
                         Drafted by the local code model (localcode.py), fixed by hand
-  actors/bloater.zs     SurvZombieBloater "Bloater" (a SurvZombie, `replaces ShotgunGuy`; waves.txt tier 2, weight 30): a huge fat zombie
+  actors/enemies/bloater.zs SurvZombieBloater "Bloater" (a SurvZombie, `replaces ShotgunGuy`; waves.txt tier 2, weight 30): a huge fat zombie
                         (Health 60, GibHealth 20, Radius 24, Mass 400, Speed 2.2 every 3 tics: a waddle). No claw: Melee and Missile
                         both spew (MaxTargetRange 480): rears back (SVZD O, P, surv/vomit), then Spew() every 2 tics over Q, R: SPEW_PER_TIC
                         SurvAcidSpit gobs (SPREAD, LOB) all one way: AimSpew (at the retch, frame P) faces the target once and fixes spewAngle /
@@ -392,7 +393,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         checks where the view meets the floor (SurvAcidPuddle.At) and sets lookPuddle + "Collect Acid" (no bottle:
                         "... (needs an empty bottle)"); a use press (Tick, BT_USE edge, not seated / placing) calls Collect: one empty
                         bottle (plastic first, then glass: BottleOf) becomes one Chemicals, the puddle shrinks by FILL 0.7, gone under MIN_LEFT. Sprites: see "Zombie sprites" (D)
-  actors/monsters.zs    No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
+  actors/enemies/charger.zs SurvZombieCharger (tier 3): drops a shoulder, charges through breakables and shoves players.
+  actors/enemies/monsters.zs No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
                         crafted (recipes.txt Clip / Shell). SurvChaingunGuy / SurvWolfensteinSS replace
                         the engine's just to empty the drop list (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
@@ -421,8 +423,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         use = learns the SurvPistol recipe ("Learned recipe: Pistol" at once), later only a message.
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
-  actors/exit.zs        SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
-  actors/door.zs        SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
+  actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
+  actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   world/aftermath.zs    SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
                         (unused: no map places them, see Aftermath);
@@ -508,7 +510,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst stand still, and from
                         the scene proper on (SurvMarineScene.Stopped(), not while holding) the clock and the waves too (the skipped night costs none). Never by day or on a later visit. Started on LOBBY directly (dev): only
                         with +surv_forcemarine 1
-  actors/portal.zs      SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
+  actors/enemies/portal.zs SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
                         down). Frames A-I open from a point, J-Q thin shadowed hands reach out of the void; Tick plays
@@ -1340,8 +1342,8 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
-  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/hound.zs),
-  BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/garage.zs; gen_props.py car_* / pay_station,
+  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs),
+  BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/props/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
   are filled from around them; calm: flattens large-scale blotches and scales the fine grain; then every row / column mean is levelled, so no

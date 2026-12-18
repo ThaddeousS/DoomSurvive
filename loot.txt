@@ -5,7 +5,7 @@
 //
 // Each roll picks one entry by weight. "none" is an empty roll.
 //
-// No table gives ammo of any kind (bullets, shells ...), and no monster drops any (actors/monsters.zs):
+// No table gives ammo of any kind (bullets, shells ...), and no monster drops any (actors/enemies/monsters.zs):
 // it is only crafted (recipes.txt). Keep it that way.
 
 table crate 2 3
