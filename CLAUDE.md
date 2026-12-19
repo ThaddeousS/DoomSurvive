@@ -375,8 +375,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         ~4 px higher than D's and the frame jumped out of line with the grip); the magazine is boxes (magazine(), leaning MAG_LEAN with the grip, its
                         base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload's
                         other hand: see "other hand" below. redraw_sprites.py no longer draws the pistol
-                        Held right-handed: everything is built as the old left-handed drawings were and mirrored left to right as
-                        it is saved (make_pistol.py MIRROR; the canvas is centred on screen, so the offsets stay; the pickup SVPG isn't
+                        Every held sprite's offset is moved AIM_SHIFT (18) pixels right as it is saved (save()), so the muzzle lines up with
+                        the crosshair; the canvas points stay (the overlays move with it). Held right-handed: everything is built as the old
+                        left-handed drawings were and mirrored left to right as it is saved (make_pistol.py MIRROR; the canvas is centred on screen, so the offsets stay; the pickup SVPG isn't
                         mirrored); the canvas points it prints (MAG_X, MAG_UP_X, GRASP_X) and SurvPistol's handFrom are the mirrored ones.
                         The hands are then redrawn in a black leather glove (right hand; the reload's other hand a left one) in the local
                         ComfyUI: `make_pistol.py --redraw [LUMP ...]` (Z-Image image-to-image over the mirrored sprite with its glove made

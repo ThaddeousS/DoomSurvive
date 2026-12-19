@@ -887,9 +887,14 @@ def rack_points(slide, side):
     return np.array((mirror_x(a[0]), a[1])), np.array((-pull[0] if MIRROR else pull[0], pull[1]))
 
 
+AIM_SHIFT = 18                      # every held sprite moved this many pixels right (offsets), so the muzzle points at the crosshair
+
+
 def save(lump, a, grab=GRAB, mirror=True):
     if mirror:
         a = mirrored(a)
+    if grab is not None:
+        grab = (grab[0] - AIM_SHIFT, grab[1])
     q = [[tuple(int(v) for v in px) for px in row] for row in np.clip(np.round(a), 0, 255).astype(int)]
     write_png(sprite_path(lump), q, alpha=True, grab=grab)
 
