@@ -4,14 +4,14 @@
 // parts, wire). Our own weapon (editor number 20095), not the engine's Pistol (nothing replaces
 // that; monsters never drop weapons, see monsters.zs). It fires from a MAG_SIZE-round magazine (SurvPistolChamber,
 // ammo 1) that the reload key (+reload, R) refills from your Bullets (Clip, ammo 2). Empty, the trigger dry-clicks.
-// Sprites (tools/make_pistol.py, rendered from its mesh in the olive gloved hands): SVPS A-B held / firing, SVPG pickup,
-// and for the reload SVPR A-H (A-E turning it on its side, F on its side, G the magazine out, H the slide pulled back),
-// SVPM the magazine dropping out (overlay MAG_LAYER), SVPH the other hand (overlay HAND_LAYER): A its fist wrapped round a
-// fresh magazine; C that magazine alone (overlay HELD_LAYER, moved with the hand). The hand pushes it into the grip's bottom
-// and stays there while the slide snaps forward (SVPR H -> F), then drops away. The hand is drawn in front of the pistol,
-// the magazines behind it, so they go into / come out of its grip. Every sprite of it is on one 128x128 canvas with the
-// same offsets, so MAG_* and GRASP_* are canvas pixels (make_pistol.py prints them). Held right-handed: the tool mirrors the
-// old left-handed drawings as it saves them.
+// Sprites (tools/make_pistol.py, rendered from its mesh, held in a right hand in a black glove redrawn in ComfyUI): SVPS A-B
+// held / firing, SVPG pickup, and for the reload SVPR A-H (A-E turning it on its side, F on its side, G the magazine out, H the
+// slide pulled back), SVPM the magazine dropping out (overlay MAG_LAYER), SVPH the other (left) hand (overlay HAND_LAYER): A its
+// fist round a fresh magazine, B gripping over the top of the slide (both ComfyUI pictures, cut out); C that magazine alone (overlay
+// HELD_LAYER, moved with the hand). The hand pushes it into the grip's bottom, takes the slide from above, pulls it back (SVPR H) and lets it snap forward
+// (F): cocked; then it drops away. The hand is drawn in front of the pistol, the magazines behind it, so they go into / come
+// out of its grip. Every sprite of it is on one 128x128 canvas with the same offsets, so MAG_*, GRASP_*, PINCH_*, RACK_* and
+// PULL_* are canvas pixels (make_pistol.py prints them).
 class SurvPistol : SurvWeapon
 {
 	const MAG_SIZE = 6;
@@ -21,21 +21,32 @@ class SurvPistol : SurvWeapon
 	// canvas -> overlay offset units (the weapon is drawn at WeaponScaleX / Y)
 	const SX = 0.8;
 	const SY = 0.96;
-	const MAG_X = 44.7;				// the magazine's base, seated in the grip (side pose, SVPR F)
-	const MAG_Y = 106.7;
+	const MAG_X = 43.9;				// the magazine's base, seated in the grip (side pose, SVPR F)
+	const MAG_Y = 111.1;
 	const MAG_UP_X = 2.89;			// canvas pixels per unit up the grip
 	const MAG_UP_Y = -10.32;
 	const GRASP_X = 80;				// the magazine's base in the other hand's fist (SVPH A)
-	const GRASP_Y = 82;
-	const INSERT_FROM = 5.0;		// the new magazine starts this far (units) below its seat
+	const GRASP_Y = 96;
+	const INSERT_FROM = 5.5;		// the new magazine starts this far (units) below its seat
+	const SEAT_GAP = 2.0;			// the hand stops this far below the seat: the fist's top (palm) flush under the grip's base
+	const PINCH_X = 60;				// the grip of the cocking hand (SVPH B: palm on the slide, fingers over it)
+	const PINCH_Y = 64;
+	const RACK_X = 47.1;			// the slide point it grips (side pose)
+	const RACK_Y = 47.5;
+	const PULL_X = -14.32;			// the slide's pull back (canvas pixels): SVPR H's slide
+	const PULL_Y = 2.26;
 	// reload timeline (tics)
 	const DROP_WAIT = 5;			// the old magazine falls
 	const HAND_IN = 8;				// the hand brings the new one under the grip
 	const PUSH = 5;					// ... and pushes it in
-	const HOLD = 6;					// stays at the grip's bottom; the slide snaps forward meanwhile
-	const SLIDE_SNAP = 2;			// tics the slide shows back (SVPR H) before it is forward
+	const SETTLE = 4;				// stays at the grip's bottom a moment
+	const TO_SLIDE = 7;				// lets go (SVPH B) and goes up over the slide
+	const PULL = 5;					// pulls the slide back
+	const HOLD_BACK = 3;			// holds it there
+	const RELEASE = 4;				// lets go: the slide snaps forward
 	const HAND_OUT = 7;				// drops away
 	const MAG_LIFE = 30;			// tics the dropped magazine is drawn
+	const LIFT = 44;				// the reload raises the pistol this far (screen units): the grip's bottom clears the hotbar
 
 	int reloadTic;
 	Vector2 handFrom;
@@ -98,7 +109,10 @@ class SurvPistol : SurvWeapon
 	// into the grip's bottom and the slide snaps forward (all timed by A_ReloadTick), then it turns back up.
 	Reload:
 		SVPS A 0 A_JumpIf(!invoker.CanReload(), "Ready");
-		SVPR BCDE 2;
+		SVPR B 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.25);	// raised as it turns, so the hand under the grip is in view
+		SVPR C 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.55);
+		SVPR D 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.85);
+		SVPR E 2 A_WeaponOffset(0, 32 - invoker.LIFT);
 		SVPR F 3;
 		SVPR G 0 A_DropMag;
 		SVPR G 0 A_StartLoading;
@@ -106,7 +120,10 @@ class SurvPistol : SurvWeapon
 		SVPR G 1 A_ReloadTick;
 		Loop;
 	ReloadClose:
-		SVPR EDCB 2;
+		SVPR E 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.85);
+		SVPR D 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.55);
+		SVPR C 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.25);
+		SVPR B 2 A_WeaponOffset(0, 32);
 		Goto Ready;
 	Flash:
 		TNT1 A 3 A_MuzzleLight(true);		// a dynamic light at the muzzle (not A_Light1: that lights the whole level)
@@ -160,24 +177,32 @@ class SurvPistol : SurvWeapon
 	action void A_StartLoading()
 	{
 		invoker.reloadTic = 0;
-		invoker.handFrom = (60, 140);			// below the bottom-right of the screen
+		invoker.handFrom = (-45, 160);			// below the screen, down its forearm
 		A_Overlay(invoker.HAND_LAYER, "Hand");
 		A_OverlayOffset(invoker.HAND_LAYER, invoker.handFrom.x, invoker.handFrom.y);
 		A_Overlay(invoker.HELD_LAYER, "Held");
 		A_OverlayOffset(invoker.HELD_LAYER, invoker.handFrom.x, invoker.handFrom.y);
 	}
 
-	// One tic of the reload, after the old magazine dropped: the hand brings the new one under the
-	// grip, pushes it in and stays there while the slide snaps forward, then drops away.
+	// One tic of the reload, after the old magazine dropped: the other hand brings the new one under the
+	// grip and pushes it in, then pinches the slide's rear, pulls it back and lets it snap forward (cocking it),
+	// then drops away.
 	action void A_ReloadTick()
 	{
 		int t = invoker.reloadTic++;
 		Vector2 low = MagSeat(invoker.INSERT_FROM);
 		Vector2 under = CanvasMove(invoker.GRASP_X, invoker.GRASP_Y, low.x, low.y);
-		Vector2 seated = CanvasMove(invoker.GRASP_X, invoker.GRASP_Y, invoker.MAG_X, invoker.MAG_Y);
+		Vector2 base = MagSeat(invoker.SEAT_GAP);
+		Vector2 seated = CanvasMove(invoker.GRASP_X, invoker.GRASP_Y, base.x, base.y);
+		// SVPH B, the open hand, first round the magazine's seat, then on the slide
+		Vector2 open = CanvasMove(invoker.PINCH_X, invoker.PINCH_Y, base.x, base.y);
+		Vector2 rack = CanvasMove(invoker.PINCH_X, invoker.PINCH_Y, invoker.RACK_X, invoker.RACK_Y);
+		Vector2 pulled = CanvasMove(invoker.PINCH_X, invoker.PINCH_Y, invoker.RACK_X + invoker.PULL_X, invoker.RACK_Y + invoker.PULL_Y);
 		Vector2 at;
 		int t1 = invoker.DROP_WAIT, t2 = t1 + invoker.HAND_IN, t3 = t2 + invoker.PUSH;
-		int t4 = t3 + invoker.HOLD, t5 = t4 + invoker.HAND_OUT;
+		int t4 = t3 + invoker.SETTLE, t5 = t4 + invoker.TO_SLIDE, t6 = t5 + invoker.PULL;
+		int t7 = t6 + invoker.HOLD_BACK, t8 = t7 + invoker.RELEASE, t9 = t8 + invoker.HAND_OUT;
+		int gunFrame = -1;							// 5 = F (magazine in, slide forward), 7 = H (slide back)
 		if (t < t1) at = invoker.handFrom;
 		else if (t < t2) at = invoker.handFrom + (under - invoker.handFrom) * Ease(t - t1 + 1, invoker.HAND_IN);
 		else if (t < t3)
@@ -192,15 +217,32 @@ class SurvPistol : SurvWeapon
 				A_ClearOverlays(invoker.HELD_LAYER, invoker.HELD_LAYER);
 			}
 		}
-		else if (t < t4)
-		{
-			at = seated;
-			if (t == t3 + invoker.SLIDE_SNAP) A_StartSound("surv/rack", CHAN_WEAPON, CHANF_OVERLAP);
-		}
+		else if (t < t4) at = seated;
 		else if (t < t5)
 		{
-			double f = double(t - t4 + 1) / invoker.HAND_OUT;
-			at = seated + (invoker.handFrom - seated) * (f * f);
+			if (t == t4) A_SetHandFrame(1);			// lets go of the magazine and reaches over the slide
+			at = open + (rack - open) * Ease(t - t4 + 1, invoker.TO_SLIDE);
+		}
+		else if (t < t6)
+		{
+			double f = double(t - t5 + 1) / invoker.PULL;
+			at = rack + (pulled - rack) * f;
+			if (f >= 0.5) gunFrame = 7;
+		}
+		else if (t < t7)
+		{
+			at = pulled;
+			gunFrame = 7;
+		}
+		else if (t < t8)
+		{
+			if (t == t7) A_StartSound("surv/rack", CHAN_WEAPON, CHANF_OVERLAP);
+			at = pulled;						// the slide snaps forward out of the fingers
+		}
+		else if (t < t9)
+		{
+			double f = double(t - t8 + 1) / invoker.HAND_OUT;
+			at = pulled + (invoker.handFrom - pulled) * (f * f);
 		}
 		else
 		{
@@ -209,10 +251,16 @@ class SurvPistol : SurvWeapon
 			player.SetPSprite(PSP_WEAPON, invoker.FindState("ReloadClose"));
 			return;
 		}
-		// the gun: magazine out (G) until it is in, then the slide still back with it in (H), then forward (F)
-		if (t >= t3 - 1) A_SetGunFrame(t < t3 + invoker.SLIDE_SNAP ? 7 : 5);
+		// the gun: magazine out (G) until it is in, then F, H while the slide is pulled back
+		if (t >= t3 - 1) A_SetGunFrame(gunFrame >= 0 ? gunFrame : 5);
 		A_OverlayOffset(invoker.HAND_LAYER, at.x, at.y);
 		if (t < t3 - 1) A_OverlayOffset(invoker.HELD_LAYER, at.x, at.y);
+	}
+
+	action void A_SetHandFrame(int frame)
+	{
+		let psp = player.FindPSprite(invoker.HAND_LAYER);
+		if (psp) psp.Frame = frame;
 	}
 
 	// 0..1 over n tics, slowing at the end.

@@ -43,11 +43,10 @@ def run(sprite, frames):
 #   denoise: how far from the plan; alpha: cut (found in the new picture, within grow pixels of the plan's outline), plan (the
 #   plan's own), light (as bright as the picture: additive effects); colours: palette size shared by the group; outline: dark rim
 GROUPS = {
-    "wrench": (run("SVWN", "ABC"), "First person view of " + GLOVE + "gripping a big adjustable spanner with a red painted handle and scratched steel jaws.", {"denoise": 0.55}),
     "wrench_pickup": (["SVWPA0"], "A big adjustable spanner with a chipped red painted handle and scratched steel jaws, lying on its side.", {"denoise": 0.65, "colours": 24}),
-    "nailboard": (run("SVNB", "ABC"), "First person view of " + GLOVE + "gripping a pale brown wooden plank club, many long thick steel nails with round heads sticking out of both sides of its upper end.", {"denoise": 0.4}),
     "nailboard_pickup": (["SVNPA0"], "A rough wooden plank club with long rusty nails driven through its end, lying on its side.", {"denoise": 0.62, "colours": 24}),
-    # the pistol (SVPS, SVPR, SVPH, SVPM, SVPG) is no longer drawn here: tools/make_pistol.py renders it from its mesh
+    # the held weapons are no longer drawn here: the wrench (SVWN) and nail board (SVNB) by tools/redraw_weapons.py (black glove),
+    # the pistol (SVPS, SVPR, SVPH, SVPM, SVPG) by tools/make_pistol.py from its mesh
     "fire": (["SVFLA0"], "One single tall flame tongue, orange and yellow, burning upward, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
     "smoke": (["SVSMA0"], "One soft round puff of light grey smoke, billowing, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
 }

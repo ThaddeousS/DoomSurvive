@@ -329,7 +329,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         WeaponScale 0.8 / 0.96). A floating glove (forearm cut square
                         ARM_LEN past the cuff, like the pistol's reload hand) grips low on the handle. Three poses,
                         SVWN A ready / B mid-chop / C strike (160x224 canvases), cut by tools/import_wrench.py from
-                        PixelLab art in references/wrench/ (git-ignored), and SVWP (pickup). The axe-style chop is
+                        PixelLab art in references/wrench/ (git-ignored), and SVWP (pickup). Held in a black leather glove: tools/redraw_weapons.py
+                        (ComfyUI image-to-image over the old frames, kept in references/sprites/weapons/plan/, with the glove made black first;
+                        each sprite keeps its plan's outline, canvas and offsets, so PIVOT_* and the key tables fit; the nail board's SVNB A-C the same; the glove = glove_region: the olive pixels closed up and filled, not the forearm or the red handle, its colour the
+                        picture's brightness tinted black, black_glove). The axe-style chop is
                         A_ChopTick: a key table (CHOP_TIC / _FRAME / _X / _Y / _ROT / _SCALE) moves, turns and scales
                         the weapon psprite about its glove (PIVOT_X / _Y): up and back out of view over the top,
                         back over big and close, down to the crosshair (hit at HIT_TIC), drop away, ready rises.
@@ -368,18 +371,50 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         olive-tinted steel goes), posed to cover where the revolver was (POSES, found by --fit: silhouettes matched
                         outside the hand), except the ready frame, turned about the grip to point ahead (AHEAD: seen from behind,
                         the slide over the fist), and the shot = it kicked (KICK) and moved with the old shot's glove; the side frames
-                        F-H turn E's pose SIDE_TURN further; the magazine is boxes (magazine(), leaning MAG_LEAN with the grip, its
-                        base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload fist
-                        (fist()) is SVPRE0's gun hand mirrored into a left hand and turned to the magazine's axis, the magazine
-                        through its curled fingers (FIST_SHIFT, FIST_DOWN). redraw_sprites.py no longer draws the pistol
+                        F-H turn E's pose SIDE_TURN further (NUDGE moves a fitted pose so the grip keeps its place in the fist: E's sat
+                        ~4 px higher than D's and the frame jumped out of line with the grip); the magazine is boxes (magazine(), leaning MAG_LEAN with the grip, its
+                        base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload's
+                        other hand: see "other hand" below. redraw_sprites.py no longer draws the pistol
                         Held right-handed: everything is built as the old left-handed drawings were and mirrored left to right as
                         it is saved (make_pistol.py MIRROR; the canvas is centred on screen, so the offsets stay; the pickup SVPG isn't
-                        mirrored); the canvas points it prints (MAG_X, MAG_UP_X, GRASP_X) and SurvPistol's handFrom are the mirrored ones. The hands are then
-                        redrawn as real right hands (the reload's other hand a left one) in the local ComfyUI: `make_pistol.py --redraw [LUMP ...]`
-                        (Z-Image image-to-image over the mirrored sprite, REDRAW_TEXT / REDRAW_DENOISE 0.5 / REDRAW_SEED 7, SVPHA0 seed 11;
-                        pictures in references/sprites/pistol_right/, git-ignored); every build takes only the hand's own pixels from them,
-                        colours matched to the old glove / dark parts / skin, outline and gun untouched (with_redrawn_hand); SVPR F-H use
-                        SVPR E's picture (REDRAW_SAME: the same hand, so no flicker). Without those pictures the build is the plain mirror
+                        mirrored); the canvas points it prints (MAG_X, MAG_UP_X, GRASP_X) and SurvPistol's handFrom are the mirrored ones.
+                        The hands are then redrawn in a black leather glove (right hand; the reload's other hand a left one) in the local
+                        ComfyUI: `make_pistol.py --redraw [LUMP ...]` (Z-Image image-to-image over the mirrored sprite with its glove made
+                        black first, redraw_weapons.blacken; REDRAW_TEXT / REDRAW_DENOISE 0.5 / REDRAW_SEED 7; pictures in
+                        references/sprites/pistol_black/, git-ignored); every build takes only the hand's own pixels from them, colours
+                        matched to the blackened glove / dark parts / skin, outline and gun untouched (with_redrawn_hand); SVPR F-H use
+                        SVPR E's picture (REDRAW_SAME: the same hand, so no flicker). Without those pictures the hands are only recoloured
+                        black. The other (left) hand
+                        is two ComfyUI pictures of its own (HAND_PICTURES, `--redraw hand_mag hand_rack`, cached in pistol_black/ as
+                        hand_mag / hand_rack (+ _cut, BiRefNet)): SVPH A a black-gloved fist round an upright magazine (mag_picture: the
+                        magazine above the fist erased, our rendered one, SVPH C, drawn behind the gun in its place, its base at GRASP_AT),
+                        SVPH B an open hand gripping over a bar (rack_picture: mirrored, the bar erased outside the hand; grip point GRIP_AT
+                        = PINCH_*), each scaled to the gun hand's fist, a floating hand like the melee weapons' (float_hand: the forearm cut square
+                        ARM_LEN 18 px past the cuff),
+                        the glove levelled to the gun hand's (finish_hand); the bar's ends beside its fingers are cut away (marks SVPHB0_cut). Hand-painted
+                        fixes, applied on every build: references/pistol/marks/<LUMP>_<kind>.png, a copy of the finished sprite (as saved)
+                        with pixels painted red; kind cut = cut away (erase_marked), hand = glove added, coloured from the nearest glove and outlined (add_marked:
+                        SVPHB0_hand, the thumb's tip the bar's erasing had cut off), smooth = one even piece of glove, its mean colour with
+                        SMOOTH_KEEP of its blurred shading (smooth_marked: SVPSB0_smooth, the shot's crinkled thumb), grip = pistol, not glove (compose takes them out of the
+                        hand mask: the glove's gap filling had webbed the ready frame's grip, SVPRA0_grip; SVPR A's marks are SVPS A's, ALIAS;
+                        SVPRD0_grip, the grip panel through the palm, is carried onto E-H by the pistol's pose, and SVPRA0_grip (webbing on
+                        the grip, glove over the slide's left) onto the shot SVPS B: GRIP_SPREAD, plane_map);
+                        re-mark a frame that is re-posed or redrawn. SVPH A is 256x320, SVPH B 352x320 with its grab moved
+                        HAND_LEFT for the forearm. The reload raises the pistol LIFT (44 screen units) as it turns on its side, so the
+                        hand under the grip is above the hotbar; the fist brings the magazine up from INSERT_FROM units below its seat and
+                        stops SEAT_GAP under it (the fist's top flush with the grip's base), opens to B, goes over the slide's rear
+                        (RACK_*), pulls it back PULL_* (SVPR H), lets it snap forward (surv/rack, SVPR F) and drops away (pistol.zs SETTLE,
+                        TO_SLIDE, PULL, HOLD_BACK, RELEASE); the tool prints GRASP_*, PINCH_*, RACK_*, PULL_*. The glove is all of the hand but the forearm (glove_in:
+                        redraw_weapons.forearm = skin-coloured pieces of FOREARM_MIN 40+ pixels), and takes only the brightness of the new
+                        picture, tinted black (redraw_weapons.black_glove): no skin-coloured flecks. The shot frame
+                        SVPS B is cut at the ready frame's bottom screen row (clip_to_ready: its taller canvas showed the grip's black end);
+                        every held frame is a floating hand like the melee weapons' (float_held: the forearm cut square ARM_LEN past the
+                        cuff, the pistol rendered at the frame's pose where the arm covered it); then SVPS A / B are made EXTEND (16)
+                        rows taller (same offsets: extended()), the pistol rendered under that row: the grip's end and magazine base,
+                        which the old 128-row canvas cut off. The gun
+                        hand is pressed onto the pistol (pressed: PRESS closes small gaps between hand and gun, PRESS_OLD fills where the old
+                        revolver lay between them, WRAP covers the grip between the palm and the fingers), or the pistol floated in a hole of
+                        the hand where the revolver's grip had been; the forearm is the biggest skin piece (FOREARM_SHARE)
   actors/enemies/zombies.zs Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
                         Scale 0.38; Claw(low, high) = the hit, Lunge(speed)) and its three versions, one man in different rags, each with its
                         own gait, idle and attack: SurvZombieShambler (torn undershirt, slow lurch, one-arm overhand claw 6-12;
@@ -766,7 +801,7 @@ maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking gara
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), clean_textures.py / clean_sounds.py /
@@ -1428,7 +1463,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   props_exact.py (EXACT) = boxes / tubes covered with SURFACES for what must fit the map or its neighbour (doors, counters, stalls, signs,
   fences, pipe, lamp); props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
-- **Sprites**: `tools/redraw_sprites.py draw|build [group or lump]`: held weapons, reload, fire, smoke, portals, drawn over the old
+- **Sprites**: `tools/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove), drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),

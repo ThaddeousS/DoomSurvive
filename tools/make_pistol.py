@@ -2,7 +2,8 @@
 marine's broken pistol put back together by hand, wooden grip and parts, wire) in the olive gloved hands the old revolver sprites had.
 
   python tools/make_pistol.py [--fit] [--sheet FILE.png] [--redraw [LUMP ...]]
---redraw has ComfyUI paint the hands again as right hands (see REDRAW_*; needs ComfyUI on port 8188).
+--redraw has ComfyUI paint the gun hand again in a black glove (see REDRAW_*); hand_mag / hand_rack draw the reload's other hand's
+pictures again (HAND_PICTURES; drawn anyway when missing). Needs ComfyUI on port 8188.
 numpy + scipy; references/ (git-ignored) holds the mesh and the old revolver sprites (references/sprites/revolver/).
 
 Each old frame gives its hand: the glove and forearm (hand_mask: by colour) are kept pixel for pixel; the revolver round them goes.
@@ -11,9 +12,9 @@ hand; --fit searches again, else POSES), rendered under the hand at the sprite's
 
 Frames (SurvPistol): SVPS A ready (posed pointing ahead: AHEAD), B firing (A kicked, KICK; an X of fire on the muzzle, cross(), in the old flame's colours);
 SVPR A = SVPS A, B-E turning it on its side, F on its side, G its magazine out, H the slide back (it snaps forward once the new magazine is in). The reload's other hand
-(overlay SVPH): A the gun hand's fist mirrored, wrapped round the new magazine (fist()), C that magazine alone (drawn behind the gun,
-A in front); the magazine dropping out (overlay SVPM A-B). All on the weapon's 128x128 canvas with its offsets, so canvas points line up; the tool prints the points SurvPistol
-needs (MAG_*, GRASP_*).
+(overlay SVPH, ComfyUI pictures: HAND_PICTURES, other_hands()): A a left fist round the new magazine, B the open hand gripping over the
+slide to cock it, C that magazine alone (drawn behind the gun, A and B in front); the magazine dropping out (overlay SVPM A-B). All on the weapon's 128x128 canvas with its offsets, so canvas points line up; the tool prints the points SurvPistol
+needs (MAG_*, GRASP_*, PINCH_*, RACK_*, PULL_*).
 """
 import math
 import os
@@ -161,6 +162,9 @@ POSES = {
 # held pointing ahead (the fitted ready / shot poses followed the revolver, whose barrel rose up the screen): turned to
 # yaw, pitch, roll about the grip, which stays in the fist, then raised by up pixels so the slide shows over the fist
 AHEAD = {"SVPSA0": ((265, 8, 6), 14)}
+# fitted poses moved (canvas pixels, before the mirror) so the grip keeps its place in the fist from frame to frame: E's fit sat it
+# ~4 px higher than D's, and the frame jumped out of line with the grip (F-H, from E's pose, with it)
+NUDGE = {"SVPRE0": (0.8, 4.4)}
 KICK = (5, 3)                       # the shot: the ready pose pitched up this much and raised this many pixels, moved with the old shot's glove
 MUZZLE = (-5.0, 5.85, 0.0)          # the bore at the muzzle (model space)
 
@@ -189,6 +193,8 @@ def pose(lump):
         p = turned(a, (a[0], a[1] + KICK[0], a[2]), KICK[1])
         return p[:4] + (p[4] + d[0], p[5] + d[1])
     p = POSES[lump]
+    if lump in NUDGE:
+        p = p[:4] + (p[4] + NUDGE[lump][0], p[5] + NUDGE[lump][1])
     return turned(p, *AHEAD[lump]) if lump in AHEAD else p
 
 
@@ -224,7 +230,7 @@ def mag_axis():
 
 def side_pose():
     """E's pose turned further onto its side about the grip, which stays in the hand."""
-    p = POSES["SVPRE0"]
+    p = pose("SVPRE0")
     return turned(p, (p[0] + SIDE_TURN,) + tuple(p[1:3]))
 
 
@@ -273,11 +279,78 @@ def finish(g, steel=True):
     return out
 
 
+# Hand-painted fixes, references/pistol/marks/<LUMP>_<kind>.png: a copy of the finished sprite (as saved, so mirrored) with
+# pixels painted red. kind "cut": cut away; "hand": glove added (add_marked); "smooth": an even piece of glove (smooth_marked);
+# "grip": not glove but pistol (the glove's gap filling, pressed(), covered the grip
+# there and the hand looked webbed). A frame re-posed or redrawn needs its marks done again.
+MARKS = os.path.join(ROOT, "references", "pistol", "marks")
+ALIAS = {"SVPSA0": "SVPRA0"}        # SVPR A is the ready frame: its marks are SVPS A's
+# grip marks carried onto other frames by the pistol's pose (the same place on the grip, wherever the frame holds it):
+# marked lump -> the hand sources they go to (SVPR E's hand is also F-H's)
+GRIP_SPREAD = {"SVPRD0": ("SVPRE0",), "SVPSA0": ("SVPSB0",)}     # the ready frame's to the shot (the same hand)
+
+
+def plane_map(p_from, p_to):
+    """The 2D affine map (canvas, before the mirror) taking where a grip point draws in pose p_from to where it draws in p_to:
+    fitted to points over the grip's side."""
+    pts = [(x, y, 0.0) for x in np.linspace(0, 6, 7) for y in np.linspace(-1, 5, 7)]
+    a = np.array([to_canvas(q, p_from) for q in pts])
+    b = np.array([to_canvas(q, p_to) for q in pts])
+    m, *_ = np.linalg.lstsq(np.c_[a, np.ones(len(a))], b, rcond=None)
+    return m
+
+
+def spread_grip(hand_from, p, shape):
+    """Grip marks of other frames (GRIP_SPREAD) moved onto this one by the pistol's pose, before the mirror."""
+    got = np.zeros(shape[:2], bool)
+    for src, targets in GRIP_SPREAD.items():
+        if hand_from not in targets:
+            continue
+        red = marks(src, "grip")
+        if red is None:
+            continue
+        if MIRROR:
+            red = red[:, ::-1]
+        m = plane_map(pose(src), p)
+        ys, xs = np.nonzero(red)
+        q = np.c_[xs, ys, np.ones(len(xs))] @ m
+        inv = np.linalg.inv(np.r_[m.T, [[0, 0, 1]]])            # fill: every target pixel whose source is marked
+        yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
+        src_pt = np.c_[xx.ravel(), yy.ravel(), np.ones(xx.size)] @ inv.T
+        sx, sy = np.round(src_pt[:, 0]).astype(int), np.round(src_pt[:, 1]).astype(int)
+        ok = (sx >= 0) & (sx < red.shape[1]) & (sy >= 0) & (sy < red.shape[0])
+        hit = np.zeros(xx.size, bool)
+        hit[ok] = red[sy[ok], sx[ok]]
+        got |= hit.reshape(shape[:2])
+    return got
+
+
+def marks(lump, kind, shape=None):
+    """The red-painted pixels of lump's marks picture (bool, as saved: mirrored), or None; shape = the size it must be."""
+    for name in (lump, ALIAS.get(lump)):
+        path = name and os.path.join(MARKS, "%s_%s.png" % (name, kind))
+        if path and os.path.exists(path):
+            m = np.array(read_png(path)[2], np.uint8).astype(int)
+            if shape is not None and m.shape[0] >= shape[0] and m.shape[1] == shape[1]:
+                m = m[:shape[0]]                            # marked on the frame as saved, rows added under it (extended)
+            if shape is not None and m.shape[:2] != tuple(shape[:2]):
+                raise SystemExit("%s is %dx%d, the sprite %dx%d" % (path, m.shape[1], m.shape[0], shape[1], shape[0]))
+            return (m[..., 3] > 0) & (m[..., 0] > 90) & (m[..., 1] < 60) & (m[..., 0] > m[..., 2] + 60)
+    return None
+
+
 def compose(hand_from, shapes, p):
     a, grab = load(hand_from)
     hand = hand_mask(a)
     out = finish(render_at(shapes, p, hand.shape))
-    out[hand] = a[hand]
+    hand = pressed(hand, out[..., 3] > 127, a[..., 3] > 100)
+    grip = marks(hand_from, "grip", hand.shape)
+    if grip is not None:                                    # painted back to pistol (the marks are as saved: mirrored)
+        hand &= ~(grip[:, ::-1] if MIRROR else grip)
+    hand &= ~(spread_grip(hand_from, p, hand.shape) & (out[..., 3] > 127))
+    _, (iy, ix) = ndimage.distance_transform_edt(~hand_mask(a) | (a[..., 3] <= 100), return_indices=True)
+    out[hand] = a[iy[hand], ix[hand]]                       # the new pixels take the nearest old hand pixel's colour
+    out[hand, 3] = 255
     if hand_from == "SVPSB0":                               # the shot: an X of fire centred on the muzzle, behind the gun
         x = cross(*flash(a, hand))
         at = to_canvas(MUZZLE, p).round().astype(int) + np.array(FLASH_NUDGE)
@@ -290,6 +363,26 @@ def compose(hand_from, shapes, p):
         out[Y[ok], X[ok]] = x[ys[ok], xs[ok]]
     HAND_PIXELS[id(out)] = hand
     return out, grab
+
+
+PRESS = 4                   # gaps up to about twice this wide between the hand and the gun are closed by the glove
+
+
+WRAP = 11                   # the gun's pixels between parts of the hand up to about twice this apart are covered by the glove
+PRESS_OLD = 7               # and where the old revolver was, within this many pixels of both the hand and the gun
+
+
+def pressed(hand, gun, old):
+    """The hand grown into the gaps between it and the gun (where the old revolver was and the new pistol isn't: old = the old
+    sprite's solid pixels), so the pistol sits pressed in the hand instead of floating in it."""
+    both = hand | gun
+    pad = PRESS + 2
+    closed = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(both, pad), iterations=PRESS))[pad:-pad, pad:-pad]
+    gap = closed & ~both & ndimage.binary_dilation(hand, iterations=PRESS)
+    pocket = old & ~both & ndimage.binary_dilation(hand, iterations=PRESS_OLD) & ndimage.binary_dilation(gun, iterations=PRESS_OLD)
+    pad = WRAP + 2                                          # the grip between the palm and the fingers: the fingers wrap it
+    wrap = ndimage.binary_closing(np.pad(hand, pad), iterations=WRAP)[pad:-pad, pad:-pad] & gun
+    return hand | gap | pocket | wrap
 
 
 FLASH_ARM = 36              # each arm of the X: pixels from the centre to its tip
@@ -351,43 +444,6 @@ def flash(a, hand):
     return f, np.array((int(round(xs[low].mean())), int(ys.max())))
 
 
-def fist(p, mag):
-    """The reload's other hand with the new magazine: the gun hand's fist round the revolver's grip in SVPRE0, mirrored into a left hand
-    and turned so the grip's way through it is the magazine's in pose p, the magazine behind it where the grip was, all fingers round it.
-    Returns the hand, the magazine (drawn apart: the hand goes in front of the gun, the magazine behind it, into the grip) and the
-    magazine base's point (canvas)."""
-    a, _ = load("SVPRE0")
-    a[~hand_mask(a)] = 0
-    a = a[:, ::-1]
-    e = POSES["SVPRE0"]
-    up = lambda pp: to_canvas(np.array((MAG_AT[0], 0, 0)) + mag_axis(), pp) - to_canvas((MAG_AT[0], 0, 0), pp)
-    ang = lambda d: math.degrees(math.atan2(d[0], -d[1]))
-    grip = to_canvas((MAG_AT[0], MAG_AT[1] + FIST_DOWN, 0), e)
-    held = np.array((SIZE - 1 - grip[0], grip[1]))                     # mirrored
-    turn = ang(up(p)) - (-ang(up(e)))                                   # screen degrees, clockwise
-    # turn about the held point, nearest pixel (keeps the pixel art)
-    ys, xs = np.mgrid[0:SIZE, 0:SIZE].astype(float)
-    t = math.radians(-turn)
-    sx = held[0] + (xs - held[0]) * math.cos(t) - (ys - held[1]) * math.sin(t)
-    sy = held[1] + (xs - held[0]) * math.sin(t) + (ys - held[1]) * math.cos(t)
-    ix, iy = np.round(sx).astype(int), np.round(sy).astype(int)
-    ok = (ix >= 0) & (ix < SIZE) & (iy >= 0) & (iy < SIZE)
-    hand = np.zeros((SIZE, SIZE, 4))
-    hand[ok] = a[iy[ok], ix[ok]]
-    base = to_canvas((MAG_AT[0], MAG_AT[1], 0), p)
-    m = finish(render_at(mag, p, (SIZE, SIZE)))
-    dy, dx = (held - base)[::-1].round().astype(int)
-    m = np.roll(np.roll(m, dy, 0), dx, 1)
-    k = np.round(FIST_SHIFT).astype(int)
-    hand = np.roll(np.roll(hand, -k[1], 0), -k[0], 1)
-    m[hand[..., 3] > 100] = 0                                           # the fingers are in front of it
-    return hand, m, held.round().astype(int)
-
-
-FIST_SHIFT = np.array((12.0, 0.0))  # the magazine this far right of where the revolver's grip went through the fist (pixels)
-FIST_DOWN = 2.4             # how far below the old grip's bottom (units) the fist holds the magazine's base
-
-
 def pickup(shapes):
     """SVPGA0: the pistol on its side (muzzle left), filling the old pickup's canvas (TEXTURES.txt sizes it)."""
     W, H = 105, 47
@@ -415,98 +471,420 @@ def mirror_x(x):
     return SIZE - 1 - x if MIRROR else x
 
 
-# Redrawn hands: ComfyUI (Z-Image) paints each frame's mirrored hand again as a real right hand (the reload's other hand a
-# left one), over the sprite as it is (denoise REDRAW_DENOISE, one seed for all, so the frames hold together). Only the hand's
-# own pixels take the new picture, its colours matched to the old glove's and skin's: the gun, the outline and every canvas
-# point stay. --redraw draws them (references/sprites/pistol_right/, git-ignored); a build uses whatever is there.
+# Redrawn hands: ComfyUI (Z-Image) paints each frame's mirrored hand again as a right hand in a black leather glove (the reload's
+# other hand a left one), over the sprite with its glove made black (redraw_weapons.blacken), denoise REDRAW_DENOISE, one seed for
+# all, so the frames hold together. Only the hand's own pixels take the new picture, its colours matched to the blackened glove's,
+# its dark parts' and the skin's: the gun, the outline and every canvas point stay. --redraw draws them
+# (references/sprites/pistol_black/, git-ignored); a build uses whatever is there.
 HAND_PIXELS = {}
-REDRAW_DIR = os.path.join(ROOT, "references", "sprites", "pistol_right")
+REDRAW_DIR = os.path.join(ROOT, "references", "sprites", "pistol_black")
 REDRAW_DENOISE = 0.5
 REDRAW_SEED = 7
-REDRAW_SEED_OF = {"SVPHA0": 11}         # a frame whose picture came out better on another seed
+REDRAW_SEED_OF = {}         # a frame whose picture came out better on another seed
 REDRAW_SAME = {"SVPRF0": "SVPRE0", "SVPRG0": "SVPRE0", "SVPRH0": "SVPRE0"}    # the same hand (SVPRE0's): one picture, no flicker
-REDRAW_GROUND = 122
-GLOVE_TEXT = "a worn olive green leather and cloth tactical glove with a bare forearm"
+GLOVE_TEXT = "a worn black leather tactical glove with a bare forearm"
 REDRAW_TEXT = {
     "gun": "First person view from behind of a man's right hand in " + GLOVE_TEXT + ", reaching in from the lower right, gripping a"
            " dark scratched steel semi-automatic pistol with wooden grip panels, held out in front.",
     "side": "First person view from behind of a man's right hand in " + GLOVE_TEXT + ", reaching in from the lower right, holding a"
             " dark scratched steel semi-automatic pistol turned on its side, wooden grip panels.",
-    "fist": "First person view from behind of a man's left hand in " + GLOVE_TEXT + ", reaching in from the lower right, its fist"
-            " closed round a black pistol magazine.",
 }
 REDRAW_KIND = {"SVPSA0": "gun", "SVPSB0": "gun", "SVPRB0": "gun", "SVPRC0": "side", "SVPRD0": "side", "SVPRE0": "side",
-               "SVPRF0": "side", "SVPRG0": "side", "SVPRH0": "side", "SVPHA0": "fist"}
-REDRAW_STYLE = (" Photograph, plain flat mid grey background, soft even light, sharp focus, realistic, highly detailed, muted natural"
-                " colours, worn and dirty.")
+               "SVPRF0": "side", "SVPRG0": "side", "SVPRH0": "side"}
+def glove_in(a, hand):
+    """The glove: all of the hand but the bare forearm (any odd pixel inside it, a bit of the old revolver's wood, goes black)."""
+    from redraw_weapons import forearm
+    return hand & ~forearm(a, hand)
 
 
-def redraw_square(a):
-    """The square of the canvas the picture covers: (top, left, side), round the sprite with some air."""
-    ys, xs = np.nonzero(a[..., 3] > 20)
-    side = int(np.ceil(max(np.ptp(ys) + 1, np.ptp(xs) + 1) * 1.22))
-    return int((ys.min() + ys.max() + 1 - side) // 2), int((xs.min() + xs.max() + 1 - side) // 2), side
-
-
-def crop_square(img, y0, x0, side, fill):
-    sq = np.full((side, side) + img.shape[2:], fill, float)
-    ys, xs = np.mgrid[0:side, 0:side]
-    ok = (ys + y0 >= 0) & (ys + y0 < img.shape[0]) & (xs + x0 >= 0) & (xs + x0 < img.shape[1])
-    sq[ok] = img[(ys + y0)[ok], (xs + x0)[ok]]
-    return sq, ok
-
-
-def draw_hand(lump, a):
-    """Has ComfyUI draw sprite a (mirrored, RGBA) again: references/sprites/pistol_right/<lump>.png."""
-    import comfy
-    from gen_textures import resize
-    y0, x0, side = redraw_square(a)
-    sq, _ = crop_square(a, y0, x0, side, 0)
-    al = sq[..., 3:] / 255
-    rgb = sq[..., :3] * al + REDRAW_GROUND * (1 - al)
-    k = 1024 // side + 1
-    big = ndimage.gaussian_filter(np.repeat(np.repeat(rgb, k, 0), k, 1), (k * 0.45, k * 0.45, 0))
-    big = resize(big, 1024, 1024) + np.random.default_rng(REDRAW_SEED).normal(0, 5, (1024, 1024, 1))
-    os.makedirs(REDRAW_DIR, exist_ok=True)
-    src = os.path.join(REDRAW_DIR, lump + "_source.png")
-    write_png(src, np.clip(big, 0, 255).astype(int).tolist())
+def draw_hand(lump, a, hand):
+    """Has ComfyUI draw sprite a (mirrored, RGBA; hand = its hand's pixels) again with a black glove."""
+    from redraw_weapons import blacken, draw_over
     seed = int(os.environ.get("REDRAW_SEED", REDRAW_SEED_OF.get(lump, REDRAW_SEED)))
-    data = comfy.picture(REDRAW_TEXT[REDRAW_KIND[lump]] + REDRAW_STYLE, seed=seed, source=src, denoise=REDRAW_DENOISE)
-    open(os.path.join(REDRAW_DIR, lump + ".png"), "wb").write(data)
+    draw_over(blacken(a, glove_in(a, hand)), REDRAW_TEXT[REDRAW_KIND[lump]], os.path.join(REDRAW_DIR, lump + ".png"), seed,
+              REDRAW_DENOISE)
 
 
 def with_redrawn_hand(lump, a, hand, square):
-    """Sprite a (mirrored) with its hand pixels (mask, mirrored) taken from the redrawn picture, if there is one; square = where
-    on the canvas that picture was drawn (redraw_square of the frame it was drawn for)."""
+    """Sprite a (mirrored) with its hand (mask, mirrored) black-gloved and taken from the redrawn picture, if there is one;
+    square = where on the canvas that picture was drawn (the square of the frame it was drawn for)."""
+    from redraw_weapons import black_glove, blacken, match_colours, picture_on, sharpen
+    glove = glove_in(a, hand)
+    black = blacken(a, glove)
     path = os.path.join(REDRAW_DIR, REDRAW_SAME.get(lump, lump) + ".png")
     if not os.path.exists(path) or not hand.any():
-        return a
-    from gen_textures import resize
-    y0, x0, side = square
-    pic = np.array(read_png(path)[2], np.uint8)[..., :3].astype(float)
-    pic = resize(pic, side, side)
-    new = np.zeros(a.shape[:2] + (3,))
-    ys, xs = np.mgrid[0:side, 0:side]
-    ok = (ys + y0 >= 0) & (ys + y0 < a.shape[0]) & (xs + x0 >= 0) & (xs + x0 < a.shape[1])
-    new[(ys + y0)[ok], (xs + x0)[ok]] = pic[ok]
+        return black
     solid = a[..., 3] > 127
     inner = hand & solid & ndimage.binary_erosion(solid, border_value=1)    # the outline stays
-    hue, sat, val = hsv(a)
-    glove = inner & (hue > 40) & (hue < 150) & (sat > 0.12)
-    out = a.copy()
-    dark = inner & ~glove & (val < 0.3)                     # the cuff, pads and creases
-    for part in (glove, dark, inner & ~glove & ~dark):      # the old glove's, its dark parts' and skin's colours: same look, new drawing
-        if part.sum() < 8:
-            continue
-        o, n = a[part, :3], new[part]
-        m = (n - n.mean(0)) / np.maximum(n.std(0), 1) * o.std(0) + o.mean(0)
-        out[part, :3] = m
-    col = out[..., :3]
-    blur = np.stack([ndimage.gaussian_filter(col[..., k] * solid, 1) for k in range(3)], -1)
-    blur /= np.maximum(ndimage.gaussian_filter(solid.astype(float), 1), 1e-6)[..., None]
-    sharp = np.clip(col + 0.5 * (col - blur), 0, 255)
-    out[inner, :3] = sharp[inner]
+    new = black.copy()
+    new[..., :3] = picture_on(a, path, square)
+    new = black_glove(new, black, inner & glove)
+    new = match_colours(new, black, [inner & ~glove])     # the forearm: the old skin's colours
+    out = black.copy()
+    out[inner, :3] = sharpen(new[..., :3], solid, inner)[inner]
     return out
+
+
+
+# The reload's other (left) hand, two ComfyUI pictures of a black-gloved hand, cut out (BiRefNet), not drawn over anything:
+# SVPH A its fist round an upright magazine (the magazine sticking out above it is erased: SVPH C, our own magazine, is drawn
+# there behind the pistol, so it goes into the grip), B gripping a bar from above (the bar outside the hand erased): the
+# overhand grip that pulls the slide back. Each is scaled to HAND_FIST_W across, turned to the grip's / slide's way, its
+# forearm drawn on out of the picture (extrude), put on a HAND_W x HAND_H canvas (same offsets as the others, only bigger) and
+# then cut off ARM_LEN past the cuff (float_hand): a floating hand, like the melee weapons'.
+HAND_PICTURES = {
+    "mag": ("A man's left hand in a worn black leather tactical glove with a bare forearm, seen from the side, the forearm coming up from"
+            " the bottom of the picture, the hand closed in a loose grip round a thin black pistol magazine held upright, the magazine's"
+            " top sticking out above the fist.", 2),
+    "rack": ("Side view of a man's left hand in a worn black leather tactical glove with a bare forearm, the forearm coming up from the"
+             " lower right, the hand reaching over the top of a long horizontal square black steel bar and gripping it from above, palm"
+             " resting on top of the bar, fingers bent down over its far side, thumb along its near side, pulling it toward the left.", 2),
+}
+HAND_W, HAND_H = 256, 320
+HAND_LEFT = 96                      # SVPH B's canvas reaches this much further left (its own offsets; its forearm goes that way)
+HAND_FIST_W = 58                    # the hand's width on the canvas (pixels): about the gun hand's
+ARM_FLARE = 0.004                   # the drawn-on forearm widens by this much per pixel
+ARM_LEN = 18                        # a floating hand like the melee weapons': the forearm cut square this far past the cuff (pixels)
+GRASP_AT = (80, 96)                 # where SVPH A's magazine base goes on its canvas
+GRIP_AT = (60, 64)                  # where SVPH B's grip (the bar's middle under the palm) goes on its canvas
+RACK_AT = (1.6, 1.15)               # the slide point the hand grips: back from the slide's rear end, down from its top (model units)
+
+
+def hand_picture(kind, draw):
+    """RGBA (0..255 float, 1024 square) of a hand picture, cut out; drawn first if asked or missing."""
+    import comfy
+    path = os.path.join(REDRAW_DIR, "hand_" + kind + ".png")
+    cut = path[:-4] + "_cut.png"
+    if draw or not os.path.exists(cut):
+        from redraw_weapons import STYLE
+        text, seed = HAND_PICTURES[kind]
+        open(path, "wb").write(comfy.picture(text + STYLE.replace(" worn and dirty.", ""), seed=seed))
+        open(cut, "wb").write(comfy.cutout(path))
+    return np.array(read_png(cut)[2], np.uint8).astype(float)
+
+
+def runs_span(row):
+    xs = np.nonzero(row)[0]
+    return (xs.min(), xs.max()) if len(xs) else None
+
+
+def mag_picture(pic):
+    """The magazine hand's picture with the magazine above the fist erased. Returns it, the magazine's up direction and top point
+    (picture pixels) and its width."""
+    solid = pic[..., 3] > 128
+    ys = np.nonzero(solid.any(1))[0]
+    top = ys.min()
+    spans = {y: runs_span(solid[y]) for y in range(top, ys.max())}
+    width = np.median([spans[y][1] - spans[y][0] for y in range(top + 20, top + 140)])
+    fist = next(y for y in range(top + 20, ys.max()) if spans[y][1] - spans[y][0] > 1.6 * width)
+    rows = np.arange(top + 20, fist - 5)
+    cx = np.array([(spans[y][0] + spans[y][1]) / 2 for y in rows])
+    slope = np.polyfit(rows, cx, 1)[0]                      # x per row down the magazine
+    up = np.array((-slope, -1.0))
+    up /= np.linalg.norm(up)
+    tip = np.array((np.polyval(np.polyfit(rows, cx, 1), top + 20), top + 20.0))
+    out = pic.copy()
+    yy, xx = np.mgrid[0:pic.shape[0], 0:pic.shape[1]]
+    axis_x = np.polyval(np.polyfit(rows, cx, 1), yy)
+    out[(yy < fist) & (np.abs(xx - axis_x) < width * 0.75 + 6)] = 0
+    hand = solid & (yy >= fist)
+    xs = np.nonzero(hand.any(0))[0]
+    return out, up, tip, width, xs.max() - xs.min()
+
+
+def rack_picture(pic):
+    """The racking hand's picture, mirrored (its forearm to the lower left, like the magazine hand's), the bar outside the hand
+    erased. Returns it, the grip point (picture pixels) and the hand's width."""
+    pic = pic[:, ::-1].copy()
+    solid = pic[..., 3] > 128
+    span = solid.sum(1)
+    bar = np.nonzero(span > 0.8 * pic.shape[1])[0]
+    b0, b1 = bar.min(), bar.max()
+    near = np.zeros_like(solid)
+    near[max(b0 - 60, 0):b0 - 3] = solid[max(b0 - 60, 0):b0 - 3]
+    near[b1 + 3:b1 + 60] = solid[b1 + 3:b1 + 60]
+    xs = np.nonzero(near.any(0))[0]
+    lo, hi = xs.min(), xs.max()
+    pic[b0 - 3:b1 + 4, :max(lo - 2, 0)] = 0
+    pic[b0 - 3:b1 + 4, hi + 3:] = 0
+    return pic, np.array(((lo + hi) / 2, (b0 + b1) / 2)), hi - lo
+
+
+def place_hand(pic, k, turn, pic_pt, at, width=HAND_W):
+    """The picture scaled by k, turned by turn degrees (screen, clockwise) about pic_pt, which goes to canvas point at; its forearm
+    drawn on out of the picture (extrude). RGBA on a HAND_W x HAND_H canvas."""
+    from gen_textures import resize
+    al = pic[..., 3:] / 255
+    h, w = int(round(pic.shape[0] * k)), int(round(pic.shape[1] * k))
+    small = np.concatenate([resize(pic[..., :3] * al, w, h), resize(np.repeat(al, 3, -1), w, h)[..., :1]], -1)
+    small = extrude(small)
+    pad = (small.shape[0] - h) // 2
+    t = math.radians(turn)
+    R = np.array(((math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t))))
+    P0 = np.asarray(pic_pt, float) * k + pad
+    Ri = R.T
+    off = P0 - Ri @ np.asarray(at, float)
+    m_yx = Ri[::-1, ::-1]
+    out = np.zeros((HAND_H, width, 4))
+    for c in range(4):
+        out[..., c] = ndimage.affine_transform(small[..., c], m_yx, offset=off[::-1], output_shape=(HAND_H, width), order=1)
+    a = np.clip(out[..., 3], 0, 1)
+    out[..., :3] = out[..., :3] / np.maximum(a, 1e-3)[..., None]
+    out[..., 3] = a * 255
+    return out
+
+
+def extrude(small, reach=None):
+    """The forearm drawn on: cut square across its own way (from the hand to where it leaves the picture) just before it first
+    touches the picture's edge, then continued from that cross-section until it is past any canvas, widening ARM_FLARE per pixel
+    (nearer the eye). Premultiplied RGB + alpha 0..1; returns it padded by reach on every side."""
+    h, w = small.shape[:2]
+    pad = reach or max(HAND_W, HAND_H) + HAND_LEFT
+    big = np.zeros((h + 2 * pad, w + 2 * pad, 4))
+    solid = small[..., 3] > 0.5
+    edge = np.zeros_like(solid)
+    edge[-2:], edge[:, :2], edge[:, -2:] = solid[-2:], solid[:, :2], solid[:, -2:]
+    if not edge.any():
+        big[pad:pad + h, pad:pad + w] = small
+        return big
+    ys, xs = np.nonzero(solid)
+    ey, ex = np.nonzero(edge)
+    hc = np.array((xs.mean(), ys.mean()))
+    d = np.array((ex.mean(), ey.mean())) - hc
+    d /= np.linalg.norm(d)
+    n = np.array((-d[1], d[0]))
+    sy_, sx_ = np.mgrid[0:h, 0:w].astype(float)
+    a_small = (sx_ - hc[0]) * d[0] + (sy_ - hc[1]) * d[1]
+    cut = ((ex - hc[0]) * d[0] + (ey - hc[1]) * d[1]).min() - 3
+    kept = small.copy()
+    kept[a_small > cut] = 0
+    big[pad:pad + h, pad:pad + w] = kept
+    yy, xx = np.mgrid[0:big.shape[0], 0:big.shape[1]].astype(float)
+    rx, ry = xx - pad - hc[0], yy - pad - hc[1]
+    along = rx * d[0] + ry * d[1]
+    across = rx * n[0] + ry * n[1]
+    out = along > cut
+    k = 1 + ARM_FLARE * (along[out] - cut)
+    src = hc[None, :] + d[None, :] * (cut - 1) + n[None, :] * (across[out] / k)[:, None]
+    sx, sy = np.round(src[:, 0]).astype(int), np.round(src[:, 1]).astype(int)
+    ok = (sx >= 0) & (sx < w) & (sy >= 0) & (sy < h)
+    oy, ox = np.nonzero(out)
+    oy, ox, sx, sy = oy[ok], ox[ok], sx[ok], sy[ok]
+    take = small[sy, sx, 3] > 0.5
+    big[oy[take], ox[take]] = small[sy[take], sx[take]]
+    return big
+
+
+def finish_hand(a, ref, ref_hand):
+    """A placed hand picture in the gun hand's look: solid or not, the glove as black leather levelled to the gun hand's glove,
+    the forearm to its skin, sharpened, the dark outline."""
+    from redraw_weapons import black_glove, forearm, match_colours, sharpen
+    solid = a[..., 3] > 127
+    lab, n = ndimage.label(solid)
+    if n:
+        size = ndimage.sum(solid, lab, range(1, n + 1))
+        solid = lab == 1 + int(np.argmax(size))
+    inner = solid & ndimage.binary_erosion(solid, border_value=1)
+    arm = forearm(a, solid)
+    rarm = forearm(ref, ref_hand)
+    out = np.zeros(a.shape)
+    out[..., :3] = a[..., :3]
+    pad = np.zeros(a.shape)                                 # the reference, on this canvas size, for the colour levels
+    pad[:ref.shape[0], :ref.shape[1]] = ref
+    rglove = np.zeros(a.shape[:2], bool)
+    rglove[:ref.shape[0], :ref.shape[1]] = ref_hand & ~rarm
+    rskin = np.zeros(a.shape[:2], bool)
+    rskin[:ref.shape[0], :ref.shape[1]] = rarm
+    glove = inner & ~arm
+    w = np.array((0.3, 0.59, 0.11))
+    ln, lo = out[glove, :3] @ w, pad[rglove, :3] @ w
+    from redraw_weapons import BLACK
+    out[glove, :3] = np.clip((ln - ln.mean()) / max(ln.std(), 1) * lo.std() + lo.mean(), 0, 255)[:, None] * (np.array(BLACK) / np.mean(BLACK))
+    sk = inner & arm
+    if sk.sum() > 8 and rskin.sum() > 8:
+        o, nn = pad[rskin, :3], out[sk, :3]
+        out[sk, :3] = (nn - nn.mean(0)) / np.maximum(nn.std(0), 1) * o.std(0) + o.mean(0)
+    out[..., :3] = sharpen(np.clip(out[..., :3], 0, 255), solid, inner)
+    edge = solid & ~inner
+    out[edge, :3] = np.clip(out[edge, :3], 0, 255) * 0.4
+    out[~solid] = 0
+    out[solid, 3] = 255
+    return out
+
+
+def float_hand(a):
+    """A floating hand, like the wrench's and nail board's: the forearm cut off square ARM_LEN past the cuff (its skin's end
+    nearest the glove), across the arm's own way, with the outline along the cut."""
+    from redraw_weapons import forearm
+    solid = a[..., 3] > 127
+    arm = forearm(a, solid)
+    glove = solid & ~arm
+    if not arm.any() or not glove.any():
+        return a
+    ys, xs = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(float)
+    g = np.array((xs[glove].mean(), ys[glove].mean()))
+    d = np.array((xs[arm].mean(), ys[arm].mean())) - g
+    d /= np.linalg.norm(d)
+    along = (xs - g[0]) * d[0] + (ys - g[1]) * d[1]
+    cut = along[arm].min() + ARM_LEN
+    out = a.copy()
+    out[solid & (along > cut)] = 0
+    keep = solid & (along <= cut)
+    lab, n = ndimage.label(keep)
+    if n > 1:
+        keep = lab == 1 + int(np.argmax(ndimage.sum(keep, lab, range(1, n + 1))))
+        out[~keep] = 0
+    edge = keep & (along > cut - 1.5)
+    out[edge, :3] *= 0.4
+    return out
+
+
+def erase_marked(a, lump):
+    """Cut away what marks(lump, "cut") paints red (SVPH B: the bar's ends beside the racking hand's fingers), with the dark
+    outline along the new edge."""
+    red = marks(lump, "cut", a.shape)
+    if red is None:
+        return a
+    out = a.copy()
+    out[red] = 0
+    solid = out[..., 3] > 127
+    edge = solid & ndimage.binary_dilation(red)
+    out[edge, :3] *= 0.4
+    return out
+
+
+def add_marked(a, lump):
+    """Grow the hand where marks(lump, "hand") paints red (SVPH B: the thumb's tip, which the bar's erasing had cut off): each
+    pixel takes the nearest glove pixel's colour inside the old outline, the old outline there goes, the new edge gets it."""
+    red = marks(lump, "hand", a.shape)
+    if red is None:
+        return a
+    out = a.copy()
+    solid = out[..., 3] > 127
+    inner = solid & ndimage.binary_erosion(solid)
+    redo = red | (solid & ~inner & ndimage.binary_dilation(red))     # the new pixels and the old edge they cover
+    src = inner & ~redo
+    _, (iy, ix) = ndimage.distance_transform_edt(~src, return_indices=True)
+    out[redo] = out[iy[redo], ix[redo]]
+    out[redo, 3] = 255
+    solid = out[..., 3] > 127
+    edge = redo & ~ndimage.binary_erosion(solid)
+    out[edge, :3] *= 0.4
+    return out
+
+
+SMOOTH_KEEP = 0.3                   # how much of a smoothed patch's own shading stays (blurred), round its mean colour
+
+
+def smooth_marked(a, lump):
+    """Make what marks(lump, "smooth") paints red one even piece of glove (SVPS B's thumb, crinkled like the fingers): its mean
+    colour with SMOOTH_KEEP of its blurred shading, the dark outline where it meets nothing."""
+    red = marks(lump, "smooth", a.shape)
+    if red is None or not red.any():
+        return a
+    out = a.copy()
+    red &= out[..., 3] > 127
+    col = out[..., :3] * red[..., None]
+    w = ndimage.gaussian_filter(red.astype(float), 2)
+    blur = np.stack([ndimage.gaussian_filter(col[..., k], 2) for k in range(3)], -1) / np.maximum(w, 1e-6)[..., None]
+    mean = out[red, :3].mean(0)
+    out[red, :3] = mean + SMOOTH_KEEP * (blur[red] - mean)
+    edge = red & ndimage.binary_dilation(out[..., 3] <= 127)
+    out[edge, :3] = mean * 0.4
+    return out
+
+
+def angle_of(v):
+    return math.degrees(math.atan2(v[1], v[0]))
+
+
+def other_hands(side, mag, slide, ref, ref_hand, draw=()):
+    """SVPH A (the magazine hand), C (its magazine), B (the racking hand) and the points SurvPistol needs."""
+    base = to_canvas((MAG_AT[0], MAG_AT[1], 0), side)
+    up_c = to_canvas(np.array((MAG_AT[0], MAG_AT[1], 0)) + mag_axis(), side) - base
+    up_c = np.array((-up_c[0] if MIRROR else up_c[0], up_c[1]))
+    mag_len = np.linalg.norm(to_canvas(np.array((MAG_AT[0], MAG_AT[1], 0)) + mag_axis() * MAG_LEN, side)
+                             - to_canvas((MAG_AT[0], MAG_AT[1], 0), side))
+    # A: the fist, the magazine's base GRASP_AT
+    pic, up_p, tip, mag_w, fist_w = mag_picture(hand_picture("mag", "mag" in draw))
+    k = HAND_FIST_W / fist_w
+    turn = angle_of(up_c) - angle_of(up_p)
+    base_p = tip - up_p * (mag_len / k)
+    ha = float_hand(finish_hand(place_hand(pic, k, turn, base_p, GRASP_AT), ref, ref_hand))
+    # C: our magazine, its base on GRASP_AT, behind the hand (it shows above the fist)
+    m = mirrored(finish(render_at(mag, side, (SIZE, SIZE))))
+    b = np.array((mirror_x(base[0]), base[1]))
+    dy, dx = (np.array(GRASP_AT) - b)[::-1].round().astype(int)
+    hc = np.roll(np.roll(m, dy, 0), dx, 1)
+    # B: the overhand grip on the slide
+    pic, grip, hand_w = rack_picture(hand_picture("rack", "rack" in draw))
+    rack, pull = rack_points(slide, side)
+    kb = HAND_FIST_W / hand_w
+    turn_b = angle_of(-pull) - 0.0                          # the bar's way (+x in the picture) = the slide's way forward
+    at = (GRIP_AT[0] + HAND_LEFT, GRIP_AT[1])              # on B's own canvas, HAND_LEFT wider on the left
+    hb = float_hand(finish_hand(place_hand(pic, kb, turn_b, grip, at, HAND_W + HAND_LEFT), ref, ref_hand))
+    return ha, hc, hb, rack, pull
+
+
+def clip_to_ready(shot, ready):
+    """The shot frame's canvas reaches lower on the screen than the ready frame's, which cuts off the grip's bottom end: cut the
+    shot's at the same screen row, or that black end shows for one frame each shot."""
+    (a, ga), (b, gb) = ready, shot
+    last = a.shape[0] - 1 - ga[1] + gb[1]
+    b[last + 1:] = 0
+    m = HAND_PIXELS.get(id(b))
+    if m is not None:
+        m[last + 1:] = False
+
+
+EXTEND = 16                         # rows added under the ready / shot frames: the grip's end (the 128-row canvas cut it off)
+
+
+def extended(a, p, shapes, last):
+    """Held frame a (as saved: mirrored), cut after row `last` (the canvas end, or the ready frame's bottom screen row), made
+    EXTEND rows taller: under `last` the pistol drawn at pose p, so the grip's end and the magazine's base show."""
+    h, w = a.shape[:2]
+    out = np.zeros((h + EXTEND, w, 4))
+    out[:last + 1] = a[:last + 1]
+    g = finish(render_at(shapes, p, (h + EXTEND, w)))
+    g = mirrored(g) if MIRROR else g
+    out[last + 1:] = g[last + 1:]
+    return out
+
+
+def float_held(a, hand, p, shapes):
+    """Held frame a (as saved: mirrored) with its forearm cut off square ARM_LEN past the cuff, a floating hand like the melee
+    weapons' and the reload's other hand; the pistol rendered at pose p shows where the forearm covered it. Returns it and the
+    hand mask left."""
+    from redraw_weapons import forearm
+    arm = forearm(a, hand) & hand
+    glove = hand & ~arm
+    if not arm.any() or not glove.any():
+        return a, hand
+    ys, xs = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(float)
+    c = np.array((xs[glove].mean(), ys[glove].mean()))
+    d = np.array((xs[arm].mean(), ys[arm].mean())) - c
+    d /= np.linalg.norm(d)
+    along = (xs - c[0]) * d[0] + (ys - c[1]) * d[1]
+    cut = along[arm].min() + ARM_LEN
+    gone = hand & (along > cut)
+    g = finish(render_at(shapes, p, a.shape[:2]))
+    g = mirrored(g) if MIRROR else g
+    out = a.copy()
+    out[gone] = g[gone]
+    left = hand & ~gone
+    edge = left & ndimage.binary_dilation(gone) & (along > cut - 1.5)
+    out[edge, :3] *= 0.4
+    return out, left
+
+
+def rack_points(slide, side):
+    """The slide's rear where the fingers pinch it, and its pull back (canvas pixels, after the mirror)."""
+    v = slide.v
+    at = np.array((v[:, 0].max() - RACK_AT[0], v[:, 1].max() - RACK_AT[1], 0))
+    a = to_canvas(at, side)
+    pull = to_canvas(at + (SLIDE_BACK, 0, 0), side) - a
+    return np.array((mirror_x(a[0]), a[1])), np.array((-pull[0] if MIRROR else pull[0], pull[1]))
 
 
 def save(lump, a, grab=GRAB, mirror=True):
@@ -525,27 +903,46 @@ def build(sheet_path=None, redraw=()):
     for lump in POSES:
         out[lump] = compose(lump, [g, mag], pose(lump))
     out["SVPRA0"] = out["SVPSA0"]
+    clip_to_ready(out["SVPSB0"], out["SVPSA0"])
     side = side_pose()
     out["SVPRF0"] = compose("SVPRE0", [g, mag], side)
     out["SVPRG0"] = compose("SVPRE0", [g], side)
     out["SVPRH0"] = compose("SVPRE0", [frame, back, mag], side)
     masks = {lump: HAND_PIXELS.get(id(a)) for lump, (a, grab) in out.items()}
-    ha, hc, grasp = fist(side, mag)
-    masks["SVPHA0"] = ha[..., 3] > 100
     held = dict(out)
-    held["SVPHA0"] = (ha, GRAB)
-    squares = {lump: redraw_square(mirrored(held[lump][0])) for lump in REDRAW_KIND}
+    from redraw_weapons import square_of
+    squares = {lump: square_of(mirrored(held[lump][0])) for lump in REDRAW_KIND}
     for lump in REDRAW_KIND:                                # mirrored, then the redrawn hand in
         a = mirrored(held[lump][0])
         if lump in redraw and lump not in REDRAW_SAME:
             print("drawing", lump, flush=True)
-            draw_hand(lump, a)
+            draw_hand(lump, a, mirrored(masks[lump]))
         square = squares[REDRAW_SAME.get(lump, lump)]
         held[lump] = (with_redrawn_hand(lump, a, mirrored(masks[lump]), square), held[lump][1])
+    drawn = {lump: (pose(lump), [g, mag]) for lump in POSES}
+    drawn.update({"SVPRF0": (side, [g, mag]), "SVPRG0": (side, [g]), "SVPRH0": (side, [frame, back, mag])})
+    for lump in REDRAW_KIND:                                # floating hands: the forearm cut off past the cuff
+        a, grab = held[lump]
+        a, masks[lump] = float_held(a, mirrored(masks[lump]), *drawn[lump])
+        masks[lump] = mirrored(masks[lump])
+        held[lump] = (a, grab)
+    for lump in ("SVPSA0", "SVPSB0"):                       # the grip's end past the old canvas' bottom
+        a, grab = held[lump]
+        last = int(np.nonzero((a[..., 3] > 0).any(1))[0].max())
+        held[lump] = (extended(a, *drawn[lump], last), grab)
+    held = {lump: (smooth_marked(a, lump), grab) for lump, (a, grab) in held.items()}
     held["SVPRA0"] = held["SVPSA0"]
     for lump, (a, grab) in held.items():
         save(lump, a, grab, mirror=lump not in REDRAW_KIND and lump != "SVPRA0")
-    ha = held["SVPHA0"][0]
+    ref = held["SVPRF0"][0]
+    ha, hc, hb, rack, pull = other_hands(side, mag, slide, ref, mirrored(masks["SVPRF0"]),
+                                         [k for k in ("mag", "rack") if "hand_" + k in redraw])
+    save("SVPHA0", ha, mirror=False)
+    save("SVPHB0", add_marked(erase_marked(hb, "SVPHB0"), "SVPHB0"), (GRAB[0] + HAND_LEFT, GRAB[1]), mirror=False)
+    print("GRASP_X / _Y (the magazine's base in SVPH A)", GRASP_AT)
+    print("PINCH_X / _Y (the grip in SVPH B)", GRIP_AT)
+    print("RACK_X / _Y (the slide point it grips)", rack.round(1))
+    print("PULL_X / _Y (the slide's pull back, canvas pixels)", pull.round(2))
     # the magazine falling out: as it stood in the side pose, and tumbled
     m0 = finish(render_at(mag, side, (SIZE, SIZE)))
     tilt = side[:2] + (side[2] + 35,) + side[3:]
@@ -555,16 +952,15 @@ def build(sheet_path=None, redraw=()):
     m1 = np.roll(np.roll(m1, shift[1], 0), shift[0], 1)
     save("SVPMA0", m0)
     save("SVPMB0", m1)
-    save("SVPHC0", hc)
+    save("SVPHC0", hc, mirror=False)
     save("SVPGA0", pickup([g, mag]), None, mirror=False)
     # the points SurvPistol moves its overlays by (weapon canvas pixels)
     up = to_canvas(np.array((MAG_AT[0], MAG_AT[1], 0)) + mag_axis(), side) - base
     print("MAG_X / _Y (the magazine's base, in the pistol)", (mirror_x(base[0]), base[1]))
     print("MAG_UP (canvas pixels per unit up the grip)", (-up[0] if MIRROR else up[0], up[1]))
-    print("GRASP_X / _Y (the magazine's base in the fist, SVPH A)", (mirror_x(grasp[0]), grasp[1]))
     if sheet_path:
         order = ["SVPSA0", "SVPSB0", "SVPRB0", "SVPRC0", "SVPRD0", "SVPRE0", "SVPRF0", "SVPRG0", "SVPRH0"]
-        sheet(sheet_path, [held[n][0] for n in order] + [mirrored(x) for x in (m0, m1)] + [ha, mirrored(hc)])
+        sheet(sheet_path, [held[n][0] for n in order] + [mirrored(x) for x in (m0, m1)] + [ha, hb, hc])
 
 
 def sheet(path, pics):
@@ -599,6 +995,6 @@ if __name__ == "__main__":
         sys.exit()
     redraw = ()
     if "--redraw" in args:
-        names = [a for a in args if a in REDRAW_KIND]
+        names = [a for a in args if a in REDRAW_KIND or a in ("hand_mag", "hand_rack")]
         redraw = names or list(REDRAW_KIND)
     build(args[args.index("--sheet") + 1] if "--sheet" in args else None, redraw)
