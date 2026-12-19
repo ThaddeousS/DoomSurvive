@@ -42,6 +42,16 @@ surv/chargercharge  svchrun     // gen_sfx.py seed 5304: heavy sprinting footste
 surv/chargerimpact  svchhit     // gen_sfx.py seed 5305: heavy body impact
 surv/chargerpain    svchpain    // gen_sfx.py seed 5306: short pained snarl
 surv/chargerdeath   svchdead    // gen_sfx.py seed 5307: low dying groan
+surv/vulturesight   svvusee     // SurvVulture sees you (gen_sfx.py vulsight_1, seed 6101)
+surv/vultureactive  svvuact     // SurvVulture croaking about (vulactive_2, seed 6102)
+surv/vultureflap    svvuflp     // SurvVulture's wing beat (vulflap_2, seed 6103, --length 0.8)
+surv/vulturecast    svvucst     // SurvVulture raising its staff (vulcast_1, seed 6104)
+surv/vulturedive    svvudiv     // SurvVulture diving at you (vuldive_1, seed 6107)
+surv/vulturehit     svvuhit     // SurvVulture's talons striking (vulhit_2, seed 6108, --length 0.6)
+surv/vulturepain    svvupn      // SurvVulture hurt (vulpain_1, seed 6109)
+surv/vulturedeath   svvudth     // SurvVulture dying (vuldeath_2, seed 6110)
+surv/vultureorb     svvuorb     // SurvVultureOrb humming as it flies (loop; vulorb_1, seed 6105, --loop 1.0)
+surv/vultureorbpop  svvuobr     // SurvVultureOrb bursting (vulburst_2, seed 6106)
 surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
 surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)
 surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latch click (door_thud_3)

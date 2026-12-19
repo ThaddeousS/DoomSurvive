@@ -372,6 +372,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         base MAG_AT at the grip's bottom), the slide the mesh above SLIDE_CUT moved SLIDE_BACK; the reload fist
                         (fist()) is SVPRE0's gun hand mirrored into a left hand and turned to the magazine's axis, the magazine
                         through its curled fingers (FIST_SHIFT, FIST_DOWN). redraw_sprites.py no longer draws the pistol
+                        Held right-handed: everything is built as the old left-handed drawings were and mirrored left to right as
+                        it is saved (make_pistol.py MIRROR; the canvas is centred on screen, so the offsets stay; the pickup SVPG isn't
+                        mirrored); the canvas points it prints (MAG_X, MAG_UP_X, GRASP_X) and SurvPistol's handFrom are the mirrored ones. The hands are then
+                        redrawn as real right hands (the reload's other hand a left one) in the local ComfyUI: `make_pistol.py --redraw [LUMP ...]`
+                        (Z-Image image-to-image over the mirrored sprite, REDRAW_TEXT / REDRAW_DENOISE 0.5 / REDRAW_SEED 7, SVPHA0 seed 11;
+                        pictures in references/sprites/pistol_right/, git-ignored); every build takes only the hand's own pixels from them,
+                        colours matched to the old glove / dark parts / skin, outline and gun untouched (with_redrawn_hand); SVPR F-H use
+                        SVPR E's picture (REDRAW_SAME: the same hand, so no flicker). Without those pictures the build is the plain mirror
   actors/enemies/zombies.zs Our zombies in place of ZombieMan, melee only (no Missile state), no drops: SurvZombie (abstract; Health 20, GibHealth 10,
                         Scale 0.38; Claw(low, high) = the hit, Lunge(speed)) and its three versions, one man in different rags, each with its
                         own gait, idle and attack: SurvZombieShambler (torn undershirt, slow lurch, one-arm overhand claw 6-12;
@@ -384,6 +392,24 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/enemies/spider.zs SurvSpider "Mutant Spider" (`replaces DoomImp`; waves.txt tier 1, weight 40): eight legs, a face of teeth; the imp's
                         strength (Health 60, bite 3-24, GibHealth 10), Radius 24, Speed 5 every 2 tics = its steps. Melee only (no Missile
                         state: it runs up and bites, like the zombies); the spit it had is gone (its sprites stay, unused). Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
+  actors/enemies/vulture.zs SurvVulture "Vulture" (`replaces ChaingunGuy`; waves.txt tier 3, weight 20; ednum 20159;
+                        `spawn_enemy vulture`; Health 110, GibHealth 25, Radius 22, Height 56, Speed 9): a gaunt crimson bird creature with
+                        blue-violet wings and a gnarled staff (references/zombie/bird.jpg: its look only). Flies: +FLOAT +NOGRAVITY, FloatSpeed 0
+                        (the engine's float does nothing), Steer() every tic out of a dive holds it HOVER 56 over its target's feet (over the floor
+                        with none) within the room, at most CLIMB a tic; DRAG damps its sideways speed (floaters get no air friction). bFloat:
+                        waves bring it out of a ceiling portal in low rooms. FlyChase picks its own attacks (A_Chase(null, null): no engine melee
+                        or missile): the dive, at a target in sight DIVE_MIN..DIVE_RANGE (48-288) after DIVE_COOLDOWN 105: wings up (M,
+                        surv/vulturedive), the stoop (Stoop N, DiveTick every tic: DIVE_SPEED 15 at the target's head, turning at most DIVE_TURN
+                        6 a tic), within DIVE_REACH the strike (Strike O: talons DIVE_LOW-HIGH 10-22, surv/vulturehit), flare and climb (PullUp
+                        P); a stoop blocked (moved < DIVE_BLOCKED), on the floor or past DIVE_TICS pulls up. The cast, every CAST_COOLDOWN +
+                        up to CAST_JITTER tics at a target in sight past CAST_MIN (I-L: staff raised, sparks Gather at its head, the thrust
+                        Cast: a SurvVultureOrb from CAST_Z / CAST_SIDE, its tracer the target). Right over its target with no dive cooling
+                        down: a swipe (Melee). While a dive cools down it backs off to RETREAT 224 (RETREAT_SPEED), where it casts. Dies:
+                        falls (Falling / XDeath wait for the floor). SurvVultureOrb: Speed 5, homes (A_SeekerMissile every 2 tics, TURN 5,
+                        SMF_PRECISE), DAMAGE 12 on what it hits; shootable (-NOBLOCKMAP +SHOOTABLE, Health 1): a bullet or a swing pops it
+                        harmlessly (Die -> Pop); after LIFE 280 tics (8 s) it bursts by itself (TimeUp: A_Explode SPLASH 10 within
+                        SPLASH_RADIUS 56); orbs pass through each other (CanCollideWith). Sprite SVVO (RenderStyle Add, +BRIGHT, Scale 0.5),
+                        a purple attached light, spark particles, surv/vultureorb loop, surv/vultureorbpop. Sprites: see "Vulture sprites"
   actors/enemies/hound.zs SurvHound "Hound" (`replaces LostSoul`; waves.txt tier 2, weight 10; ednum 20149): a gaunt black beast, cracked skin
                         glowing like embers (Health 80, GibHealth 15, Radius 20, Height 40, Speed 8 every 2 tics). Three attacks: Melee = the
                         bite (BITE_LOW-HIGH 4-14); Missile at a target LEAP_MIN..LEAP_MAX (128-384) away, one time in LEAP_CHANCE 3 (WantsLeap,
@@ -429,8 +455,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         "Zombie sprites" (E), rendered by tools/make_zombies.py from the mesh tools/make_charger.py makes
                         (`--concept`, ComfyUI's Python: comfy + PIL); sounds surv/charger* (gen_sfx.py seeds 5301-5307)
   actors/enemies/monsters.zs No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
-                        crafted (recipes.txt Clip / Shell). SurvChaingunGuy / SurvWolfensteinSS replace
-                        the engine's just to empty the drop list (DropItem "None"). Reaches map things and
+                        crafted (recipes.txt Clip / Shell). SurvWolfensteinSS replaces
+                        the engine's just to empty the drop list (ChaingunGuy is replaced by SurvVulture) (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
   actors/npc.zs         People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
@@ -740,13 +766,13 @@ maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking gara
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), clean_textures.py / clean_sounds.py /
                         clean_sprites.py (the same for textures/, sounds/, sprites/; shared code in clean_common.py), make_materials.py, make_mesh_maps.py, gen_sfx.py / gen_music.py / finish_music.py (ComfyUI's .venv Python), localcode.py (text to code with a local model, see Local code model), sprite_dirs.py (sprite / mesh folder map),
                         pngio.py (PNG read / write shared by the tools)
-                        (pure-stdlib Python, except make_zombies.py, make_spider.py, make_hound.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
+                        (pure-stdlib Python, except make_zombies.py, make_spider.py, make_hound.py, make_vulture.py, import_seated_marine.py, import_dead_marine.py, import_gibbed_marine.py, make_sky_portal.py and the tools importing it (make_facility_sky.py,
                         build_canyon.py): numpy + scipy; make_mesh_maps.py (and so make_models.py's last step): numpy;
                         build_ipk3.py leaves them out)
 ```
@@ -1004,7 +1030,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Debug: console `spawn_enemy <name> [amount]` (KEYCONF alias -> netevent `surv_spawn_enemy:<name> <amount>`,
   `SurvWaves.NetworkProcess`; amount 1-50, default 1) brings enemies in at any time of day, the way a wave does (TeleportIn:
   portals around the player, in view first; tagged, so the next dawn takes them). Names: shambler, limper, stalker, bloater,
-  spider, hound, charger, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
+  spider, hound, charger, vulture, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
   list. Dev only: in DEV_COMMANDS and gated by SurvBuild.IsStandalone().
 - Debug: console `give_item <name> [amount]` (KEYCONF alias -> netevent `surv_give_item:<name> <amount>`,
   `SurvEvents.GiveItemCommand`; amount 1-999 (GIVE_MAX), default 1) gives the player that item, one at a time through the
@@ -1341,6 +1367,21 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   The script rigs the mesh (JOINTS), poses it (classes Shambler / Limper / Stalker / Bloater: change a gait, idle or attack there), draws it from eight sides at the marines' pixel size with their outline and
   one palette per zombie; the gibs are the body's own parts flying apart (gibbed()) over the marines' organ pile.
   references/zombie/zombie.jpg (another studio's sculpt) is a guide to the general look only: never copy it.
+- Vulture sprites (sprites/vulture/): SVVU A-D hover (wing beats), E-H fly (leaning forward, faster beats), I-L cast (staff gathered,
+  raised high, thrust forward, lowered), M-P dive (wings up, the stoop with wings folded along its body, the strike with talons and
+  claws forward, the flare), Q pain, 8 rotations; SVVY A-G death (crumples, falls, lies on its back), H-O torn apart, one image;
+  SVVO A-D the orb (turning, throbbing), E-H its burst. tools/make_vulture.py (numpy + scipy, ~4 min; `--sheet DIR` = contact
+  sheets only; `--concept` = the picture, mesh and orb picture again, ComfyUI's Python; `--orb` the orb picture alone, `--orb-frames`
+  only SVVO) from references/vulture/models/vulture.glb (git-ignored): Z-Image Turbo drew references/vulture/concept/v_3.png
+  (CONCEPT, seed CONCEPT_SEED 3, front view, wings spread, the staff upright in its right hand), BiRefNet cut it out, TRELLIS.2
+  made the mesh (figure=True). The mesh is already in the renderer's space (x its left, y up, z forward); a skeleton with per-side
+  joints (the arms differ: the right reaches forward with the staff) skins it: pelvis / chest / neck / head / tail, wing + tip
+  (wings only behind WING_Z, out past the shoulders), arm / fore / hand, thigh / shin / foot; the staff (STAFF box) is rigid in the
+  right hand, so the wrist (arm(hand=...)) counter-turns to keep it upright. Flying poses keep the talons LIFT over the sprite's
+  bottom (= the actor's z); the dead lie on the floor (pose "floor"). BODY_H 62 map units talons to head, CANVAS 210 x 250 (the
+  wings are wide). The orb: a Z-Image picture on black (ORB_SRC, ORB_PROMPT, seed ORB_SEED), turned / pulsed and burst into
+  sparks by orb_frames(), its brightness the alpha. references/zombie/bird.jpg (a painted miniature) is a guide to the colours and
+  general look only: never copy it.
 - Hound sprites (sprites/hound/): SVHN A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch, launch, in the air, landing),
   Y pain, 8 rotations; SVHX A-G death (falls onto its side), H-O torn apart, one image. tools/make_hound.py (numpy + scipy, ~5 min;
   `--sheet DIR` = contact sheets only; `--concept` = the picture and mesh again, ComfyUI) from references/hell/models/hound.glb
@@ -1398,7 +1439,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
-  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs),
+  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
   BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/props/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
@@ -1455,7 +1496,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   long sustained warm analog synth pads, soft low drones, slowly evolving chords, gentle swells, melancholic and eerie, lonely desert at
   night, no drums, no percussion, no beat, no vocals, soft and steady volume"; finished with --target -21); TEST_BED still plays Freedoom's.
   Open question: the VAE's provenance (asked upstream whether it holds Stable Audio Open weights, unanswered): settle before shipping music.
-- Still Freedoom: the monsters other than our zombies (bloater and charger included), the spider and the hound, sounds, the music of TEST_BED. Sky images and title art are the earlier ones.
+- Still Freedoom: the monsters other than our zombies (bloater and charger included), the spider, the hound and the vulture, sounds, the music of TEST_BED. Sky images and title art are the earlier ones.
 - references/props, textures, sprites and facility/gen are git-ignored sources (~1 GB), kept by clean_references.py (KEEP).
 
 ## 3D models (props and item pickups)

@@ -156,6 +156,7 @@ DoomEdNums
 	20156 = SurvKitchenChairKit
 	20157 = SurvCrateKit
 	20158 = SurvBreakTableKit
+	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

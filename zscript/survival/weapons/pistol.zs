@@ -10,7 +10,8 @@
 // fresh magazine; C that magazine alone (overlay HELD_LAYER, moved with the hand). The hand pushes it into the grip's bottom
 // and stays there while the slide snaps forward (SVPR H -> F), then drops away. The hand is drawn in front of the pistol,
 // the magazines behind it, so they go into / come out of its grip. Every sprite of it is on one 128x128 canvas with the
-// same offsets, so MAG_* and GRASP_* are canvas pixels (make_pistol.py prints them).
+// same offsets, so MAG_* and GRASP_* are canvas pixels (make_pistol.py prints them). Held right-handed: the tool mirrors the
+// old left-handed drawings as it saves them.
 class SurvPistol : SurvWeapon
 {
 	const MAG_SIZE = 6;
@@ -20,11 +21,11 @@ class SurvPistol : SurvWeapon
 	// canvas -> overlay offset units (the weapon is drawn at WeaponScaleX / Y)
 	const SX = 0.8;
 	const SY = 0.96;
-	const MAG_X = 82.3;				// the magazine's base, seated in the grip (side pose, SVPR F)
+	const MAG_X = 44.7;				// the magazine's base, seated in the grip (side pose, SVPR F)
 	const MAG_Y = 106.7;
-	const MAG_UP_X = -2.89;			// canvas pixels per unit up the grip
+	const MAG_UP_X = 2.89;			// canvas pixels per unit up the grip
 	const MAG_UP_Y = -10.32;
-	const GRASP_X = 47;				// the magazine's base in the other hand's fist (SVPH A)
+	const GRASP_X = 80;				// the magazine's base in the other hand's fist (SVPH A)
 	const GRASP_Y = 82;
 	const INSERT_FROM = 5.0;		// the new magazine starts this far (units) below its seat
 	// reload timeline (tics)
@@ -159,7 +160,7 @@ class SurvPistol : SurvWeapon
 	action void A_StartLoading()
 	{
 		invoker.reloadTic = 0;
-		invoker.handFrom = (-60, 140);			// below the bottom-left of the screen
+		invoker.handFrom = (60, 140);			// below the bottom-right of the screen
 		A_Overlay(invoker.HAND_LAYER, "Hand");
 		A_OverlayOffset(invoker.HAND_LAYER, invoker.handFrom.x, invoker.handFrom.y);
 		A_Overlay(invoker.HELD_LAYER, "Held");

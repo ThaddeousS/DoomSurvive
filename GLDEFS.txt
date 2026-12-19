@@ -144,11 +144,6 @@ object ChaingunGuy
 	frame CPOSE { light SURV_ZOMBIEFIRE }
 	frame CPOSF { light SURV_ZOMBIEFIRE }
 }
-object SurvChaingunGuy
-{
-	frame CPOSE { light SURV_ZOMBIEFIRE }
-	frame CPOSF { light SURV_ZOMBIEFIRE }
-}
 object WolfensteinSS { frame SSWVG { light SURV_ZOMBIEFIRE } }
 object SurvWolfensteinSS { frame SSWVG { light SURV_ZOMBIEFIRE } }
 // fireballs: a light in flight, a fading flash when they burst

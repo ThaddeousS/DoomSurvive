@@ -1,7 +1,8 @@
 """The held pistol's sprites (sprites/pistol/), rendered from the repaired pistol's mesh (tools/gen_props.py repaired_pistol: the seated
 marine's broken pistol put back together by hand, wooden grip and parts, wire) in the olive gloved hands the old revolver sprites had.
 
-  python tools/make_pistol.py [--fit] [--sheet FILE.png]
+  python tools/make_pistol.py [--fit] [--sheet FILE.png] [--redraw [LUMP ...]]
+--redraw has ComfyUI paint the hands again as right hands (see REDRAW_*; needs ComfyUI on port 8188).
 numpy + scipy; references/ (git-ignored) holds the mesh and the old revolver sprites (references/sprites/revolver/).
 
 Each old frame gives its hand: the glove and forearm (hand_mask: by colour) are kept pixel for pixel; the revolver round them goes.
@@ -287,6 +288,7 @@ def compose(hand_from, shapes, p):
         ok = (Y >= 0) & (Y < H) & (X >= 0) & (X < W)
         ok &= out[np.clip(Y, 0, H - 1), np.clip(X, 0, W - 1), 3] == 0     # the pistol and the hand hide it
         out[Y[ok], X[ok]] = x[ys[ok], xs[ok]]
+    HAND_PIXELS[id(out)] = hand
     return out, grab
 
 
@@ -399,12 +401,122 @@ def pickup(shapes):
     return finish(out)
 
 
-def save(lump, a, grab=GRAB):
+# Held right-handed: everything above is built as the old revolver's left-handed sprites were, then mirrored left to right
+# as it is saved (the canvas is centred on the screen, x 96..224 of 320, so the offsets stay). The pickup isn't mirrored.
+MIRROR = True
+
+
+def mirrored(a):
+    return a[:, ::-1] if MIRROR else a
+
+
+def mirror_x(x):
+    """A canvas point's x after the mirror."""
+    return SIZE - 1 - x if MIRROR else x
+
+
+# Redrawn hands: ComfyUI (Z-Image) paints each frame's mirrored hand again as a real right hand (the reload's other hand a
+# left one), over the sprite as it is (denoise REDRAW_DENOISE, one seed for all, so the frames hold together). Only the hand's
+# own pixels take the new picture, its colours matched to the old glove's and skin's: the gun, the outline and every canvas
+# point stay. --redraw draws them (references/sprites/pistol_right/, git-ignored); a build uses whatever is there.
+HAND_PIXELS = {}
+REDRAW_DIR = os.path.join(ROOT, "references", "sprites", "pistol_right")
+REDRAW_DENOISE = 0.5
+REDRAW_SEED = 7
+REDRAW_SEED_OF = {"SVPHA0": 11}         # a frame whose picture came out better on another seed
+REDRAW_SAME = {"SVPRF0": "SVPRE0", "SVPRG0": "SVPRE0", "SVPRH0": "SVPRE0"}    # the same hand (SVPRE0's): one picture, no flicker
+REDRAW_GROUND = 122
+GLOVE_TEXT = "a worn olive green leather and cloth tactical glove with a bare forearm"
+REDRAW_TEXT = {
+    "gun": "First person view from behind of a man's right hand in " + GLOVE_TEXT + ", reaching in from the lower right, gripping a"
+           " dark scratched steel semi-automatic pistol with wooden grip panels, held out in front.",
+    "side": "First person view from behind of a man's right hand in " + GLOVE_TEXT + ", reaching in from the lower right, holding a"
+            " dark scratched steel semi-automatic pistol turned on its side, wooden grip panels.",
+    "fist": "First person view from behind of a man's left hand in " + GLOVE_TEXT + ", reaching in from the lower right, its fist"
+            " closed round a black pistol magazine.",
+}
+REDRAW_KIND = {"SVPSA0": "gun", "SVPSB0": "gun", "SVPRB0": "gun", "SVPRC0": "side", "SVPRD0": "side", "SVPRE0": "side",
+               "SVPRF0": "side", "SVPRG0": "side", "SVPRH0": "side", "SVPHA0": "fist"}
+REDRAW_STYLE = (" Photograph, plain flat mid grey background, soft even light, sharp focus, realistic, highly detailed, muted natural"
+                " colours, worn and dirty.")
+
+
+def redraw_square(a):
+    """The square of the canvas the picture covers: (top, left, side), round the sprite with some air."""
+    ys, xs = np.nonzero(a[..., 3] > 20)
+    side = int(np.ceil(max(np.ptp(ys) + 1, np.ptp(xs) + 1) * 1.22))
+    return int((ys.min() + ys.max() + 1 - side) // 2), int((xs.min() + xs.max() + 1 - side) // 2), side
+
+
+def crop_square(img, y0, x0, side, fill):
+    sq = np.full((side, side) + img.shape[2:], fill, float)
+    ys, xs = np.mgrid[0:side, 0:side]
+    ok = (ys + y0 >= 0) & (ys + y0 < img.shape[0]) & (xs + x0 >= 0) & (xs + x0 < img.shape[1])
+    sq[ok] = img[(ys + y0)[ok], (xs + x0)[ok]]
+    return sq, ok
+
+
+def draw_hand(lump, a):
+    """Has ComfyUI draw sprite a (mirrored, RGBA) again: references/sprites/pistol_right/<lump>.png."""
+    import comfy
+    from gen_textures import resize
+    y0, x0, side = redraw_square(a)
+    sq, _ = crop_square(a, y0, x0, side, 0)
+    al = sq[..., 3:] / 255
+    rgb = sq[..., :3] * al + REDRAW_GROUND * (1 - al)
+    k = 1024 // side + 1
+    big = ndimage.gaussian_filter(np.repeat(np.repeat(rgb, k, 0), k, 1), (k * 0.45, k * 0.45, 0))
+    big = resize(big, 1024, 1024) + np.random.default_rng(REDRAW_SEED).normal(0, 5, (1024, 1024, 1))
+    os.makedirs(REDRAW_DIR, exist_ok=True)
+    src = os.path.join(REDRAW_DIR, lump + "_source.png")
+    write_png(src, np.clip(big, 0, 255).astype(int).tolist())
+    seed = int(os.environ.get("REDRAW_SEED", REDRAW_SEED_OF.get(lump, REDRAW_SEED)))
+    data = comfy.picture(REDRAW_TEXT[REDRAW_KIND[lump]] + REDRAW_STYLE, seed=seed, source=src, denoise=REDRAW_DENOISE)
+    open(os.path.join(REDRAW_DIR, lump + ".png"), "wb").write(data)
+
+
+def with_redrawn_hand(lump, a, hand, square):
+    """Sprite a (mirrored) with its hand pixels (mask, mirrored) taken from the redrawn picture, if there is one; square = where
+    on the canvas that picture was drawn (redraw_square of the frame it was drawn for)."""
+    path = os.path.join(REDRAW_DIR, REDRAW_SAME.get(lump, lump) + ".png")
+    if not os.path.exists(path) or not hand.any():
+        return a
+    from gen_textures import resize
+    y0, x0, side = square
+    pic = np.array(read_png(path)[2], np.uint8)[..., :3].astype(float)
+    pic = resize(pic, side, side)
+    new = np.zeros(a.shape[:2] + (3,))
+    ys, xs = np.mgrid[0:side, 0:side]
+    ok = (ys + y0 >= 0) & (ys + y0 < a.shape[0]) & (xs + x0 >= 0) & (xs + x0 < a.shape[1])
+    new[(ys + y0)[ok], (xs + x0)[ok]] = pic[ok]
+    solid = a[..., 3] > 127
+    inner = hand & solid & ndimage.binary_erosion(solid, border_value=1)    # the outline stays
+    hue, sat, val = hsv(a)
+    glove = inner & (hue > 40) & (hue < 150) & (sat > 0.12)
+    out = a.copy()
+    dark = inner & ~glove & (val < 0.3)                     # the cuff, pads and creases
+    for part in (glove, dark, inner & ~glove & ~dark):      # the old glove's, its dark parts' and skin's colours: same look, new drawing
+        if part.sum() < 8:
+            continue
+        o, n = a[part, :3], new[part]
+        m = (n - n.mean(0)) / np.maximum(n.std(0), 1) * o.std(0) + o.mean(0)
+        out[part, :3] = m
+    col = out[..., :3]
+    blur = np.stack([ndimage.gaussian_filter(col[..., k] * solid, 1) for k in range(3)], -1)
+    blur /= np.maximum(ndimage.gaussian_filter(solid.astype(float), 1), 1e-6)[..., None]
+    sharp = np.clip(col + 0.5 * (col - blur), 0, 255)
+    out[inner, :3] = sharp[inner]
+    return out
+
+
+def save(lump, a, grab=GRAB, mirror=True):
+    if mirror:
+        a = mirrored(a)
     q = [[tuple(int(v) for v in px) for px in row] for row in np.clip(np.round(a), 0, 255).astype(int)]
     write_png(sprite_path(lump), q, alpha=True, grab=grab)
 
 
-def build(sheet_path=None):
+def build(sheet_path=None, redraw=()):
     g = gun()
     mag = magazine()
     slide, frame = g.cut_by((0, 1, 0), SLIDE_CUT)
@@ -417,8 +529,23 @@ def build(sheet_path=None):
     out["SVPRF0"] = compose("SVPRE0", [g, mag], side)
     out["SVPRG0"] = compose("SVPRE0", [g], side)
     out["SVPRH0"] = compose("SVPRE0", [frame, back, mag], side)
-    for lump, (a, grab) in out.items():
-        save(lump, a, grab)
+    masks = {lump: HAND_PIXELS.get(id(a)) for lump, (a, grab) in out.items()}
+    ha, hc, grasp = fist(side, mag)
+    masks["SVPHA0"] = ha[..., 3] > 100
+    held = dict(out)
+    held["SVPHA0"] = (ha, GRAB)
+    squares = {lump: redraw_square(mirrored(held[lump][0])) for lump in REDRAW_KIND}
+    for lump in REDRAW_KIND:                                # mirrored, then the redrawn hand in
+        a = mirrored(held[lump][0])
+        if lump in redraw and lump not in REDRAW_SAME:
+            print("drawing", lump, flush=True)
+            draw_hand(lump, a)
+        square = squares[REDRAW_SAME.get(lump, lump)]
+        held[lump] = (with_redrawn_hand(lump, a, mirrored(masks[lump]), square), held[lump][1])
+    held["SVPRA0"] = held["SVPSA0"]
+    for lump, (a, grab) in held.items():
+        save(lump, a, grab, mirror=lump not in REDRAW_KIND and lump != "SVPRA0")
+    ha = held["SVPHA0"][0]
     # the magazine falling out: as it stood in the side pose, and tumbled
     m0 = finish(render_at(mag, side, (SIZE, SIZE)))
     tilt = side[:2] + (side[2] + 35,) + side[3:]
@@ -428,18 +555,16 @@ def build(sheet_path=None):
     m1 = np.roll(np.roll(m1, shift[1], 0), shift[0], 1)
     save("SVPMA0", m0)
     save("SVPMB0", m1)
-    ha, hc, grasp = fist(side, mag)
-    save("SVPHA0", ha)
     save("SVPHC0", hc)
-    save("SVPGA0", pickup([g, mag]), None)
+    save("SVPGA0", pickup([g, mag]), None, mirror=False)
     # the points SurvPistol moves its overlays by (weapon canvas pixels)
     up = to_canvas(np.array((MAG_AT[0], MAG_AT[1], 0)) + mag_axis(), side) - base
-    print("MAG_X / _Y (the magazine's base, in the pistol)", base.round(1))
-    print("MAG_UP (canvas pixels per unit up the grip)", up.round(2))
-    print("GRASP_X / _Y (the magazine's base in the fist, SVPH A)", grasp)
+    print("MAG_X / _Y (the magazine's base, in the pistol)", (mirror_x(base[0]), base[1]))
+    print("MAG_UP (canvas pixels per unit up the grip)", (-up[0] if MIRROR else up[0], up[1]))
+    print("GRASP_X / _Y (the magazine's base in the fist, SVPH A)", (mirror_x(grasp[0]), grasp[1]))
     if sheet_path:
         order = ["SVPSA0", "SVPSB0", "SVPRB0", "SVPRC0", "SVPRD0", "SVPRE0", "SVPRF0", "SVPRG0", "SVPRH0"]
-        sheet(sheet_path, [out[n][0] for n in order] + [m0, m1, ha, hc])
+        sheet(sheet_path, [held[n][0] for n in order] + [mirrored(x) for x in (m0, m1)] + [ha, mirrored(hc)])
 
 
 def sheet(path, pics):
@@ -472,4 +597,8 @@ if __name__ == "__main__":
             sc, p = refine(pts, NEAR[new], old, hand) if new in NEAR else fit(pts, old, hand)
             print('    "%s": (%s),  # %.3f' % (new, ", ".join("%.2f" % v for v in p), sc), flush=True)
         sys.exit()
-    build(args[args.index("--sheet") + 1] if "--sheet" in args else None)
+    redraw = ()
+    if "--redraw" in args:
+        names = [a for a in args if a in REDRAW_KIND]
+        redraw = names or list(REDRAW_KIND)
+    build(args[args.index("--sheet") + 1] if "--sheet" in args else None, redraw)

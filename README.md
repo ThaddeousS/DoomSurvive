@@ -70,7 +70,7 @@ netevent surv_settime <hour> Set the in-game time, e.g. 20 or 17.5.
 only. It does not change UZDoom's MAPINFO damage or ammo factors.
 
 Enemy names include `shambler`, `limper`, `stalker`, `zombie` (random zombie
-type), `bloater`, `charger`, `spider`, and `hound`. The spawn command also accepts
+type), `bloater`, `charger`, `spider`, `hound`, and `vulture`. The spawn command also accepts
 monster class names. Item names use lowercase tags with underscores or class
 names; for example:
 
