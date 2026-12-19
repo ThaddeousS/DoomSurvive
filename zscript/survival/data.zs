@@ -264,6 +264,7 @@ class SurvData : StaticEventHandler
 	int maxDistance;		// wave spots are tried within this of a player first
 	int stepMin, stepMax;		// distance_step: how much further each next monster of a wave comes in
 	double tierUp, tierDown;	// monster weight factor per tier above / below the type multiplier
+	double skillTypeStep;		// skill_type_step: type mult added per skill step (skill index 0-4)
 	bool difficultyOverrideSet;
 	String difficultyMap;
 	int runtimeDifficulty;		// MAPINFO skill index, 0-4; used only on the map where it was set
@@ -306,11 +307,12 @@ class SurvData : StaticEventHandler
 		return max(1, int(round(v + v * SkillFactor())));
 	}
 
-	// The chance of stronger monsters (SurvWaveMonster.WeightAt), raised by the skill.
+	// The chance of stronger monsters (SurvWaveMonster.WeightAt), raised by the skill: a fixed
+	// skill_type_step per skill step, not a share of the map's value, so a map at 0 (tier 1 only)
+	// still gets bigger monsters on higher skills.
 	clearscope double EnemyTypeMult(String mapName) const
 	{
-		double v = typeMult.ValueFor(mapName);
-		return v + v * SkillFactor();
+		return typeMult.ValueFor(mapName) + skillTypeStep * DifficultyIndex();
 	}
 
 	// Seconds between waves, shortened by the skill.
@@ -374,6 +376,7 @@ class SurvData : StaticEventHandler
 		stepMax = 96;
 		tierUp = 0.25;
 		tierDown = 0.8;
+		skillTypeStep = 0.25;
 		lump = -1;
 		while ((lump = Wads.FindLump("WAVES", lump + 1)) != -1)
 		{
@@ -626,7 +629,7 @@ class SurvData : StaticEventHandler
 	//   enemy_type_mult  <map|default> <multiplier>
 	//   enemy_wave_inter <map|default> <seconds>
 	//   max_alive <monsters>
-	//   tier_up <factor>   tier_down <factor>
+	//   tier_up <factor>   tier_down <factor>   skill_type_step <multiplier>
 	//   min_distance <units>   max_distance <units>   distance_step <min> <max>
 	//   no_waves <map> [<map> ...]
 	//   monster <class> <tier> <weight>
@@ -677,6 +680,7 @@ class SurvData : StaticEventHandler
 			else if (key == "first_wave") firstWave = max(0, int(v));
 			else if (key == "tier_up") tierUp = v;
 			else if (key == "tier_down") tierDown = v;
+			else if (key == "skill_type_step") skillTypeStep = max(0, v);
 			else if (key == "max_alive") maxAlive = max(1, int(v));
 			else Console.Printf("\cgwaves.txt line %d: unknown setting '%s'", ln + 1, tok[0]);
 		}

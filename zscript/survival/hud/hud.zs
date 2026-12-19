@@ -233,7 +233,7 @@ class SurvStatusBar : BaseStatusBar
 	{
 		DrawStatBar("FOOD", p.hunger, (6, -72), Color(255, 200, 140, 40), SurvivorPlayer.WEAK_LEVEL);
 		DrawStatBar("WATER", p.thirst, (6, -62), Color(255, 60, 140, 230), SurvivorPlayer.WEAK_LEVEL);
-		DrawStatBar("STAMINA", p.stamina, (6, -52), Color(255, 100, 210, 90), SurvivorPlayer.STAMINA_RECOVERY);
+		DrawStatBar("STAMINA", p.runStamina, (6, -52), Color(255, 100, 210, 90), SurvivorPlayer.STAMINA_RECOVERY);
 	}
 
 	void DrawStatBar(String label, double value, Vector2 pos, Color barColor, double criticalLevel)

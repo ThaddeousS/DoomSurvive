@@ -323,6 +323,7 @@ class SurvCraftingTableBase : Actor
 		resultAmount += n;
 		A_StartSound(CraftSound(), CHAN_ITEM);
 		p.Notify(String.Format("\cdCrafted %d %s.", n, GetDefaultByType(rec.output).GetTag()));
+		p.LearnAmmoFor(rec.output);		// a weapon teaches its ammo's recipe
 	}
 }
 

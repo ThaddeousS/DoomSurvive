@@ -24,7 +24,7 @@ class SurvivorPlayer : DoomPlayer
 
 	double hunger;
 	double thirst;
-	double stamina;
+	double runStamina;		// not "stamina": PlayerPawn has its own (Strife upgrades, added to max health)
 	bool staminaExhausted;
 	bool staminaInitialized;
 	// the opening cutscene (intro.zs) holds the eye introEye above the feet while introCam is set
@@ -96,7 +96,7 @@ class SurvivorPlayer : DoomPlayer
 		Super.BeginPlay();
 		hunger = 80;
 		thirst = 70;
-		stamina = STAMINA_MAX;
+		runStamina = STAMINA_MAX;
 		staminaExhausted = false;
 		staminaInitialized = true;
 		attachedName = 'None';
@@ -130,6 +130,21 @@ class SurvivorPlayer : DoomPlayer
 		LearnRecipe(r);
 		learnedPending.Push("Learned recipe: " .. r.OutputName());
 		learnedNew.Push(r.output);
+	}
+
+	// Crafting a weapon teaches the recipes for its ammo (AmmoType1 / AmmoType2: the pistol's
+	// Clip; SurvPistolChamber has no recipe), announced with the others when the screen closes.
+	void LearnAmmoFor(class<Inventory> output)
+	{
+		class<Weapon> wcls = (class<Weapon>)(output);
+		let data = SurvData.Get();
+		if (!wcls || !data) return;
+		let w = GetDefaultByType(wcls);
+		for (int i = 0; i < data.recipes.Size(); i++)
+		{
+			let r = data.recipes[i];
+			if (r.output && (r.output == w.AmmoType1 || r.output == w.AmmoType2)) LearnAtScreen(r);
+		}
 	}
 
 	clearscope bool LearnedJustNow(class<Inventory> output) const
@@ -754,7 +769,7 @@ class SurvivorPlayer : DoomPlayer
 
 		if (!staminaInitialized)
 		{
-			stamina = STAMINA_MAX;
+			runStamina = STAMINA_MAX;
 			staminaExhausted = false;
 			staminaInitialized = true;
 		}
@@ -826,16 +841,16 @@ class SurvivorPlayer : DoomPlayer
 	{
 		bool moving = player.cmd.forwardmove != 0 || player.cmd.sidemove != 0;
 		bool running = moving && (player.cmd.buttons & BT_SPEED) && !seated;
-		if (seated) stamina += STAMINA_SEATED_RECHARGE / TICRATE;
+		if (seated) runStamina += STAMINA_SEATED_RECHARGE / TICRATE;
 		else if (staminaExhausted)
-			stamina += (moving ? STAMINA_WALK_RECHARGE : STAMINA_REST_RECHARGE) / TICRATE;
-		else if (running) stamina -= STAMINA_RUN_DRAIN / TICRATE;
-		else if (moving) stamina += STAMINA_WALK_RECHARGE / TICRATE;
-		else stamina += STAMINA_REST_RECHARGE / TICRATE;
+			runStamina += (moving ? STAMINA_WALK_RECHARGE : STAMINA_REST_RECHARGE) / TICRATE;
+		else if (running) runStamina -= STAMINA_RUN_DRAIN / TICRATE;
+		else if (moving) runStamina += STAMINA_WALK_RECHARGE / TICRATE;
+		else runStamina += STAMINA_REST_RECHARGE / TICRATE;
 
-		stamina = clamp(stamina, 0., STAMINA_MAX);
-		if (stamina <= 0.) staminaExhausted = true;
-		else if (staminaExhausted && stamina >= STAMINA_RECOVERY) staminaExhausted = false;
+		runStamina = clamp(runStamina, 0., STAMINA_MAX);
+		if (runStamina <= 0.) staminaExhausted = true;
+		else if (staminaExhausted && runStamina >= STAMINA_RECOVERY) staminaExhausted = false;
 	}
 
 	override double, double TweakSpeeds(double forward, double side)

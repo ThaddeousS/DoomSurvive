@@ -83,7 +83,6 @@ DIRS = {
     "SVSM": "smoke", "SVFL": "fire",
     # hints
     "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
-    "SVCJ": "camp_chair", "SVCU": "camp_chair",         # crafted chair, its placement ghost
     "SVKT": "cooking_table", "SVKG": "cooking_table",   # cooking table, its placement ghost
     # BASEMENT01 parking garage
     "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVEQ": "electrical_box", "SVEK": "electrical_box", "SVBL": "bollard", "SVTL": "tube_light",
@@ -102,7 +101,7 @@ ITEM_DIRS = {
     "SVEC": "electronic_scrap", "SVFB": "fiber_scrap", "SVPT": "plastic_scrap", "SVGL": "broken_glass",
     "SVWS": "wood_scrap", "SVMT": "metal_tubing",
     "SVCO": "metal_cogs", "SVKM": "cooked_meat",
-    "SVBX": "backpack", "SVPN": "protein_bar", "SVCY": "camp_chair",
+    "SVBX": "backpack", "SVPN": "protein_bar",
     "SVOQ": "office_chair_kit", "SVLQ": "lobby_chair_kit",
     "SVKQ": "locker_kit",
     "SVJQ": "janitor_cart_kit",

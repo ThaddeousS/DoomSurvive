@@ -80,7 +80,6 @@ PROPS = {
     "rocks_d": ("svrkd", "Many loose small angular red brown desert stones and pebbles lying scattered on the ground.", {"look": False}),
     "dead_tree": (None, "A small dead burnt desert tree, bare twisted charred trunk with a few broken thick branches, no leaves.", {"look": False, "faces": 4000}),
     "barrel": (None, "A steel oil drum painted dark red, a faded yellow band without text around its middle, two ribs, dents, rust, greenish chemical stains on the lid."),
-    "camp_chair": (None, "A sturdy handmade chair: a frame of welded bare steel pipes with four straight legs, a seat of one flat pale wooden plank, a backrest of olive canvas cloth stretched between two upright pipes and lashed on with cord, seen from its front.", {"faces": 4000}),
     "cooking_table": (None, "A sturdy makeshift camp kitchen table: a worn wooden plank top on a frame of welded bare steel pipes with four legs, a two burner steel camp stove standing on the top with a blackened cooking pot on one burner, two small fuel canisters on a lower shelf, seen from its front.", {"faces": 4500}),
     "work_lamp": (None, "A portable construction site work light: one square LED floodlight head with a wire guard on a short yellow steel tube stand with a wide sturdy base, seen from the front."),
     "bush_a": ("svbua", "A dry desert sagebrush shrub with grey green dense small leaves and twisted brown woody stems.", {"look": False, "faces": 5000, "strength": 0.5}),

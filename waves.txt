@@ -1,6 +1,7 @@
 // Night monster waves, read at startup.
 //
-// Monsters only come at night (6 PM - 6 AM, 10 real minutes). Waves come through
+// Monsters only come at night (7 PM - 2 AM: 7/24 of the World Settings day length, just
+// under 3 real minutes at the default 10). Waves come through
 // portals at random spots in the map, away from the player. At dawn the survivors
 // leave through portals again.
 //
@@ -10,7 +11,9 @@
 //   enemy_wave_inter <map> <seconds>      time between waves
 //
 // Skill: New Game's World Settings Skill slider (1-5) raises all three, skill = slider - 1 (0-4):
-//   enemies_per_wave, enemy_type_mult:  value + value x (skill / 4)   (+0 / +25 / +50 / +75 / +100 %)
+//   enemies_per_wave:                   value + value x (skill / 4)   (+0 / +25 / +50 / +75 / +100 %)
+//   enemy_type_mult:                    value + skill_type_step x skill   (a fixed amount, so a map at 0
+//                                       gets bigger monsters on higher skills too; 0.25: +0 .. +1)
 //   enemy_wave_inter:                   value - value x (skill / 4)   (waves come sooner; 5 s at least)
 //
 // Fixed settings:
@@ -58,6 +61,7 @@ no_waves      CANYON          // the canyon outside the facility: safe, day and 
 
 tier_up    0.25
 tier_down  0.8
+skill_type_step  0.25   // type mult added per skill step (Skill 1 +0 .. Skill 5 +1)
 
 monster SurvZombieShambler  1  20     // our zombies (actors/enemies/zombies.zs), melee only
 monster SurvZombieLimper    1  20

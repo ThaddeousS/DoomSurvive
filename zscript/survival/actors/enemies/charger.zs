@@ -13,6 +13,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 	const IMPACT_DAMAGE = 24;
 	const PLAYER_SHOVE = 24.0;
 	const PLAYER_LIFT = 5.0;
+	const BLOCKED_MOVE = 4.0;		// moved less than this in a charge tic = ran into a wall
 
 	bool charging;
 	bool chargeHit;
@@ -20,6 +21,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 	int chargeTics;
 	int chargeCooldown;
 	double chargeAngle;
+	Vector2 chargeLastPos;
 
 	Default
 	{
@@ -74,6 +76,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 		chargeHit = false;
 		impactPlayed = false;
 		chargeTics = 0;
+		chargeLastPos = pos.xy;
 		A_StartSound("surv/chargercharge", CHAN_7, CHANF_LOOPING, 0.85, ATTN_NORM);
 	}
 
@@ -139,20 +142,32 @@ class SurvZombieCharger : SurvZombie replaces Demon
 		chargeTics++;
 		SmashBreakables();
 		if (HitPlayer()) return;
-		if (chargeTics >= CHARGE_TICS || pos.z > floorz + 1)
+		// out of time, off the floor, or a wall stopped it (after the first tic, which starts it moving)
+		bool blocked = chargeTics > 1 && (pos.xy - chargeLastPos).Length() < BLOCKED_MOVE;
+		if (chargeTics >= CHARGE_TICS || pos.z > floorz + 1 || blocked)
 		{
+			if (blocked && !impactPlayed) A_StartSound("surv/chargerimpact", CHAN_BODY, CHANF_OVERLAP);
 			StopCharge();
 			return;
 		}
+		chargeLastPos = pos.xy;
 		vel.xy = AngleToVector(chargeAngle, CHARGE_SPEED);
 	}
 
-	void StopCharge()
+	// Ends a charge without changing state: pain and death interrupt one (else it would keep
+	// breaking props as IsCharging and its run sound would loop on). Starts the cooldown.
+	void CancelCharge()
 	{
+		if (!charging) return;
 		charging = false;
 		chargeCooldown = CHARGE_COOLDOWN;
 		vel.xy = (0, 0);
 		A_StopSound(CHAN_7);
+	}
+
+	void StopCharge()
+	{
+		CancelCharge();
 		SetStateLabel("Recover");
 	}
 
@@ -166,12 +181,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 
 	override void Die(Actor source, Actor inflictor, int dmgflags, Name MeansOfDeath)
 	{
-		if (charging)
-		{
-			charging = false;
-			vel.xy = (0, 0);
-			A_StopSound(CHAN_7);
-		}
+		CancelCharge();
 		Super.Die(source, inflictor, dmgflags, MeansOfDeath);
 	}
 
@@ -209,7 +219,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 		SVZE N 9;
 		Goto See;
 	Pain:
-		SVZE Z 3;
+		SVZE Z 3 CancelCharge;
 		SVZE Z 4 A_Pain;
 		Goto See;
 	Death:

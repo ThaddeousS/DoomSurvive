@@ -145,8 +145,8 @@ class SurvWaves : EventHandler
 		String m = level.MapName;
 		nextWave = level.time + data.WaveInterval(m) * TICRATE;
 		int came = SpawnWave(data);
-		Console.Printf("Test: skill +%d%%: %d per wave, type mult %.2f, every %d s; %d demon%s came.",
-			int(data.SkillFactor() * 100), data.EnemiesPerWave(m), data.EnemyTypeMult(m), data.WaveInterval(m),
+		Console.Printf("Test: skill +%d%% (type mult +%.2f): %d per wave, type mult %.2f, every %d s; %d demon%s came.",
+			int(data.SkillFactor() * 100), data.skillTypeStep * data.DifficultyIndex(), data.EnemiesPerWave(m), data.EnemyTypeMult(m), data.WaveInterval(m),
 			came, came == 1 ? "" : "s");
 	}
 
