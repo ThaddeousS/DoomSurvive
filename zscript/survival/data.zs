@@ -17,27 +17,13 @@ class SurvRecipe
 	// where it is made, for "needs a ..." lines
 	clearscope String Station() const { return needsCook ? "Cooking Table" : "Crafting Table"; }
 
-	// How many times the recipe can be made from these items: they must be exactly the
-	// recipe's item types, each amount at least the recipe's (extra is left over).
-	// 0 = it doesn't match.
-	clearscope int MatchTimes(Array<class<Inventory> > items, Array<int> amounts) const
+	// How many times the recipe can be made from what this actor carries; 0 = something is missing.
+	clearscope int TimesFrom(Actor owner) const
 	{
-		if (items.Size() != inItems.Size() || items.Size() == 0) return 0;
+		if (!owner || inItems.Size() == 0) return 0;
 		int times = int.Max;
-		for (int i = 0; i < inItems.Size(); i++)
-		{
-			int idx = items.Find(inItems[i]);
-			if (idx == items.Size()) return 0;
-			times = min(times, amounts[idx] / inCounts[i]);
-		}
+		for (int i = 0; i < inItems.Size(); i++) times = min(times, owner.CountInv(inItems[i]) / inCounts[i]);
 		return times;
-	}
-
-	clearscope int TotalInput() const
-	{
-		int n = 0;
-		for (int i = 0; i < inCounts.Size(); i++) n += inCounts[i];
-		return n;
 	}
 
 	// "4 Metal Scrap, on a Crafting Table" (where = false: without that)
@@ -757,24 +743,5 @@ class SurvData : StaticEventHandler
 			if (idx == items.Size()) { items.Push(e.item); amounts.Push(amount); }
 			else amounts[idx] += amount;
 		}
-	}
-
-	// The recipe these items make (crafting table), and how many times; -1 = none. When
-	// several match (same item types, e.g. bullets and shells), the one using the most
-	// items per craft wins. byHand: leaves out the table-only ones.
-	clearscope int, int MatchRecipe(Array<class<Inventory> > items, Array<int> amounts, bool byHand = false) const
-	{
-		int best = -1, bestTimes = 0;
-		for (int i = 0; i < recipes.Size(); i++)
-		{
-			if (byHand && recipes[i].needsTable) continue;
-			int k = recipes[i].MatchTimes(items, amounts);
-			if (k > 0 && (best < 0 || recipes[i].TotalInput() > recipes[best].TotalInput()))
-			{
-				best = i;
-				bestTimes = k;
-			}
-		}
-		return best, bestTimes;
 	}
 }

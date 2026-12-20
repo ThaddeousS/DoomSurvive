@@ -153,14 +153,13 @@ mixin class SurvBreakable
 			if (!it) return;
 			it.Amount = share;
 			it.bDropped = true;
-			// a breakable tool stored in a container / on a crafting table keeps its durability
+			// a breakable tool stored in a container keeps its durability
 			let tool = SurvWeapon(it);
 			Actor me = self;
 			let store = SurvContainer(me);
-			let table = SurvCraftingTableBase(me);
-			if (tool && (store || table))
+			if (tool && store)
 			{
-				double d = store ? store.PopWear(cls) : table.PopWear(cls);
+				double d = store.PopWear(cls);
 				if (d >= 0) { tool.units.Clear(); for (int u = 0; u < share; u++) tool.units.Push(u == 0 ? d : tool.Default.durability); }
 			}
 			// Like Inventory.CreateTossable: no pickup for 30 tics, or whoever broke it, right

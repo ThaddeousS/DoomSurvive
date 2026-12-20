@@ -36,7 +36,7 @@ development and is not included in the standalone package.
 ### Controls
 
 - **Tab** — inventory
-- **C** — craft by hand
+- **C** — craft by hand (click a recipe to make it from what you carry)
 - **H** — drink clean water
 - **1–9** — use a hotbar slot / select a weapon
 - **Mouse wheel** — cycle through and highlight all nine hotbar slots; weapons are selected,

@@ -39,9 +39,9 @@ class SurvivorPlayer : DoomPlayer
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
 	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
-	Array<class<Inventory> > learnedNew;	// ... their outputs (the table marks them NEW RECIPE meanwhile)
+	Array<class<Inventory> > learnedNew;	// ... their outputs (the recipe grid marks them NEW meanwhile)
 	SurvCraftingTableBase openTable;	// crafting table whose screen is open (placement.zs)
-	SurvHandCraft handCraft;	// what holds the C screen's items (placement.zs)
+	SurvHandCraft handCraft;	// what the C screen crafts with (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (npc.zs)
 	// The weapon's layers while it's out of view (HideWeapon), and what each showed.
 	Array<int> hiddenLayer;
@@ -1028,7 +1028,7 @@ class SurvivorPlayer : DoomPlayer
 		StopPlacing();		// the ghost belongs to the map being left
 		LeaveSeat();		// so does the chair
 		sitBlend = 0;
-		if (handCraft) handCraft.ReturnAll(self);	// so does this
+		if (handCraft) handCraft.Destroy();	// so does this
 		handCraft = null;
 		openTable = null;
 		Super.PreTravelled();

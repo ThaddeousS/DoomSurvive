@@ -45,7 +45,7 @@ class SurvEvents : EventHandler
 	// Commands: "netevent surv_drink" etc. (bound in KEYCONF), and the craft menu.
 	// -----------------------------------------------------------------------
 
-	// A store of one tool (surv_store / surv_table_put): the dragged one (its unit) goes.
+	// A store of one tool (surv_store): the dragged one (its unit) goes.
 	static void PickToolUnit(SurvivorPlayer p, class<Inventory> cls, int unit)
 	{
 		let t = SurvWeapon(p.FindInventory(cls));
@@ -230,7 +230,7 @@ class SurvEvents : EventHandler
 		{
 			if (!SurvBuild.IsStandalone()) GiveRecipeCommand(p, e.Name.Mid(17));
 		}
-		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then the surv_table_* ones)
+		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then surv_table_craft)
 		{
 			SurvHandCraft.Open(p);
 		}
@@ -255,27 +255,10 @@ class SurvEvents : EventHandler
 			PickToolUnit(p, cls, e.Args[1]);
 			if (c.StoreFrom(p, cls, e.Args[0]) <= 0) p.Notify("\cgThe " .. c.GetTag() .. " is full.");
 		}
-		else if (e.Name.Left(15) ~== "surv_table_put:")	// crafting table: "surv_table_put:<class>", args = amount, tool unit
+		else if (e.Name ~== "surv_table_craft")	// arg = the recipe (SurvData.recipes index), made once
 		{
 			let t = p.ReachableTable();
-			class<Inventory> cls = e.Name.Mid(15);
-			if (t && cls) PickToolUnit(p, cls, e.Args[1]);
-			if (t && cls) t.StoreFrom(p, cls, e.Args[0]);
-		}
-		else if (e.Name ~== "surv_table_take")		// args = entry, amount
-		{
-			let t = p.ReachableTable();
-			if (t) t.TakeTo(p, e.Args[0], e.Args[1]);
-		}
-		else if (e.Name ~== "surv_table_result")	// the crafted result into the inventory
-		{
-			let t = p.ReachableTable();
-			if (t) t.TakeResult(p);
-		}
-		else if (e.Name ~== "surv_table_craft")	// arg = the recipe shown + 1 (0 = best match)
-		{
-			let t = p.ReachableTable();
-			if (t) t.CraftFor(p, e.Args[0] - 1);
+			if (t) t.CraftFor(p, e.Args[0]);
 		}
 		else if (e.Name.Left(17) ~== "surv_machine_put:")	// machine screen: "surv_machine_put:<class>" (one item)
 		{
@@ -291,11 +274,7 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_machine_closed" || e.Name ~== "surv_table_closed")	// its screen closed:
 		{										// announce what was learned there
 			if (e.Name ~== "surv_machine_closed") p.openMachine = null;
-			else if (p.openTable)	// what's on the table / crafting spots and the result back, as far as it fits
-			{
-				p.openTable.ReturnToPlayer(p);
-				p.openTable = null;
-			}
+			else p.openTable = null;
 			p.AnnounceLearned();
 		}
 		else if (e.Name ~== "surv_machine_learn")	// looking at a machine's ghosted part

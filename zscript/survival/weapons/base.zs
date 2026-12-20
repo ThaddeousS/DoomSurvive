@@ -189,7 +189,7 @@ class SurvWear
 	}
 }
 
-// For things that store items (containers, the crafting table): remembers the durability of
+// For things that store items (containers): remembers the durability of
 // each breakable tool put in, and gives it back with it. One entry per stored tool, newest
 // last; taking one out gets the newest of its class.
 mixin class SurvWearStore

@@ -65,7 +65,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         actors stay directly in actors/); the core systems (data, player,
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
-  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, MatchRecipe() (crafting table / by hand), RollLoot(),
+  data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, RollLoot(),
                         EnemiesPerWave / EnemyTypeMult / WaveInterval(map) (per-map waves.txt values, raised by MAPINFO skill or the current map's dev override), PickWaveMonster(typeMult).
                         SurvWorldConfig: the World / Player Settings a game started with (dayMinutes, hungerMinutes,
                         thirstMinutes, stackSize; healthAtStart, blockCount, waterAtStart, foodAtStart), a STAT_STATIC
@@ -96,7 +96,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvResource.Desc = its inventory text), SurvCookedMeat 20103 (+50 food, from the microwave).
                         Food heals too (HealAmount): canned food +35 food / +10 health, raw meat +25 / +5, cooked meat +50 / +15.
                         SurvProteinBar 20125 (SVPN): +25 food / +15 health; recipe 3 Fiber Scrap
-                        by hand (Cloth is 2 Fiber Scrap: 3+ show the bar first, the arrows step to Cloth);
+                        by hand;
                         SurvCookedProteinBar (SVCP) is made by cooking it in a microwave
                         SurvConsumable.CooksInto (raw meat -> cooked meat, protein bar -> cooked protein bar);
                         +SURVCONSUMABLE.METAL (canned food: no microwave). Their pickups
@@ -117,7 +117,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         make_models.py progressive_cracks, tuned by its CRACK_* constants; Mesh.save(cracks="cde") for a new model, `make_models.py
                         cracks` rebuilds the older props' copies from LEGACY_CRACKS); CrackFrames ("AB": frames with copies) / CrackStart ("C"; empty = none) pick them
                         each tic (UpdateCracks keeps whatever frame the state / variant shows as the intact one).
-                        Breakable: crafting table (drops its kit, whole, plus what's on it), mop bucket, wet floor sign,
+                        Breakable: crafting table (drops its kit, whole), mop bucket, wet floor sign,
                         crate, locker, desk, computer, trash can, military supply box, janitor cart,
                         janitor shelf, fridge, toilet, corpse, rain tank (no cracks on the sprite ones), and the
                         LOBBY lobby furniture: reception counter segments + drawers, desk monitors, office / lobby
@@ -138,8 +138,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         chemicals, scrap, glass, a bottle, a bandage): the scientists' images SVDS / pile SVDJ (Tick handles both sprite pairs).
                         SurvFemaleScientistCorpse 20148 (a SurvScientistCorpse): the woman's SVDF A-F (6 variants), the same pile and loot.
   actors/props/fortify.zs SurvBarricadeKit (inventory item) -> SurvBarricade actor, breakable back into its kit
-  actors/props/placement.zs Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting/storage behavior
-                        (SurvCraftingTableBase) and the player's non-breakable hand-crafting store (SurvHandCraft)
+  actors/props/placement.zs Shared placement mode (SurvPlaceableItem, SurvPlaceGhost), crafting behavior
+                        (SurvCraftingTableBase) and the player's non-breakable hand crafting (SurvHandCraft)
   actors/props/craftable_props.zs placeable prop kits, ghosts and actors: SurvCraftingTableKit (ednum 20026) ->
                         SurvCraftingTable (ednum 20025), SurvCookingTableKit (ednum 20128) ->
                         SurvCookingTable (ednum 20129), SurvOfficeChairKit (ednum 20126; recipe 2 Metal Tubing +
@@ -304,7 +304,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         DoEffect removes it and PickNewWeapon brings up the next. SurvWear.Fraction / FractionOf /
                         BarColor: durability as 0..1 for the bars the grids (SurvGrid.wear, SurvGridMenu.WearBar), the
                         inventory's hotbar row and the HUD hotbar draw under a breakable tool's icon. Dropping keeps
-                        it (same actor); mixin SurvWearStore (SurvContainer, SurvCraftingTable) keeps each stored
+                        it (same actor); mixin SurvWearStore (SurvContainer) keeps each stored
                         tool's durability (KeepWear before it goes in, GiveWear after it comes out, StoredWear for the
                         grid, PopWear when a broken container spills it; the newest of a class comes out first;
                         rolled loot is new). The wrench isn't breakable; the nail board is, WearAmount 5 = 20 hits.
@@ -314,8 +314,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         in slot order (SurvivorPlayer.SlotUnit), then the grid's (SurvGrid.ToolUnit); activeUnit = the
                         one in hand (ChooseToolFromSlot from UseHotbar / PickWeapon; surv_use arg). Hotbar changes keep
                         each with its block (ReorderToolUnits: HotbarSet's gridUnit = which grid block moved,
-                        HotbarSwap). The drag netevents name the block's unit (surv_drop / surv_store /
-                        surv_table_put arg 2, surv_hotbar_set arg 2 = grid block) and it goes (MoveUnitToEnd: drops,
+                        HotbarSwap). The drag netevents name the block's unit (surv_drop / surv_store
+                        arg 2, surv_hotbar_set arg 2 = grid block) and it goes (MoveUnitToEnd: drops,
                         stores and TakeInventory take the last unit; CreateTossable hands it to the pickup). One
                         wearing out with more left (ToolUnitGone): on a slot, the grid's first takes its place, else
                         the slot empties and the weapon stays up; the HUD frames only the active one's slot gold),
@@ -341,8 +341,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         left (SWIPE_* keys: drawn back to the right, A turned -70, sweeps through B to C at the
                         crosshair, the hit at SWIPE_HIT_TIC, leans left at most +45 so the cut forearm never points
                         up, off the left edge, ready rises), Damage 24 / Reach 160 (double the wrench's), breakable (WearAmount 5), wooden sounds
-                        surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Metal Scrap + 1 Wood Plank (not
-                        `table`: learned by putting those on a crafting table, then made anywhere from C). Sprites
+                        surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Metal Scrap + 1 Wood Plank (not `table`: made anywhere from C). Sprites
                         SVNB A-C / SVNP (pickup + icon), cut by tools/import_nailboard.py from PixelLab edit_image
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
                         git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
@@ -577,7 +576,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         4 / 5 = tall outcrop / slab, too tall to jump onto: barriers),
                         SurvRocks 20086 (SVRK stone patches), SurvScrubGrass 20087 (SVGR), SurvBush 20088
                         (SVBU; 2 = dead). Ground cover is drawing only (NOBLOCKMAP)
-  events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table put/take/craft, split/merge, drop, elevator, attach / detach)
+  events.zs             SurvEvents: netevents (drink/craft/use/take/takeall/store, machine put/take/learn, table craft, split/merge, drop, elevator, attach / detach)
   daynight.zs           SurvClock (game time, SunLight) + SurvDayNight handler (advances clock, outdoor sun light, lightning `flash`,
                         indoor night emergency red, SeamGlow: the near-black sector glows shaders/surv/surface.fp needs)
                         + SurvLightBase (indoor sectors' own colours)
@@ -655,9 +654,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         a SurvWorldConfig field filled in GetOrCreate (field names must not match a getter's:
                         identifiers ignore case) and a clearscope getter, and the code using it
   hud/menus.zs          SurvGrid + SurvGridMenu base (multi-grid, keyboard, click, drag and drop),
-                        SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: crafting by hand, a SurvTableMenu
-                        with half the blocks), SurvLootMenu (opens on searching a container: container grid +
-                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; 4x2 visible scrollable recipe grid), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game; the weapon is out of view meanwhile: SurvivorPlayer.HideWeapon, back on the first tic after it). All the others are non-pausing. Every one closes back to
+                        SurvInventoryMenu (I, with the hotbar row), SurvCraftMenu (C: crafting by hand, the same screen), SurvLootMenu (opens on searching a container: container grid +
+                        player grid, drag between them, Take All button / R), SurvMachineMenu (machines.zs), SurvTableMenu (crafting table; scrollable 6x5 recipe grid, one click crafts), SurvElevatorMenu (floor buttons), SurvTalkMenu (NPC conversation, panel at the top; pauses the game; the weapon is out of view meanwhile: SurvivorPlayer.HideWeapon, back on the first tic after it). All the others are non-pausing. Every one closes back to
                         the game on Esc, Tab / the inventory key or E / Use (SurvGridMenu.ClosesScreen). No key-help text on any of them (no hint line, no "Enter / drag" lines in the item details).
                         Long text wraps at DETAIL_W (320 virtual px, SurvGridMenu.TextWrapped / DetailLines): item details,
                         ghost recipes, the crafting screen's lines, a machine's Status() under its slots (two lines fit
@@ -818,7 +816,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   INV_BLOCKS 24) + the equipped attachment's `InvBlockBonus` (the backpack's 4); use Capacity, never InvBlocks, for
   the player's room. The grid screens resize the player's grid to it on every rebuild (`SurvGridMenu.FitPlayerGrid`). Containers have `SurvContainer.BLOCKS` (16). The grid screens build the player's grid with
   `SurvGridMenu.AddPlayerGrid(x, y, cols, maxRows)`: that many cells (`SurvGrid.capacity`; fewer than a row =
-  a narrower row, centred), at most 3 rows of 8 (the crafting table: 4 of 6); more scrolls.
+  a narrower row, centred), at most 3 rows of 8 (the crafting screens: 5 of 5); more scrolls.
 - Each item type fills blocks of `SurvInvUtil.StackSize`: every SurvResource / SurvConsumable /
   SurvBarricadeKit whose own `StackSize` property is above 1 stacks to the World Settings "Stack size"
   (`SurvWorldConfig.ItemsPerBlock`, 15 by default, 5-50); StackSize 1 items (metal cogs, placeables)
@@ -912,12 +910,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the crafting table's are meshes/crafting_table/svcga / svcgb).
 - Wood Planks (`SurvWoodPlank`, ednum 20024): crafted, 2 Wood Scrap each (`table`: only made on a crafting table); no prop or
   loot table gives them, only a few floor pickups placed in the maps do.
-- Cloth (`SurvCloth`, ednum 20011): crafted, 2 Fiber Scrap each (learned on a table, then made anywhere); no prop or loot
+- Cloth (`SurvCloth`, ednum 20011): crafted, 2 Fiber Scrap each (made anywhere); no prop or loot
   table gives it, only a few floor pickups placed in the maps do.
 - Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (`table`:
-  only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. On a table 4+ Metal Scrap match Metal Cogs instead (the bigger recipe wins), unless tubing is the recipe picked.
+  only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. 
 - Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
-  Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, learned on a table, then made anywhere.
+  Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, made anywhere.
 - Storage Crate: 4 Wood Scrap + 2 Wood Plank (`table`); Break Room Table: 2 Plastic Scrap + 2 Metal Tubing
   (`table`); Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth
   (`table`); Lobby Chair: 3 Metal Tubing + 2 Cloth
@@ -940,58 +938,37 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   From the user's list references/recipes.txt (name : recipe : type : description).
 
 ## Crafting table
-- `SurvCraftingTable` (placement.zs) holds `BLOCKS` (8) item blocks (contentClass / contentAmount, like a
-  container; they stay on it). Use = `SurvTableMenu` (menus.zs): the table's 4x2 grid with a 4x2
-  scrollable recipe grid below it on the left, the player's grid (6 wide) on the right. The recipe grid
-  lists known recipes available at that station; use the mouse wheel or keyboard selection to scroll.
-  Drag a table item block = the whole block, Enter / click
-  twice = one item. Netevents `surv_table_put:<class>` (arg amount), `surv_table_take` (entry, amount),
-  `surv_table_craft`.
-- `SurvRecipe.MatchTimes`: the items on the table match a recipe when they are exactly its item types (no other
-  type), each amount at least the recipe's; k = the smallest amount / count, so k crafts at once. Multiple
-  matching recipes each remain selectable in the grid (e.g. Clip or Shell from the same ingredients). Click
-  a matching recipe (or press Enter with it selected) to craft k times (`surv_table_craft` -> `CraftFor`):
-  k x each input is used and leftovers stay on the table. The output is held on the table
-  (`SurvCraftingTable.resultClass` / `resultAmount`) and appears in its recipe cell; click or drag it to the
-  inventory (`surv_table_result` -> `TakeResult`) to collect as much as fits. Other recipes are unavailable
-  until the held result is taken. Closing either screen (`surv_table_closed` -> `ReturnToPlayer`) puts the
-  result (first) and everything on the table / crafting spots back into the inventory as far as it fits; the
-  rest stays there for next time ("the rest stays on the crafting table" / "in your crafting spots (C)",
-  `LeftText`). A result not taken spills when the table breaks. Every match the player doesn't know is learned
-  at once (`Discover`: all of them, so 3 Fiber Scrap teaches the Protein Bar and Cloth); "NEW" appears on
-  newly learned recipes, and "Learned recipe: X" is announced when the screen closes. The table's own kit
-  recipe (`LearnOwnKit`) is announced the same way.
-- **Crafting by hand (C)**: `SurvCraftMenu` is a `SurvTableMenu` with 4 blocks (half of `BLOCKS`), anywhere. Its store is
-  `SurvHandCraft` (placement.zs), an unseen `SurvCraftingTable` the player owns (`SurvivorPlayer.handCraft`), made
-  `openTable` by netevent `surv_hands_open` when the screen opens, so the `surv_table_*` netevents work on it. Leaving a map,
-  `ReturnAll` gives everything back (no room = dropped at the player's feet: the store stays in that map). It discovers
-  recipes like a table, except the table-only ones. Its grid lists every known recipe; unavailable table-only and
-  cooking recipes are shown disabled.
+- Crafting is one click on a recipe: `SurvTableMenu` (menus.zs) shows the known recipes (6x5 cells, scrolling) on the left and
+  the player's grid (5 wide) on the right. Nothing is dragged and nothing is stored on a table (`CanDrag()` false).
+  A click (or Enter) sends `surv_table_craft` (arg = SurvData.recipes index) -> `SurvCraftingTableBase.CraftFor`: makes the recipe
+  once, taking its items out of the player's inventory (grid, split-off singles and hotbar alike) and putting the output straight into
+  it. No room for the output (checked with the ingredients already gone) = nothing is used, "No room" message.
+- `SurvRecipe.TimesFrom(actor)`: how many times the recipe can be made from what is carried; 0 = something is missing (the cell is red).
+- `Discover` (when a table is used / C opens, and after each craft) teaches every unknown recipe this station can make whose
+  ingredients the player carries in full; "NEW" marks them in the grid, "Learned recipe: X" is announced when the screen closes
+  (`surv_table_closed`). The table's own kit recipe (`LearnOwnKit`) is announced the same way.
+- **Crafting by hand (C)**: `SurvCraftMenu` is the same `SurvTableMenu`, anywhere. `SurvHandCraft` (placement.zs), an unseen
+  `SurvCraftingTableBase` the player owns (`SurvivorPlayer.handCraft`, gone when leaving the map), made `openTable` by netevent
+  `surv_hands_open` when the screen opens, says what hands can make (`CanMake`) and crafts. Its grid lists every known recipe;
+  table-only and cooking ones are red.
 - **Cooking table** (craftable_props.zs `SurvCookingTable` 20129, a SurvCraftingTable; kit `SurvCookingTableKit` 20128, recipe 1 Metal
   Tubing + 1 Wood Plank + 2 Chemicals + 2 Metal Scrap `table`; model SVKT / ghost SVKG / kit SVKI, make_props.py cooking_table): the same screen
-  (`SurvCookingMenu`, "COOKING TABLE", "On the stove", sound surv/cook = svcook, gen_sfx take references/sfx/cook_2) for the
+  (`SurvCookingMenu`, "COOKING TABLE", sound surv/cook = svcook, gen_sfx take references/sfx/cook_2) for the
   recipes marked `cook` (`SurvRecipe.needsCook`, `Station()`), which are made only there; it makes nothing else (`CanMake`: the
   crafting table and C refuse `cook`). Its grid lists known cooking recipes only. Cook recipes now: Cooked Meat = 1 Raw Meat, Clean
   Water = 1 Dirty Water (known: shares Clean Water's key), Meat Stew (`SurvMeatStew` 20130, SVSW: +70 food, +20 water, +25 health) =
   2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens; LearnOwnKit matches the exact class.
 - recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
   learned; known ones appear as disabled recipe cells marked "Needs a Crafting Table".
-- The recipe grid has four columns and two visible rows. Mouse-wheel scrolling moves one row; yellow
-  vertical arrows scroll a page when clicked, and keyboard navigation scrolls the selected recipe into view.
-  Recipes with matching inputs on the table are outlined green; a recipe with all required components in
-  the player's inventory is not disabled in red, but those components still need to be moved onto the table
-  to craft. Recipes with missing components or unavailable at the station are disabled in red. The recipe and its required
-  ingredients remain in the left detail panel, while the selected player-inventory item's description is
-  shown separately in the right detail panel, both below their respective grids. Recipe details list the
-  ingredients without placement or input instructions; there is no remaining-recipe discovery counter or
-  key-help text. Newly learned entries are marked "NEW". The output occupies its recipe cell until taken,
-  preserving the existing result capacity and inventory-room checks.
+- The recipe grid scrolls with the mouse wheel (a row), the yellow arrows (a page) or the keyboard. Pointing at a recipe shows it under
+  the grid: name, description, "Needs a <station>." if it can't be made here, and its ingredients as carried / needed
+  ("Metal Scrap 5/2", what's short in red). The selected inventory item's details are under the player's grid. No key-help text.
 
 ## Recipe learning
 - Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
-- Learning: the right combination on a crafting table or by hand (C; not `table` recipes), using a crafting table (its own kit's recipe:
+- Learning: opening a crafting screen while carrying everything the recipe needs (on a table, or by hand with C: not `table` recipes), using a crafting table (its own kit's recipe:
   `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
   using a machine that needs a specific part
   (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Breaking a craftable prop
@@ -1325,7 +1302,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned in play, recipe:
   3 Metal Scrap, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
   follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) is only crafted: 1 Plastic Scrap + 1
-  Electronic Scrap (learned on a table, then made anywhere).
+  Electronic Scrap (made anywhere).
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
   the next map deeper in when there is one (the switch actor works in any map). The ExitText
   is written for LOBBY's elevator, which ends the game the same way: the car goes deeper, to be continued.
