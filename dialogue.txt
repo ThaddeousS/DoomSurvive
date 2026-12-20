@@ -1,6 +1,8 @@
 // Conversations with NPCs, read at startup (SurvNPC, zscript/survival/actors/npc.zs).
 //
 //   npc  <id>             starts an NPC's conversation; the id is the actor's SurvNPC.Dialogue
+//   gives <objective>     an objective (objectives.txt) the player gets once the conversation is over
+//                         (also when they leave it early); one line each, before the first node
 //   node <name>           one thing the NPC says, and the player's replies to it:
 //   say  <text>             what the NPC says (several lines: each starts a new paragraph)
 //   ask  <node> <text>      a reply; picking it goes to that node ("end" closes the screen)
@@ -15,6 +17,8 @@
 // Text can't contain # or two slashes in a row (they start a comment).
 
 npc marine
+gives basement_generators
+gives security_office
 
 node start
 say Thank god, one of ours.

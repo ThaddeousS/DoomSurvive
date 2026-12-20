@@ -25,6 +25,7 @@ class SurvDialogue
 {
 	Name key;
 	Array<SurvDialogueNode> nodes;
+	Array<Name> gives;			// objectives (objectives.txt) the player has once they've talked
 
 	clearscope SurvDialogueNode Find(Name node) const
 	{
@@ -229,6 +230,14 @@ class SurvNPC : Actor
 		if (!last) return;
 		Say(last.text);
 		lastWordsLeft = SAY_TICS;
+	}
+
+	// The conversation is over, however it ended (netevent surv_npc_talked): the player knows what to do now.
+	void GiveObjectives(SurvivorPlayer p)
+	{
+		let data = SurvData.Get();
+		let d = data ? data.FindDialogue(dialogue) : null;
+		for (int i = 0; d && i < d.gives.Size(); i++) SurvObjectives.Give(p, d.gives[i]);
 	}
 
 	// Where the conversation opens.

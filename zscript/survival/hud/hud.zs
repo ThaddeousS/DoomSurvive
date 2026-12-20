@@ -58,6 +58,7 @@ class SurvStatusBar : BaseStatusBar
 		if (p) DrawSupplies(p);
 		if (p && p.placingItem != 'None') DrawPlacingHint(p);
 		else if (p && p.lookPrompt.Length()) DrawPrompt(p.lookPrompt);
+		DrawQuestIcon();
 		DrawPickups();
 	}
 
@@ -151,6 +152,23 @@ class SurvStatusBar : BaseStatusBar
 			DrawString(mBig, lines[i], (0, PICKUP_Y + i * lineH - shift), DI_SCREEN_CENTER_TOP | DI_TEXT_ALIGN_CENTER, Font.CR_GOLD,
 				i < first ? alphas[i] * slide : alphas[i], scale: (PICKUP_SCALE, PICKUP_SCALE));
 		}
+	}
+
+	// Top left while there is news about the objectives (SurvObjectives.news: given or done since the player last
+	// looked): a flashing scroll, and the key that opens their screen. Image: tools/make_quest_icon.py.
+	const QUEST_D = 22;
+	const QUEST_RES = 6.;		// its texels per HUD unit
+	const QUEST_FLASH = 35;		// tics per flash
+
+	void DrawQuestIcon()
+	{
+		let o = SurvObjectives.Get();
+		if (!o || !o.news) return;
+		double alpha = 0.55 + 0.45 * cos(360. * (gametic % QUEST_FLASH) / QUEST_FLASH);
+		DrawImage("SVQUEST", (6, 6), DI_SCREEN_LEFT_TOP | DI_ITEM_LEFT_TOP, alpha, (-1, -1), (1 / QUEST_RES, 1 / QUEST_RES));
+		String key = SurvInvUtil.KeyFor("surv_objectives");
+		if (key.Length() == 0) key = "Q";
+		DrawString(mSmall, String.Format("[%s] to open", key.MakeUpper()), (6, 8 + QUEST_D), DI_SCREEN_LEFT_TOP, Font.CR_GOLD);
 	}
 
 	const VITALS_SCALE = 0.7;      // the health number, relative to the HUD number font

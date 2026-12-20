@@ -39,7 +39,8 @@ FREEDOOM_WAD = os.environ.get("FREEDOOM_WAD", "D:/Freedoom/freedoom2.wad")
 # Dev-only test commands (KEYCONF aliases): build_ipk3.py leaves every KEYCONF line naming one
 # out of the package, and DEFBINDS gets no key for them. The game also ignores their netevents
 # and hides the position readout when it runs as the package (SurvBuild.IsStandalone).
-DEV_COMMANDS = ("surv_nightkey", "surv_daykey", "surv_hourfwd", "surv_hourback", "spawn_enemy", "give_item", "give_recipe", "set_difficulty")
+DEV_COMMANDS = ("surv_nightkey", "surv_daykey", "surv_hourfwd", "surv_hourback", "spawn_enemy", "give_item", "give_recipe", "set_difficulty",
+                "complete_objective")
 
 
 # Keys the engine binds (engine/commonbinds.txt) that do nothing in the package: ` (toggleconsole)

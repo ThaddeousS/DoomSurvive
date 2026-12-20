@@ -230,6 +230,15 @@ class SurvEvents : EventHandler
 		{
 			if (!SurvBuild.IsStandalone()) GiveRecipeCommand(p, e.Name.Mid(17));
 		}
+		else if (e.Name.Left(24) ~== "surv_complete_objective:")	// dev console command complete_objective
+		{
+			if (!SurvBuild.IsStandalone()) SurvObjectives.CompleteCommand(p, e.Name.Mid(24));
+		}
+		else if (e.Name ~== "surv_objectives_seen")	// the objectives screen is open: the HUD's icon stops flashing
+		{
+			let o = SurvObjectives.Get();
+			if (o) o.news = false;
+		}
 		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then surv_table_craft)
 		{
 			SurvHandCraft.Open(p);
@@ -304,6 +313,10 @@ class SurvEvents : EventHandler
 			class<Inventory> cls = e.Name.Mid(16);
 			let def = cls ? GetDefaultByType(cls) : null;
 			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls, e.Args[1]);	// arg 2 = which grid block of a tool
+		}
+		else if (e.Name ~== "surv_npc_talked")		// the talk screen closed, whatever was said: its objectives
+		{
+			if (p.openNPC) p.openNPC.GiveObjectives(p);
 		}
 		else if (e.Name ~== "surv_npc_left")			// the talk screen closed before its `dies` node: last words anyway
 		{

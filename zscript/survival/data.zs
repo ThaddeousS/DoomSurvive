@@ -240,6 +240,7 @@ class SurvData : StaticEventHandler
 	Array<SurvRecipe> recipes;
 	Array<SurvLootTable> lootTables;
 	Array<SurvDialogue> dialogues;	// npc.zs
+	Array<SurvObjective> objectives;	// objectives.zs
 	SurvWorldConfig config;		// this game's world settings (SurvWorldConfig.Get)
 
 	// waves.txt
@@ -345,6 +346,11 @@ class SurvData : StaticEventHandler
 			ParseLoot(Wads.ReadLump(lump));
 		}
 		lump = -1;
+		while ((lump = Wads.FindLump("OBJECTIV", lump + 1)) != -1)	// objectives.txt: short lump names have 8 letters
+		{
+			ParseObjectives(Wads.ReadLump(lump));
+		}
+		lump = -1;
 		while ((lump = Wads.FindLump("DIALOGUE", lump + 1)) != -1)
 		{
 			ParseDialogue(Wads.ReadLump(lump));
@@ -412,7 +418,40 @@ class SurvData : StaticEventHandler
 	}
 
 	// ---------------------------------------------------------------------
-	// dialogue.txt: npc <id> / node <name> / say <text> / ask <node> <text>
+	// objectives.txt: objective <name> / title <text> / text <text>
+	// ---------------------------------------------------------------------
+
+	clearscope SurvObjective FindObjective(Name key) const
+	{
+		for (int i = 0; i < objectives.Size(); i++) if (objectives[i].key == key) return objectives[i];
+		return null;
+	}
+
+	void ParseObjectives(String text)
+	{
+		Array<String> lines;
+		text.Split(lines, "\n");
+		SurvObjective o;
+		for (int ln = 0; ln < lines.Size(); ln++)
+		{
+			String word, rest;
+			[word, rest] = SplitWord(CleanLine(lines[ln]));
+			if (word.Length() == 0) continue;
+			if (word ~== "objective" && rest.Length())
+			{
+				o = new("SurvObjective");
+				o.key = rest;
+				o.title = rest;
+				objectives.Push(o);
+			}
+			else if (word ~== "title" && o) o.title = rest;
+			else if (word ~== "text" && o) o.text = rest;
+			else Console.Printf("\cgobjectives.txt line %d: can't read '%s'", ln + 1, word);
+		}
+	}
+
+	// ---------------------------------------------------------------------
+	// dialogue.txt: npc <id> / gives <objective> / node <name> / say <text> / ask <node> <text>
 	// ---------------------------------------------------------------------
 
 	clearscope SurvDialogue FindDialogue(Name key) const
@@ -451,6 +490,7 @@ class SurvData : StaticEventHandler
 				dialogues.Push(d);
 				node = null;
 			}
+			else if (word ~== "gives" && rest.Length() && d) d.gives.Push(rest);
 			else if (word ~== "node" && rest.Length() && d)
 			{
 				node = new("SurvDialogueNode");
@@ -480,6 +520,10 @@ class SurvData : StaticEventHandler
 		{
 			let d = dialogues[i];
 			if (!d.Find('start')) Console.Printf("\cgdialogue.txt: npc '%s' has no node 'start'", d.key);
+			for (int j = 0; j < d.gives.Size(); j++)
+			{
+				if (!FindObjective(d.gives[j])) Console.Printf("\cgdialogue.txt: npc '%s' gives '%s', which isn't in objectives.txt", d.key, d.gives[j]);
+			}
 			for (int j = 0; j < d.nodes.Size(); j++)
 			{
 				let node = d.nodes[j];

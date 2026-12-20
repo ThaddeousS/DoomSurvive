@@ -202,9 +202,11 @@ class SurvGenerator : SurvMachine
 		Stop;
 	}
 
-	// Is the elevator brake released (a brake unit in this map repaired and running)?
+	// Is the elevator brake released (a brake unit in this map repaired and running, or its objective done:
+	// the dev command complete_objective)?
 	static bool BrakeReleased()
 	{
+		if (SurvObjectives.IsDone('fix_elevator_break')) return true;
 		let it = ThinkerIterator.Create("SurvGenerator");
 		SurvGenerator g;
 		while (g = SurvGenerator(it.Next()))
@@ -253,6 +255,7 @@ class SurvGenerator : SurvMachine
 		runLoopAt = level.maptime + RUN_DELAY;
 		A_RemoveLight('SurvSpark');
 		p.Notify("The brake unit grinds, then hums. Somewhere in the shaft, the elevator brake releases with a heavy clunk.");
+		SurvObjectives.Complete(p, 'fix_elevator_break');
 	}
 
 	override void Tick()

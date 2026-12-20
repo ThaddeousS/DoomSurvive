@@ -5,12 +5,14 @@
 // the generators the player repairs there.
 
 // How much of the facility's power the player has brought back. STAT_STATIC: kept between the maps and in saves.
-// The maps in GRID_MAPS hang on it: until NEEDED generators are repaired nothing there works (MapPowered: the lamps,
+// The maps in GRID_MAPS hang on it: until NEEDED generators are repaired (the objective 'basement_generators')
+// nothing there works (MapPowered: the lamps,
 // the rooms' light (SurvDayNight.Unpowered), computer monitors, key readers, microwaves). The elevators have a supply
 // of their own, or nobody could get back down to the generators.
 class SurvFacilityPower : Thinker
 {
-	const NEEDED = 1;		// repaired generators (SurvPowerGenerator, BASEMENT01) the offices' circuit takes
+	const NEEDED = 4;		// repaired generators (SurvPowerGenerator) the offices' circuit takes: every one in BASEMENT01
+							// that can be repaired (tools/build_basement01.py POWER_GEN_STATES: two stopped, two sparking)
 
 	int repaired;
 
@@ -34,14 +36,22 @@ class SurvFacilityPower : Thinker
 		return true;
 	}
 
-	static bool DoorsPowered() { return GetOrCreate().repaired >= NEEDED; }
+	// `repaired` as well: saves from before the objectives have only that.
+	static bool DoorsPowered() { return SurvObjectives.IsDone('basement_generators') || GetOrCreate().repaired >= NEEDED; }
 
 	// A generator was brought back. Says so when that is the one the offices were waiting for.
 	static void GeneratorRepaired(SurvivorPlayer p)
 	{
 		let f = GetOrCreate();
 		f.repaired++;
-		if (f.repaired == NEEDED && p) p.Notify("\cdSomewhere above, the lights and door locks have power again.");
+		if (f.repaired < NEEDED)
+		{
+			if (p && !SurvObjectives.IsDone('basement_generators'))
+				p.Notify(String.Format("Generators repaired: %d of %d.", f.repaired, NEEDED));
+			return;
+		}
+		if (!SurvObjectives.Complete(p, 'basement_generators')) return;
+		if (p) p.Notify("\cdSomewhere above, the lights and door locks have power again.");
 	}
 }
 

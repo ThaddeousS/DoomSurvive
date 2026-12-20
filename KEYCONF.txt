@@ -1,5 +1,6 @@
 alias surv_inventory "openmenu SurvInventoryMenu"
 alias surv_crafting "openmenu SurvCraftMenu"
+alias surv_objectives "openmenu SurvObjectivesMenu"
 alias surv_drinkkey "netevent surv_drink"
 alias surv_nightkey "netevent surv_night"
 alias surv_daykey "netevent surv_day"
@@ -9,10 +10,12 @@ alias spawn_enemy "netevent surv_spawn_enemy:%1 %2"
 alias give_item "netevent surv_give_item:%1 %2"
 alias give_recipe "netevent surv_give_recipe:%1"
 alias set_difficulty "netevent surv_set_difficulty %1"
+alias complete_objective "netevent surv_complete_objective:%1"
 
 addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory
 addmenukey "Crafting" surv_crafting
+addmenukey "Objectives" surv_objectives
 addmenukey "Drink" surv_drinkkey
 addmenukey "Test: skip to night" surv_nightkey
 addmenukey "Test: skip to day" surv_daykey
@@ -21,6 +24,7 @@ addmenukey "Test: time -1 hour" surv_hourback
 
 defaultbind tab surv_inventory
 defaultbind c surv_crafting
+defaultbind q surv_objectives
 defaultbind h surv_drinkkey
 defaultbind r +reload
 defaultbind "=" surv_nightkey

@@ -462,6 +462,7 @@ class SurvElevatorDoor : SurvDeadFixture
 	{
 		let p = SurvivorPlayer(user);
 		if (openTic) return false;
+		SurvElevatorButtons.NoticeBrake(p);
 		if (p && args[1])			// the working one: its doors slide apart for you
 		{
 			SlideOpen();
@@ -499,6 +500,12 @@ class SurvElevatorPanel : SurvDeadFixture
 	Spawn:
 		SVEP A -1;
 		Stop;
+	}
+
+	override bool Used(Actor user)
+	{
+		SurvElevatorButtons.NoticeBrake(SurvivorPlayer(user));
+		return Super.Used(user);
 	}
 }
 
@@ -552,6 +559,12 @@ class SurvElevatorButtons : SurvDeadFixture
 		return it.Next() && !SurvGenerator.BrakeReleased();
 	}
 
+	// The player used an elevator (doors, call buttons, floor buttons): with the brake on, they learn it has to come off.
+	static void NoticeBrake(SurvivorPlayer p)
+	{
+		if (p && BrakeEngaged()) SurvObjectives.Give(p, 'fix_elevator_break');
+	}
+
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
@@ -568,6 +581,7 @@ class SurvElevatorButtons : SurvDeadFixture
 	{
 		let p = SurvivorPlayer(user);
 		if (!p) return false;
+		NoticeBrake(p);
 		p.openButtons = self;
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvElevatorMenu');
 		return true;

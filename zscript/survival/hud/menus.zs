@@ -1449,6 +1449,161 @@ class SurvCraftMenu : SurvTableMenu
 }
 
 // ---------------------------------------------------------------------------
+// Objectives (Q): what the player has been told to do (objectives.zs), on two tabs: Open, and Completed, where
+// an objective goes once it's done. Click a tab or press Left / Right. The mouse wheel or Up / Down scroll a list
+// longer than the panel.
+// ---------------------------------------------------------------------------
+
+class SurvObjectivesMenu : SurvGridMenu
+{
+	const PANEL_X = 60;
+	const PANEL_W = 360;
+	const PANEL_Y = 56;
+	const PANEL_H = 220;
+	const TAB_W = 110;		// the tabs, on the panel's top edge
+	const TAB_H = 17;
+	const TAB_GAP = 4;
+	const TAB_OPEN = 0;
+	const TAB_DONE = 1;
+	const TABS = 2;
+	const PAD = 12;
+	const BOX = 8;			// the tick box
+	const INDENT = 18;		// the text's left edge from the box's
+
+	int tab;
+	int counts[TABS];		// objectives on each tab
+	Array<Name> shown;		// this tab's, in the order given (completed: in the order done)
+	int first;				// the topmost one drawn (scrolled)
+	bool more;				// some didn't fit below
+
+	override String Title() { return "OBJECTIVES"; }
+	override String ToggleCommand() { return "surv_objectives"; }
+
+	override void Rebuild()
+	{
+		shown.Clear();
+		let o = SurvObjectives.Get();
+		if (o && o.news) EventHandler.SendNetworkEvent("surv_objectives_seen");
+		counts[TAB_OPEN] = counts[TAB_DONE] = 0;
+		for (int i = 0; o && i < o.given.Size(); i++)
+		{
+			if (!SurvObjectives.IsDone(o.given[i])) List(TAB_OPEN, o.given[i]);
+		}
+		for (int i = 0; o && i < o.done.Size(); i++) List(TAB_DONE, o.done[i]);
+		first = clamp(first, 0, max(0, shown.Size() - 1));
+	}
+
+	void List(int which, Name key)
+	{
+		if (!SurvObjectives.Find(key)) return;		// gone from objectives.txt since the save
+		counts[which]++;
+		if (which == tab) shown.Push(key);
+	}
+
+	void ShowTab(int which)
+	{
+		if (which < 0 || which >= TABS || which == tab) return;
+		tab = which;
+		first = 0;
+		MenuSound("menu/cursor");
+		Rebuild();
+	}
+
+	static double TabX(int which) { return PANEL_X + which * (TAB_W + TAB_GAP); }
+
+	override bool ClickExtras(double x, double y)
+	{
+		if (y < PANEL_Y - TAB_H || y > PANEL_Y) return false;
+		for (int i = 0; i < TABS; i++)
+		{
+			if (x < TabX(i) || x > TabX(i) + TAB_W) continue;
+			ShowTab(i);
+			return true;
+		}
+		return false;
+	}
+
+	void Scroll(int dir)
+	{
+		if (dir > 0 ? !more : first == 0) return;
+		first += dir;
+		MenuSound("menu/cursor");
+	}
+
+	override bool MenuEvent(int mkey, bool fromcontroller)
+	{
+		if (mkey == MKEY_Up || mkey == MKEY_Down)
+		{
+			Scroll(mkey == MKEY_Up ? -1 : 1);
+			return true;
+		}
+		if (mkey == MKEY_Left || mkey == MKEY_Right)
+		{
+			ShowTab(mkey == MKEY_Left ? tab - 1 : tab + 1);
+			return true;
+		}
+		return Super.MenuEvent(mkey, fromcontroller);
+	}
+
+	override bool OnUIEvent(UIEvent ev)
+	{
+		if (ev.Type == UIEvent.Type_WheelUp || ev.Type == UIEvent.Type_WheelDown)
+		{
+			Scroll(ev.Type == UIEvent.Type_WheelUp ? -1 : 1);
+			return true;
+		}
+		return Super.OnUIEvent(ev);
+	}
+
+	override void DrawExtras()
+	{
+		Rect(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, Color(46, 42, 36), 0.9);
+		Frame(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, Color(90, 84, 70));
+		for (int i = 0; i < TABS; i++)
+		{
+			bool active = i == tab;
+			bool hover = mouseY >= PANEL_Y - TAB_H && mouseY <= PANEL_Y && mouseX >= TabX(i) && mouseX <= TabX(i) + TAB_W;
+			Rect(TabX(i), PANEL_Y - TAB_H, TAB_W, TAB_H, active ? Color(78, 72, 62) : Color(30, 28, 24), 0.9);
+			Frame(TabX(i), PANEL_Y - TAB_H, TAB_W, TAB_H + 1, Color(90, 84, 70));
+			if (active) Rect(TabX(i), PANEL_Y - TAB_H, TAB_W, 2, Color(255, 200, 60));
+			Text(SmallFont, active ? Font.CR_GOLD : hover ? Font.CR_WHITE : Font.CR_GRAY, TabX(i) + TAB_W / 2., PANEL_Y - TAB_H + 5,
+				String.Format("%s (%d)", i == TAB_OPEN ? "Open" : "Completed", counts[i]), 1);
+		}
+		more = false;
+		if (!shown.Size())
+		{
+			Text(SmallFont, Font.CR_DARKGRAY, VW / 2, PANEL_Y + PANEL_H / 2 - 4, tab == TAB_DONE ? "Nothing completed yet."
+				: counts[TAB_DONE] ? "Nothing left to do for now." : "Nothing yet. Find somebody who knows what happened here.", 1);
+			return;
+		}
+		double x = PANEL_X + PAD;
+		double w = PANEL_W - 2 * PAD - INDENT;
+		double y = PANEL_Y + PAD;
+		for (int i = first; i < shown.Size(); i++)
+		{
+			let def = SurvObjectives.Find(shown[i]);
+			if (!def) continue;
+			bool done = SurvObjectives.IsDone(shown[i]);
+			int lines = SmallFont.BreakLines(def.title, int(w)).Count();
+			if (def.text.Length()) lines += SmallFont.BreakLines(def.text, int(w)).Count();
+			if (i > first && y + lines * DETAIL_LINE > PANEL_Y + PANEL_H - PAD)
+			{
+				more = true;
+				break;
+			}
+			Rect(x, y, BOX, BOX, Color(30, 28, 24));
+			Frame(x, y, BOX, BOX, Color(140, 130, 108));
+			if (done) Rect(x + 2, y + 2, BOX - 4, BOX - 4, Color(80, 200, 80));
+			y = TextWrapped(SmallFont, done ? Font.CR_GREEN : Font.CR_GOLD, x + INDENT, y, def.title, 0, w);
+			if (def.text.Length()) y = TextWrapped(SmallFont, done ? Font.CR_GRAY : Font.CR_WHITE, x + INDENT, y, def.text, 0, w);
+			y += DETAIL_LINE;
+		}
+		if (first > 0) Text(SmallFont, Font.CR_YELLOW, PANEL_X + PANEL_W + 8, PANEL_Y, "^");
+		if (more) Text(SmallFont, Font.CR_YELLOW, PANEL_X + PANEL_W + 8, PANEL_Y + PANEL_H - 8, "v");
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Cooking table (SurvCookingTable): the crafting table's screen for the "cook" recipes.
 // ---------------------------------------------------------------------------
 
@@ -1616,8 +1771,10 @@ class SurvTalkMenu : SurvGridMenu
 	override bool StillValid() { return node != null && Speaker() != null; }
 
 	// Closed (Escape, walking off) before the NPC's last words: it says them over its head and dies anyway.
+	// Either way the player gets the objectives it gives.
 	override void OnDestroy()
 	{
+		if (node) EventHandler.SendNetworkEvent("surv_npc_talked");
 		if (node && !node.dies && talk && talk.LastWords()) EventHandler.SendNetworkEvent("surv_npc_left");
 		Super.OnDestroy();
 	}

@@ -1,0 +1,28 @@
+// The objectives on the objectives screen (Q), read at startup (zscript/survival/objectives.zs).
+//
+//   objective <name>      starts one; the name is what the code, dialogue.txt and the dev console
+//                         command complete_objective call it
+//   title <text>          the line on the screen
+//   text  <text>          optional: a sentence or two under it
+//
+// An NPC gives some with `gives <name>` (dialogue.txt); code gives one with
+// SurvObjectives.Give(player, 'name') and ticks it off with SurvObjectives.Complete(player, 'name').
+// What an objective blocks asks SurvObjectives.IsDone('name').
+// Text can't contain # or two slashes in a row (they start a comment).
+
+// Done once the player has repaired all four of BASEMENT01's generators that can be (SurvFacilityPower.NEEDED);
+// brings the power back on OFFICE.
+objective basement_generators
+title Turn on the other generators in the basement
+text  Half of the marine's squad went down to fix the power generators. Some are running again, but parts of the facility are still dark.
+
+// Nothing in the game completes or waits for it yet: there is no 5th floor.
+objective security_office
+title Gain access to 5th floor security office
+text  The other half of the squad went up to the fifth floor to get into the security systems there.
+
+// Given when the player uses an elevator while its brake is engaged (SurvElevatorButtons.NoticeBrake);
+// done once the brake unit in LOBBY's mechanical room is repaired (SurvGenerator). Releases the brake.
+objective fix_elevator_break
+title Deactivate the elevator emergency brake system
+text  The elevators are locked by their emergency brake. Find the brake unit in the mechanical room and get it working to release them.

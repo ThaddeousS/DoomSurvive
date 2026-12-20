@@ -2,6 +2,7 @@
 // the game's default keys, over the engine's (only an IWAD's DEFBINDS can).
 tab surv_inventory
 c surv_crafting
+q surv_objectives
 h surv_drinkkey
 r +reload
 // No console or chat key (the engine binds ` and t): players don't get the console.
