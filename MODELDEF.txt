@@ -1153,6 +1153,16 @@ Model SurvDirtyWater
 	FrameIndex SVDW A 0 0
 }
 
+Model SurvDoorPlanks
+{
+	Path "meshes/door_planks"
+	Model 0 "svypa.obj"
+	Skin 0 "svypa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVYP A 0 0
+}
+
 Model SurvElectricalBox
 {
 	Path "meshes/electrical_box"

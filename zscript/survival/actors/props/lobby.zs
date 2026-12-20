@@ -761,6 +761,7 @@ class SurvSwingDoor : Actor
 	const STEEL = 2;		// steel service-door leaf instead of the restroom one
 	const FENCE = 4;		// a chain-link gate leaf (a fenced enclosure's gate: "Open Gate")
 	const GLASS = 8;		// a white framed glass leaf (OFFICE's glass walls), with a see-through pane of its own
+	const BLOCKED = 16;		// boarded up from its other side: never opens
 
 	Line doorLine;
 	Actor leaf;
@@ -809,11 +810,12 @@ class SurvSwingDoor : Actor
 		}
 	}
 
-	clearscope bool IsLocked() const { return args[1] & LOCKED; }
+	clearscope bool IsLocked() const { return args[1] & (LOCKED | BLOCKED); }
 
 	clearscope String GetPrompt() const
 	{
 		String what = (args[1] & FENCE) ? "Gate" : "Door";
+		if (args[1] & BLOCKED) return "Open " .. what .. " (Blocked)";
 		if (IsLocked()) return "Open " .. what .. " (Locked)";
 		return ((targetSwing == 0 && swing == 0) ? "Open " : "Close ") .. what;
 	}
@@ -853,7 +855,8 @@ class SurvSwingDoor : Actor
 		if (IsLocked())
 		{
 			let p = SurvivorPlayer(user);
-			if (p) p.Notify(reader ? reader.DoorMessage() : "\cgLocked. It won't budge.");
+			if (p && (args[1] & BLOCKED)) p.Notify("\cgBlocked. It's boarded up from the other side.");
+			else if (p) p.Notify(reader ? reader.DoorMessage() : "\cgLocked. It won't budge.");
 			user.A_StartSound("*usefail", CHAN_VOICE);
 			A_StartSound("surv/locked", CHAN_BODY, volume: 0.7);	// the latch rattles
 			return true;

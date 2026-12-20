@@ -40,6 +40,7 @@ def swing_door():
     return out
 
 
+PLANKS_HW, PLANKS_H = 79, 128        # OFFICE's blocked doors: the space behind them (build_office.py), its ceiling
 GLASS_DOOR_H = LEAF_H       # the glass office door (models draw at their size in map units)
 
 
@@ -57,6 +58,31 @@ def glass_leaf():
         for y in (29, 51):
             b.tube((55, y, z * 3.6), (59, y, z * 1), 0.45, "steel_brushed", sides=6)
     return b.shape(seed=41)
+
+
+def door_planks():
+    """Planks nailed across OFFICE's blocked double doors from the far side: a board every foot from the floor to the
+    ceiling, none quite level, and a second row behind them over the gaps, so nothing shows through. The origin is the
+    middle of the doors' line; PLANKS_HW either way reaches behind the walls beside the doorway."""
+    b = Build()
+    rng = np.random.default_rng(12)
+
+    def plank(y, h, z, gain):                              # its middle's height, how tall, its front face
+        tip = rng.uniform(-1.3, 1.3)
+        (l, r), x = (y - tip, y + tip), PLANKS_HW
+        look = dict(span=128, gain=gain, tint=(1, rng.uniform(.95, 1.0), rng.uniform(.86, 1.0)))
+        v, tall = rng.uniform(0, 1 - h / x), h / x         # its own strip of the picture (twice as wide as high), end to end
+        b.quad((-x, l + h / 2, z), (x, r + h / 2, z), (-x, l - h / 2, z), "plank_rough", flip=bool(rng.integers(2)), **dict(look, span=None, part=(0, v, 1, v + tall)))
+        look["gain"] = gain * 0.6                          # the sawn edges
+        b.quad((-x, l + h / 2, z - 2), (x, r + h / 2, z - 2), (-x, l + h / 2, z), "plank_rough", **look)
+        b.quad((-x, l - h / 2, z), (x, r - h / 2, z), (-x, l - h / 2, z - 2), "plank_rough", **look)
+    n = 11
+    step = PLANKS_H / n
+    for k in range(n):
+        plank((k + 0.5) * step, step - rng.uniform(0.6, 2.4), -5.5 - rng.uniform(0, 0.8), rng.uniform(0.6, 0.88))
+    for k in range(n + 1):
+        plank(k * step, 8, -8.6 - rng.uniform(0, 0.4), rng.uniform(0.34, 0.45))
+    return {"A": b.shape(seed=12)}
 
 
 def gate_leaf():
@@ -967,7 +993,7 @@ EXACT = {
     "electrical_box": ("SVEQ", electrical_box, {}), "box_lamp": ("SVEK", box_lamp, {}), "bollard": ("SVBL", bollard, {}),
     "office_desk": ("SVWK", office_desk, {"A": "C", "B": "F"}), "cubicle_panel": ("SVCU", cubicle_panel, {"A": "D", "B": "G"}),
     "whiteboard": ("SVWB", whiteboard, {"A": "B"}), "office_window": ("SVOW", office_window, {}), "office_glass": ("SVOX", office_glass, {}),
-    "key_reader": ("SVKR", key_reader, {}), "key_card": ("SVKU", key_card, {}),
+    "door_planks": ("SVYP", door_planks, {}), "key_reader": ("SVKR", key_reader, {}), "key_card": ("SVKU", key_card, {}),
     "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

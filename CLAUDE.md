@@ -207,7 +207,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
                         "Open Gate"), 8 GLASS (a white framed glass leaf, SVSD D, props_exact.glass_leaf, plus a `pane` actor, SurvGlassPane,
-                        turned with it; sounds surv/glassdoor / surv/glassdoorshut instead of the squeaks). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        turned with it; sounds surv/glassdoor / surv/glassdoorshut instead of the squeaks),
+                        16 BLOCKED (never opens: "Open Door (Blocked)", use says it's boarded up from the other side). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
   actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48; craftable with
                         SurvBreakTableKit 20158, recipe 2 Plastic Scrap + 2 Metal Tubing, `table`; player-placed
@@ -295,6 +296,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Long props: mixin SurvWideBody (SurvWideProp, SurvBookshelf): the prop's own box is as wide as it is deep (Radius), and
                         SurvPropBlockers (a SurvTruckBlocker that also passes damage on) fill HalfWidth either side; they are spawned in
                         PostBeginPlay. SurvivorPlayer.UpdatePlacement also tests a wide prop's two ends (SurvWideProp.HalfWidthOf).
+                        SurvDoorPlanks 20179 (SVYP, drawing only): the planks boarding up the hall's blocked double doors, see OFFICE.
                         SurvOfficeWindow 20176: one bay of the slanted window wall (SVOW frame + SurvGlassPane SVOX glass; arg0 0 plain, 1 blind
                         down, 2 shot out); a building fitting, not craftable
   actors/props/security.zs Doors held by a key reader. SurvKeyReader 20177 (SVKR A no power / B red / C green, a SurvDeadFixture on the
@@ -1354,6 +1356,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   lounge by the windows. Along the north wall, either side of the hall, four rooms ("o", ROOMS: two offices, a meeting room, a corner
   office) behind glass walls: one-cell lines with SVOFGLS / SVOFGLC (cracked) / SVOFGLT (transom) as blocking mid textures, and
   glass SurvSwingDoors (ids 1-4, arg1 GLASS 8).
+  The hall's north wall (y 1216) has glass double doors that never open: two SurvSwingDoors (line id BLOCKED_ID 6, GLASS | BLOCKED,
+  hinged on either side: one faces 270, the other 90) in a recess "n", and behind them a shallow space "p" (160 x 16, user_nospawn)
+  where wood planks board the doorway up from the other side, floor to ceiling: one model, SurvDoorPlanks (props_exact.py
+  door_planks, surface plank_rough), a second row of boards behind the first covering its gaps, so nothing shows through.
   In the open plan's west wall, at the end of the cubicles' middle walkway: the security room ("s", SECURE, user_nospawn; `security_things()`),
   its doorway "d" / "g" (KEY_DOOR y 424..488, centred on the walkway's y 456, line id 5), a locked steel SurvSwingDoor and a SurvKeyReader beside it. Inside: lockers,
   a military supply box, cabinets, a medkit, cogs, wiring. Its card lies by the dead marine in the east corner office.

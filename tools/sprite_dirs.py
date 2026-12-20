@@ -93,7 +93,7 @@ DIRS = {
     "SVTA": "task_chair", "SVTZ": "task_chair_ghost", "SVCU": "cubicle_panel", "SVCY": "cubicle_panel_ghost",
     "SVCZ": "photocopier", "SVCJ": "photocopier_ghost", "SVWC": "water_cooler", "SVWG": "water_cooler_ghost",
     "SVWB": "whiteboard", "SVWY": "whiteboard_ghost", "SVBS": "bookshelf", "SVBY": "bookshelf_ghost",
-    "SVOW": "office_window", "SVOX": "office_window",
+    "SVOW": "office_window", "SVOX": "office_window", "SVYP": "door_planks",
 }
 
 # item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are

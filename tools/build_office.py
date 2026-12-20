@@ -6,7 +6,8 @@ The elevator's floor 2 button brings the player up here (player start 0, in the 
 car opens onto an elevator hall with four elevators in its west wall, glass either side of its wide opening. South of it one big open plan
 office (after references/office.webp: its look only): cubicles on the west side, long bench desks on the east side, a
 lounge by the windows. Either side of the hall, along the north wall, rooms behind glass walls with glass doors: two
-offices, a meeting room and a corner office.
+offices, a meeting room and a corner office. In the hall's north wall, glass double doors nobody can open: planks
+board them up from the other side (SurvDoorPlanks).
 
 The whole south side is the facility's glazed roof slope, as CANYON shows it from outside: from a sill 24 high the
 windows lean in over the room up to the ceiling (WINDOW_RUN in, WINDOW_RISE up: about 50 degrees, as
@@ -35,7 +36,7 @@ MAP_NAME = "OFFICE"
 
 CELL = 8
 X0, X1 = -1104, 848
-Y0, Y1 = -16, 1232
+Y0, Y1 = -16, 1256
 
 CEIL = 160                              # the open plan's ceiling = the height of the painted wall textures
 ROOM_CEIL = 128                         # glass rooms and the hall: their glass walls are that high, plaster above
@@ -58,12 +59,14 @@ REGIONS = {
     "s": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 104, "SVOFWAL", None, 0, True),      #   the room (locked: no waves in it)
     "E": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     # elevator hall
     "B": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     #   its opening
+    "n": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 140, "SVOFBLU", None, 0, True),      #   the double doors' recess in its north wall
+    "p": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 112, "SVOFWAL", None, 0, True),      #   what is behind them: the planks
     "A": (0, 112, "SVPKBASE", "SVOFCEI", 136, "SVTRIM", None, 0, True),             # elevator door alcoves
     "C": (0, 112, "SVELFLR", "SVELCEI", 144, "SVELCAR", None, 0, True),             # the working car (the arrival)
 }
 # how much of the windows' daylight reaches a room, 0-100 (UDMF user_daylight): all the light there is while the basement's
 # generators are down (SurvDayNight.Unpowered). The elevator car has its own supply (user_ownpower).
-DAYLIGHT = {"L": 100, "K": 100, "o": 70, "D": 70, "B": 55, "E": 40, "A": 30, "d": 60, "g": 10, "s": 10}
+DAYLIGHT = {"L": 100, "K": 100, "o": 70, "D": 70, "B": 55, "E": 40, "n": 40, "p": 32, "A": 30, "d": 60, "g": 10, "s": 10}
 # the sky ceiling leans from the sill's height on y 0 up to the ceiling at y WINDOW_RUN: a x + b y + c z + d = 0
 # (of unit length: the engine scales a, b and c to it but not d)
 _L = math.hypot(WINDOW_RISE, WINDOW_RUN)
@@ -81,6 +84,12 @@ NORTH = 1008                            # the rooms' back wall
 ROOMS = [(-832, -576, -704, 1), (-560, -304, -432, 2), (304, 560, 368, 3), (576, 832, 704, 4)]
 HALL = (-256, 256, FRONT, 1216)
 HALL_GAP = (-128, 128)                  # its opening between the glass
+# the blocked double doors, in the hall's north wall: half their width, their line (a recess this side of it), their id, and
+# the space behind them (half its width, its back): the planks (props_exact.door_planks) reach across it from wall to wall
+BLOCKED_HW = 64
+BLOCKED_Y = HALL[3] + 8
+BLOCKED_ID = 6
+PLANKS_HW, PLANKS_BACK = 80, BLOCKED_Y + 16
 # the elevators, in the hall's west wall: south y of each 64-wide, 32 deep alcove -> its door's look (SurvElevatorDoor arg0)
 ELEV_ALCOVES = {832: 2, 928: 1, 1024: 0, 1120: 0}
 ELEV_WALL = HALL[0]
@@ -117,6 +126,10 @@ def region_at(x, y):
             return "D" if door <= cx < door + 64 and cy < FRONT + 16 else "o"
     if HALL[0] <= cx < HALL[1] and HALL[2] <= cy < HALL[3]:
         return "B" if HALL_GAP[0] <= cx < HALL_GAP[1] and cy < FRONT + 16 else "E"
+    if HALL[3] <= cy < BLOCKED_Y and abs(cx) < BLOCKED_HW:
+        return "n"
+    if BLOCKED_Y <= cy < PLANKS_BACK and abs(cx) < PLANKS_HW:
+        return "p"
     for ay in ELEV_ALCOVES:
         if ay <= cy < ay + 64 and ELEV_WALL - 32 <= cx < ELEV_WALL:
             return "A"
@@ -137,9 +150,9 @@ DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 2011
 SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 WINDOW = 20176
-KEY_READER, KEY_CARD = 20177, 20178
+KEY_READER, KEY_CARD, DOOR_PLANKS = 20177, 20178, 20179
 LOCKER, SUPPLY_BOX, MEDKIT, COGS = 20002, 20081, 20017, 20102
-DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS = 1, 2, 8     # SurvSwingDoor arg1
+DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS, DOOR_BLOCKED = 1, 2, 8, 16     # SurvSwingDoor arg1
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
 SIGN_ELEVATORS = 1
@@ -174,9 +187,13 @@ def elevator_things():
     t.append(lamp(ELEV_WALL - 64, ELEV_CAR_Y + 32, LAMP_CAR, LAMP_STEADY))
     t += [light(-128, 912), light(128, 912, True), light(-128, 1104), light(128, 1104)]
     t.append((0, FRONT - 1, 270, SIGN, SIGN_ELEVATORS, 137))         # over the opening, read from the office
-    t += chair_row(236, 872, 0, 24, 4, 180) + chair_row(236, 1048, 0, 24, 4, 180) + chair_row(-36, HALL[3] - 20, 24, 0, 4, 270)
-    t += [(-156, 842, 45, PLANT, 0), (232, 1004, 225, PLANT, 1), (-76, HALL[3] - 24, 0, PLANT, 0), (76, HALL[3] - 24, 90, PLANT, 0),
+    t += chair_row(236, 872, 0, 24, 4, 180) + chair_row(236, 1048, 0, 24, 4, 180)
+    t += [(-156, 842, 45, PLANT, 0), (232, 1004, 225, PLANT, 1), (-96, HALL[3] - 24, 0, PLANT, 0), (96, HALL[3] - 24, 90, PLANT, 0),
           (-200, HALL[3] - 16, 270, TRASH_CAN, 0)]
+    # the blocked double doors: a leaf hinged on either side (one faces the hall, the other away from it)
+    t += [(-32, BLOCKED_Y, 270, SWING_DOOR, BLOCKED_ID, None, DOOR_GLASS | DOOR_BLOCKED),
+          (32, BLOCKED_Y, 90, SWING_DOOR, BLOCKED_ID, None, DOOR_GLASS | DOOR_BLOCKED),
+          (0, BLOCKED_Y, 270, DOOR_PLANKS, 0)]
     t += [(-168, 930, 0, SCIENTIST_CORPSE, 4), (-150, 900, 0, BLOOD_POOL, 1), (120, 860, 0, GIBS, 2)]
     return t
 
@@ -491,6 +508,11 @@ def main():
                         side["texturemiddle"] = tex
                         side["offsetx_mid"] = float(-side["offsetx"] % 64)
                     ld["renderstyle"] = "translucent"
+            if pair == {"n", "p"}:                               # the blocked double doors, panes over them
+                ld.update({"id": BLOCKED_ID, "blocking": True, "renderstyle": "translucent"})
+                for side in (sidedefs[ld["sidefront"]], sidedefs[ld["sideback"]]):
+                    side["texturemiddle"] = TRANSOM
+                    side["offsetx_mid"] = float(-side["offsetx"] % 64)
             if pair == {"d", "g"}:                               # the security room's door: blocks while shut
                 ld.update({"id": KEY_DOOR_ID, "blocking": True})
             if pair == {"A", "C"}:                               # the arrival car's doors: block while shut

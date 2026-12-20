@@ -475,3 +475,26 @@ class SurvOfficeWindow : Actor
 		if (args[0] == 2) glass.SetStateLabel("Broken");
 	}
 }
+
+// The planks boarding up OFFICE's blocked double doors from their other side (props_exact.py door_planks): across the whole
+// doorway, floor to ceiling. Drawing only: the doors never open. It stands at the middle of the doors' line, facing out
+// through them; the planks lie behind it.
+class SurvDoorPlanks : Actor
+{
+	Default
+	{
+		Radius 8;
+		Height 8;
+		RenderRadius 160;
+		+NOINTERACTION
+		+NOGRAVITY
+		+NOBLOCKMAP
+		+NOTONAUTOMAP
+	}
+	States
+	{
+	Spawn:
+		SVYP A -1;
+		Stop;
+	}
+}

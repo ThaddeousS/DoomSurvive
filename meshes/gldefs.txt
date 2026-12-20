@@ -1354,6 +1354,17 @@ material texture "meshes/dirty_water/svdwa.png"
 	texture aomap "meshes/dirty_water/svdwa_ao.png"
 }
 
+material texture "meshes/door_planks/svypa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/door_planks/svypa_n.png"
+	specular "meshes/door_planks/svypa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/door_planks/svypa_r.png"
+	texture aomap "meshes/door_planks/svypa_ao.png"
+}
+
 material texture "meshes/electrical_box/sveka.png"
 {
 	shader "shaders/surv/surface.fp"

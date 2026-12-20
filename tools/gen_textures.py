@@ -168,6 +168,7 @@ SURFACES = {
     "steel_white": ((64, 64), "Plain clean matt white powder coated sheet steel, smooth even satin finish, one even colour, no scratches, no rust, no marks."),
     "whiteboard_face": ((64, 36), "A white dry erase board covered in hand drawn marker sketches seen straight on, boxes joined by arrows, a graph curve, a big red circle drawn round one box, smeared blue and black marker, no words, no letters, no frame."),
     "blind_fabric": ((64, 64), "Plain pale warm grey roller blind fabric, flat, fine even weave, one even colour, soft."),
+    "plank_rough": ((128, 64), "Plain rough sawn pale brown pine timber filling the whole picture, one continuous face of old dry wood, long straight horizontal grain running left to right, a few dark knots, small cracks, dirt stains, no gaps, no joints, no edges, no nails."),
     "drawer_inside": ((14, 18), "The inside of an open steel desk drawer seen from straight above, a few crumpled papers, a pencil, dust."),
 }
 
