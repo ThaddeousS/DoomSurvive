@@ -1,5 +1,8 @@
 version "4.14"
 
+#include "zscript/survival/lib/zjson/Include.zs"
+#include "zscript/survival/lib/znav/Include.zs"
+#include "zscript/survival/nav.zs"
 #include "zscript/survival/data.zs"
 #include "zscript/survival/actors/items.zs"
 #include "zscript/survival/actors/attachments.zs"

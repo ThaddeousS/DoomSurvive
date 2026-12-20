@@ -27,7 +27,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_seated_marine as seated  # noqa: E402
 import make_zombies as z  # noqa: E402
-from sprite_dirs import ROOT  # noqa: E402
+from pngio import read_png, write_png  # noqa: E402
+from sprite_dirs import ROOT, sprite_path  # noqa: E402
 
 FOLDER = os.path.join(ROOT, "references", "npc", "jane")
 CONCEPTS, MODELS = os.path.join(FOLDER, "concept"), os.path.join(FOLDER, "models")
@@ -51,6 +52,7 @@ CONCEPT_SEED, GUN_SEED = 4, 3
 HEIGHT = 63                 # map units, standing (the zombies are 66)
 COLOURS = 56
 IDLE, WALK, RAISE, HOLD = 6, 8, 2, 4
+SHOT = IDLE + WALK + RAISE + HOLD + 1          # the shot's frame (V): where the muzzle is goes to SurvJane.MUZZLE_*
 # the gun, in the mesh's space (she is 1 tall): its length; where her left fist is, from the wrist, with the arm hanging; how
 # far along it from the muzzle (0) to the butt (1) and up (0 bottom, 1 top) the fist holds it; the barrels' angle under level
 GUN_LEN = 0.31
@@ -58,6 +60,19 @@ FIST = (0.0, -0.045, 0.012)
 GRIP = (0.88, 0.42)
 GUN_DOWN = 52
 HIP = (-0.150, 0.080, -0.010)       # her right wrist, hand on hip, standing straight (mesh space: feet at -0.5)
+# shooting, both hands on the gun close in front of her chest: her left wrist and the way its hand points (the barrels
+# level); how far from the muzzle (0) to the butt (1) her right hand holds it from below; the shot's kick (her wrist up and
+# back); the reload: the gun broken open across her waist, her right hand coming down onto the breech from BREECH_LIFT above
+AIM_SPOT, AIM_POINT = (0.020, 0.235, 0.150), (0.0, -0.616, 0.788)
+SUPPORT = 0.70
+KICK = (0.0, 0.050, -0.030)
+RELOAD_SPOT, RELOAD_POINT = (0.040, 0.060, 0.150), (-0.55, -0.80, 0.25)
+BREECH, BREECH_LIFT = 0.80, 0.06
+FLASH_PROMPT = ("A round burst of muzzle fire seen head on, a bright white hot core with short jagged orange and yellow flame "
+                "tongues radiating out in a star shape and a few sparks, nothing else, isolated on a pure black background, no "
+                "gun, no hands, no person, no text.")
+FLASH_SEED = 1
+FLASH_PX = 64                       # the flash sprite's width in pixels (its scale in the game: SurvJaneFlash)
 
 
 
@@ -90,6 +105,39 @@ def concept(seeds):
             path = os.path.join(CONCEPTS, "%s_%d.png" % (name, s))
             open(path, "wb").write(data())
             print("wrote", path)
+
+
+def flash_picture():
+    """The muzzle flash's picture (ComfyUI), cut into SVJF by flash_frames() on every build."""
+    import comfy
+    os.makedirs(CONCEPTS, exist_ok=True)
+    comfy.free()
+    path = os.path.join(CONCEPTS, "flash.png")
+    open(path, "wb").write(comfy.picture(FLASH_PROMPT, 512, 512, seed=FLASH_SEED))
+    print("wrote", path)
+
+
+def flash_frames():
+    """SVJF A (the blast) and B (dying, smaller and dimmer) from concept/flash.png: brightness = alpha, its own colours,
+    the grab point at the blast's middle: on the muzzle."""
+    from scipy import ndimage
+    src = os.path.join(CONCEPTS, "flash.png")
+    if not os.path.exists(src):
+        print("no", src, "(--flash draws it): SVJF left as it is")
+        return
+    w, h, rows = read_png(src)
+    rgb = np.array(rows, float)[..., :3]
+    alpha = np.clip((rgb.max(2) - 24) * 1.3, 0, 255)
+    ys, xs = np.nonzero(alpha > 40)
+    rgba = np.dstack([rgb, alpha])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    mid = (np.average(xs, weights=alpha[ys, xs]) - xs.min(), np.average(ys, weights=alpha[ys, xs]) - ys.min())
+    for frame, share, dim in (("A", 1.0, 1.0), ("B", 0.6, 0.6)):
+        k = FLASH_PX * share / rgba.shape[1]
+        out = np.dstack([ndimage.zoom(rgba[..., c], k, order=1) for c in range(4)]).clip(0, 255)
+        out[..., 3] *= dim
+        write_png(sprite_path("SVJF%s0" % frame), [[tuple(int(v) for v in px) for px in row] for row in out],
+                  alpha=True, grab=(int(round(mid[0] * k)), int(round(mid[1] * k))))
+    print("flash: SVJF A-B")
 
 
 def mesh():
@@ -142,6 +190,15 @@ class Jane(z.Body):
         w[:, z.BONES.index(("hand", 1))] = 1
         self.w = np.r_[self.w, w]
         self.gun, self.gunfaces = len(v), len(f)
+        # the gun's axis at rest (hung()'s barrels, turned out with the arm): points along it, muzzle 0 .. butt 1
+        a = math.radians(GUN_DOWN)
+        axis = z.turn(0, 0, z.ARM_REST) @ np.array((0, -math.sin(a), math.cos(a)))
+        gv = self.v[-self.gun:]
+        middle = gv.mean(0)
+        along = (gv - middle) @ axis
+        self.muzzle = len(self.v) - self.gun + int(along.argmax())
+        global gun_point
+        gun_point = lambda t: middle + axis * (along.max() + t * (along.min() - along.max()))     # noqa: E731
         col = np.r_[col, c]
         rng = np.random.default_rng(7)
         t = self.v[self.f]
@@ -243,9 +300,49 @@ def hip(t, p=0.0):
     return o
 
 
+gun_point = None                    # set by Jane(): a point along the gun at rest, muzzle 0 .. butt 1
+
+
+def on_gun(o, t):
+    """Where the point t along the gun (muzzle 0 .. butt 1) is in pose o: it moves with her left hand."""
+    r, at = z.joints(o)["hand", 1]
+    return r @ (gun_point(t) - z.at(z.JOINTS, ("hand", 1))) + at
+
+
+def aim(kick=0.0):
+    """Both hands on the gun in front of her chest, the barrels level; kick 1 = the shot's recoil (wrists up and back,
+    head and shoulders rocked back)."""
+    o = {}
+    z.trunk(o, 4 - 7 * kick, yaw=-6, head=-1 + 4 * kick, look=4, tilt=-2)
+    z.legs(o, 1, -14, 10, 3)                                        # the left foot forward, braced
+    z.legs(o, -1, 9, 7, 3)
+    z.arms(o, 1, -60, 60, 10)
+    z.arms(o, -1, -50, 80, 10)
+    spot = np.array(AIM_SPOT) + np.array(KICK) * kick
+    tip = np.array(AIM_POINT) + (0, 0.35 * kick, 0)                 # the kick tips the barrels up
+    z.plant(o, ("hand", 1), spot, tip)
+    z.plant(o, ("hand", -1), on_gun(o, SUPPORT) + (0, -0.028, 0), (0.25, -0.35, 1))
+    return o
+
+
+def reload(t):
+    """The gun broken open, barrels down across her waist, head bent to it; her right hand comes down onto the breech
+    (t = 0 above it, 1 on it)."""
+    o = {}
+    z.trunk(o, 10, yaw=-4, head=14, look=-6, tilt=3)
+    z.legs(o, 1, -6, 8, 2)
+    z.legs(o, -1, 4, 6, 2)
+    z.arms(o, 1, -30, 70, 5)
+    z.arms(o, -1, -35, 80, 5)
+    z.plant(o, ("hand", 1), np.array(RELOAD_SPOT), RELOAD_POINT)
+    z.plant(o, ("hand", -1), on_gun(o, BREECH) + (0, BREECH_LIFT * (1 - t) + 0.012, 0), (0.5, -0.6, 0.4))
+    return o
+
+
 def poses():
     return ([idle(k / IDLE) for k in range(IDLE)] + [walk(k / WALK) for k in range(WALK)]
-            + [hip((k + 1) / (RAISE + 1)) for k in range(RAISE)] + [hip(1, k / HOLD) for k in range(HOLD)])
+            + [hip((k + 1) / (RAISE + 1)) for k in range(RAISE)] + [hip(1, k / HOLD) for k in range(HOLD)]
+            + [aim(0), aim(1), aim(0.35), reload(0), reload(1)])
 
 
 def build(sheet=None):
@@ -254,6 +351,9 @@ def build(sheet=None):
     jane, pics = Jane(), []
     for n, pose in enumerate(poses()):
         v = z.centred(jane.posed(pose), 1.0)
+        if n == SHOT:
+            m = v[jane.muzzle] * HEIGHT
+            print("MUZZLE forward %.1f left %.1f up %.1f" % (m[2], m[0], m[1]))
         for rot in range(8):
             if sheet and rot % 2 and rot != 1:
                 continue
@@ -267,6 +367,7 @@ def build(sheet=None):
     for name, img, solid in pics:
         z.save(name, img, solid, colours)
     print("jane: %d sprites" % len(pics))
+    flash_frames()
 
 
 if __name__ == "__main__":
@@ -275,5 +376,7 @@ if __name__ == "__main__":
         concept([int(a) for a in args[1:]] or [CONCEPT_SEED])
     elif args == ["--mesh"]:
         mesh()
+    elif args == ["--flash"]:
+        flash_picture()
     else:
         build(args[1] if args[:1] == ["--sheet"] else None)

@@ -1,0 +1,5 @@
+// Loaded only by tools/navmesh/build_navmesh.js (-file tools/navmesh/probe), never by the game.
+GameInfo
+{
+	AddEventHandlers = "SurvNavProbe"
+}

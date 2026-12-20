@@ -2,3 +2,4 @@
 tools/__pycache__/
 dist/
 references/
+tools/navmesh/generator/node_modules/

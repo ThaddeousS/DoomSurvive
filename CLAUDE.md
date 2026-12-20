@@ -542,9 +542,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
                         SurvJane (20180, "Jane", dialogue "jane": placeholder lines, no hint, gives nothing): a scientist still alive, a sawed-off
-                        double barrel in her left hand (she never fires it; a prop of the sprite). Stands (SVJN A-F), now and then paces within
-                        PACE 72 of where the map placed her (G-N, WALK_SPEED 1.4) or puts her right hand on her hip (O-P up, Q-T held); a player in
-                        sight within NEAR 176 (until NEAR_LOSE 240): she stops, turns to them, hand on hip. In OFFICE's elevator hall, facing the car.
+                        double barrel in her left hand. OFFICE places her at (0, 639) looking at the whiteboard at (0, 560): home = where the map
+                        put her and her angle. Modes (mode): MODE_HOME = right hand on her hip (SVJN O-P up, Q-T held) facing homeAngle, or a
+                        player in sight within NEAR 176 (until NEAR_LOSE 240). MODE_FIGHT: at night (SurvClock.IsNight) with a creature about
+                        (FindFoe every FOE_CHECK tics: Fightable = a living, shootable, non-dormant monster, so not one still in its portal; the
+                        nearest in sight, else the nearest): in sight within SHOOT_RANGE 448 she aims (U, turning AIM_TURN) and, facing it within
+                        AIM_SLOP, fires (Fire: V the shot, W, U; Shoot() = PELLETS 10 LineAttacks of 5-10 spread SPREAD / SPREAD_UP from the muzzle,
+                        MUZZLE_* = make_jane.py's print, a SurvJaneFlash there, surv/janeshot), BARREL_GAP between the barrels, after both
+                        (or with the creature out of sight) Reload (X, Y, X; surv/janereload); a player in her line of fire (ClearShot) = she
+                        sidesteps instead. Further or out of sight: she runs to it along the navmesh (SurvNavPath, Run = the walk at 3 tics,
+                        RUN_SPEED). busy = a shot / reload playing out. +NEVERTARGET: hits don't turn creatures on her (she isn't shootable
+                        anyway, as an NPC). MODE_RETURN: the night over (dawn takes them) or every creature dead: reloads if a barrel is spent,
+                        walks home along the navmesh (WALK_SPEED, Walk G-N), the last bit straight (the mesh stops her radius short of things),
+                        then MODE_HOME. SurvJaneFlash: SVJF A-B (additive, bright) with a bright orange attached light for 4 tics.
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
@@ -610,6 +620,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         indoor night emergency red, SeamGlow: the near-black sector glows shaders/surv/surface.fp needs)
                         + SurvLightBase (indoor sectors' own colours)
   waves.zs              SurvWaves: night demon waves (come through portals at random spots, leave through them at dawn)
+  nav.zs                Navigation meshes, see "Pathfinding": SurvNav (event handler: a map with models/nav/<MAP>.json gets the
+                        library's ZNavThinker on load; Mesh()), SurvNavPath (an actor's route along it: Create(mo), Step(mo, goal,
+                        speed, turn) once a tic -> STEP_MOVING / _ARRIVED / _BLOCKED)
+  lib/znav/, lib/zjson/ zdoom-pathfinding (disasteroftheuniverse, MIT: lib/znav/LICENSE.txt) and the ZJSON it reads its meshes with,
+                        vendored from github.com/disasteroftheuniverse/zdoom-pathfinding (commit 951884b), minus its example
+                        (DOOMNAV.zs, which replaced ZombieMan). Changed only where marked "DoomSurvive": ZNavMath's two-value returns
+                        (UZDoom 4.14 refuses one), ZNavMesh.FindPath's start / end polygons (the ones holding the points). Its
+                        ZNavHandler isn't registered (SurvNav makes the thinker), its debug drawing (ZNavDebug) is unused (sprites/znav/)
   intro.zs              SurvIntro (event handler): the opening cutscene on a fresh standalone game (SurvEvents.WorldLoaded:
                         CANYON's first load, not a save / hub return; dev runs with +surv_forceintro 1). Black (HOLD_BLACK),
                         fades in (FADE_TICS, RenderOverlay Screen.Dim) with the view lying sideways on the ground at the
@@ -741,7 +759,7 @@ sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 take
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn), Jane's shotgun and its reload (surv/janeshot, surv/janereload). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -829,9 +847,11 @@ maps/LOBBY.wad          the reception / lobby inside the entrance, generated by 
 maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build_basement01.py
 maps/OFFICE.wad         floor 2: the open plan office under the facility's slanted windows, by tools/build_office.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
+models/nav/<MAP>.json   navigation meshes (zdoom-pathfinding's format), by tools/navmesh/build_navmesh.js: OFFICE.json
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
                         use; dry run unless --apply; build_ipk3.py runs it, see Standalone build), clean_textures.py / clean_sounds.py /
@@ -1352,7 +1372,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   The bays in front of it, above and below (STAIR_CLEAR x 976..1136), are plain concrete ("k" / "k2") and get no cars. Its
   lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
   SurvAmbience (the garage hum is off).
-- OFFICE "Offices" (cluster 1, LevelNum 103): floor 2 over the lobby (tools/build_office.py, the same region grid, in 8-unit cells; things as
+- OFFICE "Offices" (cluster 1, LevelNum 103; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_office.py): floor 2 over the lobby (tools/build_office.py, the same region grid, in 8-unit cells; things as
   there), after references/office.webp (its look only). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
   ELEV_CAR_Y 1024, line id 7); B1 and 1 go back down. The car opens onto the elevator hall ("E", four elevators in its west wall, blue SVOFBLU
   walls), whose wide opening ("B", glass either side) leads south into the open plan ("L" polished concrete, "K" carpet):
@@ -1374,7 +1394,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   plane at unit length, since the engine normalizes a, b, c but not d.
   The view: a 3D skybox (`sky_room()`, SKY_AT) rebuilt from build_canyon's own polygons (canyon floor, cliffs, parking lot, trucks),
   SkyViewpoint at the height of the facility's windows. Its own sky is SVSKYF (night swap as in CANYON). Dead staff and marines,
-  gore and pickups; no creatures placed; waves 3 / 0 / 15 s.
+  gore and pickups; no creatures placed; waves 3 / 0 / 15 s. Jane (SurvJane) at the whiteboard in the middle of the open plan.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1450,11 +1470,18 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   Without his pistol (it bursts in LOBBY's cutscene): F / G the pistol in pieces flying off his aimed hand (arm_aim's pistol cut into PIECES,
   thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
   pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
-- Jane's sprites (sprites/jane/, SVJN A-T, 8 rotations): tools/make_jane.py (numpy + scipy, ~3 min; `--sheet DIR` = contact sheet only;
+- Jane's sprites (sprites/jane/, SVJN A-F idle, G-N walk, O-P hand to hip, Q-T held there, U aim, V the shot (kick), W recovering,
+  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make_jane.py (numpy + scipy, ~3 min; `--sheet DIR` = contact sheet only;
   `--concept SEED ...` pictures to pick from, `--mesh` the picked ones (CONCEPT_SEED, GUN_SEED) into meshes: ComfyUI's Python) from
   references/npc/jane/models/jane.glb + gun.glb (git-ignored): Z-Image Turbo drew her over the zombies' pose map and the gun over plain
   shapes (gun_plan), TRELLIS.2 made the meshes. make_zombies' thin rig; the gun is fixed to her left hand (GUN_LEN, GRIP, GUN_DOWN);
-  SLASHES paints the claw cuts; HIP = where her right wrist rests (z.plant). references/npc/battle_scientist.jpg is a guide to the
+  SLASHES paints the claw cuts; HIP = where her right wrist rests (z.plant). Shooting (aim(kick), reload(t)): both hands on the gun
+  in front of her chest (AIM_SPOT / AIM_POINT plant the left wrist so the barrels are level; on_gun() finds a point along the gun in
+  a pose, gun_point from its rest axis; the right hand grips under it at SUPPORT), KICK lifts it for the shot; the reload lowers it
+  across her waist (RELOAD_SPOT / _POINT), the right hand coming onto the breech (BREECH). A build prints MUZZLE forward / left / up
+  for the shot's frame: copy them into SurvJane.MUZZLE_*. The flash: `--flash` (ComfyUI's Python) draws references/npc/jane/concept/
+  flash.png (FLASH_PROMPT, FLASH_SEED 1: a round head-on burst, picked from takes); every build cuts SVJF from it (flash_frames:
+  brightness = alpha, FLASH_PX wide, grab at its middle). references/npc/battle_scientist.jpg is a guide to the
   kind of clothes and the hand on hip pose only: never copy it.
 - Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker / D bloater / E charger): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each
   (the charger: O-Q wind-up, R-Y charge, Z pain);
@@ -1503,6 +1530,21 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
   light (no special 65 flicker any more); with dynamic lights off (r_dynlights 0; gl_lights is not the toggle) the
   rooms are darker but playable. A new map: put a SurvCeilingLight under each fixture.
+
+## Pathfinding (navigation meshes)
+- zdoom-pathfinding (MIT; ZScript in zscript/survival/lib/, see nav.zs above): a map's walkable floor as polygons, A* over them and a
+  funnel to a smooth route. Only maps with models/nav/<MAP>.json have one (OFFICE); SurvNavPath walks straight at the goal elsewhere.
+  Used by Jane only, so far: another actor gets a SurvNavPath (Create(self)) and calls Step() each tic it moves.
+- Build: `node tools/navmesh/build_navmesh.js [MAP ...]` (default NAV_MAPS: OFFICE; Node.js, once `npm ci` in tools/navmesh/generator,
+  whose node_modules/ is git-ignored), ~30 s. Rerun whenever the map is rebuilt or its props move. tools/navmesh/generator =
+  disasteroftheuniverse's zdoom-navmesh-generator (MIT, commit c9867e8; its web app and server left out), Recast through recastjs.
+  The generator knows only floors (TEXTMAP) and one-sided walls, so the script first runs the map in UZDoom with tools/navmesh/probe
+  loaded beside the game (scratch config, small window, no sound; read from -stdout): it prints every solid actor's box (props and
+  their SurvPropBlockers, not players, monsters or NPCs) and every blocking two-sided line (glass walls, shut doors, stall walls)
+  PROBE_TIC tics in; those go in as WALL_H-tall boxes. Sectors under a sky ceiling are left out (user_nocast): skybox rooms, the strip
+  behind OFFICE's windows. OPTIONS = Recast's settings in map units / 64: 8-unit cells, Jane's radius 16 / height 60, steps 24. Shut
+  doors cut rooms off into groups of their own; an actor stays in the group it starts in. Prop tops and the insides of boxes come
+  out as small islands nobody reaches (harmless).
 
 ## Art workflow (textures, models, sprites) — read this before touching any art
 All art except the sky, the sky portal / lightning, fonts, HUD and title comes from one workflow in the local ComfyUI

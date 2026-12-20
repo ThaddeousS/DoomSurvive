@@ -152,7 +152,7 @@ OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF =
 WINDOW = 20176
 KEY_READER, KEY_CARD, DOOR_PLANKS = 20177, 20178, 20179
 LOCKER, SUPPLY_BOX, MEDKIT, COGS = 20002, 20081, 20017, 20102
-JANE = 20180                            # the armed scientist (actors/npc.zs): paces up to 72 units from here
+JANE = 20180                            # the armed scientist (actors/npc.zs): fights by night, comes back here
 DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS, DOOR_BLOCKED = 1, 2, 8, 16     # SurvSwingDoor arg1
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
@@ -196,7 +196,6 @@ def elevator_things():
           (32, BLOCKED_Y, 90, SWING_DOOR, BLOCKED_ID, None, DOOR_GLASS | DOOR_BLOCKED),
           (0, BLOCKED_Y, 270, DOOR_PLANKS, 0)]
     t += [(-168, 930, 0, SCIENTIST_CORPSE, 4), (-150, 900, 0, BLOOD_POOL, 1), (120, 860, 0, GIBS, 2)]
-    t.append((-96, ELEV_CAR_Y + 32, 180, JANE, 0))                   # facing the working elevator's doors
     return t
 
 
@@ -274,6 +273,7 @@ def open_plan_things():
           (-192, 752, 0, COOLER, 0), (192, 752, 180, CABINET, 0),
           (820, 560, 180, BOOKSHELF, 0), (820, 608, 180, BOOKSHELF, 0), (815, 704, 180, COPIER, 0), (820, 740, 180, CABINET, 0)]
     t += [(440, 734, 250, WHITEBOARD, 0), (0, 560, 90, WHITEBOARD, 0)]
+    t.append((0, 639, 270, JANE, 0))                                 # Jane, at the whiteboard, looking at it
     # the battle came up here too
     t += [(-60, 420, 0, DEAD_MARINE, 3), (-30, 400, 0, BLOOD_POOL, 0), (60, 660, 0, DEAD_MARINE, 7), (90, 640, 0, BLOOD_POOL, 2),
           (-340, 456, 0, SCIENTIST, 2), (-320, 470, 0, BLOOD_POOL, 1), (520, 304, 0, FEMALE_SCIENTIST, 4), (540, 296, 0, BLOOD_POOL, 0),

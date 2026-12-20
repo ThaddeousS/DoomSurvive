@@ -3,6 +3,8 @@
 // Code plays the logical names (A_StartSound("surv/pistol")).
 
 surv/pistol         svpist      // SurvPistol shot: gen_sfx takes pistolc_10 (the deep boom) + pistolb_1 x 0.45 (the crack), layered at the shot (references/sfx/pistol_mix.wav), --length 0.7
+surv/janeshot       svjshot     // Jane's sawed-off double barrel (SurvJane): gen_sfx take references/sfx/janeshot_2, --length 1.6
+surv/janereload     svjreld     // Jane reloading it: snapped open, shells in, shut (janereload_3, --length 2.2)
 surv/marinedeath    dspldeth    // the seated marine's last breath (Freedoom's)
 surv/pistoldry      svpdry      // SurvPistol fired with no ammo
 surv/magout         svmagout    // SurvPistol reload: magazine released, drops out (gen_sfx take references/sfx/magout_2)
