@@ -1299,6 +1299,50 @@ material texture "meshes/desk_monitor/svmnd.png"
 	brightmap "meshes/desk_monitor/svmnd_b.png"
 }
 
+material texture "meshes/desk_monitor/svmne.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/desk_monitor/svmne_n.png"
+	specular "meshes/desk_monitor/svmne_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/desk_monitor/svmne_r.png"
+	texture aomap "meshes/desk_monitor/svmne_ao.png"
+}
+
+material texture "meshes/desk_monitor/svmnf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/desk_monitor/svmnf_n.png"
+	specular "meshes/desk_monitor/svmnf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/desk_monitor/svmnf_r.png"
+	texture aomap "meshes/desk_monitor/svmnf_ao.png"
+}
+
+material texture "meshes/desk_monitor/svmng.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/desk_monitor/svmng_n.png"
+	specular "meshes/desk_monitor/svmng_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/desk_monitor/svmng_r.png"
+	texture aomap "meshes/desk_monitor/svmng_ao.png"
+}
+
+material texture "meshes/desk_monitor/svmnh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/desk_monitor/svmnh_n.png"
+	specular "meshes/desk_monitor/svmnh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/desk_monitor/svmnh_r.png"
+	texture aomap "meshes/desk_monitor/svmnh_ao.png"
+}
+
 material texture "meshes/dirty_water/svdwa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -3496,6 +3540,52 @@ material texture "meshes/janitor_shelf_kit/svsha.png"
 	specularlevel 0.6
 	texture roughmap "meshes/janitor_shelf_kit/svsha_r.png"
 	texture aomap "meshes/janitor_shelf_kit/svsha_ao.png"
+}
+
+material texture "meshes/key_card/svkua.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/key_card/svkua_n.png"
+	specular "meshes/key_card/svkua_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/key_card/svkua_r.png"
+	texture aomap "meshes/key_card/svkua_ao.png"
+}
+
+material texture "meshes/key_reader/svkra.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/key_reader/svkra_n.png"
+	specular "meshes/key_reader/svkra_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/key_reader/svkra_r.png"
+	texture aomap "meshes/key_reader/svkra_ao.png"
+}
+
+material texture "meshes/key_reader/svkrb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/key_reader/svkrb_n.png"
+	specular "meshes/key_reader/svkrb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/key_reader/svkrb_r.png"
+	texture aomap "meshes/key_reader/svkrb_ao.png"
+	brightmap "meshes/key_reader/svkrb_b.png"
+}
+
+material texture "meshes/key_reader/svkrc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/key_reader/svkrc_n.png"
+	specular "meshes/key_reader/svkrc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/key_reader/svkrc_r.png"
+	texture aomap "meshes/key_reader/svkrc_ao.png"
+	brightmap "meshes/key_reader/svkrc_b.png"
 }
 
 material texture "meshes/kitchen_cabinet/svkba.png"

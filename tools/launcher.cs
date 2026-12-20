@@ -44,6 +44,8 @@ static class Launcher
 			Add(args, "-config", Path.Combine(user, "settings.ini"));
 			Add(args, "-savedir", saves);
 			Add(args, "-shotdir", shots);
+			// load a level's models and textures with the level, not at the first look at them (a stall of over a second)
+			args.Append(" +set gl_precache 1");
 			foreach (string a in extra) args.Append(" \"").Append(a).Append('"');
 
 			ProcessStartInfo start = new ProcessStartInfo(engine, args.ToString().Trim());

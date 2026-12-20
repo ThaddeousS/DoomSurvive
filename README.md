@@ -25,7 +25,7 @@ Or launch UZDoom from PowerShell, adjusting the paths if needed:
 & "..\..\UZDoom\uzdoom.exe" `
   -iwad "..\..\Freedoom\freedoom2.wad" `
   -file "." `
-  -skill 1 +map CANYON
+  +set gl_precache 1 -skill 1 +map CANYON
 ```
 
 Start a normal game from **New Game**. Configure the skill and world settings
@@ -93,7 +93,7 @@ Python 3 is needed for the build scripts. From the repository root:
 ```powershell
 python tools/make_standalone.py
 python tools/build_ipk3.py
-& "..\..\UZDoom\uzdoom.exe" -iwad "dist\aftermath.ipk3"
+& "..\..\UZDoom\uzdoom.exe" -iwad "dist\aftermath.ipk3" +set gl_precache 1
 ```
 
 The **Build + Run Standalone** VS Code task performs these steps and launches

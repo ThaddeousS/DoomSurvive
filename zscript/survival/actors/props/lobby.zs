@@ -147,7 +147,7 @@ class SurvDeskMonitor : SurvProp
 		Height 20;
 		SurvProp.Drops "SurvScrapMetal 1, SurvElectronicScrap 2-3, SurvPlasticScrap 1, SurvBrokenGlass 1";
 		SurvProp.DebrisColor "50 50 56";
-		SurvProp.CrackFrames "A";
+		SurvProp.CrackFrames "AH";		// on, off
 		SurvProp.CrackStart "B";
 	}
 	States
@@ -155,6 +155,33 @@ class SurvDeskMonitor : SurvProp
 	Spawn:
 		SVMN A -1;
 		Stop;
+	Off:
+		SVMN H -1;
+		Stop;
+	}
+
+	const POWER_CHECK = 17;		// tics between looks at the power
+	bool off;
+
+	// Dark while the map has no power (SurvFacilityPower).
+	void CheckPower()
+	{
+		if (SurvFacilityPower.MapPowered() != off) return;
+		off = !off;
+		if (off) SetStateLabel("Off");
+		else SetStateLabel("Spawn");
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		CheckPower();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (!IsFrozen() && health > 0 && level.maptime % POWER_CHECK == 0) CheckPower();
 	}
 }
 
@@ -724,6 +751,7 @@ class SurvSwingDoor : Actor
 	Line doorLine;
 	Actor leaf;
 	Actor pane;					// GLASS: the leaf's glass, turned with it
+	SurvKeyReader reader;		// the key reader holding it, if any (security.zs): scanning the card takes LOCKED off
 	double swing, targetSwing;	// leaf angle relative to shut: +90 = swung to the back
 	int clearTics;
 
@@ -811,7 +839,7 @@ class SurvSwingDoor : Actor
 		if (IsLocked())
 		{
 			let p = SurvivorPlayer(user);
-			if (p) p.Notify("\cgLocked. It won't budge.");
+			if (p) p.Notify(reader ? reader.DoorMessage() : "\cgLocked. It won't budge.");
 			user.A_StartSound("*usefail", CHAN_VOICE);
 			A_StartSound("surv/locked", CHAN_BODY, volume: 0.7);	// the latch rattles
 			return true;

@@ -310,6 +310,7 @@ class SurvMicrowave : SurvMachine
 	const COOK_TICS = 6 * TICRATE;
 
 	int cookTics;
+	bool noPower;		// the map has none (SurvFacilityPower)
 
 	Default
 	{
@@ -355,6 +356,7 @@ class SurvMicrowave : SurvMachine
 
 	override String Status() const
 	{
+		if (noPower && (contents.Size() == 0 || CookResult())) return "\cgNo power: it won't cook until this floor has some.";
 		if (contents.Size() == 0) return "Put in food to cook it (nothing in a metal can).";
 		if (CookResult()) return String.Format("\cfCooking... %d s", int(ceil((COOK_TICS - cookTics) / double(TICRATE))));
 		return "\cdDone. Take it out.";
@@ -364,8 +366,9 @@ class SurvMicrowave : SurvMachine
 	{
 		Super.Tick();
 		if (IsFrozen() || health <= 0) return;
+		noPower = !SurvFacilityPower.MapPowered();
 		let result = CookResult();
-		if (result)
+		if (result && !noPower)
 		{
 			if (cookTics == 0)
 			{

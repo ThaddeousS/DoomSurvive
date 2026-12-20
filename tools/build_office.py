@@ -15,7 +15,7 @@ tools/make_facility.py's front slope). The strip under them has a sky ceiling sl
 What they look out on is a 3D skybox (sky_room()): CANYON's canyon floor, cliffs, parking lot and burning trucks in
 simple shapes far south of the map, seen by a SkyViewpoint at the height of the facility's windows.
 
-Geometry is a grid of 16-unit cells, each tagged with a region letter (a sector), as tools/build_lobby.py does it:
+Geometry is a grid of 8-unit cells, each tagged with a region letter (a sector), as tools/build_lobby.py does it:
 region boundaries become lines; collinear runs are merged and split wherever another line meets them.
 
 Once OFFICE is edited in Ultimate Doom Builder, stop running this script.
@@ -33,8 +33,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "maps", "OFFICE.wad")
 MAP_NAME = "OFFICE"
 
-CELL = 16
-X0, X1 = -848, 848
+CELL = 8
+X0, X1 = -1104, 848
 Y0, Y1 = -16, 1232
 
 CEIL = 160                              # the open plan's ceiling = the height of the painted wall textures
@@ -53,11 +53,17 @@ REGIONS = {
     "w": (SILL, CEIL, "SVPKBASE", "F_SKY1", 208, "SVOFWAL", "SVOFWAL", 0, True),     # their sill
     "o": ROOM,                                                                        # glass walled rooms
     "D": ROOM[:8] + (True,),                                                          #   the cells inside their doors
+    "d": (0, 96, "SVPKBASE", "SVOFCEI", 130, "SVTRIM", None, 0, True),              # the security room's doorway, office side
+    "g": (0, 96, "SVPKBASE", "SVOFCEI", 130, "SVTRIM", None, 0, True),              #   and its own side: the door line between
+    "s": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 104, "SVOFWAL", None, 0, True),      #   the room (locked: no waves in it)
     "E": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     # elevator hall
     "B": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     #   its opening
     "A": (0, 112, "SVPKBASE", "SVOFCEI", 136, "SVTRIM", None, 0, True),             # elevator door alcoves
     "C": (0, 112, "SVELFLR", "SVELCEI", 144, "SVELCAR", None, 0, True),             # the working car (the arrival)
 }
+# how much of the windows' daylight reaches a room, 0-100 (UDMF user_daylight): all the light there is while the basement's
+# generators are down (SurvDayNight.Unpowered). The elevator car has its own supply (user_ownpower).
+DAYLIGHT = {"L": 100, "K": 100, "o": 70, "D": 70, "B": 55, "E": 40, "A": 30, "d": 60, "g": 10, "s": 10}
 # the sky ceiling leans from the sill's height on y 0 up to the ceiling at y WINDOW_RUN: a x + b y + c z + d = 0
 # (of unit length: the engine scales a, b and c to it but not d)
 _L = math.hypot(WINDOW_RISE, WINDOW_RUN)
@@ -80,8 +86,13 @@ ELEV_ALCOVES = {832: 2, 928: 1, 1024: 0, 1120: 0}
 ELEV_WALL = HALL[0]
 ELEV_CAR_Y = 1024                       # the working one: its car lies behind the second office's back wall
 ELEV_CAR_ID = 7
-# glass front pieces that aren't whole: (x inside the piece) -> texture, None = shot out
-GLASS_AT = [(-500, None), (500, "SVOFGLC"), (190, "SVOFGLC")]
+# the security room, through the open plan's west wall: its steel door is held by a key reader (security.zs)
+KEY_DOOR = (424, 488)                   # y
+KEY_DOOR_X = -848                       # the door's line, in the middle of a 32 deep doorway
+KEY_DOOR_ID = 5
+SECURE = (-1088, -864, 344, 568)
+# glass front pieces that aren't whole: (x inside the piece) -> texture (every piece blocks, so never leave one empty)
+GLASS_AT = [(-500, "SVOFGLC"), (500, "SVOFGLC"), (190, "SVOFGLC")]
 GLASS, TRANSOM = "SVOFGLS", "SVOFGLT"
 
 
@@ -97,11 +108,15 @@ def region_at(x, y):
                 if x0 <= cx < x0 + 32 and y0 <= cy < y0 + 32:
                     return "|"
             return "K" if any(x0 <= cx < x1 and y0 <= cy < y1 for x0, x1, y0, y1 in CARPETS) else "L"
+    if KEY_DOOR[0] <= cy < KEY_DOOR[1] and SECURE[1] <= cx < OPEN[0]:
+        return "g" if cx < KEY_DOOR_X else "d"
+    if SECURE[0] <= cx < SECURE[1] and SECURE[2] <= cy < SECURE[3]:
+        return "s"
     for x0, x1, door, _ in ROOMS:
         if x0 <= cx < x1 and FRONT <= cy < NORTH:
-            return "D" if door <= cx < door + 64 and cy < FRONT + CELL else "o"
+            return "D" if door <= cx < door + 64 and cy < FRONT + 16 else "o"
     if HALL[0] <= cx < HALL[1] and HALL[2] <= cy < HALL[3]:
-        return "B" if HALL_GAP[0] <= cx < HALL_GAP[1] and cy < FRONT + CELL else "E"
+        return "B" if HALL_GAP[0] <= cx < HALL_GAP[1] and cy < FRONT + 16 else "E"
     for ay in ELEV_ALCOVES:
         if ay <= cy < ay + 64 and ELEV_WALL - 32 <= cx < ELEV_WALL:
             return "A"
@@ -112,7 +127,7 @@ def region_at(x, y):
 
 # --- things -----------------------------------------------------------------
 PLAYER = 1
-CORPSE, DESK, SCRAP, FOOD, CLEAN_WATER, CLOTH = 20003, 20007, 20010, 20014, 20015, 20011
+CORPSE, SCRAP, FOOD, CLEAN_WATER, CLOTH = 20003, 20010, 20014, 20015, 20011
 WIRING, TRASH_CAN = 20019, 20022
 OFFICE_CHAIR, LOBBY_CHAIR, COFFEE_TABLE, PLANT, SIGN = 20062, 20063, 20064, 20065, 20066
 ELEV_DOOR, ELEV_PANEL, SWING_DOOR, ELEV_BUTTONS = 20067, 20068, 20073, 20106
@@ -122,7 +137,9 @@ DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 2011
 SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 WINDOW = 20176
-DOOR_GLASS = 8                          # SurvSwingDoor arg1
+KEY_READER, KEY_CARD = 20177, 20178
+LOCKER, SUPPLY_BOX, MEDKIT, COGS = 20002, 20081, 20017, 20102
+DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS = 1, 2, 8     # SurvSwingDoor arg1
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
 SIGN_ELEVATORS = 1
@@ -232,9 +249,9 @@ def open_plan_things():
     t += [(0, 204, 90, COFFEE_TABLE, 0)]
     t += chair_row(-100, 180, 0, 24, 2, 0) + chair_row(100, 180, 0, 24, 2, 180)
     t += [(x, y, a, PLANT, v) for x, y, a, v in ((-180, 176, 0, 0), (180, 176, 0, 0), (-224, 714, 90, 1), (184, 464, 30, 0),
-                                                 (-812, 132, 0, 0), (812, 132, 0, 1), (812, 796, 0, 0), (-812, 796, 0, 1))]
-    # by the glass rooms: copier, cooler, cabinets, bins
-    t += [(-280, 799, 270, COPIER, 0), (280, 805, 270, COOLER, 0), (250, 720, 0, TRASH_CAN, 0),
+                                                 (-812, 68, 0, 0), (812, 132, 0, 1), (812, 796, 0, 0))]
+    # by the glass rooms: copier, cooler, cabinets, bins (the 64 wide walkway round the cubicles stays clear: a player needs 32)
+    t += [(568, 799, 270, COPIER, 0), (280, 805, 270, COOLER, 0), (250, 720, 0, TRASH_CAN, 0),
           (-192, 752, 0, COOLER, 0), (192, 752, 180, CABINET, 0),
           (820, 560, 180, BOOKSHELF, 0), (820, 608, 180, BOOKSHELF, 0), (815, 704, 180, COPIER, 0), (820, 740, 180, CABINET, 0)]
     t += [(440, 734, 250, WHITEBOARD, 0), (0, 560, 90, WHITEBOARD, 0)]
@@ -257,10 +274,10 @@ def room_things():
         t.append((door + 32, FRONT, 270, SWING_DOOR, line_id, None, DOOR_GLASS))
         t.append(light((x0 + x1) // 2, 912, x0 == -560))
     # west corner office
-    t += [(-768, 944, 270, DESK, 0), (-768, 982, 270, OFFICE_CHAIR, 0), (-660, 997, 270, BOOKSHELF, 0), (-612, 997, 270, BOOKSHELF, 0),
+    t += [(-768, 944, 90, OFFICE_DESK, 1), (-768, 938, 270, MONITOR, 0, DESK_H), (-768, 982, 270, OFFICE_CHAIR, 0), (-660, 997, 270, BOOKSHELF, 0), (-612, 997, 270, BOOKSHELF, 0),
           (-590, 900, 180, CABINET, 0), (-816, 996, 0, PLANT, 1), (-770, 886, 90, TASK_CHAIR, 0)]
     t += [(-668, 900, 0, FEMALE_SCIENTIST_CORPSE, 2), (-650, 884, 0, BLOOD_POOL, 0)]
-    # the office with its glass shot out: overturned
+    # the office with its glass cracked: overturned
     t += [(-500, 960, 270, OFFICE_DESK, 1), (-500, 954, 90, MONITOR, 0, DESK_H), (-470, 900, 40, OFFICE_CHAIR, 1),
           (-330, 997, 270, BOOKSHELF, 0), (-546, 900, 0, CABINET, 0), (-330, 850, 120, PLANT, 2)]
     t += [(-530, 834, 0, BROKEN_GLASS, 0), (-480, 846, 0, BROKEN_GLASS, 0), (-500, 800, 0, BROKEN_GLASS, 0),
@@ -272,10 +289,27 @@ def room_things():
     t += [(350, 912, 5, TASK_CHAIR, 0), (514, 900, 170, TASK_CHAIR, 1), (546, 930, 180, WHITEBOARD, 0), (320, 992, 0, PLANT, 0),
           (440, 978, 0, GIBBED_SCIENTIST, 2)]
     # the east corner office: somebody held out in here
-    t += [(700, 940, 270, OFFICE_DESK, 1), (700, 934, 90, MONITOR, 0, DESK_H), (700, 974, 270, OFFICE_CHAIR, 0),
+    t += [(700, 940, 90, OFFICE_DESK, 1), (700, 934, 270, MONITOR, 0, DESK_H), (700, 974, 270, OFFICE_CHAIR, 0),
           (820, 900, 180, BOOKSHELF, 0), (820, 948, 180, BOOKSHELF, 0), (592, 980, 0, CABINET, 0), (592, 956, 0, CABINET, 0),
           (600, 850, 0, PLANT, 0), (640, 860, 0, PANEL, PANEL_FALLEN)]
     t += [(790, 985, 0, CORPSE, 8), (770, 966, 0, BLOOD_POOL, 2), (650, 910, 0, BRAINS, 0), (780, 870, 0, FOOD, 0), (612, 900, 0, WIRING, 0)]
+    return t
+
+
+def security_things():
+    """The security room: its door and key reader, and what was locked away in it. Its card is with whoever held out in the
+    east corner office."""
+    mid = sum(KEY_DOOR) // 2
+    x0, x1, y0, y1 = SECURE
+    t = [(KEY_DOOR_X, mid, 0, SWING_DOOR, KEY_DOOR_ID, None, DOOR_STEEL | DOOR_LOCKED),
+         (OPEN[0] + 1, KEY_DOOR[1] + 16, 0, KEY_READER, KEY_DOOR_ID, 35)]
+    t.append((748, 986, 200, KEY_CARD, 0))
+    t.append(light((x0 + x1) // 2, mid))
+    t += [(x0 + 14, y, 0, LOCKER, 0) for y in (384, 416, 496, 528)]                # against the west wall
+    t += [(-1000, y1 - 18, 270, OFFICE_DESK, 1), (-936, y1 - 18, 270, OFFICE_DESK, 0), (-1000, y1 - 14, 90, MONITOR, 0, DESK_H),
+          (-936, y1 - 14, 90, MONITOR, 0, DESK_H), (-968, y1 - 56, 80, TASK_CHAIR, 0)]
+    t += [(-1000, y0 + 24, 90, SUPPLY_BOX, 0), (-940, y0 + 14, 90, CABINET, 0), (-912, y0 + 14, 90, CABINET, 0)]
+    t += [(-1020, 448, 0, MEDKIT, 0), (-960, 392, 0, COGS, 0), (-980, 432, 0, WIRING, 0)]
     return t
 
 
@@ -332,7 +366,7 @@ def sky_things():
 
 
 def build_things():
-    return elevator_things() + open_plan_things() + room_things() + sky_things()
+    return elevator_things() + open_plan_things() + room_things() + security_things() + sky_things()
 
 
 def glass_for(x0, x1):
@@ -433,7 +467,7 @@ def main():
                     if painted(side["texturebottom"]):
                         side["offsety_bottom"] = float(WALL_H - (O[0] - S[0]))
                 if O[1] < S[1]:
-                    side["texturetop"] = S[5]
+                    side["texturetop"] = "SVOFBLU" if S is REGIONS["L"] and O is REGIONS["d"] else S[5]
                 return side
 
             sidedefs.append(two_sided(F, B, sd))
@@ -457,6 +491,8 @@ def main():
                         side["texturemiddle"] = tex
                         side["offsetx_mid"] = float(-side["offsetx"] % 64)
                     ld["renderstyle"] = "translucent"
+            if pair == {"d", "g"}:                               # the security room's door: blocks while shut
+                ld.update({"id": KEY_DOOR_ID, "blocking": True})
             if pair == {"A", "C"}:                               # the arrival car's doors: block while shut
                 ld.update({"id": ELEV_CAR_ID, "blocking": True})
         linedefs.append(ld)
@@ -518,6 +554,10 @@ def main():
             sec["special"] = special
         if nospawn:
             sec["user_nospawn"] = 1
+        if ch in DAYLIGHT:
+            sec["user_daylight"] = DAYLIGHT[ch]
+        if ch == "C":
+            sec["user_ownpower"] = 1
         sec.update(SECTOR_EXTRA.get(ch, {}))
         block("sector", sec)
     for fl, ce, tex, lit in sky_sectors:

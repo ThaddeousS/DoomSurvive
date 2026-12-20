@@ -297,6 +297,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PostBeginPlay. SurvivorPlayer.UpdatePlacement also tests a wide prop's two ends (SurvWideProp.HalfWidthOf).
                         SurvOfficeWindow 20176: one bay of the slanted window wall (SVOW frame + SurvGlassPane SVOX glass; arg0 0 plain, 1 blind
                         down, 2 shot out); a building fitting, not craftable
+  actors/props/security.zs Doors held by a key reader. SurvKeyReader 20177 (SVKR A no power / B red / C green, a SurvDeadFixture on the
+                        wall, after references/key_reader.webp, its look only; arg0 = the id of its SurvSwingDoor, which has arg1 LOCKED,
+                        arg1 = which card, CardFor): use scans. No power = dead, no / wrong card = refused (surv/carddeny), the right card =
+                        LOCKED comes off the door for good (surv/cardok), the card is kept. door.reader (SurvSwingDoor) gives the locked
+                        door its message. Power: SurvFacilityPower (STAT_STATIC, kept through the hub): MapPowered(), see Day/night cycle; DoorsPowered() once the player has
+                        repaired NEEDED (1) of BASEMENT01's generators (SurvPowerGenerator.OnInserted -> GeneratorRepaired; the one that
+                        runs from the start doesn't count). SurvKeyCard (abstract, a SurvResource) -> SurvSecurityCard 20178 (SVKU,
+                        "Security Key Card"). Another card: a subclass + an entry in CardFor's CARDS
   actors/props/salvage.zs SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -717,14 +725,15 @@ recipes.txt  loot.txt  waves.txt  dialogue.txt   data-driven content (format doc
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
                         to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
-                        refuses a prefix not in its DIRS: add new prefixes there
+                        refuses a prefix not in its DIRS: add new prefixes there (grep it first: one already
+                        in DIRS wins silently and the new model overwrites the old one's files)
 music/                  our music (tools/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (CANYON, LOBBY)
 sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 takes, 22050 Hz 16-bit mono .wav, SV* lump
                         names <= 8 chars, fixed seed per name; --list shows them)
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -1011,6 +1020,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
     the night, a smooth rise over the whole morning (half at 7 AM), 1 through the day, a smooth fall over dusk (half at 6 PM); the
     night sky / lit windows at daylight < 0.35, from about 6:10 PM to 5:55 AM) × `SurvClock.SunLight()`: brightness follows the sun's height (`SunHeight`: 1 at SUN_PEAK 2:30 PM, the day's
     middle, -1 at 2:30 AM), DAY_LOW up to 1 by day, NIGHT_LIGHT down to NIGHT_DARK at night.
+  - Maps on the basement's power (`SurvFacilityPower.GRID_MAPS`: OFFICE) have none until NEEDED (1) of BASEMENT01's generators is
+    repaired: `SurvFacilityPower.MapPowered()` (true on every other map) is what anything electrical asks. Without it every
+    SurvCeilingLight but an elevator car's is off (no red emergency lighting either), desk monitors show their off model (SVMN H, cracked
+    E-G), key readers are dead, microwaves don't cook, and the indoor sectors get `SurvDayNight.Unpowered`: only the daylight that
+    reaches them (UDMF user_daylight 0-100, build_office DAYLIGHT), a faint blue at night. The elevator has its own supply (its car's
+    sector: user_ownpower), or nobody could get back down. A new electrical prop checks MapPowered() too.
   - Indoor (non-sky) sectors: blended from their own colour to dim red emergency lighting (NIGHT_R/G/B) by
     `IndoorNight()` (= 1 - Daylight: through dusk) and back through the morning. Their own colours are recorded once per map in a
     `SurvLightBase` thinker (saved with the map, so the hub keeps them; a revisit at night must not take
@@ -1312,7 +1327,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   The bays in front of it, above and below (STAIR_CLEAR x 976..1136), are plain concrete ("k" / "k2") and get no cars. Its
   lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
   SurvAmbience (the garage hum is off).
-- OFFICE "Offices" (cluster 1, LevelNum 103): floor 2 over the lobby (tools/build_office.py, the same 16-unit region grid; things as
+- OFFICE "Offices" (cluster 1, LevelNum 103): floor 2 over the lobby (tools/build_office.py, the same region grid, in 8-unit cells; things as
   there), after references/office.webp (its look only). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
   ELEV_CAR_Y 1024, line id 7); B1 and 1 go back down. The car opens onto the elevator hall ("E", four elevators in its west wall, blue SVOFBLU
   walls), whose wide opening ("B", glass either side) leads south into the open plan ("L" polished concrete, "K" carpet):
@@ -1320,6 +1335,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   lounge by the windows. Along the north wall, either side of the hall, four rooms ("o", ROOMS: two offices, a meeting room, a corner
   office) behind glass walls: one-cell lines with SVOFGLS / SVOFGLC (cracked) / SVOFGLT (transom) as blocking mid textures, and
   glass SurvSwingDoors (ids 1-4, arg1 GLASS 8).
+  In the open plan's west wall, at the end of the cubicles' middle walkway: the security room ("s", SECURE, user_nospawn; `security_things()`),
+  its doorway "d" / "g" (KEY_DOOR y 424..488, centred on the walkway's y 456, line id 5), a locked steel SurvSwingDoor and a SurvKeyReader beside it. Inside: lockers,
+  a military supply box, cabinets, a medkit, cogs, wiring. Its card lies by the dead marine in the east corner office.
+  Every region edge must be a multiple of CELL 8 (region_at tests cell centres: anything else shifts the opening by half a cell).
   The whole south side is the facility's glazed roof slope as CANYON shows it: from a sill 24 high the windows lean in over the
   room up to the 160 ceiling (WINDOW_RUN 112 in, WINDOW_RISE 136 up; the same numbers in props_exact.py), where a white head beam closes them against it. The strip under them
   ("v", and the sill "w") has a sky ceiling sloped just behind the SurvOfficeWindow models by UDMF ceilingplane_a/b/c/d: give the
@@ -1487,6 +1506,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
+  SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);
@@ -1649,6 +1669,10 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   `adding ...aftermath.ipk3`.
 - Working title "Aftermath": GAME_TITLE / IWAD_FILE in make_standalone.py (title art, logo,
   IWADINFO name, package name). The user hasn't chosen the product name yet.
+- `gl_precache 1` (an engine setting, off by default): without it the engine loads every model skin and texture at the first
+  look at it, and stepping out of OFFICE's elevator froze the game for 1.5 s (measured); with it they load with the level (~1.6 s
+  longer loading). Neither ZScript nor a lump can set it, so whatever starts the game passes `+set gl_precache 1`: launcher.cs and
+  the VS Code tasks. It is an archived setting: it stays on in the config it was started with.
 - Default keys: the engine binds its own defaults first (engine/commonbinds.txt: tab togglemap, t messagemode,
   = / - view size), and a KEYCONF `defaultbind` never replaces a bound key. So make_standalone.py writes
   standalone/defbinds.txt (DEFBINDS) from KEYCONF's defaultbind lines: an IWAD's DEFBINDS does override the

@@ -86,7 +86,7 @@ DIRS = {
     "SVHA": "search_hint", "SVHT": "search_hint",       # bouncing arrow (model), "SEARCH" label (sprite)
     "SVKT": "cooking_table", "SVKG": "cooking_table",   # cooking table, its placement ghost
     # BASEMENT01 parking garage
-    "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVEQ": "electrical_box", "SVEK": "electrical_box", "SVBL": "bollard", "SVTL": "tube_light",
+    "SVKR": "key_reader", "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVEQ": "electrical_box", "SVEK": "electrical_box", "SVBL": "bollard", "SVTL": "tube_light",
     "SVCV": "car", "SVPY": "pay_station",
     # OFFICE: props, their placement ghosts, the slanted window wall (frame, glass)
     "SVWK": "office_desk", "SVWH": "office_desk_ghost", "SVFI": "filing_cabinet", "SVFY": "filing_cabinet_ghost",
@@ -115,7 +115,7 @@ ITEM_DIRS = {
     "SVSH": "janitor_shelf_kit",
     "SVBQ": "break_room_table_kit",
     "SVKI": "cooking_table", "SVSW": "meat_stew",
-    "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
+    "SVKU": "key_card", "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
     "SVTQ": "trash_can_kit", "SVUQ": "toilet_kit", "SVSQ": "sink_kit",
     "SVRQ": "reception_counter_kit", "SVPQ": "potted_plant_kit",
     "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVKX": "kitchen_chair_kit", "SVXQ": "storage_crate_kit",

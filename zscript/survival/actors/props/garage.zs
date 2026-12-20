@@ -309,6 +309,7 @@ class SurvPowerGenerator : SurvMachine
 		A_StartSound("surv/genstart", CHAN_6, 0, 1.0, ATTN_STATIC);
 		runLoopAt = level.maptime + RUN_DELAY;
 		p.Notify("The generator coughs, catches and settles into a steady drone.");
+		SurvFacilityPower.GeneratorRepaired(p);		// the key readers upstairs run off these
 	}
 
 	override void Tick()

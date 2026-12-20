@@ -1103,6 +1103,46 @@ Model SurvDeskMonitor
 	FrameIndex SVMN D 0 0
 }
 
+Model SurvDeskMonitor
+{
+	Path "meshes/desk_monitor"
+	Model 0 "svmne.obj"
+	Skin 0 "svmne.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMN E 0 0
+}
+
+Model SurvDeskMonitor
+{
+	Path "meshes/desk_monitor"
+	Model 0 "svmnf.obj"
+	Skin 0 "svmnf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMN F 0 0
+}
+
+Model SurvDeskMonitor
+{
+	Path "meshes/desk_monitor"
+	Model 0 "svmng.obj"
+	Skin 0 "svmng.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMN G 0 0
+}
+
+Model SurvDeskMonitor
+{
+	Path "meshes/desk_monitor"
+	Model 0 "svmnh.obj"
+	Skin 0 "svmnh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVMN H 0 0
+}
+
 Model SurvDirtyWater
 {
 	Path "meshes/dirty_water"
@@ -2355,6 +2395,46 @@ Model SurvJanitorShelfKit
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSH A 0 0
+}
+
+Model SurvKeyCard
+{
+	Path "meshes/key_card"
+	Model 0 "svkua.obj"
+	Skin 0 "svkua.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKU A 0 0
+}
+
+Model SurvKeyReader
+{
+	Path "meshes/key_reader"
+	Model 0 "svkra.obj"
+	Skin 0 "svkra.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKR A 0 0
+}
+
+Model SurvKeyReader
+{
+	Path "meshes/key_reader"
+	Model 0 "svkrb.obj"
+	Skin 0 "svkrb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKR B 0 0
+}
+
+Model SurvKeyReader
+{
+	Path "meshes/key_reader"
+	Model 0 "svkrc.obj"
+	Skin 0 "svkrc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKR C 0 0
 }
 
 Model SurvKitchenCabinet
@@ -4375,6 +4455,16 @@ Model SurvSearchHint
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVHA A 0 0
+}
+
+Model SurvSecurityCard
+{
+	Path "meshes/key_card"
+	Model 0 "svkua.obj"
+	Skin 0 "svkua.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVKU A 0 0
 }
 
 Model SurvSecurityDeskGhost

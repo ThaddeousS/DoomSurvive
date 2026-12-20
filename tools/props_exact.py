@@ -18,11 +18,16 @@ def blast_door():
     return {"A": b.shape()}
 
 
+# a leaf's width and height: hinged 1 unit inside a 64 x 96 opening, it just reaches into the walls and the ceiling round it,
+# so no light shows past it
+LEAF_X, LEAF_H = (-1.05, 63.05), 96.05
+
+
 def swing_door():
     out = {}
     for f, front, edge in (("A", "wood_door", "wood_dark"), ("B", "steel_door", "steel_grey")):
         b = Build()
-        b.box((-0.5, 61.5), (0, 94), (-2.5, 2.5), edge, front=front, back=(front, {"flip": True}))
+        b.box(LEAF_X, (0, LEAF_H), (-2.5, 2.5), edge, front=front, back=(front, {"flip": True}))
         for z in (-1, 1):                                  # handles / push plates standing proud
             if f == "B":
                 b.tube((56.5, 46, z * 2.4), (56.5, 46, z * 5), 0.8, "steel_brushed", sides=6)
@@ -35,7 +40,7 @@ def swing_door():
     return out
 
 
-GLASS_DOOR_H = 95.5         # the glass office door: its opening is 96 high (models draw at their size in map units)
+GLASS_DOOR_H = LEAF_H       # the glass office door (models draw at their size in map units)
 
 
 def glass_leaf():
@@ -43,9 +48,9 @@ def glass_leaf():
     actor of its own (office_glass C, SurvGlassPane)."""
     b = Build()
     H = GLASS_DOOR_H
-    for x in ((0, 3.5), (58, 61.5)):
-        b.box(x, (0.5, H), (-1.2, 1.2), "steel_white", span=60)
-    b.box((3.5, 58), (0.5, 7), (-1.2, 1.2), "steel_white", span=60)
+    for x in ((LEAF_X[0], 3.5), (58, LEAF_X[1])):
+        b.box(x, (0, H), (-1.2, 1.2), "steel_white", span=60)
+    b.box((3.5, 58), (0, 7), (-1.2, 1.2), "steel_white", span=60)
     b.box((3.5, 58), (H - 3.5, H), (-1.2, 1.2), "steel_white", span=60)
     for z in (-1, 1):                                      # a long pull bar on two stand-offs, both sides
         b.tube((55, 26, z * 3.6), (55, 54, z * 3.6), 0.7, "steel_brushed", sides=8)
@@ -900,6 +905,55 @@ def acid_puddle():
     return out
 
 
+def key_reader():
+    """A wall key card reader, its back at z 0: a charcoal body in a silver shell, a light bar in its sloping top, a card and
+    waves printed low on it (after references/key_reader.webp, its look only; no maker's badge). A dead, B red, C green."""
+    out = {}
+    for f, colour, glow in (("A", (46, 20, 20), 0), ("B", (255, 44, 34), 1), ("C", (50, 255, 90), 1)):
+        b = Build(density=6)
+        b.box((-4.6, 4.6), (0, 14), (0, 1.3), "steel_brushed", span=30)
+        b.box((-4.2, 4.2), (0.4, 13.6), (1.2, 2.0), "laminate_charcoal", span=40, tint=0.5)
+        b.box((-3.9, 3.9), (0.8, 11.2), (1.9, 2.5), "laminate_charcoal", span=40, tint=0.5)
+        b.quad((-3.9, 13.3, 2.02), (3.9, 13.3, 2.02), (-3.9, 11.2, 2.5), "laminate_charcoal", span=40, tint=0.42)     # the sloping top
+        b.box((-3.0, 3.0), (11.8, 12.6), (1.9, 2.55), "acrylic_lit", span=30)                             # the light bar
+        s = b.shape(seed=19)
+        paint(s, s.used & (s.point[..., 2] > 1.95) & (np.abs(s.point[..., 0]) < 3.05) & (s.point[..., 1] > 11.75) & (s.point[..., 1] < 12.65)
+              & ((s.point[..., 2] > 2.4) | (np.abs(s.normal[..., 2]) < 0.6)), colour, 1.0, glow=glow)
+        m = on(s, "z+", lambda p: (p[..., 2] > 2.4) & (p[..., 1] < 11))
+        p = s.point[m]
+        card = np.maximum(np.abs(p[:, 0] + 0.9) - 1.1, np.abs(p[:, 1] - 2.6) - 0.75)                      # the printed card
+        mark = np.abs(card) < 0.14
+        r, a = np.hypot(p[:, 0] - 0.5, p[:, 1] - 2.6), np.degrees(np.arctan2(p[:, 1] - 2.6, p[:, 0] - 0.5))
+        for k in (0.8, 1.4, 2.0):                                                                        # and its waves
+            mark |= (np.abs(r - k) < 0.14) & (np.abs(a) < 42)
+        paint(s, m, (196, 200, 204), mark.astype(float) * 0.9)
+        out[f] = s
+    return out
+
+
+def key_card():
+    """A security officer's key card lying on its lanyard clip, tipped up toward its front: white, a blue band with SECURITY,
+    a photo, lines of print, a magnetic strip on the back."""
+    b = Build(density=8)
+    b.box((-5, 5), (0, 6.4), (0, 0.35), "steel_white", span=40)
+    b.box((-0.9, 0.9), (5.9, 7.2), (-0.15, 0.5), "steel_grey", span=20)
+    s = b.shape(seed=23)
+    face = lambda p: (p[..., 2] > 0.3) & (p[..., 2] < 0.4)
+    m = on(s, "z+", face)
+    p = s.point[m]
+    paint(s, m, (236, 238, 240), 0.8)
+    paint(s, m, (24, 74, 150), (p[:, 1] > 4.2).astype(float))
+    paint(s, m, (120, 134, 150), ((p[:, 0] > -4.5) & (p[:, 0] < -2) & (p[:, 1] > 0.6) & (p[:, 1] < 3.7)).astype(float))
+    head = (np.hypot(p[:, 0] + 3.25, p[:, 1] - 2.6) < 0.62) | ((np.hypot((p[:, 0] + 3.25) / 1.1, p[:, 1] - 0.7) < 0.95) & (p[:, 1] > 0.6))
+    paint(s, m, (52, 44, 42), head.astype(float))
+    for y, x1 in ((3.2, 4.3), (2.4, 3.4), (1.6, 3.9)):
+        paint(s, m, (70, 76, 84), ((p[:, 0] > -1.3) & (p[:, 0] < x1) & (np.abs(p[:, 1] - y) < 0.16)).astype(float))
+    write_text(s, "z+", "SECURITY", (0, 5.15), 1.05, (245, 246, 248), 0.16, gap=0.4, worn=0, limit=face)
+    back = on(s, "z-", lambda p: (p[..., 1] > 4) & (p[..., 1] < 5.4) & (p[..., 2] < 0.1))
+    paint(s, back, (20, 20, 22), 1)
+    return {"A": s.moved(turn("x", -62), (0, 0, 0), (0, 0.3, 2.6))}
+
+
 # name: (sprite prefix, builder, {intact frame: its first cracked copy})
 EXACT = {
     "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),
@@ -913,6 +967,7 @@ EXACT = {
     "electrical_box": ("SVEQ", electrical_box, {}), "box_lamp": ("SVEK", box_lamp, {}), "bollard": ("SVBL", bollard, {}),
     "office_desk": ("SVWK", office_desk, {"A": "C", "B": "F"}), "cubicle_panel": ("SVCU", cubicle_panel, {"A": "D", "B": "G"}),
     "whiteboard": ("SVWB", whiteboard, {"A": "B"}), "office_window": ("SVOW", office_window, {}), "office_glass": ("SVOX", office_glass, {}),
+    "key_reader": ("SVKR", key_reader, {}), "key_card": ("SVKU", key_card, {}),
     "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

@@ -58,6 +58,8 @@ surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latc
 surv/glassdoor      svgldop     // glass office door opening (OFFICE; gen_sfx.py glassdoor_open_2, seed 7001+1)
 surv/glassdoorshut  svgldsh     // ... meeting its frame (glassdoor_shut_2, seed 7011+1)
 surv/cooler         svcooler    // SurvWaterCooler searched: the bottle glugs (cooler_3, seed 7021+2)
+surv/cardok         svcardok    // key reader takes the card: beeps, the lock clunks (gen_sfx.py cardok_4, seed 7101+3, --squash 10)
+surv/carddeny       svcardno    // key reader refuses (carddeny_2, seed 7111+1)
 surv/locked         svlockd     // locked swing door: latch rattle
 surv/search         svsrch      // first search of a container
 surv/knock          svknock     // melee hit on a breakable container

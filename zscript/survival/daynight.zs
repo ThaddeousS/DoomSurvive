@@ -215,6 +215,7 @@ class SurvDayNight : EventHandler
 	SurvClock clock;
 	Array<int> outdoorSectors;
 	SurvLightBase indoor;
+	bool appliedPower;			// ... and whether the map had power then
 	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
 	int wasPeriod;
@@ -350,14 +351,18 @@ class SurvDayNight : EventHandler
 
 		// indoors: each sector's own colour -> dim red
 		double n = 1 - d;
-		if (indoor && abs(n - appliedNight) > 0.004)
+		bool power = SurvFacilityPower.MapPowered();
+		if (indoor && (abs(n - appliedNight) > 0.004 || power != appliedPower))
 		{
 			appliedNight = n;
+			appliedPower = power;
 			Color red = Color(NIGHT_R, NIGHT_G, NIGHT_B);
 			for (int i = 0; i < indoor.sectors.Size(); i++)
 			{
 				Color own = indoor.colors[i];
-				level.Sectors[indoor.sectors[i]].SetColor(Lerp(own, red, n));
+				Sector sec = level.Sectors[indoor.sectors[i]];
+				if (power || sec.GetUDMFInt("user_ownpower")) sec.SetColor(Lerp(own, red, n));
+				else sec.SetColor(Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d));
 			}
 		}
 
@@ -366,6 +371,15 @@ class SurvDayNight : EventHandler
 			TextureID want = d < NIGHT_SKY ? nightSky : daySky;
 			if (level.skytexture1 != want) level.ChangeSky(want, want);
 		}
+	}
+
+	// A room without power (SurvFacilityPower.MapPowered): no lamps, no emergency lighting, only what comes in from
+	// outside. reach = how much of that gets here (the sector's UDMF user_daylight, 0-100): by day a cool grey, at
+	// night a faint blue, never quite black.
+	static Color Unpowered(Color own, double reach, double day)
+	{
+		Color dark = Scale(Color(96, 112, 168), 0.5 + 0.35 * reach);
+		return Lerp(dark, Scale(Lerp(own, Color(205, 220, 245), 0.6), 0.35 + 0.4 * reach), day);
 	}
 
 	static Color Scale(Color a, double f)

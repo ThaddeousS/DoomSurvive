@@ -583,12 +583,16 @@ def desk_monitor():
     q = on(s, "z+", lambda p: (p[..., 1] > 6.5) & (p[..., 1] < 19.6) & (np.abs(p[..., 0]) < 9.4))
     q &= s.colour.max(-1) < 90
     p = s.point[q]
+    off = s.moved()                                        # switched off: the same screen, dark glass
+    off.colour, off.glow = s.colour.copy(), s.glow.copy()
+    off.colour[q] = (17, 19, 23)
+    off.glow[q] = 0
     shade = 0.55 + 0.45 * np.clip((p[:, 1] - 6) / 13, 0, 1)
     s.colour[q] = np.stack([22 * shade, 44 * shade, 84 * shade], -1)
     s.glow[q] = 0.55
     box = (np.abs(p[:, 0]) < 5) & (np.abs(p[:, 1] - 13.5) < 2.4)
     paint(s, q, (150, 190, 235), (box & ((np.abs(np.abs(p[:, 0]) - 4.7) < 0.35) | (np.abs(np.abs(p[:, 1] - 13.5) - 2.1) < 0.3) | ((np.abs(p[:, 1] - 13.4) < 0.3) & (p[:, 0] < 1) & (p[:, 0] > -3.6)))) * 0.9, 1)
-    return {"A": s}
+    return {"A": s, "H": off}
 
 
 def barricade():
@@ -695,7 +699,7 @@ SCANNED = {
     "break_table": ("SVBT", single("break_table", (-24, 24), (0, 34), (-24, 24), tint=(0.72, 0.95, 0.95, 0.95)), {"A": "B"}),
     "coffee_table": ("SVCF", single("coffee_table", (-24, 24), (0, 18), (-14, 14)), {"A": "B"}),
     "crafting_table": ("SVCT", crafting_bench, {"A": "B"}), "crafting_ghost": ("SVCG", crafting_ghost, {}), "crafting_kit": ("SVCI", crafting_kit, {}),
-    "desk_monitor": ("SVMN", desk_monitor, {"A": "B"}), "mop_bucket": ("SVMP", single("mop_bucket", (-10, 10), (0, 60), (-9, 9)), {"A": "B"}),
+    "desk_monitor": ("SVMN", desk_monitor, {"A": "B", "H": "E"}), "mop_bucket": ("SVMP", single("mop_bucket", (-10, 10), (0, 60), (-9, 9)), {"A": "B"}),
     "wet_floor_sign": ("SVWF", single("wet_floor_sign", (-7, 7), (0, 26), (-6, 6)), {"A": "B"}),
     "generator": ("SVGN", generator, {}), "water_tank": ("SVWT", water_tank, {}), "exit_switch": ("SVXS", exit_switch, {}),
     "barricade": ("SVBR", barricade, {}), "military_truck": ("SVTK", truck, {}),

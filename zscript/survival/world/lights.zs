@@ -14,6 +14,7 @@
 // At night the facility is on emergency lighting: every fixture's light blends to a dim
 // red (EMERGENCY_COLOR at EMERGENCY_DIM) as SurvDayNight.IndoorNight() goes 0 -> 1 over
 // dusk, and back at dawn; visible fixtures show their unlit model past halfway.
+// In a map without power (SurvFacilityPower.MapPowered) every lamp is off but an elevator car's.
 
 class SurvCeilingLight : Actor
 {
@@ -32,6 +33,7 @@ class SurvCeilingLight : Actor
 	int nextFlick;		// maptime of the next flicker change
 	double night;		// the emergency blend the light shows (SurvDayNight.IndoorNight)
 	double strength;	// the light's last strength (flicker)
+	bool powered;
 
 	Default
 	{
@@ -81,7 +83,7 @@ class SurvCeilingLight : Actor
 
 	bool Shows() const
 	{
-		return args[1] != MODE_OFF || switchedOn;
+		return powered && (args[1] != MODE_OFF || switchedOn);
 	}
 
 	// A MODE_OFF light comes on (and stays on).
@@ -89,7 +91,7 @@ class SurvCeilingLight : Actor
 	{
 		if (switchedOn) return;
 		switchedOn = true;
-		SetLit(true);
+		SetLit(Shows());
 	}
 
 	// Switches on every light hanging in sector sec.
@@ -103,10 +105,16 @@ class SurvCeilingLight : Actor
 		}
 	}
 
+	bool HasPower() const
+	{
+		return args[0] == KIND_CAR || SurvFacilityPower.MapPowered();
+	}
+
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
 		Place();
+		powered = HasPower();
 		night = SurvDayNight.IndoorNight();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
@@ -156,6 +164,11 @@ class SurvCeilingLight : Actor
 			{
 				night = n;
 				if (lit) SetLit(true, strength);
+			}
+			if (HasPower() != powered)
+			{
+				powered = !powered;
+				SetLit(Shows());
 			}
 		}
 		if (!Flickers() || !Shows() || t < nextFlick) return;

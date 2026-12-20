@@ -172,6 +172,8 @@ DoomEdNums
 	20173 = SurvWhiteboardKit
 	20174 = SurvBookshelf         // Bookshelf
 	20175 = SurvBookshelfKit
+	20177 = SurvKeyReader            // on the wall by a locked door (arg0: the door's id, arg1: which card; security.zs)
+	20178 = SurvSecurityCard
 	20176 = SurvOfficeWindow         // its slanted window wall, one bay (arg0: 0 plain, 1 blind down, 2 shot out)
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
