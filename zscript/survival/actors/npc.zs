@@ -375,6 +375,127 @@ class SurvSeatedMarine : SurvNPC
 	const GUN_FRONT = 12.0;
 }
 
+// Jane, a scientist of the facility who is still alive: field clothes scratched and bloodied, a sawed-off double
+// barrel in her left hand (sprites: tools/make_jane.py, 8 rotations). She stands by OFFICE's elevators: shifts about
+// (A-F), now and then paces a few steps round the spot she was placed on (G-N) or rests her right hand on her hip
+// (raised O-P, held Q-T). With a player near she stops, faces them and puts her hand on her hip.
+class SurvJane : SurvNPC
+{
+	enum EDoing { DO_STAND, DO_WALK, DO_HIP }
+
+	const NEAR = 176;			// a player this close has her attention ...
+	const NEAR_LOSE = 240;		// ... until they're this far
+	const PACE = 72;			// how far from her spot she goes
+	const WALK_SPEED = 1.4;		// map units a tic: the length of her steps over the walk's 32 tics
+	const WALK_LEAST = 24;		// shorter walks aren't worth it
+	const TURN = 8;				// degrees a tic
+	const REST_MIN = 105;		// tics she stays at one thing
+	const REST_MAX = 280;
+
+	int doing;
+	int doLeft;					// tics until she does something else
+	Vector2 home;				// where the map placed her
+	Vector2 goal;				// where she is walking to
+	bool attentive;				// a player is near
+
+	Default
+	{
+		Tag "Jane";
+		SurvNPC.Dialogue "jane";
+		Radius 16;
+		Height 60;
+		Scale 0.38;
+	}
+	States
+	{
+	Spawn:
+		SVJN ABCDEF 9;
+		Loop;
+	Walk:
+		SVJN GHIJKLMN 4;
+		Loop;
+	Hip:
+		SVJN OP 4;
+	HipHeld:
+		SVJN QRST 12;
+		Loop;
+	HipDown:
+		SVJN PO 4;
+		Goto Spawn;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		home = pos.xy;
+		doLeft = random[jane](REST_MIN, REST_MAX);
+	}
+
+	void Begin(int what)
+	{
+		doLeft = random[jane](REST_MIN, REST_MAX);
+		if (what == doing) return;
+		bool handDown = doing == DO_HIP && what == DO_STAND;
+		doing = what;
+		if (what == DO_WALK) SetStateLabel("Walk");
+		else if (what == DO_HIP) SetStateLabel("Hip");
+		else if (handDown) SetStateLabel("HipDown");
+		else SetStateLabel("Spawn");
+	}
+
+	// The closest living player in sight within range.
+	Actor NearestPlayer(double range)
+	{
+		Actor best;
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i]) continue;
+			let mo = players[i].mo;
+			if (!mo || mo.health <= 0 || Distance2D(mo) > range || !CheckSight(mo)) continue;
+			range = Distance2D(mo);
+			best = mo;
+		}
+		return best;
+	}
+
+	void TurnTo(double dir)
+	{
+		A_SetAngle(angle + clamp(deltaangle(angle, dir), -TURN, TURN), SPF_INTERPOLATE);
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (dead || isFrozen()) return;
+		let mo = NearestPlayer(attentive ? NEAR_LOSE : NEAR);
+		if (mo)
+		{
+			attentive = true;
+			if (doing != DO_HIP) Begin(DO_HIP);
+			TurnTo(AngleTo(mo));
+			return;
+		}
+		attentive = false;
+		if (doing == DO_WALK)
+		{
+			Vector2 way = goal - pos.xy;
+			double dir = VectorAngle(way.x, way.y);
+			TurnTo(dir);
+			if (abs(deltaangle(angle, dir)) > 60) return;		// still turning round
+			if (way.Length() <= WALK_SPEED || !TryMove(pos.xy + AngleToVector(dir, WALK_SPEED), 0)) Begin(DO_STAND);
+			return;
+		}
+		if (--doLeft > 0) return;
+		if (doing == DO_HIP) Begin(DO_STAND);
+		else if (random[jane](0, 2) == 0) Begin(DO_HIP);
+		else
+		{
+			goal = home + AngleToVector(frandom[jane](0, 360), frandom[jane](0, PACE));
+			if ((goal - pos.xy).Length() >= WALK_LEAST) Begin(DO_WALK);
+		}
+	}
+}
+
 // The seated marine's pistol bursting in his hand: sparks drawn like his muzzle flash (an image his size,
 // its grab point on the pistol: tools/import_seated_marine.py SVMZ) and an orange light.
 class SurvGunBurst : SurvMarineFlash

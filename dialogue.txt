@@ -46,4 +46,26 @@ ask dying    End
 node dying
 say Night time....monsters....elevator.....ahhh
 dies
-e
+
+// OFFICE, by the elevators. Placeholder lines: nothing of the story hangs on them yet.
+npc jane
+
+node start
+say Easy with that. I'm Jane, I'm a scientist here.
+ask hurt     Are you hurt?
+ask gun      Where did you get the shotgun?
+ask end      End
+
+node hurt
+say Scratches, mostly. Not all of the blood is mine.
+ask gun      Where did you get the shotgun?
+ask end      End
+
+node gun
+say Let's just say its last owner doesn't need it any more.
+ask hurt     Are you hurt?
+ask end      End
+
+node again
+say Still here, still breathing. Watch yourself when it gets dark.
+ask end      End

@@ -152,6 +152,7 @@ OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF =
 WINDOW = 20176
 KEY_READER, KEY_CARD, DOOR_PLANKS = 20177, 20178, 20179
 LOCKER, SUPPLY_BOX, MEDKIT, COGS = 20002, 20081, 20017, 20102
+JANE = 20180                            # the armed scientist (actors/npc.zs): paces up to 72 units from here
 DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS, DOOR_BLOCKED = 1, 2, 8, 16     # SurvSwingDoor arg1
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
@@ -195,6 +196,7 @@ def elevator_things():
           (32, BLOCKED_Y, 90, SWING_DOOR, BLOCKED_ID, None, DOOR_GLASS | DOOR_BLOCKED),
           (0, BLOCKED_Y, 270, DOOR_PLANKS, 0)]
     t += [(-168, 930, 0, SCIENTIST_CORPSE, 4), (-150, 900, 0, BLOOD_POOL, 1), (120, 860, 0, GIBS, 2)]
+    t.append((-96, ELEV_CAR_Y + 32, 180, JANE, 0))                   # facing the working elevator's doors
     return t
 
 

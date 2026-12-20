@@ -176,6 +176,7 @@ DoomEdNums
 	20178 = SurvSecurityCard
 	20179 = SurvDoorPlanks           // the planks boarding up OFFICE's blocked double doors
 	20176 = SurvOfficeWindow         // its slanted window wall, one bay (arg0: 0 plain, 1 blind down, 2 shot out)
+	20180 = SurvJane                 // Jane, the armed scientist by OFFICE's elevators (actors/npc.zs)
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 
