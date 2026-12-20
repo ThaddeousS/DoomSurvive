@@ -477,11 +477,11 @@ class SurvElevatorPanel : SurvDeadFixture
 
 // Floor buttons inside the working elevator's car (back at its position on the car's
 // wall, raised by the thing's height). Use = SurvElevatorMenu: B1 and 1-10, this map's floor
-// (CurrentFloor: LOBBY 1, BASEMENT01 B1) lit. While the emergency brake is engaged
+// (CurrentFloor: LOBBY 1, BASEMENT01 B1, OFFICE 2) lit. While the emergency brake is engaged
 // (SurvGenerator.BrakeReleased: the brake unit in LOBBY's mechanical room not yet repaired)
 // every button is locked (red); a map without a brake unit has none to wait for. Once it's
 // released, B1, 1 and 2 answer (Answers): B1 = BASEMENT01 (its start in the car), 1 = LOBBY
-// (player start 2, in its car), 2 for now ends the game (the map's Next = EndTitle). The
+// (player start 2, in its car), 2 = OFFICE (its start in the car). The
 // current floor only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
@@ -507,7 +507,11 @@ class SurvElevatorButtons : SurvDeadFixture
 	}
 
 	// The floor this map is on (0 = B1).
-	static clearscope int CurrentFloor() { return level.MapName == "BASEMENT01" ? 0 : 1; }
+	static clearscope int CurrentFloor()
+	{
+		if (level.MapName == "BASEMENT01") return 0;
+		return level.MapName == "OFFICE" ? 2 : 1;
+	}
 	// floor: 0 = B1, 1..10
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : String.Format("%d", floor); }
 	// The floors the elevator goes to.
@@ -566,7 +570,7 @@ class SurvElevatorButtons : SurvDeadFixture
 		p.Notify(String.Format("The doors close. The car lurches %s.", floor < CurrentFloor() ? "down" : "up"));
 		if (floor == 0) level.ChangeLevel("BASEMENT01", 0, CHANGELEVEL_NOINTERMISSION);
 		else if (floor == 1) level.ChangeLevel("LOBBY", LOBBY_CAR_START, CHANGELEVEL_NOINTERMISSION);
-		else level.ExitLevel(0, false);		// the map's Next: the end of the game, until there are more floors
+		else level.ChangeLevel("OFFICE", 0, CHANGELEVEL_NOINTERMISSION);
 	}
 }
 
@@ -715,9 +719,11 @@ class SurvSwingDoor : Actor
 	const LOCKED = 1;		// won't open for anyone (use: "Locked.")
 	const STEEL = 2;		// steel service-door leaf instead of the restroom one
 	const FENCE = 4;		// a chain-link gate leaf (a fenced enclosure's gate: "Open Gate")
+	const GLASS = 8;		// a white framed glass leaf (OFFICE's glass walls), with a see-through pane of its own
 
 	Line doorLine;
 	Actor leaf;
+	Actor pane;					// GLASS: the leaf's glass, turned with it
 	double swing, targetSwing;	// leaf angle relative to shut: +90 = swung to the back
 	int clearTics;
 
@@ -752,6 +758,12 @@ class SurvSwingDoor : Actor
 			leaf.angle = angle;
 			if (args[1] & FENCE) leaf.SetStateLabel("Fence");
 			else if (args[1] & STEEL) leaf.SetStateLabel("Steel");
+			else if (args[1] & GLASS)
+			{
+				leaf.SetStateLabel("Glass");
+				pane = Spawn("SurvGlassPane", leaf.pos, ALLOW_REPLACE);
+				if (pane) pane.SetStateLabel("Door");
+			}
 		}
 	}
 
@@ -773,7 +785,8 @@ class SurvSwingDoor : Actor
 		if (targetSwing != 0) return;
 		if (swing != 0) targetSwing = swing > 0 ? 90 : -90;		// caught while closing
 		else targetSwing = FrontDist(by.pos.xy) >= 0 ? 90 : -90;		// away from them
-		A_StartSound("surv/creak", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// (cuts a closing squeal short)
+		if (args[1] & GLASS) A_StartSound("surv/glassdoor", CHAN_BODY, volume: 0.8);
+		else A_StartSound("surv/creak", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// (cuts a closing squeal short)
 		if (doorLine) doorLine.flags &= ~Line.ML_BLOCKING;
 		clearTics = 0;
 	}
@@ -783,7 +796,7 @@ class SurvSwingDoor : Actor
 		if (targetSwing == 0) return;
 		targetSwing = 0;
 		// squeaks as it swings back; the thud comes when it gets there (Tick)
-		A_StartSound("surv/doorsqueak", CHAN_BODY, volume: 0.6, pitch: HingePitch());
+		if (!(args[1] & GLASS)) A_StartSound("surv/doorsqueak", CHAN_BODY, volume: 0.6, pitch: HingePitch());
 	}
 
 	// The steel service door's heavier leaf squeals lower.
@@ -846,10 +859,12 @@ class SurvSwingDoor : Actor
 			if (swing == 0)
 			{
 				if (doorLine) doorLine.flags |= Line.ML_BLOCKING;
-				A_StartSound("surv/doorshut", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// cuts the squeak: it's in the frame
+				if (args[1] & GLASS) A_StartSound("surv/glassdoorshut", CHAN_BODY, volume: 0.7);
+				else A_StartSound("surv/doorshut", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// cuts the squeak: it's in the frame
 			}
 		}
 		if (leaf) leaf.angle = angle + swing;
+		if (pane) pane.angle = angle + swing;
 	}
 }
 
@@ -873,6 +888,9 @@ class SurvSwingDoorLeaf : Actor
 		Stop;
 	Fence:
 		SVSD C -1;
+		Stop;
+	Glass:
+		SVSD D -1;
 		Stop;
 	}
 }

@@ -989,6 +989,17 @@ class SurvivorPlayer : DoomPlayer
 		{
 			placeGhost.bSolid = true;
 			ok = placeGhost.TestMobjLocation();
+			double hw = SurvWideProp.HalfWidthOf(pdef) - r;		// a long prop: its ends need room too
+			Vector3 mid = placeGhost.pos;
+			for (int side = -1; ok && hw > 0 && side <= 1; side += 2)
+			{
+				Vector2 end = mid.xy + (cos(placeGhost.angle - 90), sin(placeGhost.angle - 90)) * (hw * side);
+				FLineTraceData e;		// no wall between its middle and its end
+				placeGhost.LineTrace(placeGhost.angle - 90 * side, hw + r, 0, TRF_THRUACTORS, PLACE_MAX_STEP + 4, data: e);
+				placeGhost.SetOrigin((end, mid.z), false);
+				ok = e.HitType != TRACE_HitWall && placeGhost.TestMobjLocation() && placeGhost.floorz == mid.z;
+			}
+			placeGhost.SetOrigin(mid, false);
 			placeGhost.bSolid = false;
 		}
 		placeOk = ok;

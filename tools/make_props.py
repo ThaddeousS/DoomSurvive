@@ -9,7 +9,7 @@ a shape of its own, and exact boxes / tubes / plates covered with drawn surfaces
 fit the maps or the next segment. Both at the marines' pixel size. A prop's states are cut from the same model (a
 door, lid, drawer or flap is cut loose and turned), so nothing changes but the part that moves.
 
-Space: x left -> right seen from the front, y up, z back -> front, map units; the engine draws it 1.2 times as tall.
+Space: x left -> right seen from the front, y up, z back -> front, map units, drawn 1:1 in the game.
 A builder returns {frame letter: shape or list of shapes}; the cracked copies of breakable ones follow from them.
 """
 import os
@@ -46,6 +46,14 @@ PLACEABLES = {
     "locker": ("SVKQ", "SVKH", 10),
     "janitor_cart": ("SVJQ", "SVJH", 11),
     "janitor_shelf": ("SVSH", "SVSY", 16),
+    "office_desk": ("SVWQ", "SVWH", 17),
+    "filing_cabinet": ("SVFX", "SVFY", 11),
+    "task_chair": ("SVTX", "SVTZ", 12),
+    "cubicle_panel": ("SVCQ", "SVCY", 7),
+    "photocopier": ("SVCX", "SVCJ", 14),
+    "water_cooler": ("SVWX", "SVWG", 9),
+    "whiteboard": ("SVWZ", "SVWY", 11),
+    "bookshelf": ("SVBW", "SVBY", 9),
 }
 
 

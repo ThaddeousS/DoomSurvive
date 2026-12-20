@@ -55,6 +55,9 @@ surv/vultureorbpop  svvuobr     // SurvVultureOrb bursting (vulburst_2, seed 610
 surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
 surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)
 surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latch click (door_thud_3)
+surv/glassdoor      svgldop     // glass office door opening (OFFICE; gen_sfx.py glassdoor_open_2, seed 7001+1)
+surv/glassdoorshut  svgldsh     // ... meeting its frame (glassdoor_shut_2, seed 7011+1)
+surv/cooler         svcooler    // SurvWaterCooler searched: the bottle glugs (cooler_3, seed 7021+2)
 surv/locked         svlockd     // locked swing door: latch rattle
 surv/search         svsrch      // first search of a container
 surv/knock          svknock     // melee hit on a breakable container

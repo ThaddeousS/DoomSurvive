@@ -16,7 +16,7 @@ to the repository root; adjust them if your setup differs.
 In VS Code, run one of these tasks from **Terminal > Run Task**:
 
 - **Run Canyon Level** — begin the game at its intended start.
-- **Run Lobby Level**, **Run Basement Level**, or **Run Test Bed Level** —
+- **Run Lobby Level**, **Run Basement Level**, **Run Office Level**, or **Run Test Bed Level** —
   jump directly to a map for testing.
 
 Or launch UZDoom from PowerShell, adjusting the paths if needed:
@@ -30,7 +30,7 @@ Or launch UZDoom from PowerShell, adjusting the paths if needed:
 
 Start a normal game from **New Game**. Configure the skill and world settings
 there; **Player Settings** controls starting health, inventory size, food, and
-water. The main maps are `CANYON`, `LOBBY`, and `BASEMENT01`. `TEST_BED` is for
+water. The main maps are `CANYON`, `LOBBY`, `BASEMENT01`, and `OFFICE`. `TEST_BED` is for
 development and is not included in the standalone package.
 
 ### Controls

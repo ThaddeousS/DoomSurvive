@@ -80,6 +80,35 @@ table reception 1 3
 	SurvFiberScrap    8 2 2
 	none             17
 
+// OFFICE: desk drawer cabinets, the copier, the water cooler (always some), the bookshelves
+table filing 1 3
+	SurvFiberScrap   24 2 3
+	SurvCannedFood   10 1 1
+	SurvProteinBar   10 1 1
+	SurvBandage      10 1 1
+	SurvElectronicScrap 10 1 1
+	SurvScrapMetal    8 1 1
+	SurvChemicals     5 1 1
+	none             20
+
+table photocopier 2 3
+	SurvElectronicScrap 35 1 2
+	SurvPlasticScrap 25 1 2
+	SurvFiberScrap   20 2 3
+	SurvMetalCogs     8 1 1
+	SurvChemicals    10 1 1
+
+table water_cooler 1 1
+	SurvCleanWater   70 1 3
+	SurvCleanWater   30 2 2
+
+table bookshelf 1 2
+	SurvFiberScrap   40 2 4
+	SurvPlasticScrap 12 1 2
+	SurvBandage       5 1 1
+	SurvProteinBar    5 1 1
+	none             28
+
 // BASEMENT01's parking garage: glovebox, boot and seats of the abandoned cars
 table car 1 3
 	SurvFiberScrap   18 2 3

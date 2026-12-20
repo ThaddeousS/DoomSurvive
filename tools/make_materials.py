@@ -65,6 +65,10 @@ PROFILES = [
     ("SVASPH", (0.0, 0.93, 2.0, 1.0, False, False)),     # asphalt
     ("SVROAD", (0.0, 0.9, 2.0, 1.0, False, False)),      # road (painted lines a little smoother)
     ("SVPARK", (0.0, 0.9, 2.0, 1.0, False, False)),
+    ("SVOFGL", (0.0, 0.1, 0.3, 0.2, False, False)),       # OFFICE: glass walls
+    ("SVOFCAR", (0.0, 1.0, 1.4, 0.8, False, False)),      # its carpet
+    ("SVOFCEI", (0.0, 0.8, 1.2, 0.9, False, False, 0.6)),  # its ceiling boards
+    ("SVOF", (0.0, 0.6, 0.7, 0.4, False, False, 0.85)),   # its painted walls
     ("SVPKGL", (0.0, 0.1, 0.3, 0.2, False, False)),       # the garage office's window glass
     ("SVPKSHT", (0.6, 0.5, 2.6, 1.4, False, False)),     # BASEMENT01 garage: steel roller shutter
     ("SVPKWHT", (0.0, 0.7, 1.6, 1.2, False, False, 0.6)),   # painted concrete walls

@@ -94,6 +94,15 @@ TEXTURES = {
     # along noise-warped borders (tiled()): it repeats only every 384 x 256 units
     "SVPKCEI": ((384, 256), "A smooth dark grey poured concrete ceiling slab seen from straight below, evenly cast, one even dark charcoal grey colour all over, very fine uniform grain, a few faint tiny air pockets, clean and new, no stains, no cracks, no formwork lines, no joints, no markings, no text, no lights, no pipes.",
                 {"tiles": (3, 2), "seeds": (41, 45, 47, 51, 55, 57), "despeck": 16, "calm": 0.85, "tone": 78, "level": 0.6, "blend": 20, "contrast": 6}),
+    # OFFICE (after references/office.webp: its look only). Walls are 160 high = the room; "skirting": a painted board along the bottom
+    "SVOFWAL": ((128, 160), "A wall of smooth plaster painted plain matt white, one even colour, very faint roller texture, a few light scuffs, no joints, no skirting board, no floor.", {"level": 0.95, "calm": 0.8, "tone": 205, "seed": 21, "skirting": (200, 202, 204)}),
+    "SVOFBLU": ((128, 160), "A wall of smooth plaster painted plain matt dusty grey blue, one even colour, very faint roller texture, a few light scuffs, no joints, no skirting board, no floor.", {"level": 0.95, "calm": 0.8, "tone": 112, "seed": 22, "skirting": (200, 202, 204)}),
+    "SVOFCEI": ((128, 128), "White mineral fibre ceiling board seen from straight below, one even off white colour, very fine tiny pinholes, clean, no joints, no grid, no lamps.", {"level": 1.0, "calm": 0.8, "tone": 200, "seed": 23, "grid": 64}),
+    "SVOFCAR": ((192, 192), "Modern dark slate grey office carpet seen from straight above, short dense loop pile, a subtle woven pattern of thin broken paler grey lines all running the same way, evenly covering everything, clean.", {"level": 1.0, "seed": 24, "tone": 78}),
+    # glass walls: the pane is see-through (alpha), the white frame opaque ("pane": frame left / right, top, bottom, alpha of the glass)
+    "SVOFGLS": ((64, 128), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 25, "pane": (2, 4, 6, 0.2)}),
+    "SVOFGLC": ((64, 128), "A tall pane of window glass seen straight on, smooth pale blue grey, two bullet holes in it, each with a white spiderweb of long thin cracks running out across the whole pane, no frame.", {"level": 0.9, "seed": 26, "pane": (2, 4, 6, 0.2)}),
+    "SVOFGLT": ((64, 32), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 27, "pane": (2, 4, 3, 0.2)}),
     "SVPKSHT": ((128, 128), "A closed corrugated steel roller shutter door seen straight on, many narrow horizontal slats, grey galvanised steel, dents, rust streaks, dirt.", {"plan": 0.55}),
 }
 # the facility model's materials (tools/make_facility.py reads references/facility/gen/): name: (its plan, prompt, options)
@@ -153,6 +162,12 @@ SURFACES = {
     "crate_inside": ((36, 36), "The inside of an open wooden crate seen from straight above, filled with dark brown straw and wood wool."),
     "sign_dark": ((64, 16), "Plain dark charcoal grey painted aluminium sign plate without any text, a thin red stripe along its top edge, scratched, dusty."),
     "paint_yellow": ((64, 64), "Plain bright safety yellow painted steel, scuffed, chipped paint, scratches, small rust spots."),
+    # OFFICE's props
+    "fabric_blue": ((64, 64), "Plain dusty grey blue woven office partition fabric, fine even weave, flat, one even colour, a little dusty."),
+    "laminate_charcoal": ((64, 32), "Plain dark charcoal grey matt laminate desk top board, flat, one even colour, faint dust and small scratches."),
+    "steel_white": ((64, 64), "Plain clean matt white powder coated sheet steel, smooth even satin finish, one even colour, no scratches, no rust, no marks."),
+    "whiteboard_face": ((64, 36), "A white dry erase board covered in hand drawn marker sketches seen straight on, boxes joined by arrows, a graph curve, a big red circle drawn round one box, smeared blue and black marker, no words, no letters, no frame."),
+    "blind_fabric": ((64, 64), "Plain pale warm grey roller blind fabric, flat, fine even weave, one even colour, soft."),
     "drawer_inside": ((14, 18), "The inside of an open steel desk drawer seen from straight above, a few crumpled papers, a pencil, dust."),
 }
 
@@ -366,7 +381,12 @@ def build(name):
     a = grey[..., None] + (a - grey[..., None]) * o.get("life", 1)
     if o.get("ends"):
         a = shared_ends(a, o["ends"], k)
-    if o.get("facility"):
+    if o.get("skirting"):
+        a = skirted(a, o["skirting"], k)
+    if o.get("pane"):
+        rgba = np.clip(np.round(framed(a, o, k)), 0, 255).astype(int)
+        write_png(texture_path(name.lower()), [[tuple(c) for c in r] for r in rgba.tolist()], alpha=True)
+    elif o.get("facility"):
         folder = os.path.join(ROOT, "references", "facility", "gen")
         os.makedirs(folder, exist_ok=True)
         save(os.path.join(folder, name[9:] + ".png"), a)
@@ -389,6 +409,39 @@ def shared_ends(a, other, k):
     t = np.clip(d / ROCK_RAMP, 0, 1)
     t = (t * t * (3 - 2 * t))[None, :, None]
     return b * (1 - t) + a * t
+
+
+def skirted(a, colour, k, high=7):
+    """A painted skirting board along the bottom of a wall texture: a lit top edge, a dark joint at the floor."""
+    n = int(high * k)
+    lum = a[-n:] @ (0.3, 0.59, 0.11)
+    a[-n:] = np.array(colour, float) * (lum / lum.mean())[..., None]
+    a[-n] = np.minimum(a[-n] * 1.15, 255)
+    a[-n - 1] *= 0.72
+    a[-1] *= 0.55
+    return a
+
+
+def framed(a, o, k):
+    """A glass wall panel: an opaque white aluminium frame round a see-through pane -> RGBA. Cracks and glints (brighter
+    than the pane round them) are less see-through; a pair of frosted strips at eye height, as offices stick on glass walls."""
+    side, top, bottom, clear = o["pane"]
+    h, w = a.shape[:2]
+    lum = a @ (0.3, 0.59, 0.11)
+    bright = np.clip((lum - ndimage.gaussian_filter(lum, 6 * k, mode="wrap")) / 70, 0, 1)
+    alpha = np.clip(clear + bright * 1.1, 0, 1)
+    y, x = np.mgrid[0:h, 0:w] / k
+    W, H = w / k, h / k
+    if H > 64:
+        frost = ((y > H - 52) & (y < H - 48)) | ((y > H - 46) & (y < H - 44))
+        a = np.where(frost[..., None], 222, a)
+        alpha = np.where(frost, np.maximum(alpha, 0.55), alpha)
+    d = np.minimum(np.minimum(x + 0.5 / k - side, W - side - x - 0.5 / k), np.minimum(y + 0.5 / k - top, H - bottom - y - 0.5 / k))
+    frame = d < 0
+    shade = np.select([d > -0.45, d < -10], [0.55, 0.9], 1.0)
+    shade = np.where((x < 0.4) | (x > W - 0.4), 0.7, shade)
+    a = np.where(frame[..., None], np.array((206, 209, 212)) * shade[..., None], a)
+    return np.concatenate([a, (np.where(frame, 1, alpha) * 255)[..., None]], -1)
 
 
 def definitions():

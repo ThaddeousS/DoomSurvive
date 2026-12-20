@@ -403,6 +403,46 @@ def office_chair():
     return {"A": s, "B": on_its_side(s, False).moved(turn("y", 90))}
 
 
+def task_chair():
+    """OFFICE's black mesh chair: A upright, B on its side."""
+    s = scan("task_chair", (-11, 11), (0, 38), (-11, 11))
+    return {"A": s, "B": on_its_side(s, False).moved(turn("y", 90))}
+
+
+def filing_cabinet():
+    """A low drawer cabinet: A shut, B its top drawer pulled out (searched)."""
+    s = scan("filing_cabinet", (-10, 10), (0, 24), (-10, 10), turn=0)
+    x, y, z = (-8.9, 8.9), (16.6, 22.4), 7.4
+    drawer, rest = s.block(x=x, y=y, z=(z, None))
+    hole = inside(x, y, (-6, z + 2.4), "steel_grey", gain=0.2)
+    box = plate((x[0] + 0.5, x[1] - 0.5), (y[0] + 0.2, y[1] - 1), (z - 11, z + 1), "steel_white", gain=0.85, span=30, top="drawer_inside")
+    out = [q.moved(by=(0, 0, 8)) for q in (drawer, box.shape())]
+    return {"A": s, "B": rest + [hole.shape()] + out}
+
+
+def water_cooler():
+    """The generated bottle on a cabinet of boxes (the generated one lost its niche and taps)."""
+    bottle, _ = scan("water_cooler", (-8, 8), (0, 54), (-8, 8), turn=0).cut_by((0, 1, 0), 37.4)
+    b = Build()
+    w, d = 7.5, 7.5
+    b.box((-w, w), (1, 18), (-d, d), "steel_white", span=40)                              # cabinet, with a niche above
+    b.box((-w, w), (33, 37), (-d, d), "steel_white", span=40)
+    b.box((-w, -w + 1.6), (18, 33), (-d, d), "steel_white", span=40)
+    b.box((w - 1.6, w), (18, 33), (-d, d), "steel_white", span=40)
+    b.box((-w + 1.6, w - 1.6), (18, 33), (-d, 1.5), "steel_white", span=40, gain=0.82)
+    b.box((-w + 0.6, w - 0.6), (2.5, 16.5), (d, d + 0.25), "steel_white", span=40, gain=0.94)   # its door
+    b.box((-4.6, 4.6), (18, 18.5), (2, d + 0.6), "steel_black", span=30)                  # drip tray
+    b.tube((0, 37, 0), (0, 38.2, 0), 4.6, "steel_white", r2=3.8, sides=12)
+    for x, c in ((-2.8, (186, 40, 34)), (2.8, (36, 84, 170))):
+        b.tube((x, 30, 1.4), (x, 30, 5.6), 0.75, "steel_white", sides=8)
+        b.tube((x, 30.4, 5.2), (x, 27.4, 5.2), 0.6, "steel_white", sides=8)
+        b.box((x - 0.9, x + 0.9), (30.6, 31.7), (4.2, 6.4), c)
+    for x in (-5.8, 5.8):
+        for z in (-5.8, 5.8):
+            b.tube((x, 0, z), (x, 1, z), 0.9, "steel_black", sides=6)
+    return {"A": [bottle, b.shape(seed=6)]}
+
+
 def lobby_chair():
     """One seat of a row: A armrest on the left only, B on both sides, C / D the same with a torn, bloody cushion."""
     s = scan("lobby_chair", (-12.6, 12.6), (0, 34), (-12, 12))
@@ -689,6 +729,12 @@ SCANNED = {
     # BASEMENT01's parking garage: three bodies, each in five colours (car_frames, CAR_BODIES / CAR_COLOURS); long axis front / back (z)
     "car": ("SVCV", lambda: car_frames(), {}),
     "pay_station": ("SVPY", single("pay_station", (-11, 11), (0, 60), (-9, 9), turn=0), {"A": "B"}),
+    # OFFICE
+    "filing_cabinet": ("SVFI", filing_cabinet, {"A": "C", "B": "F"}),
+    "task_chair": ("SVTA", task_chair, {"A": "C", "B": "F"}),
+    "photocopier": ("SVCZ", single("photocopier", (-16, 16), (0, 42), (-13, 13)), {"A": "B"}),
+    "water_cooler": ("SVWC", water_cooler, {"A": "B"}),
+    "bookshelf": ("SVBS", single("bookshelf", (-20, 20), (0, 66), (-8, 8)), {"A": "B"}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "cooked_protein_bar": ("SVCP", single("cooked_protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),

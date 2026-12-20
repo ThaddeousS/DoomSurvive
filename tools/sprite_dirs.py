@@ -88,6 +88,12 @@ DIRS = {
     # BASEMENT01 parking garage
     "SVHS": "hanging_sign", "SVRL": "railing", "SVHR": "stair_rail", "SVEQ": "electrical_box", "SVEK": "electrical_box", "SVBL": "bollard", "SVTL": "tube_light",
     "SVCV": "car", "SVPY": "pay_station",
+    # OFFICE: props, their placement ghosts, the slanted window wall (frame, glass)
+    "SVWK": "office_desk", "SVWH": "office_desk_ghost", "SVFI": "filing_cabinet", "SVFY": "filing_cabinet_ghost",
+    "SVTA": "task_chair", "SVTZ": "task_chair_ghost", "SVCU": "cubicle_panel", "SVCY": "cubicle_panel_ghost",
+    "SVCZ": "photocopier", "SVCJ": "photocopier_ghost", "SVWC": "water_cooler", "SVWG": "water_cooler_ghost",
+    "SVWB": "whiteboard", "SVWY": "whiteboard_ghost", "SVBS": "bookshelf", "SVBY": "bookshelf_ghost",
+    "SVOW": "office_window", "SVOX": "office_window",
 }
 
 # item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are
@@ -115,6 +121,8 @@ ITEM_DIRS = {
     "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVKX": "kitchen_chair_kit", "SVXQ": "storage_crate_kit",
     "SVDX": "security_desk_kit", "SVYQ": "parking_kiosk_kit",
     "SVCP": "cooked_protein_bar",
+    "SVWQ": "office_desk_kit", "SVFX": "filing_cabinet_kit", "SVTX": "task_chair_kit", "SVCQ": "cubicle_panel_kit",
+    "SVCX": "photocopier_kit", "SVWX": "water_cooler_kit", "SVWZ": "whiteboard_kit", "SVBW": "bookshelf_kit",
 }
 
 MESHES = os.path.join(ROOT, "meshes")
@@ -156,6 +164,7 @@ TEXTURE_DIRS = {
     "SVROAD": "road",            # road with painted lines
     "SVASPH": "road",            # plain asphalt (the lot's lane)
     "SVPARK": "parking_lot",     # parking stalls
+    "SVOF": "office",            # OFFICE: white and blue walls, ceiling, carpet, glass walls
     "SVPK": "garage",            # BASEMENT01 parking garage: walls, floor, stalls, crosswalk, walkway, ceiling, shutter
     "SVPAVE": "walkway",         # paving slabs from the front door
     "SVSTACK": "smoke_stack",    # stack rim

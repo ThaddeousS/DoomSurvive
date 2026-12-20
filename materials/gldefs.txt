@@ -221,6 +221,83 @@ material texture SVLOBBY
 	texture aomap "materials/lobby_wall/svlobby_ao.png"
 }
 
+material texture SVOFBLU
+{
+	normal "materials/office/svofblu_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofblu_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofblu_r.png"
+	texture aomap "materials/office/svofblu_ao.png"
+}
+
+material texture SVOFCAR
+{
+	normal "materials/office/svofcar_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofcar_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofcar_r.png"
+	texture aomap "materials/office/svofcar_ao.png"
+}
+
+material texture SVOFCEI
+{
+	normal "materials/office/svofcei_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofcei_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofcei_r.png"
+	texture aomap "materials/office/svofcei_ao.png"
+}
+
+material texture SVOFGLC
+{
+	normal "materials/office/svofglc_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofglc_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofglc_r.png"
+	texture aomap "materials/office/svofglc_ao.png"
+}
+
+material texture SVOFGLS
+{
+	normal "materials/office/svofgls_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofgls_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofgls_r.png"
+	texture aomap "materials/office/svofgls_ao.png"
+}
+
+material texture SVOFGLT
+{
+	normal "materials/office/svofglt_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofglt_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofglt_r.png"
+	texture aomap "materials/office/svofglt_ao.png"
+}
+
+material texture SVOFWAL
+{
+	normal "materials/office/svofwal_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/office/svofwal_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/office/svofwal_r.png"
+	texture aomap "materials/office/svofwal_ao.png"
+}
+
 material texture SVPARK
 {
 	normal "materials/parking_lot/svpark_n.png"

@@ -322,6 +322,55 @@ Texture "SVPKCEI", 960, 640
 	WorldPanning
 	Patch "textures/garage/svpkcei.png", 0, 0
 }
+Texture "SVOFWAL", 320, 400
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofwal.png", 0, 0
+}
+Texture "SVOFBLU", 320, 400
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofblu.png", 0, 0
+}
+Texture "SVOFCEI", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofcei.png", 0, 0
+}
+Texture "SVOFCAR", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofcar.png", 0, 0
+}
+Texture "SVOFGLS", 160, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofgls.png", 0, 0
+}
+Texture "SVOFGLC", 160, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofglc.png", 0, 0
+}
+Texture "SVOFGLT", 160, 80
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/office/svofglt.png", 0, 0
+}
 Texture "SVPKSHT", 320, 320
 {
 	XScale 2.5

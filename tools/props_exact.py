@@ -31,7 +31,27 @@ def swing_door():
                 b.box((54, 59.5), (38, 56), (min(z * 2.4, z * 2.9), max(z * 2.4, z * 2.9)), "steel_brushed", span=30)
         out[f] = b.shape()
     out["C"] = gate_leaf()
+    out["D"] = glass_leaf()
     return out
+
+
+GLASS_DOOR_H = 95.5         # the glass office door: its opening is 96 high (models draw at their size in map units)
+
+
+def glass_leaf():
+    """A white aluminium framed glass door leaf for SurvSwingDoor (arg1 GLASS), hinged at x 0; its pane is a see-through
+    actor of its own (office_glass C, SurvGlassPane)."""
+    b = Build()
+    H = GLASS_DOOR_H
+    for x in ((0, 3.5), (58, 61.5)):
+        b.box(x, (0.5, H), (-1.2, 1.2), "steel_white", span=60)
+    b.box((3.5, 58), (0.5, 7), (-1.2, 1.2), "steel_white", span=60)
+    b.box((3.5, 58), (H - 3.5, H), (-1.2, 1.2), "steel_white", span=60)
+    for z in (-1, 1):                                      # a long pull bar on two stand-offs, both sides
+        b.tube((55, 26, z * 3.6), (55, 54, z * 3.6), 0.7, "steel_brushed", sides=8)
+        for y in (29, 51):
+            b.tube((55, y, z * 3.6), (59, y, z * 1), 0.45, "steel_brushed", sides=6)
+    return b.shape(seed=41)
 
 
 def gate_leaf():
@@ -442,20 +462,170 @@ def railing():
     return {"A": s}
 
 
-STAIR_RAIL_RUN, STAIR_RAIL_DROP = 128, 80     # a flight: 128 along, 96 down (80 model units: models draw 1.2 x as tall)
+# ---------------------------------------------------------------- OFFICE (after references/office.webp: its look only)
+
+DESK_TOP = 26               # a SurvDeskMonitor stands on it at UDMF height 26
+
+
+def office_desk():
+    """A bench desk, 64 wide: ends meet the next one's. Dark top on white trestle legs; the front is the side it is used
+    from. A bare, B with papers and a mug left on it."""
+    out = {}
+    for f in "AB":
+        b = Build()
+        b.box((-32, 32), (DESK_TOP - 1.5, DESK_TOP), (-16, 16), "laminate_charcoal", span=64)
+        for x in (-25, 25):
+            for z in (-1, 1):
+                b.tube((x, 0.6, z * 13.5), (x, DESK_TOP - 2.5, z * 6), 1.0, "steel_white", sides=6, span=40)
+                b.tube((x, 0, z * 13.5), (x, 0.8, z * 13.5), 1.4, "steel_black", sides=8)
+            b.tube((x, 8, -11), (x, 8, 11), 0.8, "steel_white", sides=6, span=40)
+            b.box((x - 1.2, x + 1.2), (DESK_TOP - 3, DESK_TOP - 1.5), (-14, 14), "steel_white", span=40)
+        b.box((-25, 25), (DESK_TOP - 4.5, DESK_TOP - 1.5), (-1, 1), "steel_white", span=40)
+        b.box((-20, 20), (DESK_TOP - 6.5, DESK_TOP - 5), (-9, -4), "steel_black", span=40)         # cable tray
+        if f == "B":
+            for x, z, w, d in ((-20, 4, 7, 9), (-17, 5.5, 7, 9), (15, 6, 9, 7)):                   # sheets of paper
+                b.box((x - w / 2, x + w / 2), (DESK_TOP, DESK_TOP + 0.25 + 0.002 * abs(x)), (z - d / 2, z + d / 2), (214, 212, 204), span=20)
+            b.box((20, 27), (DESK_TOP, DESK_TOP + 1.2), (-9, 0), (44, 62, 92), span=20)            # a folder
+            b.tube((-27, DESK_TOP, -6), (-27, DESK_TOP + 4, -6), 1.6, (190, 188, 180), sides=8)    # a mug
+            b.disc((-27, DESK_TOP + 4.02, -6), (0, 1, 0), 1.2, (46, 30, 20), sides=8)
+        out[f] = b.shape(seed=ord(f))
+    return out
+
+
+PANEL_H, PANEL_LOW = 40, 33     # cubicle walls: 48 drawn (just over eye height), 40 (a screen behind a desk)
+
+
+def cubicle_panel():
+    """A free-standing partition panel 64 wide: grey blue fabric in a white frame on two flat feet. A tall, B low,
+    C lying on the floor."""
+    def panel(h):
+        b = Build()
+        for x in (-32, 30.4):
+            b.box((x, x + 1.6), (0, h), (-1.4, 1.4), "steel_white", span=50)
+        b.box((-30.4, 30.4), (h - 1.4, h), (-1.4, 1.4), "steel_white", span=50)
+        b.box((-30.4, 30.4), (2, 5), (-1.4, 1.4), "steel_white", span=50)
+        b.box((-30.4, 30.4), (5, h - 1.4), (-1.0, 1.0), "fabric_blue", span=64, skip="tulr")
+        for x in (-27, 27):
+            b.box((x - 1.2, x + 1.2), (0, 0.8), (-6, 6), "steel_white", span=40)
+        s = b.shape(seed=int(h))
+        blot(s, (12, 9, 1), 5, (40, 40, 44), 0.25, int(h))
+        return s
+    a = panel(PANEL_H)
+    return {"A": a, "B": panel(PANEL_LOW), "C": a.moved(turn("x", 90)).moved(by=(0, 1.6, -PANEL_H / 2))}
+
+
+def whiteboard():
+    """A whiteboard on a wheeled stand, marker sketches on its front, blank behind."""
+    b = Build()
+    b.box((-30, 30), (24, 59), (-0.8, 0.8), "steel_white", front=("whiteboard_face", {"part": (.02, .03, .98, .97)}), span=80)
+    for y in ((22.8, 24), (59, 60.2)):
+        b.box((-31, 31), y, (-1.1, 1.1), "steel_brushed", span=60)
+    for x in ((-31.2, -30), (30, 31.2)):
+        b.box(x, (22.8, 60.2), (-1.1, 1.1), "steel_brushed", span=60)
+    b.box((-18, 18), (21.8, 22.8), (0.6, 4), "steel_brushed", span=60)                              # tray, pens, a rubber
+    b.tube((-10, 23.2, 2.4), (-4, 23.2, 2.4), 0.45, (170, 34, 30), sides=6)
+    b.tube((0, 23.2, 2.8), (6, 23.2, 2.2), 0.45, (30, 60, 140), sides=6)
+    b.box((9, 14), (22.8, 24.2), (1.4, 3.4), (40, 42, 46))
+    for x in (-27, 27):
+        b.tube((x, 2.6, 0), (x, 23, 0), 0.9, "steel_grey", sides=8)
+        b.tube((x, 2.6, -10), (x, 2.6, 10), 0.9, "steel_grey", sides=8)
+        for z in (-9.5, 9.5):
+            b.tube((x - 0.7, 1.2, z), (x + 0.7, 1.2, z), 1.2, "steel_black", sides=8)
+    b.tube((-27, 10, 0), (27, 10, 0), 0.7, "steel_grey", sides=6)
+    return {"A": b.shape(seed=8)}
+
+
+# the office's slanted window wall: one bay, 128 wide, leaning in over the room from the sill (the origin) up to the
+# ceiling line: WINDOW_RUN in, WINDOW_RISE up in the map (build_office.py's sloped sky ceiling lies WINDOW_GAP above it)
+WINDOW_RUN, WINDOW_RISE, WINDOW_GAP = 112, 136, 3.2
+WINDOW_BANDS = (0, 1 / 3, 2 / 3, 1)
+PANE = (178, 200, 208)
+
+
+def window_at(x, t, off=0.0):
+    """A point on the leaning glass: x across, t 0..1 up the slope, off = into the room from it; map units."""
+    L = math.hypot(WINDOW_RUN, WINDOW_RISE)
+    d = WINDOW_GAP + off
+    return (x, WINDOW_RISE * t - d * WINDOW_RUN / L, WINDOW_RUN * t + d * WINDOW_RISE / L)
+
+
+def office_window():
+    """The frame: white mullions and cross bars. A plain, B its roller blind half down, C the glass shot out (bent bar)."""
+    out = {}
+    for f in "ABC":
+        b = Build()
+        for x in (-64, 0):
+            b.tube(window_at(x, 0.0), window_at(x, 1.0), 3.4, "steel_white", sides=4, span=60)
+        # the head beam: closes the window against the room's ceiling (its top and back go into the ceiling)
+        b.box((-64, 64), (WINDOW_RISE - 7, WINDOW_RISE + 1), (WINDOW_RUN - 5, WINDOW_RUN + 7), "steel_white", span=60)
+        for k, t in enumerate(WINDOW_BANDS):
+            t = min(max(t, 0.012), 0.985)
+            if f == "C" and k == 2:                        # knocked loose, hanging from one end in the left half
+                b.tube(window_at(-64, t), window_at(-6, t - 0.2, 5), 2.2, "steel_white", sides=4, span=60)
+                b.tube(window_at(0, t), window_at(64, t), 2.6, "steel_white", sides=4, span=60)
+            else:
+                b.tube(window_at(-64, t), window_at(64, t), 2.6, "steel_white", sides=4, span=60)
+        if f == "B":
+            b.tube(window_at(-61, 0.965, 8), window_at(61, 0.965, 8), 2.6, "steel_white", sides=10, span=60)
+            for lo, x0, x1 in ((0.48, -60, -2), (0.36, 2, 60)):
+                tl, tr, bl = window_at(x1, 0.965, 6), window_at(x0, 0.965, 6), window_at(x1, lo, 6)
+                b.quad(tr, tl, window_at(x0, lo, 6), "blind_fabric", span=64)                       # seen from the room
+                tl, tr, bl = window_at(x1, 0.965, 5.2), window_at(x0, 0.965, 5.2), window_at(x1, lo, 5.2)
+                b.quad(tl, tr, bl, "blind_fabric", span=64, gain=0.9)                              # and from behind
+                b.tube(window_at(x0, lo, 6), window_at(x1, lo, 6), 1.0, "steel_white", sides=6, span=60)
+        out[f] = b.shape(seed=ord(f))
+    return out
+
+
+def office_glass():
+    """See-through panes (drawn translucent: SurvGlassPane). A: a window bay's six; B: what's left of a shot-out one; C: the
+    glass door's, both faces."""
+    out = {}
+    for f in "AB":
+        b = Build()
+        for x0, x1 in ((-62, -2), (2, 62)):
+            for t0, t1 in zip(WINDOW_BANDS, WINDOW_BANDS[1:]):
+                b.quad(window_at(x0, t1), window_at(x1, t1), window_at(x0, t0), PANE)
+        s = b.shape(seed=3, colours=0)
+        if f == "B":                                       # jagged shards along the frame, two panes untouched
+            rng = np.random.default_rng(5)
+            p = s.point
+            t = p[..., 2] / WINDOW_RUN
+            side = np.minimum(np.abs(np.abs(p[..., 0]) - 2), np.abs(np.abs(p[..., 0]) - 62))
+            up = np.min([np.abs(t - k) for k in WINDOW_BANDS], 0) * math.hypot(WINDOW_RUN, WINDOW_RISE)
+            edge = np.minimum(side, up)
+            teeth = 4 + 9 * np.abs(((p[..., 0] + p[..., 1] * 1.3) / 17) % 1 - 0.5) + 6 * np.abs(((p[..., 0] * 0.7 - p[..., 1]) / 11) % 1 - 0.5)
+            whole = ((p[..., 0] > 0) & (t < 1 / 3)) | ((p[..., 0] < 0) & (t > 2 / 3))
+            s.cut |= s.used & ~whole & (edge > teeth)
+            rng.random()
+        out[f] = s
+    b = Build()
+    H = GLASS_DOOR_H
+    b.quad((3.5, H - 3.5, 0.1), (58, H - 3.5, 0.1), (3.5, 7, 0.1), PANE)
+    b.quad((58, H - 3.5, -0.1), (3.5, H - 3.5, -0.1), (58, 7, -0.1), PANE)
+    s = b.shape(seed=4, colours=0)
+    for z in ("z+", "z-"):                                 # frosted strips at eye height, as on the glass walls
+        paint(s, on(s, z, lambda p: ((p[..., 1] > 48) & (p[..., 1] < 52)) | ((p[..., 1] > 44) & (p[..., 1] < 46))), (255, 255, 255), 1)
+    out["C"] = s
+    return out
+
+
+STAIR_RAIL_RUN, STAIR_RAIL_DROP = 128, 96     # a flight of BASEMENT01's stairs: 128 along, 96 down
+STAIR_RAIL_UP = 36                            # the pipe over the steps' nosing line
 
 
 def stair_rail():
-    """A steel handrail along a stair wall for one flight: the pipe sloping with the steps (30 up from the steps' nosing
+    """A steel handrail along a stair wall for one flight: the pipe sloping with the steps (STAIR_RAIL_UP over the steps' nosing
     line at the middle, the origin), short level ends over the landings turned back into the wall, brackets with wall
     plates. A: the high end at +x; B mirrored (for the wall across)."""
     out = {}
     for f, sx in (("A", 1), ("B", -1)):
         b = Build()
         h, d = STAIR_RAIL_RUN / 2, STAIR_RAIL_DROP / 2
+        up = STAIR_RAIL_UP
         z = 2.5                                                                   # the pipe's axis off the wall (z -1)
-        lo, hi = (-sx * h, 30 - d, z), (sx * h, 30 + d, z)
-        lo_end, hi_end = (-sx * (h + 10), 30 - d, z), (sx * (h + 10), 30 + d, z)
+        lo, hi = (-sx * h, up - d, z), (sx * h, up + d, z)
+        lo_end, hi_end = (-sx * (h + 10), up - d, z), (sx * (h + 10), up + d, z)
         for a, c in ((lo_end, lo), (lo, hi), (hi, hi_end)):
             b.tube(a, c, 1.1, "steel_brushed", sides=8, span=40)
         for p in (lo, hi):
@@ -464,18 +634,18 @@ def stair_rail():
             b.tube(e, (e[0], e[1], -1), 1.1, "steel_brushed", sides=8)              # returned into the wall
             b.disc((e[0], e[1], -0.8), (0, 0, 1), 2.4, "steel_grey", sides=10)
         for t in (-0.6, 0, 0.6):                                                  # brackets
-            x, y = t * h * sx, 30 + t * d - 2.2
+            x, y = t * h * sx, up + t * d - 2.2
             b.tube((x, y, -1), (x, y, z), 0.5, "steel_grey", sides=6)
             b.tube((x, y, z), (x, y + 1.4, z), 0.5, "steel_grey", sides=6)
             b.disc((x, y, -0.8), (0, 0, 1), 1.8, "steel_grey", sides=10)
         s = b.shape(seed=ord(f) + 7)
         for k in range(3):
-            blot(s, (sx * (-40 + k * 40), 30 + (k - 1) * d * 0.62, z + 1), 2.5, (52, 46, 40), 0.35, k)
+            blot(s, (sx * (-40 + k * 40), up + (k - 1) * d * 0.62, z + 1), 2.5, (52, 46, 40), 0.35, k)
         out[f] = s
     return out
 
 
-ELECTRICAL_BOX_TOP = 187    # its conduits reach this high (model units): BASEMENT01's power room is 224 tall (/ 1.2)
+ELECTRICAL_BOX_TOP = 224    # its conduits reach this high: BASEMENT01's power room's ceiling
 
 
 def electrical_box():
@@ -741,6 +911,8 @@ EXACT = {
     "vent_cover": ("SVVC", vent_cover, {"A": "B"}), "wall_pipe": ("SVPP", wall_pipe, {}), "lobby_light": ("SVLL", lobby_light, {}),
     "hanging_sign": ("SVHS", hanging_sign, {}), "railing": ("SVRL", railing, {}), "stair_rail": ("SVHR", stair_rail, {}),
     "electrical_box": ("SVEQ", electrical_box, {}), "box_lamp": ("SVEK", box_lamp, {}), "bollard": ("SVBL", bollard, {}),
+    "office_desk": ("SVWK", office_desk, {"A": "C", "B": "F"}), "cubicle_panel": ("SVCU", cubicle_panel, {"A": "D", "B": "G"}),
+    "whiteboard": ("SVWB", whiteboard, {"A": "B"}), "office_window": ("SVOW", office_window, {}), "office_glass": ("SVOX", office_glass, {}),
     "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

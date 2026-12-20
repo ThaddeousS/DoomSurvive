@@ -187,13 +187,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         arrived by elevator: the car is a player start) gets them opened after ARRIVAL_OPEN tics (Tick,
                         PlayerInCar). The others only give a message), SurvElevatorPanel
                         20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1); `braked` (= the emergency
+                        SurvElevatorMenu: B1, 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2); `braked` (= the emergency
                         brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
                         BRAKE_CHECK tics; a map without a brake unit is never braked): every button red and
                         refused ("EMERGENCY BRAKE ENGAGED"). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
-                        B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car), 2
-                        for now ends the game: ExitLevel -> the map's Next = EndTitle (cluster 1's ExitText, then the title)).
+                        B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
+                        2 = OFFICE (start 0, its car)). No elevator floor ends the game any more.
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -206,7 +206,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         surv/doorsqueak (svdrsqk) as it starts swinging back, surv/doorshut (svdrshut: soft thud + latch) the tic it
                         meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
-                        "Open Gate"). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        "Open Gate"), 8 GLASS (a white framed glass leaf, SVSD D, props_exact.glass_leaf, plus a `pane` actor, SurvGlassPane,
+                        turned with it; sounds surv/glassdoor / surv/glassdoorshut instead of the squeaks). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
   actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48; craftable with
                         SurvBreakTableKit 20158, recipe 2 Plastic Scrap + 2 Metal Tubing, `table`; player-placed
@@ -280,10 +281,22 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         on the right door (LAMPS = LAMP_X / _Y) with a SurvBoxLamp lens in each (SVEK, props_exact.box_lamp, its own actor: frame
                         A red / B green, glowing), one per SurvPowerGenerator within GEN_RANGE: top row the generators on its left seen
                         from the front, bottom row those on its right, each left to right; green while that one runs (checked every
-                        LAMP_CHECK tics). Three conduits up the wall to ELECTRICAL_BOX_TOP 187 model units = 224 world: the power
+                        LAMP_CHECK tics). Three conduits up the wall to ELECTRICAL_BOX_TOP 224: the power
                         room's height; solid; arg0 1 = frame B, also a galvanised conduit along the floor from each of the power room's six
                         generators into its sides: props_exact power_feeds, FEED_* = BASEMENT01's layout seen from the box (model +x = its
                         right seen from the front: west for this north-facing box); RenderRadius 288)
+  actors/props/office.zs OFFICE's furniture and windows (after references/office.webp, its look only), models by make_props.py, all
+                        breakable, all craftable: the kit is the prop's ednum + 1 (kits + ghosts in craftable_props.zs; recipes: see Placing
+                        props). SurvOfficeDesk 20160 (SVWK, a 64x32 bench desk, arg0 1 = papers left on it; a SurvDeskMonitor stands on it at
+                        UDMF height 26 and takes the hit first), SurvFilingCabinet 20162 (SVFI, searchable, loot "filing"), SurvTaskChair 20164
+                        (SVTA, Tag "Desk Chair"), SurvCubiclePanel 20166 (SVCU, Tag "Cubicle Wall", 64 long; arg0 0 tall, 1 low, 2 knocked flat),
+                        SurvPhotocopier 20168 (SVCZ, searchable, loot "photocopier"), SurvWaterCooler 20170 (SVWC, loot "water_cooler",
+                        surv/cooler), SurvWhiteboard 20172 (SVWB), SurvBookshelf 20174 (SVBS, searchable, loot "bookshelf").
+                        Long props: mixin SurvWideBody (SurvWideProp, SurvBookshelf): the prop's own box is as wide as it is deep (Radius), and
+                        SurvPropBlockers (a SurvTruckBlocker that also passes damage on) fill HalfWidth either side; they are spawned in
+                        PostBeginPlay. SurvivorPlayer.UpdatePlacement also tests a wide prop's two ends (SurvWideProp.HalfWidthOf).
+                        SurvOfficeWindow 20176: one bay of the slanted window wall (SVOW frame + SurvGlassPane SVOX glass; arg0 0 plain, 1 blind
+                        down, 2 shot out); a building fitting, not craftable
   actors/props/salvage.zs SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -670,7 +683,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
-                        CANYON -> LOBBY (-> EndTitle: its elevator's floor 2 ends the game for now); BASEMENT01 (LOBBY's elevator B1); TEST_BED (only started directly), all in
+                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1) and OFFICE (2); TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
@@ -711,14 +724,14 @@ sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 take
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
                         the take, prompt and seed of each sound regenerated in one batch)
 textures/<object>/      wall / flat textures, in folders named after what they are for (sprite_dirs.TEXTURE_DIRS:
                         facility_wall, road, parking_lot, walkway, desert_floor, lobby_floor, smoke_stack, vent_duct, elevator_car, lobby_wall,
-                        restroom_tiles, garage, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
+                        restroom_tiles, garage, office, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
                         finds them by file name anywhere under textures/. Generators write through
                         sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
                         (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
@@ -797,9 +810,10 @@ GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, el
 maps/CANYON.wad          the canyon outside the facility (start of the game), generated by tools/build_canyon.py
 maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build_lobby.py
 maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build_basement01.py
+maps/OFFICE.wad         floor 2: the open plan office under the facility's slanted windows, by tools/build_office.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
 tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
-                        build_lobby.py, build_basement01.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
+                        build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, scrapify.py (painted the pistol's scrap details, one-off),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -933,6 +947,11 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   1 Electronic Scrap), Plastic Chair (2 Plastic Scrap + 2 Metal Tubing), Security Desk (2 Metal Scrap + 1 Fiber Scrap),
   and Parking Kiosk (1 Metal Tubing + 2 Metal Scrap +
   1 Broken Glass + 1 Electronic Scrap) are `table` recipes;
+  OFFICE's furniture (office.zs), all `table`: Office Desk (2 Wood Plank + 2 Metal Tubing + 1 Plastic Scrap), Filing Cabinet
+  (3 Metal Scrap + 1 Metal Tubing), Desk Chair (2 Plastic Scrap + 1 Metal Tubing + 1 Cloth), Cubicle Wall (2 Cloth + 1 Metal
+  Tubing), Photocopier (3 Electronic Scrap + 3 Plastic Scrap + 1 Metal Cogs + 1 Broken Glass), Water Cooler (3 Plastic Scrap +
+  1 Metal Tubing + 1 Plastic Bottle), Whiteboard (2 Plastic Scrap + 1 Metal Tubing + 1 Metal Scrap), Bookshelf (4 Wood Plank +
+  1 Metal Scrap);
   Sink (3 Broken Glass + 1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse
   existing prop models.
   From the user's list references/recipes.txt (name : recipe : type : description).
@@ -1030,7 +1049,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
   6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
   "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
-  bonus, per-wave count, type mult and interval. Now: LOBBY and BASEMENT01 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
+  bonus, per-wave count, type mult and interval. Now: LOBBY, BASEMENT01 and OFFICE 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); night
   (7 PM) falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
@@ -1293,6 +1312,21 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   The bays in front of it, above and below (STAIR_CLEAR x 976..1136), are plain concrete ("k" / "k2") and get no cars. Its
   lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
   SurvAmbience (the garage hum is off).
+- OFFICE "Offices" (cluster 1, LevelNum 103): floor 2 over the lobby (tools/build_office.py, the same 16-unit region grid; things as
+  there), after references/office.webp (its look only). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
+  ELEV_CAR_Y 1024, line id 7); B1 and 1 go back down. The car opens onto the elevator hall ("E", four elevators in its west wall, blue SVOFBLU
+  walls), whose wide opening ("B", glass either side) leads south into the open plan ("L" polished concrete, "K" carpet):
+  cubicles of SurvCubiclePanels on the west side (`cubicle_things`; no column in front of their middle walkway), long bench desks on the east (`bench_things`), columns, a
+  lounge by the windows. Along the north wall, either side of the hall, four rooms ("o", ROOMS: two offices, a meeting room, a corner
+  office) behind glass walls: one-cell lines with SVOFGLS / SVOFGLC (cracked) / SVOFGLT (transom) as blocking mid textures, and
+  glass SurvSwingDoors (ids 1-4, arg1 GLASS 8).
+  The whole south side is the facility's glazed roof slope as CANYON shows it: from a sill 24 high the windows lean in over the
+  room up to the 160 ceiling (WINDOW_RUN 112 in, WINDOW_RISE 136 up; the same numbers in props_exact.py), where a white head beam closes them against it. The strip under them
+  ("v", and the sill "w") has a sky ceiling sloped just behind the SurvOfficeWindow models by UDMF ceilingplane_a/b/c/d: give the
+  plane at unit length, since the engine normalizes a, b, c but not d.
+  The view: a 3D skybox (`sky_room()`, SKY_AT) rebuilt from build_canyon's own polygons (canyon floor, cliffs, parking lot, trucks),
+  SkyViewpoint at the height of the facility's windows. Its own sky is SVSKYF (night swap as in CANYON). Dead staff and marines,
+  gore and pickups; no creatures placed; waves 3 / 0 / 15 s.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1305,7 +1339,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   Electronic Scrap (made anywhere).
 - TEST_BED `Next = "EndTitle"`: leaving shows cluster 1's ExitText, then the title. Point Next at
   the next map deeper in when there is one (the switch actor works in any map). The ExitText
-  is written for LOBBY's elevator, which ends the game the same way: the car goes deeper, to be continued.
+  was written for LOBBY's elevator, whose floor 2 used to end the game; it now leads to OFFICE, so only this switch shows it.
 
 ## Aftermath (the battle at the facility)
 - `SurvAftermath` sprays clusters of decals (gunfire chips, blood, imp/rocket/plasma/caco scorches)
@@ -1453,6 +1487,10 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
+  OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
+  bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
+  gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);
+  surfaces fabric_blue, laminate_charcoal, steel_white, whiteboard_face, blind_fabric),
   BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/props/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
@@ -1542,9 +1580,10 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - **The 1.2 stretch stays**: every MODELDEF block is `Scale 1 1 1.2` (+ AngleOffset 90). Sprites draw 1.2x
   tall in the engine, OBJ models don't; the older models (first built as voxel models, then converted and
   baked into map units) were made to match their voxel / sprite look, so every model, new ones too, gets the
-  same stretch, and props placed on each other at UDMF heights line up. A model actor's height above the floor is
-  stretched too: a lens spawned at z + 64 * 1.2 drew at ~92 (SurvBoxLamp); spawn a part at its unstretched model height. Design heights in map units as
-  before: an 8-unit model draws 9.6 tall (SurvLobbyLight MODEL_H).
+  same stretch, and props placed on each other at UDMF heights line up. The result is 1:1:
+  the engine shrinks OBJ models by 1.2 and the Scale undoes it, so a model draws at exactly its size in map units
+  (measured 2026-12-20 on OFFICE's windows). Never divide or multiply a model height by 1.2: what must meet the map is built at the
+  map's own height, and a part spawned in code goes at its model height.
 - Those older models (everything except meshes/lobby_light) have no builder any more: their OBJ / skin / maps
   are the source, except their damage frames, which `make_models.py cracks` rebuilds from the intact mesh
   (LEGACY_CRACKS: intact -> first cracked frame letter). Change one by rebuilding it in make_models.py (or edit the files). The crafting table kit
@@ -1669,7 +1708,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - OS: Windows 11
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
-- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level"
+- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level", "Run Office Level"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)

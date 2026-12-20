@@ -696,3 +696,237 @@ class SurvCookingTable : SurvCraftingTable
 	override Name ScreenMenu() const { return 'SurvCookingMenu'; }
 	override String CraftSound() const { return "surv/cook"; }
 }
+
+// --- OFFICE's furniture (the props are in office.zs) ---
+
+class SurvOfficeDeskKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Office Desk";
+		Inventory.Icon "SVWQICON";
+		Inventory.PickupMessage "Picked up an office desk kit.";
+		SurvPlaceableItem.PlaceClass "SurvOfficeDesk";
+		SurvPlaceableItem.GhostClass "SurvOfficeDeskGhost";
+		SurvPlaceableItem.Description "A long desk: room for a monitor and a chair behind it.";
+	}
+	States
+	{
+	Spawn:
+		SVWQ A -1;
+		Stop;
+	}
+}
+
+class SurvOfficeDeskGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVWH A -1;
+		Stop;
+	}
+}
+
+class SurvFilingCabinetKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Filing Cabinet";
+		Inventory.Icon "SVFXICON";
+		Inventory.PickupMessage "Picked up a filing cabinet kit.";
+		SurvPlaceableItem.PlaceClass "SurvFilingCabinet";
+		SurvPlaceableItem.GhostClass "SurvFilingCabinetGhost";
+		SurvPlaceableItem.Description "A low drawer cabinet to keep things in.";
+	}
+	States
+	{
+	Spawn:
+		SVFX A -1;
+		Stop;
+	}
+}
+
+class SurvFilingCabinetGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVFY A -1;
+		Stop;
+	}
+}
+
+class SurvTaskChairKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Desk Chair";
+		Inventory.Icon "SVTXICON";
+		Inventory.PickupMessage "Picked up a desk chair kit.";
+		SurvPlaceableItem.PlaceClass "SurvTaskChair";
+		SurvPlaceableItem.GhostClass "SurvTaskChairGhost";
+		SurvPlaceableItem.Description "A mesh swivel chair that can be sat on.";
+	}
+	States
+	{
+	Spawn:
+		SVTX A -1;
+		Stop;
+	}
+}
+
+class SurvTaskChairGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVTZ A -1;
+		Stop;
+	}
+}
+
+class SurvCubiclePanelKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Cubicle Wall";
+		Inventory.Icon "SVCQICON";
+		Inventory.PickupMessage "Picked up a cubicle wall kit.";
+		SurvPlaceableItem.PlaceClass "SurvCubiclePanel";
+		SurvPlaceableItem.GhostClass "SurvCubiclePanelGhost";
+		SurvPlaceableItem.Description "A partition panel, 64 wide: cover to hide behind.";
+	}
+	States
+	{
+	Spawn:
+		SVCQ A -1;
+		Stop;
+	}
+}
+
+class SurvCubiclePanelGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVCY A -1;
+		Stop;
+	}
+}
+
+class SurvPhotocopierKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Photocopier";
+		Inventory.Icon "SVCXICON";
+		Inventory.PickupMessage "Picked up a photocopier kit.";
+		SurvPlaceableItem.PlaceClass "SurvPhotocopier";
+		SurvPlaceableItem.GhostClass "SurvPhotocopierGhost";
+		SurvPlaceableItem.Description "A big copier. Things can be kept in its trays.";
+	}
+	States
+	{
+	Spawn:
+		SVCX A -1;
+		Stop;
+	}
+}
+
+class SurvPhotocopierGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVCJ A -1;
+		Stop;
+	}
+}
+
+class SurvWaterCoolerKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Water Cooler";
+		Inventory.Icon "SVWXICON";
+		Inventory.PickupMessage "Picked up a water cooler kit.";
+		SurvPlaceableItem.PlaceClass "SurvWaterCooler";
+		SurvPlaceableItem.GhostClass "SurvWaterCoolerGhost";
+		SurvPlaceableItem.Description "A water cooler: keeps bottles.";
+	}
+	States
+	{
+	Spawn:
+		SVWX A -1;
+		Stop;
+	}
+}
+
+class SurvWaterCoolerGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVWG A -1;
+		Stop;
+	}
+}
+
+class SurvWhiteboardKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Whiteboard";
+		Inventory.Icon "SVWZICON";
+		Inventory.PickupMessage "Picked up a whiteboard kit.";
+		SurvPlaceableItem.PlaceClass "SurvWhiteboard";
+		SurvPlaceableItem.GhostClass "SurvWhiteboardGhost";
+		SurvPlaceableItem.Description "A whiteboard on wheels.";
+	}
+	States
+	{
+	Spawn:
+		SVWZ A -1;
+		Stop;
+	}
+}
+
+class SurvWhiteboardGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVWY A -1;
+		Stop;
+	}
+}
+
+class SurvBookshelfKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Bookshelf";
+		Inventory.Icon "SVBWICON";
+		Inventory.PickupMessage "Picked up a bookshelf kit.";
+		SurvPlaceableItem.PlaceClass "SurvBookshelf";
+		SurvPlaceableItem.GhostClass "SurvBookshelfGhost";
+		SurvPlaceableItem.Description "A tall bookshelf to keep things on.";
+	}
+	States
+	{
+	Spawn:
+		SVBW A -1;
+		Stop;
+	}
+}
+
+class SurvBookshelfGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVBY A -1;
+		Stop;
+	}
+}
