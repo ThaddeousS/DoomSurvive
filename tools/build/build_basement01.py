@@ -365,6 +365,7 @@ CEILING_LIGHT = 20107
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 20112, 20113
 CAR, PAY_STATION, HANGING_SIGN, RAILING, BOLLARD, TUBE_LIGHT, AMBIENCE, SHUTTER, STAIR_RAIL, POWER_GENERATOR, ELECTRICAL_BOX = range(20131, 20142)
 FENCE, FENCE_END_POST = 20083, 9
+MARINE = 20181                              # the armed marine (actors/npc/marine.zs): fights by night, comes back here
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
 LAMP_STEADY, LAMP_FLICKER, LAMP_OFF = 0, 1, 2
 SIGN_ELEVATORS, SIGN_PARKING_W, SIGN_PARKING_E, SIGN_EXIT, SIGN_OFFICE, SIGN_LEVEL, SIGN_STAIRS, SIGN_STAIRS_UP, SIGN_POWER = range(9)
@@ -584,9 +585,9 @@ def power_things():
             mode = {(1280, -1392): LAMP_FLICKER, (832, -1568): LAMP_OFF, (1280, -1568): LAMP_OFF}.get((lx, ly), LAMP_STEADY)
             t.append(tube(lx, ly, mode, 90, POWER_LAMP))                       # dim: half out or flickering, small lights
     t += [lamp(x, (POWER_LANDING + POWER_WALL[0]) // 2, LAMP_PANEL, LAMP_STEADY, STAIR_LAMP)]
-    t += [(1060, -1640, 0, DEAD_MARINE, 3), (1040, -1620, 0, BLOOD_POOL, 1), (800, -1380, 0, CORPSE, 6),
+    t += [(1086, -1612, 0, DEAD_MARINE, 3), (1070, -1596, 0, BLOOD_POOL, 1), (800, -1380, 0, CORPSE, 6),
           (820, -1400, 0, BLOOD_POOL, 2), (1330, -1720, 0, GIBS, 1), (1200, -1370, 0, SCRAP, 0),
-          (1030, -1690, 0, ELECTRONICS, 0), (760, -1720, 0, WIRING, 0)]
+          (1020, -1640, 0, ELECTRONICS, 0), (760, -1720, 0, WIRING, 0)]
     # the last stand in here: kept off the generators, fences, gates, the floor conduits (x of each generator south of it,
     # the lanes along the south wall) and the foot of the stairs
     t += [(1056, -1468, 0, DEAD_MARINE, 7), (1072, -1488, 0, BLOOD_POOL, 0), (1082, -1560, 0, GIBBED_MARINE, 2),
@@ -597,6 +598,7 @@ def power_things():
           (1184, -1478, 0, GIBS, 0), (850, -1716, 0, BLOOD_POOL, 2), (1264, -1675, 0, GIBBED_MARINE, 1)]
     t.append((1059, y0 + 8, 90, ELECTRICAL_BOX, 1))                            # against the south wall, conduits to the ceiling and
                                                                                # along the floor from each generator (arg0 1: props_exact FEED_*)
+    t.append((1040, y0 + 72, 270, MARINE, 0))                                  # in front of its lamps (on its right door), looking at them
     return t
 
 

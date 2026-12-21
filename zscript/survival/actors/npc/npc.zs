@@ -7,9 +7,9 @@
 // SurvNPC.Hint is one it says by itself when a player comes within HintRange, again HINT_DELAY
 // tics after each time it has faded while they stay there, until they first talk.
 //
-// A new NPC: a SurvNPC (one that walks about: a SurvWalkingNPC) in a file of its own in this folder, with a Tag
+// A new NPC: a SurvNPC (one that walks about: a SurvWalkingNPC; one that fights at night: a SurvArmedNPC) in a file of its own in this folder, with a Tag
 // (its name on the screen), SurvNPC.Dialogue (its id in dialogue.txt), SurvNPC.Hint (optional), a sprite, an
-// ednum in MAPINFO and an #include in zscript.zs after this file. Each NPC's file: seated_marine.zs, jane.zs.
+// ednum in MAPINFO and an #include in zscript.zs after this file. Each NPC's file: seated_marine.zs, jane.zs, marine.zs.
 
 // One thing an NPC says, and the player's replies.
 class SurvDialogueNode
@@ -315,6 +315,276 @@ class SurvWalkingNPC : SurvNPC
 		double dir = VectorAngle(off.x, off.y);
 		TurnTo(dir, turn);
 		return off.Length() <= HOME_GIVE_UP && TryMove(pos.xy + AngleToVector(dir, min(speed, off.Length())), 0);
+	}
+}
+
+// An NPC who stands at its spot in a pose of its own by day and fights the creatures at night (SurvJane, SurvMarine). At home
+// it faces what the map faced it to, or a player who comes near. At night it shoots at creatures in sight, runs to the
+// others along the navmesh, reloads, and walks back home (StepHome) once the night is over or they're all dead.
+// A subclass: the properties below, and the states Spawn (idle), Walk, Run, Pose (into it and held), PoseDown (out of it),
+// Aim, Fire (FireTics long, calls Shoot(), ends in Aim) and Reload (ReloadTics long, ends in Aim).
+class SurvArmedNPC : SurvWalkingNPC
+{
+	enum EMode { MODE_HOME, MODE_FIGHT, MODE_RETURN }
+	enum EDoing { DO_STAND, DO_WALK, DO_RUN, DO_POSE, DO_AIM }
+
+	const NEAR = 176;			// a player this close has its attention at home ...
+	const NEAR_LOSE = 240;		// ... until they're this far
+	const TURN = 8;				// degrees a tic, at home
+	const RUN_TURN = 15;
+	const FOE_CHECK = 10;		// tics between looks for the creature to fight
+	const FOE_RANGE = 2048;
+	const AIM_TURN = 20;		// degrees a tic, aiming
+	const AIM_SLOP = 8;			// fires once it faces the creature this closely
+	const SIDESTEP_SPEED = 1.6;	// shuffling out of a player's way (Sidestep)
+
+	double walkSpeed;			// map units a tic: its steps over the Walk state's length
+	double runSpeed;			// going after a creature
+	double shootRange;			// it shoots at a creature in sight within this; further, it goes closer
+	int magazine;				// shots, then it reloads
+	int shotGap;				// tics between two shots, on top of FireTics
+	int fireTics;				// the Fire state's length
+	int reloadTics;				// the Reload state's length
+	int pellets;				// a shot's, each doing pelletLow-pelletHigh
+	int pelletLow, pelletHigh;
+	double spread, spreadUp;	// degrees either side, up and down
+	double muzzleForward, muzzleLeft, muzzleUp;	// in the shot's frame: map units ahead of it, to its left, over the floor
+	sound shotSound;
+	class<Actor> flashClass;
+	bool poseAlone;				// drops its pose while it looks at a player
+	bool nearbyOnly;			// leaves creatures alone that it neither sees nor can walk to (behind a shut door)
+	property WalkSpeed: walkSpeed;
+	property RunSpeed: runSpeed;
+	property ShootRange: shootRange;
+	property Magazine: magazine;
+	property ShotTics: fireTics, shotGap;
+	property ReloadTics: reloadTics;
+	property Pellets: pellets, pelletLow, pelletHigh;
+	property Spread: spread, spreadUp;
+	property Muzzle: muzzleForward, muzzleLeft, muzzleUp;
+	property ShotSound: shotSound;
+	property Flash: flashClass;
+	property PoseAlone: poseAlone;
+	property NearbyOnly: nearbyOnly;
+
+	int mode;
+	int doing;
+	bool attentive;				// a player is near, at home
+	Actor foe;
+	int foeCheck;
+	int loaded;					// shots left before a reload
+	int shotWait;				// tics before the next shot may go
+	int busy;					// tics left of a shot or a reload: nothing else until then
+	int side;					// which way it sidesteps: 1 left, -1 right
+	SurvClock clock;
+
+	Default
+	{
+		Radius 16;
+		Height 60;
+		Scale 0.38;
+		+NEVERTARGET			// shooting them doesn't turn creatures on it
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();			// home = where the map put it, and its facing
+		loaded = magazine;
+		doing = -1;
+		Begin(DO_POSE);
+	}
+
+	void Begin(int what)
+	{
+		if (what == doing) return;
+		bool handDown = doing == DO_POSE && what == DO_STAND;
+		doing = what;
+		if (what == DO_WALK) SetStateLabel("Walk");
+		else if (what == DO_RUN) SetStateLabel("Run");
+		else if (what == DO_POSE) SetStateLabel("Pose");
+		else if (what == DO_AIM) SetStateLabel("Aim");
+		else if (handDown) SetStateLabel("PoseDown");
+		else SetStateLabel("Spawn");
+	}
+
+	// A creature it can fight: alive, out of its portal (a held one is dormant and can't be hit).
+	static bool Fightable(Actor a)
+	{
+		return a && a.bIsMonster && a.health > 0 && a.bShootable && !a.bDormant;
+	}
+
+	// In sight, and not through a shut door.
+	bool SeesFoe(Actor a) { return CheckSight(a) && !SurvSwingDoor.ShutBetween(pos.xy, a.pos.xy); }
+
+	// The creature to fight: the nearest in sight, else the nearest at all (NearbyOnly: that it can walk to).
+	Actor FindFoe()
+	{
+		Actor seen, any;
+		double seenDist = FOE_RANGE, anyDist = FOE_RANGE;
+		let it = ThinkerIterator.Create("Actor");
+		Actor a;
+		while (a = Actor(it.Next()))
+		{
+			if (!Fightable(a)) continue;
+			double d = Distance3D(a);
+			if (d >= anyDist && d >= seenDist) continue;
+			if (d < seenDist && SeesFoe(a)) { seenDist = d; seen = a; }
+			if (d < anyDist && (!nearbyOnly || a == seen || (path && path.Reaches(self, a.pos)))) { anyDist = d; any = a; }
+		}
+		return seen ? seen : any;
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (dead || isFrozen()) return;
+		if (!clock) clock = SurvClock.GetOrCreate();
+		if (shotWait > 0) shotWait--;
+		if (busy > 0)
+		{
+			busy--;
+			if (Fightable(foe)) TurnTo(AngleTo(foe), AIM_TURN);
+			return;
+		}
+		if (!clock.IsNight()) foe = null;
+		else if (--foeCheck <= 0 || !Fightable(foe))
+		{
+			foe = FindFoe();
+			foeCheck = FOE_CHECK;
+		}
+		if (foe)
+		{
+			if (mode != MODE_FIGHT) path.Reset();
+			mode = MODE_FIGHT;
+			Fight();
+			return;
+		}
+		if (mode == MODE_FIGHT)			// the night is over or they're all dead: reload, then home
+		{
+			mode = MODE_RETURN;
+			path.Reset();
+			if (loaded < magazine)
+			{
+				Reload();
+				return;
+			}
+		}
+		if (mode == MODE_RETURN)
+		{
+			GoHome();
+			return;
+		}
+		AtHome();
+	}
+
+	void Fight()
+	{
+		bool seen = SeesFoe(foe);
+		if (seen && Distance3D(foe) <= shootRange)
+		{
+			Begin(DO_AIM);
+			double dir = AngleTo(foe);
+			TurnTo(dir, AIM_TURN);
+			if (shotWait > 0 || abs(deltaangle(angle, dir)) > AIM_SLOP) return;
+			if (!loaded) Reload();
+			else if (ClearShot()) Fire();
+			else Sidestep(dir);
+			return;
+		}
+		if (!seen && loaded < magazine)		// out of sight: a moment to reload
+		{
+			Reload();
+			return;
+		}
+		if (path.Step(self, foe.pos, runSpeed, RUN_TURN) == SurvNavPath.STEP_MOVING)
+		{
+			Begin(DO_RUN);
+			return;
+		}
+		Begin(DO_AIM);						// as near as it gets: it waits for the creature there
+		TurnTo(AngleTo(foe), AIM_TURN);
+	}
+
+	// A player in its line of fire: it shuffles sideways, aiming, until it's clear (the other way if it can't).
+	void Sidestep(double dir)
+	{
+		if (!side) side = random[npcfight](0, 1) ? 1 : -1;
+		if (TryMove(pos.xy + AngleToVector(dir + 90 * side, SIDESTEP_SPEED), 0)) return;
+		side = -side;
+		TryMove(pos.xy + AngleToVector(dir + 90 * side, SIDESTEP_SPEED), 0);
+	}
+
+	// The pitch from its muzzle to the middle of what it shoots at.
+	double AimPitch()
+	{
+		if (!foe) return 0;
+		double dz = foe.pos.z + foe.height * 0.5 - (pos.z + muzzleUp);
+		return -VectorAngle(max(1, Distance2D(foe)), dz);
+	}
+
+	// Nobody (a player) between it and the creature.
+	bool ClearShot()
+	{
+		FLineTraceData tr;
+		LineTrace(angle, Distance3D(foe) + foe.radius, AimPitch(), TRF_ALLACTORS | TRF_THRUHITSCAN, muzzleUp, data: tr);
+		return !(tr.HitType == TRACE_HitActor && tr.HitActor && tr.HitActor.player);
+	}
+
+	void Fire()
+	{
+		loaded--;
+		busy = fireTics;
+		shotWait = fireTics + shotGap;
+		SetStateLabel("Fire");
+		doing = DO_AIM;
+	}
+
+	void Reload()
+	{
+		loaded = magazine;
+		busy = reloadTics;
+		SetStateLabel("Reload");
+		doing = DO_AIM;
+	}
+
+	// The shot (Fire's first frame): its pellets (a pistol: one bullet) from the muzzle, the flash and light there.
+	void Shoot()
+	{
+		A_StartSound(shotSound, CHAN_WEAPON, CHANF_OVERLAP);
+		Vector3 muzzle = pos + (AngleToVector(angle, muzzleForward) + AngleToVector(angle + 90, muzzleLeft), muzzleUp);
+		if (flashClass) Spawn(flashClass, muzzle);
+		double pitch = AimPitch();
+		// LineAttack starts a non-player's shot 8 over its middle; offsetside goes to its right
+		double zofs = muzzleUp - height * 0.5 - 8;
+		FTranslatedLineTarget hit;
+		for (int i = 0; i < pellets; i++)
+		{
+			LineAttack(angle + frandom[npcfight](-spread, spread), shootRange * 2, pitch + frandom[npcfight](-spreadUp, spreadUp),
+				random[npcfight](pelletLow, pelletHigh), 'Hitscan', "BulletPuff", 0, hit, zofs, muzzleForward, -muzzleLeft);
+		}
+	}
+
+	// Back to its spot along the mesh, then it turns to what it was looking at.
+	void GoHome()
+	{
+		if (StepHome(walkSpeed, TURN))
+		{
+			Begin(DO_WALK);
+			return;
+		}
+		mode = MODE_HOME;
+		Begin(DO_POSE);
+	}
+
+	// At its spot: looking at what the map faced it to, in its pose, or at a player who comes up to it (still in the pose,
+	// or with PoseAlone standing straight until it has turned back).
+	void AtHome()
+	{
+		let mo = NearestPlayer(attentive ? NEAR_LOSE : NEAR);
+		attentive = mo != null;
+		double dir = mo ? AngleTo(mo) : homeAngle;
+		TurnTo(dir, TURN);
+		Begin(poseAlone && (mo || abs(deltaangle(angle, dir)) > 1) ? DO_STAND : DO_POSE);
 	}
 }
 

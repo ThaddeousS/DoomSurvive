@@ -866,6 +866,23 @@ class SurvSwingDoor : Actor
 		return true;
 	}
 
+	// Is a shut door that can't be seen through (not a gate or a glass one) between two points? The engine's sight checks
+	// and shots don't know: a door is only a model on a blocking line.
+	static bool ShutBetween(Vector2 a, Vector2 b)
+	{
+		let it = ThinkerIterator.Create("SurvSwingDoor");
+		SurvSwingDoor d;
+		while (d = SurvSwingDoor(it.Next()))
+		{
+			if (d.targetSwing != 0 || (d.args[1] & (FENCE | GLASS))) continue;
+			double fa = d.FrontDist(a), fb = d.FrontDist(b);
+			if ((fa >= 0) == (fb >= 0)) continue;
+			double sa = d.SideDist(a);
+			if (abs(sa + (d.SideDist(b) - sa) * fa / (fa - fb)) <= HALF_W + 1) return true;
+		}
+		return false;
+	}
+
 	// Would this actor walk into the shut door?
 	bool Pushing(Actor a)
 	{

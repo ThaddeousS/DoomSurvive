@@ -69,3 +69,26 @@ ask end      End
 node again
 say Still here, still breathing. Watch yourself when it gets dark.
 ask end      End
+
+// BASEMENT01's power room, at the electrical cabinet. Placeholder lines: nothing of the story hangs on them yet.
+npc power_marine
+
+node start
+say Hm? Oh. Didn't hear you come in. Good to see another one of us on their feet.
+ask lights   What are you looking at?
+ask squad    Where is everyone else?
+ask end      End
+
+node lights
+say This cabinet. One light for every generator down here. Green is running, red isn't. Been trying to work out what it would take to turn them all green.
+ask squad    Where is everyone else?
+ask end      End
+
+node squad
+say Look around. We came down here to get the power back on. I'm what's left.
+ask lights   What are you looking at?
+ask end      End
+
+node again
+say Still thinking. Watch the door for me, will you?
+ask end      End

@@ -50,7 +50,7 @@ KEEP = [
     # which the trace doesn't run
     "npc/scientist", "npc/scientist_female",
     # the concept pictures: the takes the meshes were picked from
-    "hell/concept", "npc/jane/concept", "spider/concept", "vulture/concept", "zombie/concept",
+    "hell/concept", "npc/jane/concept", "npc/marine/concept", "spider/concept", "vulture/concept", "zombie/concept",
 ]
 
 # tools that read references/ when run (main() via runpy, from toolpaths.script: tools/import/<name>.py)

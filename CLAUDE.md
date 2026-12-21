@@ -536,7 +536,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Shared up the tree: SurvNPC has NearestPlayer / SeesPlayer / PlayerNear and TurnTo; SurvWalkingNPC (: SurvNPC,
                         npc.zs) = one that walks about: Walks() true, home / homeAngle (where the map put it), its SurvNavPath (path,
                         made on its first tic) and StepHome(speed, turn) (back along the mesh, the last bit straight); SurvNPCFlash
-                        (npc.zs) = the additive muzzle flash base (SurvMarineFlash, SurvGunBurst, SurvJaneFlash).
+                        (npc.zs) = the additive muzzle flash base (SurvMarineFlash, SurvGunBurst, SurvJaneFlash, SurvPistolFlash).
+                        SurvArmedNPC (: SurvWalkingNPC, npc.zs) = one that poses at its home by day and fights at night (SurvJane,
+                        SurvMarine): all the behaviour described under jane.zs, tuned by properties (WalkSpeed, RunSpeed, ShootRange,
+                        Magazine, ShotTics, ReloadTics, Pellets, Spread, Muzzle, ShotSound, Flash; PoseAlone = drops the pose to face a
+                        player; NearbyOnly = leaves creatures alone that it neither sees nor can walk to, SurvNavPath.Reaches), with the
+                        states Spawn, Walk, Run, Pose, PoseDown, Aim, Fire, Reload. SeesFoe: not through a shut solid door
+                        (SurvSwingDoor.ShutBetween: the engine's sight and shots ignore our doors).
   actors/npc/seated_marine.zs SurvSeatedMarine, SurvMarineFlash, SurvGunBurst, SurvBrokenPistol:
                         SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against LOBBY's front desk. Until first talked to he
                         raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs),
@@ -547,7 +553,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         use = learns the SurvPistol recipe ("Learned recipe: Pistol" at once), later only a message.
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
-  actors/npc/jane.zs    SurvJane (a SurvWalkingNPC) and SurvJaneFlash:
+  actors/npc/jane.zs    SurvJane (a SurvArmedNPC) and SurvJaneFlash:
                         SurvJane (20180, "Jane", dialogue "jane": placeholder lines, no hint, gives nothing): a scientist still alive, a sawed-off
                         double barrel in her left hand. OFFICE places her at (0, 639) looking at the whiteboard at (0, 560): home = where the map
                         put her and her angle. Modes (mode): MODE_HOME = right hand on her hip (SVJN O-P up, Q-T held) facing homeAngle, or a
@@ -555,13 +561,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (FindFoe every FOE_CHECK tics: Fightable = a living, shootable, non-dormant monster, so not one still in its portal; the
                         nearest in sight, else the nearest): in sight within SHOOT_RANGE 448 she aims (U, turning AIM_TURN) and, facing it within
                         AIM_SLOP, fires (Fire: V the shot, W, U; Shoot() = PELLETS 10 LineAttacks of 5-10 spread SPREAD / SPREAD_UP from the muzzle,
-                        MUZZLE_* = make_jane.py's print, a SurvJaneFlash there, surv/janeshot), BARREL_GAP between the barrels, after both
+                        SurvArmedNPC.Muzzle = make_jane.py's print, a SurvJaneFlash there, surv/janeshot), BARREL_GAP between the barrels, after both
                         (or with the creature out of sight) Reload (X, Y, X; surv/janereload); a player in her line of fire (ClearShot) = she
                         sidesteps instead. Further or out of sight: she runs to it along the navmesh (SurvNavPath, Run = the walk at 3 tics,
                         RUN_SPEED). busy = a shot / reload playing out. +NEVERTARGET: hits don't turn creatures on her (she isn't shootable
                         anyway, as an NPC). MODE_RETURN: the night over (dawn takes them) or every creature dead: reloads if a barrel is spent,
                         walks home along the navmesh (WALK_SPEED, Walk G-N), the last bit straight (the mesh stops her radius short of things),
                         then MODE_HOME. SurvJaneFlash: SVJF A-B (additive, bright) with a bright orange attached light for 4 tics.
+  actors/npc/marine.zs  SurvMarine (20181, a SurvArmedNPC, "Marine", dialogue "power_marine": placeholder lines, no hint, gives nothing) and
+                        SurvPistolFlash (SVJF, smaller): a marine still alive in BASEMENT01's power room, at (1040, -1672) looking at the
+                        electrical cabinet's red lamps, rubbing his chin with his left hand (SVNM O-P up, Q-T rubbing), the pistol in his
+                        right; PoseAlone, NearbyOnly. At night: single shots (10 rounds, 10-16 each, SHOOT 640, surv/pistol), reload
+                        surv/magout, magin, rack. The room's shut doors keep him in.
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
@@ -877,7 +888,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         local model the same.
                         make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -1498,7 +1509,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
   pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
 - Jane's sprites (sprites/jane/, SVJN A-F idle, G-N walk, O-P hand to hip, Q-T held there, U aim, V the shot (kick), W recovering,
-  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make/make_jane.py (numpy + scipy, ~3 min; `--sheet DIR` = contact sheet only;
+  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make/make_jane.py (numpy + scipy, under a minute; `--sheet DIR` = contact sheet only;
   `--concept SEED ...` pictures to pick from, `--mesh` the picked ones (CONCEPT_SEED, GUN_SEED) into meshes: ComfyUI's Python) from
   references/npc/jane/models/jane.glb + gun.glb (git-ignored): Z-Image Turbo drew her over the zombies' pose map and the gun over plain
   shapes (gun_plan), TRELLIS.2 made the meshes. make_zombies' thin rig; the gun is fixed to her left hand (GUN_LEN, GRIP, GUN_DOWN);
@@ -1506,10 +1517,14 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   in front of her chest (AIM_SPOT / AIM_POINT plant the left wrist so the barrels are level; on_gun() finds a point along the gun in
   a pose, gun_point from its rest axis; the right hand grips under it at SUPPORT), KICK lifts it for the shot; the reload lowers it
   across her waist (RELOAD_SPOT / _POINT), the right hand coming onto the breech (BREECH). A build prints MUZZLE forward / left / up
-  for the shot's frame: copy them into SurvJane.MUZZLE_*. The flash: `--flash` (ComfyUI's Python) draws references/npc/jane/concept/
+  for the shot's frame: copy them into SurvJane's Muzzle (up is already in map units: the sprite's height / 1.2). The flash: `--flash` (ComfyUI's Python) draws references/npc/jane/concept/
   flash.png (FLASH_PROMPT, FLASH_SEED 1: a round head-on burst, picked from takes); every build cuts SVJF from it (flash_frames:
   brightness = alpha, FLASH_PX wide, grab at its middle). references/npc/battle_scientist.jpg is a guide to the
   kind of clothes and the hand on hip pose only: never copy it.
+- The marine's sprites (sprites/marine/, SVNM A-Y, the same frame letters as Jane's, O-T = his hand to his chin and rubbing it):
+  tools/make/make_marine.py (`--sheet DIR`, `--concept SEED ...`, `--mesh` as make_jane.py) from references/npc/marine/ (git-ignored),
+  the other marines' uniform, bareheaded. It uses make_jane's Armed (a figure with a gun fixed to either hand), draw() (poses drawn by
+  WORKERS processes, under a minute) and mesh(), with a broader skeleton (RIGS["marine"]). A new armed NPC: the same way.
 - Zombie sprites (sprites/zombie/; <n> = A shambler / B limper / C stalker / D bloater / E charger): SVZ<n> A-F idle, G-N walk, O-S attack, T pain, 8 rotations each
   (the charger: O-Q wind-up, R-Y charge, Z pain);
   SVX<n> A-G death, H-O torn apart, one image; SVI<n> A-N (stalker, charger A-J) climbing out of the floor, one front view, only what is above the
@@ -1627,7 +1642,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
-  SurvJane 20180 (actors/npc/jane.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
+  SurvJane 20180 (actors/npc/jane.zs), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);

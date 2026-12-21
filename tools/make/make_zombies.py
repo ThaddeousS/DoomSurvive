@@ -555,9 +555,9 @@ class Charger:
 
 # ---------------------------------------------------------------- climbing out of the floor
 
-def plant(pose, bone, spot, point):
+def plant(pose, bone, spot, point, palm=(0, 1, 0)):
     """Bends an arm or leg (bone = ("hand", s) or ("foot", s)) so that its wrist / ankle stands on spot, the
-    hand / foot pointing along point, a hand palm down. Starts from the angles the pose has and stays near them."""
+    hand / foot pointing along point, a hand's back facing palm (up: palm down). Starts from the angles the pose has and stays near them."""
     kind, s = bone
     up, mid = ("arm", "fore") if kind == "hand" else ("thigh", "shin")
     first = np.array(list(pose[up, s]) + [pose[mid, s][0]] + [pose[kind, s][0], pose[kind, s][2], 0, 0], float)
@@ -569,6 +569,7 @@ def plant(pose, bone, spot, point):
 
     back = np.array((s, 0, 0)) - tip * tip[0] * s           # the back of a hanging hand faces away from him
     back *= (kind == "hand") * 1.6 / np.linalg.norm(back)
+    want = np.array(palm, float) / np.linalg.norm(palm) * np.linalg.norm(back)
 
     def put(a):
         pose[up, s], pose[mid, s], pose[kind, s] = tuple(a[:3]), (a[3], a[6], 0), (a[4], a[7], a[5])
@@ -576,7 +577,7 @@ def plant(pose, bone, spot, point):
     def off(a):
         put(a)
         r, o = joints(pose)[bone]
-        return np.r_[(o - spot) * 40, (r @ tip - point) * 2.5, r @ back - (0, np.linalg.norm(back), 0),
+        return np.r_[(o - spot) * 40, (r @ tip - point) * 2.5, r @ back - want,
                      (a - first) * (0.004, 0.008, 0.004, 0.003, 0.002, 0.010, 0.004, 0.004)]
     lim = np.array([(-260, 260), (-110, 110), (-160, 160), (low, high), (-95, 95), (-40, 40), (-80, 80), (-80, 80)], float)
     put(least_squares(off, np.clip(first, lim[:, 0] + 0.5, lim[:, 1] - 0.5), bounds=(lim[:, 0], lim[:, 1])).x)
@@ -704,20 +705,25 @@ IDLE, WALK, ATTACK, DEATH, GIB = 6, 8, 5, 7, 8
 
 # ---------------------------------------------------------------- drawing
 
-def render(body, v, angle, wounds=None, centre=None):
-    """Colour and cover (both averaged down to sprite pixels) of the posed body, turned by angle degrees.
-    wounds: a colour per surface point instead of the skin's (nan = keep)."""
-    r = turn(0, angle, 0)
-    t = (v @ r.T)[body.f[body.tri]]
+def surface(body, q):
+    """Where the body's surface points are, and their normals, with its vertices at q."""
+    t = q[body.f[body.tri]]
     p = (t * body.bary[..., None]).sum(1)
-    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
     if getattr(body, "soft", False):                        # rounded: the light of the corners, not the triangles'
-        q = v @ r.T
         c = np.cross(q[body.f[:, 1]] - q[body.f[:, 0]], q[body.f[:, 2]] - q[body.f[:, 0]])
         m = np.stack([sum(np.bincount(body.f[:, i], c[:, j], len(q)) for i in range(3)) for j in range(3)], 1)
         n = (m[body.f[body.tri]] * body.bary[..., None]).sum(1)
-        n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+        return p, n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    return p, n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+
+
+def render(body, v, angle, wounds=None, centre=None, points=None):
+    """Colour and cover (both averaged down to sprite pixels) of the posed body, turned by angle degrees.
+    wounds: a colour per surface point instead of the skin's (nan = keep). points: surface(body, v), when the same pose is
+    drawn from several sides."""
+    r = turn(0, angle, 0)
+    p, n = surface(body, v @ r.T) if points is None else (points[0] @ r.T, points[1] @ r.T)
     back = n[:, 2] < 0
     n[back] *= -1
     col = body.col

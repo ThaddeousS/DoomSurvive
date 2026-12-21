@@ -114,6 +114,14 @@ class SurvNavPath play
 		return best;
 	}
 
+	// Can the actor walk to it: the goal is on (or beside) the mesh group the actor is in? Always true without a mesh.
+	bool Reaches(Actor mo, Vector3 goal, double within = 64)
+	{
+		if (!mesh) mesh = SurvNav.Mesh();
+		if (mesh) group = mesh.getNearestGroupID(mo.pos, true);
+		return !mesh || group < 0 || (OnMesh(goal) - goal).Length() <= within;
+	}
+
 	Vector2 Point(int i)
 	{
 		Vector3 p = route.get(i);

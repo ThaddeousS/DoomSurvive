@@ -1,7 +1,7 @@
 """Jane's sprites: a scientist of the facility still alive, in scratched and bloodied field clothes, a sawed-off double
 barrel in her left hand (SurvJane, zscript/survival/actors/npc/jane.zs).
 
-Run from anywhere:  python tools/make/make_jane.py                  (numpy + scipy, ~3 minutes)
+Run from anywhere:  python tools/make/make_jane.py                  (numpy + scipy, under a minute: the poses are drawn side by side)
                     python tools/make/make_jane.py --sheet DIR      a contact sheet only, no sprites
                     <ComfyUI .venv python> tools/make/make_jane.py --concept SEED ...      pictures to pick from (ComfyUI)
                     <ComfyUI .venv python> tools/make/make_jane.py --mesh                  the picked ones into meshes (ComfyUI)
@@ -13,7 +13,8 @@ references/npc/battle_scientist.jpg (another artist's painting) is a guide to th
 only, never copied.
 
 She is rigged with make_zombies' thin skeleton, the gun fixed to her left hand, and drawn with its render / finish / save:
-the marines' pixel size, light and outline, one palette.
+the marines' pixel size, light and outline, one palette. Armed (a figure with a gun in one hand), draw() and mesh() are
+make_marine.py's too.
 
 Writes sprites/jane/:  SVJN  A-F idle, G-N walk, O-P her right hand going to her hip, Q-T resting there: 8 rotations
 """
@@ -21,6 +22,8 @@ import io
 import math
 import os
 import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
@@ -52,8 +55,9 @@ CONCEPT_SEED, GUN_SEED = 4, 3
 
 HEIGHT = 63                 # map units, standing (the zombies are 66)
 COLOURS = 56
+WORKERS = 6                 # poses drawn at once (each process holds the mesh: ~0.7 GB)
 IDLE, WALK, RAISE, HOLD = 6, 8, 2, 4
-SHOT = IDLE + WALK + RAISE + HOLD + 1          # the shot's frame (V): where the muzzle is goes to SurvJane.MUZZLE_*
+SHOT = IDLE + WALK + RAISE + HOLD + 1          # the shot's frame (V): where the muzzle is goes to SurvJane's Muzzle
 # the gun, in the mesh's space (she is 1 tall): its length; where her left fist is, from the wrist, with the arm hanging; how
 # far along it from the muzzle (0) to the butt (1) and up (0 bottom, 1 top) the fist holds it; the barrels' angle under level
 GUN_LEN = 0.31
@@ -74,7 +78,6 @@ FLASH_PROMPT = ("A round burst of muzzle fire seen head on, a bright white hot c
                 "gun, no hands, no person, no text.")
 FLASH_SEED = 1
 FLASH_PX = 64                       # the flash sprite's width in pixels (its scale in the game: SurvJaneFlash)
-
 
 
 def gun_plan(path):
@@ -141,22 +144,24 @@ def flash_frames():
     print("flash: SVJF A-B")
 
 
-def mesh():
+def mesh(folder=FOLDER, figures=(("jane", CONCEPT_SEED, 400000), ("gun", GUN_SEED, 60000))):
+    """The picked pictures of a folder (concept/<name>_<seed>.png) into models/<name>.glb."""
     import comfy
     from PIL import Image
-    os.makedirs(MODELS, exist_ok=True)
-    for name, seed, dense in (("jane", CONCEPT_SEED, 400000), ("gun", GUN_SEED, 60000)):
+    concepts, models = os.path.join(folder, "concept"), os.path.join(folder, "models")
+    os.makedirs(models, exist_ok=True)
+    for name, seed, dense in figures:
         comfy.free()
-        cut = Image.open(io.BytesIO(comfy.cutout(os.path.join(CONCEPTS, "%s_%d.png" % (name, seed))))).convert("RGBA")
+        cut = Image.open(io.BytesIO(comfy.cutout(os.path.join(concepts, "%s_%d.png" % (name, seed))))).convert("RGBA")
         cut = cut.crop(cut.getbbox())
         side = int(max(cut.size) * 1.1)
         square = Image.new("RGB", (side, side), (0, 0, 0))
         square.paste(cut, ((side - cut.width) // 2, (side - cut.height) // 2), cut)
-        path = os.path.join(CONCEPTS, name + "_in.png")
+        path = os.path.join(concepts, name + "_in.png")
         square.resize((1024, 1024), Image.LANCZOS).save(path)
         comfy.free()
-        data = comfy.model(path, "jane_" + name, dense=dense, figure=True)
-        open(os.path.join(MODELS, name + ".glb"), "wb").write(data)
+        data = comfy.model(path, os.path.basename(folder) + "_" + name, dense=dense, figure=True)
+        open(os.path.join(models, name + ".glb"), "wb").write(data)
         print("wrote", name + ".glb")
     comfy.free()
 
@@ -171,35 +176,43 @@ CUT = 0.0034                # half a cut's width: about one sprite pixel across
 
 # ---------------------------------------------------------------- the mesh
 
-class Jane(z.Body):
+class Armed(z.Body):
+    """A figure with a gun fixed to one hand: models/<name>.glb and gun.glb in its folder. side: the gun hand (1 left,
+    -1 right); length, grip, fist, down: as GUN_LEN, GRIP, FIST (its x for the left hand) and GUN_DOWN above."""
     soft = True                                             # lit by smoothed normals: no grain on the cloth
 
-    def __init__(self):
-        z.use_rig("a")
-        self.v, self.f, col = z.load_glb(os.path.join(MODELS, "jane.glb"))
+    def __init__(self, folder, name, side, length, grip, fist, down):
+        self.v, self.f, col = z.load_glb(os.path.join(folder, "models", name + ".glb"))
         self.v[:, 1] -= self.v[:, 1].min()
         self.v /= self.v[:, 1].max()
         self.v[:, 1] -= 0.5
         self.w = self.weights()
-        head = (self.v[:, 1] > 0.3) & (col[:, 0] - col[:, 2] > 40)      # the mesh's hair and face are too red
-        col[head, 1] += 0.30 * (col[head, 0] - col[head, 1])
-        col[head] += 0.15 * (col[head].mean(1, keepdims=True) - col[head])
-        v, f, c = z.load_glb(os.path.join(MODELS, "gun.glb"))
+        self.recolour(col)
+        v, f, c = z.load_glb(os.path.join(folder, "models", "gun.glb"))
+        self.side = side
+        low, size = v.min(0), v.max(0) - v.min(0)
+        a = math.radians(down)
+        # in the fist, so far as if the arm hung straight down: barrels forward and down. In the mesh it is held out.
+        ahead, up = np.array((0, -math.sin(a), math.cos(a))), np.array((0, math.cos(a), math.sin(a)))
+        out = z.turn(0, 0, z.ARM_REST * side)
+        hold = np.array(fist, float) * (side, 1, 1)
+
+        def hung(v):
+            v = (v - low - size * (0.5, grip[1], 1 - grip[0])) * length / size[2]
+            v = v[:, 2:] * ahead + v[:, 1:2] * up + v[:, :1] * (1, 0, 0)
+            return (v + hold) @ out.T + z.at(z.JOINTS, ("hand", side))
         self.f = np.r_[self.f, f + len(self.v)]
-        self.v = np.r_[self.v, self.hung(v)]
+        self.v = np.r_[self.v, hung(v)]
         w = np.zeros((len(v), len(z.BONES)))
-        w[:, z.BONES.index(("hand", 1))] = 1
+        w[:, z.BONES.index(("hand", side))] = 1
         self.w = np.r_[self.w, w]
         self.gun, self.gunfaces = len(v), len(f)
-        # the gun's axis at rest (hung()'s barrels, turned out with the arm): points along it, muzzle 0 .. butt 1
-        a = math.radians(GUN_DOWN)
-        axis = z.turn(0, 0, z.ARM_REST) @ np.array((0, -math.sin(a), math.cos(a)))
+        # the gun's axis at rest, turned out with the arm: points along it, muzzle 0 .. butt 1
+        self.axis, self.gunup = out @ ahead, out @ up
         gv = self.v[-self.gun:]
-        middle = gv.mean(0)
-        along = (gv - middle) @ axis
-        self.muzzle = len(self.v) - self.gun + int(along.argmax())
-        global gun_point
-        gun_point = lambda t: middle + axis * (along.max() + t * (along.min() - along.max()))     # noqa: E731
+        self.middle = gv.mean(0)
+        self.along = (gv - self.middle) @ self.axis
+        self.muzzle = len(self.v) - self.gun + int(self.along.argmax())
         col = np.r_[col, c]
         rng = np.random.default_rng(7)
         t = self.v[self.f]
@@ -208,12 +221,86 @@ class Jane(z.Body):
         u = rng.random((z.POINTS, 2))
         u[u.sum(1) > 1] = 1 - u[u.sum(1) > 1]
         self.bary = np.c_[1 - u.sum(1), u]
+        near = np.argsort(self.tri, kind="stable")          # neighbours in the mesh next to each other in memory: quicker
+        self.tri, self.bary = self.tri[near], self.bary[near]
         self.col = (col[self.f[self.tri]] * self.bary[..., None]).sum(1)
         self.part = self.w.argmax(1)
-        self.slash(t)
+        self.paint(t)
 
-    def slash(self, t):
-        """Paints SLASHES on the surface points (t: the triangles' corners): a dark cut, blood soaked in round it."""
+    def recolour(self, col):
+        """Corrects the mesh's vertex colours, in place."""
+
+    def paint(self, t):
+        """Paints on the surface points (t: the triangles' corners)."""
+
+    def gun_point(self, t, up=0.0):
+        """A point along the gun at rest, muzzle 0 .. butt 1, up from the middle (mesh units)."""
+        return self.middle + self.axis * (self.along.max() + t * (self.along.min() - self.along.max())) + self.gunup * up
+
+    def on_gun(self, o, t, up=0.0):
+        """Where that point of the gun is in pose o: it moves with the gun hand."""
+        r, at = z.joints(o)["hand", self.side]
+        return r @ (self.gun_point(t, up) - z.at(z.JOINTS, ("hand", self.side))) + at
+
+    def posed(self, pose):
+        out = super().posed(pose)
+        out[:, 1] -= np.percentile(out[:-self.gun, 1], 0.02)        # the feet on the floor, not the gun
+        return out
+
+
+_figure = None                      # a worker process's own figure
+
+
+def _start(kind, height):
+    global _figure
+    z.PX_X = height / z.PIXEL
+    z.PX_Y = z.PX_X / 1.2
+    _figure = kind()
+
+
+def _draw(job):
+    name, pose, rots, shot = job
+    v = z.centred(_figure.posed(pose), 1.0)
+    points = z.surface(_figure, v)
+    # rotation 1 = facing the viewer, 3 = facing the viewer's left, 5 = away
+    return ([("%s%d" % (name, r + 1),) + z.finish(*z.render(_figure, v, -45 * r, points=points)) for r in rots],
+            v[_figure.muzzle] if shot else None)
+
+
+def draw(kind, height, prefix, poses, shot, colours, sheet=None):
+    """Draws every pose from eight sides, WORKERS at a time, and writes the sprites (sheet: only a contact sheet there).
+    kind: the figure's class; shot: the pose whose muzzle is printed, for the actor's Muzzle."""
+    began = time.time()
+    jobs = [("%s%s" % (prefix, chr(65 + n)), pose, (0, 1, 2, 4, 6) if sheet else range(8), n == shot)
+            for n, pose in enumerate(poses)]
+    pics = []
+    with ProcessPoolExecutor(WORKERS, initializer=_start, initargs=(kind, height)) as pool:
+        for some, muzzle in pool.map(_draw, jobs):
+            pics += some
+            if muzzle is not None:
+                m = muzzle * height
+                print("MUZZLE forward %.1f left %.1f up %.1f" % (m[2], m[0], m[1] / 1.2))     # up: as the sprite stands in the map
+        if sheet:
+            return z.contact(pics, sheet)
+        rng = np.random.default_rng(3)
+        some = np.concatenate([i[s][rng.integers(0, s.sum(), 400)] for _, i, s in pics])
+        table = seated.palette(some, colours)
+        list(pool.map(z.save, *zip(*pics), [table] * len(pics), chunksize=8))
+    print("%s: %d sprites, %d s" % (prefix, len(pics), time.time() - began))
+
+
+class Jane(Armed):
+    def __init__(self):
+        z.use_rig("a")
+        super().__init__(FOLDER, "jane", 1, GUN_LEN, GRIP, FIST, GUN_DOWN)
+
+    def recolour(self, col):
+        head = (self.v[:, 1] > 0.3) & (col[:, 0] - col[:, 2] > 40)      # the mesh's hair and face are too red
+        col[head, 1] += 0.30 * (col[head, 0] - col[head, 1])
+        col[head] += 0.15 * (col[head].mean(1, keepdims=True) - col[head])
+
+    def paint(self, t):
+        """SLASHES: a dark cut, blood soaked in round it."""
         p = (t[self.tri] * self.bary[..., None]).sum(1)
         # front or back by depth (the mesh has double walls, so its normals don't tell); the legs stand further back
         facing = np.where(p[:, 2] > np.where(p[:, 1] > -0.1, 0.0, -0.035), 1, -1)
@@ -229,23 +316,6 @@ class Jane(z.Body):
                 soak = on & (off < 2.3)
                 self.col[soak] += (np.array((118, 34, 30)) - self.col[soak]) * 0.4
                 self.col[on & (off < 1)] = (44, 10, 10)
-
-    @staticmethod
-    def hung(v):
-        """The gun's vertices (its mesh: muzzle at +z, top up) in her left fist, barrels forward and down."""
-        low, high = v.min(0), v.max(0)
-        size = high - low
-        v = (v - low - size * (0.5, GRIP[1], 1 - GRIP[0])) * GUN_LEN / size[2]
-        a = math.radians(GUN_DOWN)
-        ahead, up = np.array((0, -math.sin(a), math.cos(a))), np.array((0, math.cos(a), math.sin(a)))
-        v = v[:, 2:] * ahead + v[:, 1:2] * up + v[:, :1] * (1, 0, 0)
-        # so far as if the arm hung straight down; in the mesh it is held out
-        return (v + FIST) @ z.turn(0, 0, z.ARM_REST).T + z.JOINTS["hand"]
-
-    def posed(self, pose):
-        out = super().posed(pose)
-        out[:, 1] -= np.percentile(out[:-self.gun, 1], 0.02)        # her feet on the floor, not the gun
-        return out
 
 
 # ---------------------------------------------------------------- the animations
@@ -301,16 +371,7 @@ def hip(t, p=0.0):
     return o
 
 
-gun_point = None                    # set by Jane(): a point along the gun at rest, muzzle 0 .. butt 1
-
-
-def on_gun(o, t):
-    """Where the point t along the gun (muzzle 0 .. butt 1) is in pose o: it moves with her left hand."""
-    r, at = z.joints(o)["hand", 1]
-    return r @ (gun_point(t) - z.at(z.JOINTS, ("hand", 1))) + at
-
-
-def aim(kick=0.0):
+def aim(jane, kick=0.0):
     """Both hands on the gun in front of her chest, the barrels level; kick 1 = the shot's recoil (wrists up and back,
     head and shoulders rocked back)."""
     o = {}
@@ -322,11 +383,11 @@ def aim(kick=0.0):
     spot = np.array(AIM_SPOT) + np.array(KICK) * kick
     tip = np.array(AIM_POINT) + (0, 0.35 * kick, 0)                 # the kick tips the barrels up
     z.plant(o, ("hand", 1), spot, tip)
-    z.plant(o, ("hand", -1), on_gun(o, SUPPORT) + (0, -0.028, 0), (0.25, -0.35, 1))
+    z.plant(o, ("hand", -1), jane.on_gun(o, SUPPORT) + (0, -0.028, 0), (0.25, -0.35, 1))
     return o
 
 
-def reload(t):
+def reload(jane, t):
     """The gun broken open, barrels down across her waist, head bent to it; her right hand comes down onto the breech
     (t = 0 above it, 1 on it)."""
     o = {}
@@ -336,39 +397,20 @@ def reload(t):
     z.arms(o, 1, -30, 70, 5)
     z.arms(o, -1, -35, 80, 5)
     z.plant(o, ("hand", 1), np.array(RELOAD_SPOT), RELOAD_POINT)
-    z.plant(o, ("hand", -1), on_gun(o, BREECH) + (0, BREECH_LIFT * (1 - t) + 0.012, 0), (0.5, -0.6, 0.4))
+    z.plant(o, ("hand", -1), jane.on_gun(o, BREECH) + (0, BREECH_LIFT * (1 - t) + 0.012, 0), (0.5, -0.6, 0.4))
     return o
 
 
-def poses():
+def poses(jane):
     return ([idle(k / IDLE) for k in range(IDLE)] + [walk(k / WALK) for k in range(WALK)]
             + [hip((k + 1) / (RAISE + 1)) for k in range(RAISE)] + [hip(1, k / HOLD) for k in range(HOLD)]
-            + [aim(0), aim(1), aim(0.35), reload(0), reload(1)])
+            + [aim(jane, 0), aim(jane, 1), aim(jane, 0.35), reload(jane, 0), reload(jane, 1)])
 
 
 def build(sheet=None):
-    z.PX_X = HEIGHT / z.PIXEL
-    z.PX_Y = z.PX_X / 1.2
-    jane, pics = Jane(), []
-    for n, pose in enumerate(poses()):
-        v = z.centred(jane.posed(pose), 1.0)
-        if n == SHOT:
-            m = v[jane.muzzle] * HEIGHT
-            print("MUZZLE forward %.1f left %.1f up %.1f" % (m[2], m[0], m[1]))
-        for rot in range(8):
-            if sheet and rot % 2 and rot != 1:
-                continue
-            # rotation 1 = facing the viewer, 3 = facing the viewer's left, 5 = away
-            pics.append(("SVJN%s%d" % (chr(65 + n), rot + 1),) + z.finish(*z.render(jane, v, -45 * rot)))
-    if sheet:
-        return z.contact(pics, os.path.join(sheet, "jane.png"))
-    rng = np.random.default_rng(3)
-    some = np.concatenate([i[s][rng.integers(0, s.sum(), 400)] for _, i, s in pics])
-    colours = seated.palette(some, COLOURS)
-    for name, img, solid in pics:
-        z.save(name, img, solid, colours)
-    print("jane: %d sprites" % len(pics))
-    flash_frames()
+    draw(Jane, HEIGHT, "SVJN", poses(Jane()), SHOT, COLOURS, sheet and os.path.join(sheet, "jane.png"))
+    if not sheet:
+        flash_frames()
 
 
 if __name__ == "__main__":
