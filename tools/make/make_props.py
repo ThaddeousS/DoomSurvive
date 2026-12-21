@@ -69,6 +69,12 @@ PLACEABLES = {
     "chem_cabinet": ("SVYZ", "SVUA", 10),
     "exam_table": ("SVUB", "SVUC", 16),
     "specimen_tank": ("SVUD", "SVUE", 19),
+    "reception_drawers": ("SVUH", "SVUI", 16),
+    "kitchen_counter": ("SVUJ", "SVUK", 16),
+    "kitchen_cabinet": ("SVUL", "SVUM", 16),
+    "mop_bucket": ("SVUN", "SVUO", 11),
+    "wet_floor_sign": ("SVUP", "SVUR", 7),
+    "computer": ("SVUS", "SVUT", 15),
 }
 
 

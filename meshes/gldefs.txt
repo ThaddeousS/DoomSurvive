@@ -1110,6 +1110,42 @@ material texture "meshes/computer/svpch.png"
 	texture aomap "meshes/computer/svpch_ao.png"
 }
 
+material texture "meshes/computer_ghost/svuta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/computer_ghost/svuta_n.png"
+	specular "meshes/computer_ghost/svuta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/computer_ghost/svuta_r.png"
+	texture aomap "meshes/computer_ghost/svuta_ao.png"
+	brightmap "meshes/computer_ghost/svuta_b.png"
+}
+
+material texture "meshes/computer_ghost/svutb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/computer_ghost/svutb_n.png"
+	specular "meshes/computer_ghost/svutb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/computer_ghost/svutb_r.png"
+	texture aomap "meshes/computer_ghost/svutb_ao.png"
+	brightmap "meshes/computer_ghost/svutb_b.png"
+}
+
+material texture "meshes/computer_kit/svusa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/computer_kit/svusa_n.png"
+	specular "meshes/computer_kit/svusa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/computer_kit/svusa_r.png"
+	texture aomap "meshes/computer_kit/svusa_ao.png"
+	brightmap "meshes/computer_kit/svusa_b.png"
+}
+
 material texture "meshes/cooked_meat/svkma.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4390,6 +4426,41 @@ material texture "meshes/kitchen_cabinet/svkbh.png"
 	texture aomap "meshes/kitchen_cabinet/svkbh_ao.png"
 }
 
+material texture "meshes/kitchen_cabinet_ghost/svuma.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet_ghost/svuma_n.png"
+	specular "meshes/kitchen_cabinet_ghost/svuma_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet_ghost/svuma_r.png"
+	texture aomap "meshes/kitchen_cabinet_ghost/svuma_ao.png"
+	brightmap "meshes/kitchen_cabinet_ghost/svuma_b.png"
+}
+
+material texture "meshes/kitchen_cabinet_ghost/svumb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet_ghost/svumb_n.png"
+	specular "meshes/kitchen_cabinet_ghost/svumb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet_ghost/svumb_r.png"
+	texture aomap "meshes/kitchen_cabinet_ghost/svumb_ao.png"
+	brightmap "meshes/kitchen_cabinet_ghost/svumb_b.png"
+}
+
+material texture "meshes/kitchen_cabinet_kit/svula.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_cabinet_kit/svula_n.png"
+	specular "meshes/kitchen_cabinet_kit/svula_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_cabinet_kit/svula_r.png"
+	texture aomap "meshes/kitchen_cabinet_kit/svula_ao.png"
+}
+
 material texture "meshes/kitchen_chair/svkca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -4599,6 +4670,41 @@ material texture "meshes/kitchen_counter/svknh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/kitchen_counter/svknh_r.png"
 	texture aomap "meshes/kitchen_counter/svknh_ao.png"
+}
+
+material texture "meshes/kitchen_counter_ghost/svuka.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_counter_ghost/svuka_n.png"
+	specular "meshes/kitchen_counter_ghost/svuka_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_counter_ghost/svuka_r.png"
+	texture aomap "meshes/kitchen_counter_ghost/svuka_ao.png"
+	brightmap "meshes/kitchen_counter_ghost/svuka_b.png"
+}
+
+material texture "meshes/kitchen_counter_ghost/svukb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_counter_ghost/svukb_n.png"
+	specular "meshes/kitchen_counter_ghost/svukb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_counter_ghost/svukb_r.png"
+	texture aomap "meshes/kitchen_counter_ghost/svukb_ao.png"
+	brightmap "meshes/kitchen_counter_ghost/svukb_b.png"
+}
+
+material texture "meshes/kitchen_counter_kit/svuja.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/kitchen_counter_kit/svuja_n.png"
+	specular "meshes/kitchen_counter_kit/svuja_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/kitchen_counter_kit/svuja_r.png"
+	texture aomap "meshes/kitchen_counter_kit/svuja_ao.png"
 }
 
 material texture "meshes/lab_bench/svala.png"
@@ -5592,6 +5698,41 @@ material texture "meshes/mop_bucket/svmpd.png"
 	texture aomap "meshes/mop_bucket/svmpd_ao.png"
 }
 
+material texture "meshes/mop_bucket_ghost/svuoa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket_ghost/svuoa_n.png"
+	specular "meshes/mop_bucket_ghost/svuoa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket_ghost/svuoa_r.png"
+	texture aomap "meshes/mop_bucket_ghost/svuoa_ao.png"
+	brightmap "meshes/mop_bucket_ghost/svuoa_b.png"
+}
+
+material texture "meshes/mop_bucket_ghost/svuob.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket_ghost/svuob_n.png"
+	specular "meshes/mop_bucket_ghost/svuob_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket_ghost/svuob_r.png"
+	texture aomap "meshes/mop_bucket_ghost/svuob_ao.png"
+	brightmap "meshes/mop_bucket_ghost/svuob_b.png"
+}
+
+material texture "meshes/mop_bucket_kit/svuna.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/mop_bucket_kit/svuna_n.png"
+	specular "meshes/mop_bucket_kit/svuna_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/mop_bucket_kit/svuna_r.png"
+	texture aomap "meshes/mop_bucket_kit/svuna_ao.png"
+}
+
 material texture "meshes/office_chair/svoca.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -6537,6 +6678,41 @@ material texture "meshes/reception_drawers/svrdh.png"
 	specularlevel 0.6
 	texture roughmap "meshes/reception_drawers/svrdh_r.png"
 	texture aomap "meshes/reception_drawers/svrdh_ao.png"
+}
+
+material texture "meshes/reception_drawers_ghost/svuia.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_drawers_ghost/svuia_n.png"
+	specular "meshes/reception_drawers_ghost/svuia_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_drawers_ghost/svuia_r.png"
+	texture aomap "meshes/reception_drawers_ghost/svuia_ao.png"
+	brightmap "meshes/reception_drawers_ghost/svuia_b.png"
+}
+
+material texture "meshes/reception_drawers_ghost/svuib.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_drawers_ghost/svuib_n.png"
+	specular "meshes/reception_drawers_ghost/svuib_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_drawers_ghost/svuib_r.png"
+	texture aomap "meshes/reception_drawers_ghost/svuib_ao.png"
+	brightmap "meshes/reception_drawers_ghost/svuib_b.png"
+}
+
+material texture "meshes/reception_drawers_kit/svuha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/reception_drawers_kit/svuha_n.png"
+	specular "meshes/reception_drawers_kit/svuha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/reception_drawers_kit/svuha_r.png"
+	texture aomap "meshes/reception_drawers_kit/svuha_ao.png"
 }
 
 material texture "meshes/robot_arm/svaoa.png"
@@ -8120,6 +8296,41 @@ material texture "meshes/wet_floor_sign/svwfd.png"
 	specularlevel 0.6
 	texture roughmap "meshes/wet_floor_sign/svwfd_r.png"
 	texture aomap "meshes/wet_floor_sign/svwfd_ao.png"
+}
+
+material texture "meshes/wet_floor_sign_ghost/svura.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign_ghost/svura_n.png"
+	specular "meshes/wet_floor_sign_ghost/svura_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign_ghost/svura_r.png"
+	texture aomap "meshes/wet_floor_sign_ghost/svura_ao.png"
+	brightmap "meshes/wet_floor_sign_ghost/svura_b.png"
+}
+
+material texture "meshes/wet_floor_sign_ghost/svurb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign_ghost/svurb_n.png"
+	specular "meshes/wet_floor_sign_ghost/svurb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign_ghost/svurb_r.png"
+	texture aomap "meshes/wet_floor_sign_ghost/svurb_ao.png"
+	brightmap "meshes/wet_floor_sign_ghost/svurb_b.png"
+}
+
+material texture "meshes/wet_floor_sign_kit/svupa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/wet_floor_sign_kit/svupa_n.png"
+	specular "meshes/wet_floor_sign_kit/svupa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/wet_floor_sign_kit/svupa_r.png"
+	texture aomap "meshes/wet_floor_sign_kit/svupa_ao.png"
 }
 
 material texture "meshes/whiteboard/svwba.png"

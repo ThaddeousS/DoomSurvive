@@ -210,6 +210,12 @@ DoomEdNums
 	20209 = SurvChemCabinetKit
 	20210 = SurvExamTableKit
 	20211 = SurvSpecimenTankKit
+	20212 = SurvReceptionDrawersKit
+	20213 = SurvKitchenCounterKit
+	20214 = SurvKitchenCabinetKit
+	20215 = SurvMopBucketKit
+	20216 = SurvWetFloorSignKit
+	20217 = SurvComputerKit
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 

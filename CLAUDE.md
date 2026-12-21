@@ -1073,7 +1073,12 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   1 Metal Tubing + 1 Broken Glass), Fume Hood (3 Metal Scrap + 3 Broken Glass + 1 Metal Tubing), Gas Cylinders (4 Metal Scrap + 1 Metal
   Cogs), Analyzer (3 Electronic Scrap + 3 Metal Scrap + 2 Plastic Scrap + 1 Wiring), Chemical Cabinet (3 Broken Glass + 2 Metal Scrap +
   1 Metal Tubing), Examination Table (2 Metal Tubing + 2 Metal Scrap + 2 Cloth), Specimen Tank (4 Broken Glass + 2 Metal Scrap + 1
-  Chemicals + 1 Metal Tubing; a player's comes apart whole, no drained base). Every breakable prop ATRIUM uses has a kit (corpses aside).
+  Chemicals + 1 Metal Tubing; a player's comes apart whole, no drained base). LOBBY's that had none, kits 20212-20216 (sprites SVUH-SVUR):
+  Reception Drawers (3 Wood Scrap + 1 Wood Plank + 1 Metal Scrap), Kitchen Counter (3 Wood Scrap + 1 Wood Plank + 1 Plastic Scrap), Kitchen
+  Cupboard (3 Wood Scrap + 1 Wood Plank + 1 Metal Scrap + 1 Plastic Scrap), Mop Bucket (2 Plastic Scrap + 1 Wood Scrap + 1 Fiber Scrap),
+  Wet Floor Sign (2 Plastic Scrap). BASEMENT01's Computer (SurvComputerKit 20217, SVUS / SVUT: 3 Electronic Scrap + 1 Plastic Scrap + 1
+  Broken Glass + 1 Wiring). Every breakable prop of every map (CANYON, LOBBY, BASEMENT01, OFFICE, ATRIUM) has a kit, except corpses and LOBBY's duct
+  SurvVentCover (a fitting: it only works in its duct opening).
   From the user's list references/recipes.txt (name : recipe : type : description).
 
 ## Crafting table

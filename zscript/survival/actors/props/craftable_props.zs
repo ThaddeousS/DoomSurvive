@@ -1338,3 +1338,181 @@ class SurvSpecimenTankGhost : SurvPlaceGhost
 		Stop;
 	}
 }
+
+// --- LOBBY's breakable props that had no kit (lobby.zs, kitchen.zs, utility.zs) ---
+
+class SurvReceptionDrawersKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Reception Drawers";
+		Inventory.Icon "SVUHICON";
+		Inventory.PickupMessage "Picked up a set of reception drawers kit.";
+		SurvPlaceableItem.PlaceClass "SurvReceptionDrawers";
+		SurvPlaceableItem.GhostClass "SurvReceptionDrawersGhost";
+		SurvPlaceableItem.Description "A desk segment with drawers to keep things in.";
+	}
+	States
+	{
+	Spawn:
+		SVUH A -1;
+		Stop;
+	}
+}
+
+class SurvReceptionDrawersGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUI A -1;
+		Stop;
+	}
+}
+
+class SurvKitchenCounterKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Kitchen Counter";
+		Inventory.Icon "SVUJICON";
+		Inventory.PickupMessage "Picked up a kitchen counter kit.";
+		SurvPlaceableItem.PlaceClass "SurvKitchenCounter";
+		SurvPlaceableItem.GhostClass "SurvKitchenCounterGhost";
+		SurvPlaceableItem.Description "A counter segment, room for a microwave on top.";
+	}
+	States
+	{
+	Spawn:
+		SVUJ A -1;
+		Stop;
+	}
+}
+
+class SurvKitchenCounterGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUK A -1;
+		Stop;
+	}
+}
+
+class SurvKitchenCabinetKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Kitchen Cupboard";
+		Inventory.Icon "SVULICON";
+		Inventory.PickupMessage "Picked up a kitchen cupboard kit.";
+		SurvPlaceableItem.PlaceClass "SurvKitchenCabinet";
+		SurvPlaceableItem.GhostClass "SurvKitchenCabinetGhost";
+		SurvPlaceableItem.Description "A counter segment with a cupboard to keep things in.";
+	}
+	States
+	{
+	Spawn:
+		SVUL A -1;
+		Stop;
+	}
+}
+
+class SurvKitchenCabinetGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUM A -1;
+		Stop;
+	}
+}
+
+class SurvMopBucketKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Mop Bucket";
+		Inventory.Icon "SVUNICON";
+		Inventory.PickupMessage "Picked up a mop bucket kit.";
+		SurvPlaceableItem.PlaceClass "SurvMopBucket";
+		SurvPlaceableItem.GhostClass "SurvMopBucketGhost";
+		SurvPlaceableItem.Description "A janitor's bucket with its mop.";
+	}
+	States
+	{
+	Spawn:
+		SVUN A -1;
+		Stop;
+	}
+}
+
+class SurvMopBucketGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUO A -1;
+		Stop;
+	}
+}
+
+class SurvWetFloorSignKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Wet Floor Sign";
+		Inventory.Icon "SVUPICON";
+		Inventory.PickupMessage "Picked up a wet floor sign kit.";
+		SurvPlaceableItem.PlaceClass "SurvWetFloorSign";
+		SurvPlaceableItem.GhostClass "SurvWetFloorSignGhost";
+		SurvPlaceableItem.Description "A yellow warning sign.";
+	}
+	States
+	{
+	Spawn:
+		SVUP A -1;
+		Stop;
+	}
+}
+
+class SurvWetFloorSignGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUR A -1;
+		Stop;
+	}
+}
+
+// --- BASEMENT01's computer (containers.zs) ---
+
+class SurvComputerKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Computer";
+		Inventory.Icon "SVUSICON";
+		Inventory.PickupMessage "Picked up a computer kit.";
+		SurvPlaceableItem.PlaceClass "SurvComputer";
+		SurvPlaceableItem.GhostClass "SurvComputerGhost";
+		SurvPlaceableItem.Description "An office computer to keep parts in.";
+	}
+	States
+	{
+	Spawn:
+		SVUS A -1;
+		Stop;
+	}
+}
+
+class SurvComputerGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUT A -1;
+		Stop;
+	}
+}

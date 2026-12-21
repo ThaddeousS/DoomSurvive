@@ -119,6 +119,12 @@ DIRS = {
     "SVUA": "chem_cabinet_ghost",
     "SVUC": "exam_table_ghost",
     "SVUE": "specimen_tank_ghost",
+    "SVUI": "reception_drawers_ghost",
+    "SVUK": "kitchen_counter_ghost",
+    "SVUM": "kitchen_cabinet_ghost",
+    "SVUO": "mop_bucket_ghost",
+    "SVUR": "wet_floor_sign_ghost",
+    "SVUT": "computer_ghost",
 }
 
 # item pickups: meshes (tools/make/make_models.py, icons in graphics/icons/); their sprite images are
@@ -162,6 +168,12 @@ ITEM_DIRS = {
     "SVYZ": "chem_cabinet_kit",
     "SVUB": "exam_table_kit",
     "SVUD": "specimen_tank_kit",
+    "SVUH": "reception_drawers_kit",
+    "SVUJ": "kitchen_counter_kit",
+    "SVUL": "kitchen_cabinet_kit",
+    "SVUN": "mop_bucket_kit",
+    "SVUP": "wet_floor_sign_kit",
+    "SVUS": "computer_kit",
 }
 
 MESHES = os.path.join(ROOT, "meshes")
