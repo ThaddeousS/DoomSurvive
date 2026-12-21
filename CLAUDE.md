@@ -871,7 +871,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         folder (a map builder = tools/build/build_<map>.py, a new generator = tools/generate/gen_<what>.py, ...),
                         starting with the two lines of toolpaths.py's docstring and taking ROOT from toolpaths, never from its own
                         __file__. A kind with no folder yet: a new prefix, a FOLDERS entry in toolpaths.py, its folder, a line
-                        here. Only a shared module with no prefix stays in tools/ itself. Another script is named by
+                        here and in .vscode/settings.json's python.analysis.extraPaths (Pylance can't follow toolpaths' sys.path
+                        changes: without the folder there, imports across folders show as unresolved). Only a shared module with no prefix stays in tools/ itself. Another script is named by
                         toolpaths.script(name), not a hand-built path (a subprocess, a runpy). localcode.py's FACTS tell the
                         local model the same.
                         make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,

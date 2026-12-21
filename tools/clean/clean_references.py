@@ -39,11 +39,21 @@ TOOLS = os.path.join(ROOT, "tools")
 REFS = os.path.join(ROOT, "references")
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga"}
 WINDOW = 400
-# sources whose file names are built by the tools that read them (gen_props / make_props, gen_textures, redraw_sprites,
-# make_facility): kept whole
-KEEP = ["props", "textures", "sprites", "facility/gen"]
+# folders kept whole, whatever the trace and the name search find:
+KEEP = [
+    # sources whose file names the tools reading them build (gen_props / make_props, gen_textures, redraw_sprites,
+    # make_facility)
+    "props", "textures", "sprites", "facility/gen",
+    # make_pistol.py's hand-painted fixes (<LUMP>_<kind>.png): it builds their file names at run time
+    "pistol/marks",
+    # the scientists' sources: import_dead_marine / import_gibbed_marine read them only with --scientist / --female,
+    # which the trace doesn't run
+    "npc/scientist", "npc/scientist_female",
+    # the concept pictures: the takes the meshes were picked from
+    "hell/concept", "npc/jane/concept", "spider/concept", "vulture/concept", "zombie/concept",
+]
 
-# tools that read references/ when run (main() via runpy, as "python tools/<name>.py")
+# tools that read references/ when run (main() via runpy, from toolpaths.script: tools/import/<name>.py)
 TRACED = ["import_pistol", "import_wrench", "import_desert_floor", "import_lobby_floor",
           "import_lobby_wall", "import_dead_marine", "import_gibbed_marine", "import_seated_marine", "import_portal", "import_nailboard"]
 # folders a traced tool may write into: snapshotted and restored around the runs
