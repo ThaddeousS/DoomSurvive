@@ -43,6 +43,11 @@ DIRS = {
     # LOBBY lobby / restrooms / elevators
     "SVRC": "reception_counter", "SVRD": "reception_drawers", "SVOC": "office_chair",
     "SVLL": "lobby_light",
+    # ATRIUM's laboratories (actors/props/lab.zs) and its glazed slope
+    "SVAM": "microscope", "SVAF": "centrifuge", "SVAR": "server_rack", "SVAC": "lab_console", "SVAH": "fume_hood",
+    "SVAG": "gas_cylinders", "SVAZ": "analyzer", "SVAB": "chem_cabinet", "SVAX": "exam_table", "SVAO": "robot_arm",
+    "SVAQ": "scanner", "SVAL": "lab_bench", "SVAJ": "specimen_tank", "SVAU": "specimen_tank",   # the tank, its glass and fluid
+    "SVGZ": "atrium_glazing", "SVGX": "atrium_glazing",                                         # frames / beams / ribs, panes
     "SVPV": "portal",                                   # monster portal, upright (standing / on a wall)
     "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)
     "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
@@ -169,6 +174,7 @@ TEXTURE_DIRS = {
     "SVPARK": "parking_lot",     # parking stalls
     "SVOF": "office",            # OFFICE: white and blue walls, ceiling, carpet, glass walls
     "SVPK": "garage",            # BASEMENT01 parking garage: walls, floor, stalls, crosswalk, walkway, ceiling, shutter
+    "SVAT": "atrium",            # ATRIUM: white walls and gallery bands, terrazzo, slat ceiling, rail steel, balustrade glass
     "SVPAVE": "walkway",         # paving slabs from the front door
     "SVSTACK": "smoke_stack",    # stack rim
     "SVSOOT": "smoke_stack",     # sooty flue

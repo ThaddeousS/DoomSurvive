@@ -274,8 +274,8 @@ class SurvWaves : EventHandler
 		Sector sec = level.PointInSector(xy);
 		if (!sec || sec.damageamount > 0) return null;
 		if (sec.GetUDMFInt("user_nospawn")) return null;	// e.g. 3D floor control sectors
-		double floorZ = sec.floorplane.ZatPoint(xy);
-		double ceilZ = sec.ceilingplane.ZatPoint(xy);
+		double floorZ, ceilZ;
+		[floorZ, ceilZ] = StoreyAt(sec, xy, def.height);
 		if (ceilZ - floorZ < def.height) return null;		// closed door, low ceiling
 		Vector3 pos = (xy, floorZ);
 		if (!level.IsPointInLevel(pos)) return null;		// in the void between rooms
@@ -293,6 +293,23 @@ class SurvWaves : EventHandler
 		mo.GiveInventory("SurvNightSpawn", 1);
 		ArriveByPortal(mo);	// held till the portal is open, then awakened
 		return mo;
+	}
+
+	const SAME_STOREY = 0.75;		// share of tries on the storey a player is on, where a map has several
+
+	// The floor and ceiling of a storey at xy: the sector's own, or where 3D floors stack storeys over it (ATRIUM's
+	// galleries) mostly the one a player is on, otherwise any.
+	static double, double StoreyAt(Sector sec, Vector2 xy, double tall)
+	{
+		double lo = sec.floorplane.ZatPoint(xy);
+		double hi = sec.ceilingplane.ZatPoint(xy);
+		if (!sec.Get3DFloorCount()) return lo, hi;
+		double probe = FRandom[SurvWave](lo, hi);
+		let near = RandomPlayer();
+		if (near && FRandom[SurvWave](0, 1) < SAME_STOREY) probe = clamp(near.floorz + 24, lo, hi);
+		double fl = sec.NextLowestFloorAt(xy.x, xy.y, probe);
+		double ce = sec.NextHighestCeilingAt(xy.x, xy.y, fl, fl + tall);
+		return fl, ce;
 	}
 
 	// Return a random living player pawn, or null if no living player is present.
@@ -372,6 +389,11 @@ class SurvWaves : EventHandler
 		if (!sec || sec.GetUDMFInt("user_nospawn")) return false;
 		double floorZ = sec.floorplane.ZatPoint(spot);
 		double ceilZ = sec.ceilingplane.ZatPoint(spot);
+		if (sec.Get3DFloorCount())
+		{
+			floorZ = sec.NextLowestFloorAt(spot.x, spot.y, mo.pos.z + 8);
+			ceilZ = sec.NextHighestCeilingAt(spot.x, spot.y, floorZ, floorZ + mo.height);
+		}
 		double s = SurvPortal.ScaleFor(SurvPortal.SURF_WALL, mo);
 		if (ceilZ - floorZ < SurvPortal.UprightHeight(s) + 2) return false;	// rift taller than the room
 		if (abs(floorZ - mo.floorz) > 2) return false;

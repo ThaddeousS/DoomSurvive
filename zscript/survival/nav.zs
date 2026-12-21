@@ -1,5 +1,5 @@
 // Navigation meshes: zdoom-pathfinding (zscript/survival/lib/znav + lib/zjson, MIT, by disasteroftheuniverse) reads
-// models/nav/<MAP>.json, built by tools/navmesh/build_navmesh.js (only maps with one: OFFICE for now).
+// models/nav/<MAP>.json, built by tools/navmesh/build_navmesh.js (only maps with one: LOBBY, BASEMENT01, OFFICE, ATRIUM).
 //
 // SurvNav (MAPINFO event handler) gives a map with a mesh its ZNavThinker (the library's holder of the parsed mesh) the
 // first time it loads. The thinker is saved with the map, so a save or a hub return finds it again; one only goes missing
@@ -181,7 +181,9 @@ class SurvNavPath play
 		static const double TRIES[] = { 0, 30, -30, 60, -60 };
 		for (int i = 0; i < TRIES.Size(); i++)
 		{
-			if (mo.TryMove(mo.pos.xy + Actor.AngleToVector(dir + TRIES[i], step), 0)) break;
+			// drops allowed (1): a wide body going down stairs hangs over two or three steps, which the engine takes for a ledge;
+			// the mesh itself only leads over ground that can be walked
+			if (mo.TryMove(mo.pos.xy + Actor.AngleToVector(dir + TRIES[i], step), 1)) break;
 		}
 		return STEP_MOVING;
 	}

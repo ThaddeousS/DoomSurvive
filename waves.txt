@@ -51,6 +51,9 @@ enemy_wave_inter  BASEMENT01  15    // same as LOBBY
 enemies_per_wave  OFFICE      3     // the offices on floor 2 (same as LOBBY)
 enemy_type_mult   OFFICE      0
 enemy_wave_inter  OFFICE     15
+enemies_per_wave  ATRIUM      3     // the research atrium on floor 3
+enemy_type_mult   ATRIUM      0
+enemy_wave_inter  ATRIUM     15
 
 enemies_per_wave  TEST_BED  3
 enemy_type_mult   TEST_BED  1

@@ -8,6 +8,9 @@
 //   arg1 mode:  0 steady, 1 flickering (shot up), 2 off until something switches it on
 //               (SwitchOn / SwitchOnIn: the elevator car's lamp when its doors open)
 //   arg2 size:  light radius; 0 = the kind's default, from the room's height
+//   arg3 power: the light's strength in percent; 0 = 100, negative = no light at all, only the fixture's lit model (a hall
+//               full of lamps, ATRIUM: every dynamic light costs frame time). One with a power given fades its
+//               light out FAR_START..FAR_END away from the player, for the same reason
 // The rooms keep a dim sector light as their base; the fixtures make the light pools.
 // Point lights shine through walls onto floors and onto walls facing them (without
 // shadowmaps), so keep fixtures a radius away from rooms they mustn't light.
@@ -23,6 +26,8 @@ class SurvCeilingLight : Actor
 	const MAX_SIZE = 255;	// the engine's largest light radius
 	const NIGHT_CHECK = 8;	// tics between day / night checks
 	const EMERGENCY_DIM = 0.5;
+	const FAR_START = 900.0;	// see arg3
+	const FAR_END = 1250.0;
 	static const int EMERGENCY_COLOR[] = { 255, 36, 26 };
 
 	enum EKind { KIND_PANEL, KIND_EMERGENCY, KIND_CAR }
@@ -34,6 +39,7 @@ class SurvCeilingLight : Actor
 	double night;		// the emergency blend the light shows (SurvDayNight.IndoorNight)
 	double strength;	// the light's last strength (flicker)
 	bool powered;
+	double near;		// 1, or less the further off the player is (arg3)
 
 	Default
 	{
@@ -116,6 +122,7 @@ class SurvCeilingLight : Actor
 		Place();
 		powered = HasPower();
 		night = SurvDayNight.IndoorNight();
+		near = Nearness();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
 	}
@@ -138,18 +145,30 @@ class SurvCeilingLight : Actor
 		lit = on;
 		strength = str;
 		LightChanged(on && str >= 0.5 && night < 0.5);
-		if (!on)
+		if (!on || args[3] < 0 || near <= 0)
 		{
 			A_RemoveLight('SurvLamp');
 			return;
 		}
 		Color c = LightColor();
-		double f = str * (1 - (1 - EMERGENCY_DIM) * night);
+		double f = str * (1 - (1 - EMERGENCY_DIM) * night) * (args[3] > 0 ? args[3] * 0.01 * near : 1.0);
 		double r = c.r + (EMERGENCY_COLOR[0] - c.r) * night;
 		double g = c.g + (EMERGENCY_COLOR[1] - c.g) * night;
 		double b = c.b + (EMERGENCY_COLOR[2] - c.b) * night;
 		A_AttachLight('SurvLamp', DynamicLight.PointLight, Color(int(r * f), int(g * f), int(b * f)),
 			LightSize(), 0, DynamicLight.LF_DONTLIGHTSELF | DynamicLight.LF_ATTENUATE, (0, 0, -LightDrop()));
+	}
+
+	// How much of the light to show for the nearest player's distance (only lamps with a power given, arg3), in steps.
+	double Nearness() const
+	{
+		if (args[3] <= 0) return 1;
+		double best = FAR_END;
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (playeringame[i] && players[i].mo) best = min(best, Distance3D(players[i].mo));
+		}
+		return clamp(ceil((FAR_END - best) / (FAR_END - FAR_START) * 16) / 16, 0, 1);
 	}
 
 	override void Tick()
@@ -165,6 +184,9 @@ class SurvCeilingLight : Actor
 				night = n;
 				if (lit) SetLit(true, strength);
 			}
+			double was = near;
+			near = Nearness();
+			if (near != was && lit) SetLit(true, strength);
 			if (HasPower() != powered)
 			{
 				powered = !powered;

@@ -43,6 +43,96 @@ Model SurvAcidPuddle
 	FrameIndex SVAP D 0 0
 }
 
+Model SurvAnalyzer
+{
+	Path "meshes/analyzer"
+	Model 0 "svaza.obj"
+	Skin 0 "svaza.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAZ A 0 0
+}
+
+Model SurvAnalyzer
+{
+	Path "meshes/analyzer"
+	Model 0 "svazb.obj"
+	Skin 0 "svazb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAZ B 0 0
+}
+
+Model SurvAnalyzer
+{
+	Path "meshes/analyzer"
+	Model 0 "svazc.obj"
+	Skin 0 "svazc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAZ C 0 0
+}
+
+Model SurvAnalyzer
+{
+	Path "meshes/analyzer"
+	Model 0 "svazd.obj"
+	Skin 0 "svazd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAZ D 0 0
+}
+
+Model SurvAtriumGlazing
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgza.obj"
+	Skin 0 "svgza.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGZ A 0 0
+}
+
+Model SurvAtriumGlazing
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgzb.obj"
+	Skin 0 "svgzb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGZ B 0 0
+}
+
+Model SurvAtriumGlazing
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgzc.obj"
+	Skin 0 "svgzc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGZ C 0 0
+}
+
+Model SurvAtriumGlazing
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgzd.obj"
+	Skin 0 "svgzd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGZ D 0 0
+}
+
+Model SurvAtriumGlazing
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgze.obj"
+	Skin 0 "svgze.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGZ E 0 0
+}
+
 Model SurvBackpack
 {
 	Path "meshes/backpack"
@@ -391,6 +481,86 @@ Model SurvCannedFood
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVFD A 0 0
+}
+
+Model SurvCentrifuge
+{
+	Path "meshes/centrifuge"
+	Model 0 "svafa.obj"
+	Skin 0 "svafa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAF A 0 0
+}
+
+Model SurvCentrifuge
+{
+	Path "meshes/centrifuge"
+	Model 0 "svafb.obj"
+	Skin 0 "svafb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAF B 0 0
+}
+
+Model SurvCentrifuge
+{
+	Path "meshes/centrifuge"
+	Model 0 "svafc.obj"
+	Skin 0 "svafc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAF C 0 0
+}
+
+Model SurvCentrifuge
+{
+	Path "meshes/centrifuge"
+	Model 0 "svafd.obj"
+	Skin 0 "svafd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAF D 0 0
+}
+
+Model SurvChemCabinet
+{
+	Path "meshes/chem_cabinet"
+	Model 0 "svaba.obj"
+	Skin 0 "svaba.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAB A 0 0
+}
+
+Model SurvChemCabinet
+{
+	Path "meshes/chem_cabinet"
+	Model 0 "svabb.obj"
+	Skin 0 "svabb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAB B 0 0
+}
+
+Model SurvChemCabinet
+{
+	Path "meshes/chem_cabinet"
+	Model 0 "svabc.obj"
+	Skin 0 "svabc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAB C 0 0
+}
+
+Model SurvChemCabinet
+{
+	Path "meshes/chem_cabinet"
+	Model 0 "svabd.obj"
+	Skin 0 "svabd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAB D 0 0
 }
 
 Model SurvChemicals
@@ -1233,6 +1403,16 @@ Model SurvElevatorButtons
 	FrameIndex SVEB D 0 0
 }
 
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebe.obj"
+	Skin 0 "svebe.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB E 0 0
+}
+
 Model SurvElevatorDoor
 {
 	Path "meshes/elevator_door"
@@ -1331,6 +1511,46 @@ Model SurvElevatorPanel
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVEP A 0 0
+}
+
+Model SurvExamTable
+{
+	Path "meshes/exam_table"
+	Model 0 "svaxa.obj"
+	Skin 0 "svaxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAX A 0 0
+}
+
+Model SurvExamTable
+{
+	Path "meshes/exam_table"
+	Model 0 "svaxb.obj"
+	Skin 0 "svaxb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAX B 0 0
+}
+
+Model SurvExamTable
+{
+	Path "meshes/exam_table"
+	Model 0 "svaxc.obj"
+	Skin 0 "svaxc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAX C 0 0
+}
+
+Model SurvExamTable
+{
+	Path "meshes/exam_table"
+	Model 0 "svaxd.obj"
+	Skin 0 "svaxd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAX D 0 0
 }
 
 Model SurvExitSwitch
@@ -2077,6 +2297,86 @@ Model SurvFridgeKit
 	FrameIndex SVFQ A 0 0
 }
 
+Model SurvFumeHood
+{
+	Path "meshes/fume_hood"
+	Model 0 "svaha.obj"
+	Skin 0 "svaha.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAH A 0 0
+}
+
+Model SurvFumeHood
+{
+	Path "meshes/fume_hood"
+	Model 0 "svahb.obj"
+	Skin 0 "svahb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAH B 0 0
+}
+
+Model SurvFumeHood
+{
+	Path "meshes/fume_hood"
+	Model 0 "svahc.obj"
+	Skin 0 "svahc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAH C 0 0
+}
+
+Model SurvFumeHood
+{
+	Path "meshes/fume_hood"
+	Model 0 "svahd.obj"
+	Skin 0 "svahd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAH D 0 0
+}
+
+Model SurvGasCylinders
+{
+	Path "meshes/gas_cylinders"
+	Model 0 "svaga.obj"
+	Skin 0 "svaga.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAG A 0 0
+}
+
+Model SurvGasCylinders
+{
+	Path "meshes/gas_cylinders"
+	Model 0 "svagb.obj"
+	Skin 0 "svagb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAG B 0 0
+}
+
+Model SurvGasCylinders
+{
+	Path "meshes/gas_cylinders"
+	Model 0 "svagc.obj"
+	Skin 0 "svagc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAG C 0 0
+}
+
+Model SurvGasCylinders
+{
+	Path "meshes/gas_cylinders"
+	Model 0 "svagd.obj"
+	Skin 0 "svagd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAG D 0 0
+}
+
 Model SurvGenerator
 {
 	Path "meshes/generator"
@@ -2118,6 +2418,66 @@ Model SurvGlassPane
 }
 
 Model SurvGlassPane
+{
+	Path "meshes/office_window"
+	Model 0 "svoxc.obj"
+	Skin 0 "svoxc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVOX C 0 0
+}
+
+Model SurvGlazePane
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgxa.obj"
+	Skin 0 "svgxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGX A 0 0
+}
+
+Model SurvGlazePane
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgxb.obj"
+	Skin 0 "svgxb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGX B 0 0
+}
+
+Model SurvGlazePane
+{
+	Path "meshes/atrium_glazing"
+	Model 0 "svgxc.obj"
+	Skin 0 "svgxc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVGX C 0 0
+}
+
+Model SurvGlazePane
+{
+	Path "meshes/office_window"
+	Model 0 "svoxa.obj"
+	Skin 0 "svoxa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVOX A 0 0
+}
+
+Model SurvGlazePane
+{
+	Path "meshes/office_window"
+	Model 0 "svoxb.obj"
+	Skin 0 "svoxb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVOX B 0 0
+}
+
+Model SurvGlazePane
 {
 	Path "meshes/office_window"
 	Model 0 "svoxc.obj"
@@ -2215,6 +2575,26 @@ Model SurvHangingSign
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVHS I 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsj.obj"
+	Skin 0 "svhsj.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS J 0 0
+}
+
+Model SurvHangingSign
+{
+	Path "meshes/hanging_sign"
+	Model 0 "svhsk.obj"
+	Skin 0 "svhsk.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHS K 0 0
 }
 
 Model SurvJanitorCart
@@ -2747,6 +3127,166 @@ Model SurvKitchenCounter
 	FrameIndex SVKN H 0 0
 }
 
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svala.obj"
+	Skin 0 "svala.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL A 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svalb.obj"
+	Skin 0 "svalb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL B 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svalc.obj"
+	Skin 0 "svalc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL C 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svald.obj"
+	Skin 0 "svald.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL D 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svale.obj"
+	Skin 0 "svale.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL E 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svalf.obj"
+	Skin 0 "svalf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL F 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svalg.obj"
+	Skin 0 "svalg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL G 0 0
+}
+
+Model SurvLabBench
+{
+	Path "meshes/lab_bench"
+	Model 0 "svalh.obj"
+	Skin 0 "svalh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAL H 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svaca.obj"
+	Skin 0 "svaca.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC A 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svacb.obj"
+	Skin 0 "svacb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC B 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svacc.obj"
+	Skin 0 "svacc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC C 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svacd.obj"
+	Skin 0 "svacd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC D 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svace.obj"
+	Skin 0 "svace.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC E 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svacf.obj"
+	Skin 0 "svacf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC F 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svacg.obj"
+	Skin 0 "svacg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC G 0 0
+}
+
+Model SurvLabConsole
+{
+	Path "meshes/lab_console"
+	Model 0 "svach.obj"
+	Skin 0 "svach.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAC H 0 0
+}
+
 Model SurvLobbyChair
 {
 	Path "meshes/lobby_chair"
@@ -3125,6 +3665,46 @@ Model SurvMetalTubing
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVMT A 0 0
+}
+
+Model SurvMicroscope
+{
+	Path "meshes/microscope"
+	Model 0 "svama.obj"
+	Skin 0 "svama.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAM A 0 0
+}
+
+Model SurvMicroscope
+{
+	Path "meshes/microscope"
+	Model 0 "svamb.obj"
+	Skin 0 "svamb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAM B 0 0
+}
+
+Model SurvMicroscope
+{
+	Path "meshes/microscope"
+	Model 0 "svamc.obj"
+	Skin 0 "svamc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAM C 0 0
+}
+
+Model SurvMicroscope
+{
+	Path "meshes/microscope"
+	Model 0 "svamd.obj"
+	Skin 0 "svamd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAM D 0 0
 }
 
 Model SurvMicrowave
@@ -4397,6 +4977,16 @@ Model SurvReceptionDrawers
 	FrameIndex SVRD H 0 0
 }
 
+Model SurvRobotArm
+{
+	Path "meshes/robot_arm"
+	Model 0 "svaoa.obj"
+	Skin 0 "svaoa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAO A 0 0
+}
+
 Model SurvRocks
 {
 	Path "meshes/rocks"
@@ -4435,6 +5025,16 @@ Model SurvRocks
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVRK D 0 0
+}
+
+Model SurvScanner
+{
+	Path "meshes/scanner"
+	Model 0 "svaqa.obj"
+	Skin 0 "svaqa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAQ A 0 0
 }
 
 Model SurvScrapMetal
@@ -4535,6 +5135,86 @@ Model SurvSecurityDeskKit
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVDX A 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svara.obj"
+	Skin 0 "svara.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR A 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svarb.obj"
+	Skin 0 "svarb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR B 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svarc.obj"
+	Skin 0 "svarc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR C 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svard.obj"
+	Skin 0 "svard.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR D 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svare.obj"
+	Skin 0 "svare.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR E 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svarf.obj"
+	Skin 0 "svarf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR F 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svarg.obj"
+	Skin 0 "svarg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR G 0 0
+}
+
+Model SurvServerRack
+{
+	Path "meshes/server_rack"
+	Model 0 "svarh.obj"
+	Skin 0 "svarh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAR H 0 0
 }
 
 Model SurvSign
@@ -4837,6 +5517,26 @@ Model SurvSkyRoofPart
 	FrameIndex SVSR G 0 0
 }
 
+Model SurvSpecimenTank
+{
+	Path "meshes/specimen_tank"
+	Model 0 "svaja.obj"
+	Skin 0 "svaja.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAJ A 0 0
+}
+
+Model SurvSpecimenTank
+{
+	Path "meshes/specimen_tank"
+	Model 0 "svajb.obj"
+	Skin 0 "svajb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAJ B 0 0
+}
+
 Model SurvStairRail
 {
 	Path "meshes/stair_rail"
@@ -4905,6 +5605,26 @@ Model SurvSwitchPart
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSP A 0 0
+}
+
+Model SurvTankGlass
+{
+	Path "meshes/specimen_tank"
+	Model 0 "svaua.obj"
+	Skin 0 "svaua.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAU A 0 0
+}
+
+Model SurvTankGlass
+{
+	Path "meshes/specimen_tank"
+	Model 0 "svaub.obj"
+	Skin 0 "svaub.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVAU B 0 0
 }
 
 Model SurvTaskChair

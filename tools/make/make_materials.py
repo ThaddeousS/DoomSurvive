@@ -70,6 +70,12 @@ PROFILES = [
     ("SVOFCAR", (0.0, 1.0, 1.4, 0.8, False, False)),      # its carpet
     ("SVOFCEI", (0.0, 0.8, 1.2, 0.9, False, False, 0.6)),  # its ceiling boards
     ("SVOF", (0.0, 0.6, 0.7, 0.4, False, False, 0.85)),   # its painted walls
+    ("SVATGLS", (0.0, 0.1, 0.3, 0.2, False, False)),      # ATRIUM: glass railings and laboratory fronts
+    ("SVATMET", (0.85, 0.35, 0.8, 0.5, False, False, 0.6)),   # brushed steel rails and mullions
+    ("SVATFLR", (0.0, 0.35, 0.6, 0.4, False, False, 0.8)),    # polished terrazzo
+    ("SVATLAB", (0.0, 0.45, 0.5, 0.4, False, False, 0.85)),   # laboratory vinyl
+    ("SVATCON", (0.0, 0.7, 1.4, 1.1, False, False, 0.6)),     # its big concrete faces
+    ("SVAT", (0.0, 0.5, 0.7, 0.6, False, False, 0.9)),        # smooth white plaster, panels, soffits
     ("SVPKGL", (0.0, 0.1, 0.3, 0.2, False, False)),       # the garage office's window glass
     ("SVPKSHT", (0.6, 0.5, 2.6, 1.4, False, False)),     # BASEMENT01 garage: steel roller shutter
     ("SVPKWHT", (0.0, 0.7, 1.6, 1.2, False, False, 0.6)),   # painted concrete walls

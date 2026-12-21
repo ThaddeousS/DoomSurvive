@@ -215,6 +215,8 @@ class SurvDayNight : EventHandler
 	SurvClock clock;
 	Array<int> outdoorSectors;
 	SurvLightBase indoor;
+	Array<int> skylit;			// indoor sectors with UDMF user_skylit (their numbers in `indoor`) ...
+	Array<int> skylitNow;		// ... and the colour they would have without it
 	bool appliedPower;			// ... and whether the map had power then
 	double appliedNight;		// the night blend last applied indoors (-1 = none yet)
 	bool wasNight;
@@ -255,6 +257,14 @@ class SurvDayNight : EventHandler
 			if (level.Sectors[i].GetTexture(Sector.ceiling) == skyflatnum) outdoorSectors.Push(i);
 		}
 		indoor = SurvLightBase.Get();
+		skylit.Clear();
+		skylitNow.Clear();
+		for (int i = 0; i < indoor.sectors.Size(); i++)
+		{
+			if (level.Sectors[indoor.sectors[i]].GetUDMFInt("user_skylit") <= 0) continue;
+			skylit.Push(i);
+			skylitNow.Push(indoor.colors[i]);
+		}
 		appliedNight = -1;
 		swapSky = false;
 		for (int i = 0; i + 1 < SKY_PAIRS.Size(); i += 2)
@@ -364,6 +374,18 @@ class SurvDayNight : EventHandler
 				if (power || sec.GetUDMFInt("user_ownpower")) sec.SetColor(Lerp(own, red, n));
 				else sec.SetColor(Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d));
 			}
+			for (int i = 0; i < skylit.Size(); i++)
+			{
+				Color own = indoor.colors[skylit[i]];
+				Sector sec = level.Sectors[indoor.sectors[skylit[i]]];
+				skylitNow[i] = power || sec.GetUDMFInt("user_ownpower") ? Lerp(own, red, n) : Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d);
+			}
+		}
+		// under a glass roof (UDMF user_skylit, 0-100: how much of the light is the sky's): between the two, all the time
+		for (int i = 0; i < skylit.Size(); i++)
+		{
+			Sector sec = level.Sectors[indoor.sectors[skylit[i]]];
+			sec.SetColor(Lerp(skylitNow[i], c, sec.GetUDMFInt("user_skylit") / 100.));
 		}
 
 		if (swapSky)

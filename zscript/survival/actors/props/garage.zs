@@ -122,6 +122,12 @@ class SurvHangingSign : SurvProp
 	Power:
 		SVHS I -1;
 		Stop;
+	Labs:
+		SVHS J -1;
+		Stop;
+	Level3:
+		SVHS K -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
@@ -133,6 +139,8 @@ class SurvHangingSign : SurvProp
 		if (v == 6) return ResolveState("Stairs");
 		if (v == 7) return ResolveState("StairsUp");
 		if (v == 8) return ResolveState("Power");
+		if (v == 9) return ResolveState("Labs");
+		if (v == 10) return ResolveState("Level3");
 		return null;
 	}
 	override void PostBeginPlay()
@@ -542,7 +550,7 @@ class SurvTubeLight : SurvCeilingLight
 // A looping background sound where it stands (arg0: 0 the garage's ventilation hum).
 class SurvAmbience : Actor
 {
-	static const Sound SOUNDS[] = { "surv/garagehum" };
+	static const Sound SOUNDS[] = { "surv/garagehum", "surv/atriumair", "surv/labhum" };
 
 	Default
 	{

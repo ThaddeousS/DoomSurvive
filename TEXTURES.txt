@@ -371,6 +371,62 @@ Texture "SVOFGLT", 160, 80
 	WorldPanning
 	Patch "textures/office/svofglt.png", 0, 0
 }
+Texture "SVATWAL", 320, 640
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatwal.png", 0, 0
+}
+Texture "SVATFAS", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatfas.png", 0, 0
+}
+Texture "SVATCEI", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatcei.png", 0, 0
+}
+Texture "SVATFLR", 640, 640
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatflr.png", 0, 0
+}
+Texture "SVATLAB", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatlab.png", 0, 0
+}
+Texture "SVATMET", 160, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatmet.png", 0, 0
+}
+Texture "SVATGLS", 160, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatgls.png", 0, 0
+}
+Texture "SVATCON", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/atrium/svatcon.png", 0, 0
+}
 Texture "SVPKSHT", 320, 320
 {
 	XScale 2.5

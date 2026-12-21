@@ -31,7 +31,7 @@ class SurvFacilityPower : Thinker
 	// Is there power in this map? Anything electrical asks this.
 	static bool MapPowered()
 	{
-		static const String GRID_MAPS[] = { "OFFICE" };
+		static const String GRID_MAPS[] = { "OFFICE", "ATRIUM" };
 		for (int i = 0; i < GRID_MAPS.Size(); i++) if (level.MapName ~== GRID_MAPS[i]) return DoorsPowered();
 		return true;
 	}

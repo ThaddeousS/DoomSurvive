@@ -115,7 +115,7 @@ class SurvOfficeDesk : SurvWideProp
 		while (it.Next())
 		{
 			let mon = SurvDeskMonitor(it.thing);
-			if (mon && mon.health > 0 && mon.bShootable && mon.bNoGravity && Distance2D(mon) < halfWidth) return mon;
+			if (mon && mon.health > 0 && mon.bShootable && mon.bNoGravity && Distance2D(mon) < halfWidth && abs(mon.pos.z - pos.z) < 64) return mon;
 		}
 		return null;
 	}

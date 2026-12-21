@@ -1,4 +1,4 @@
-# svhse: built by tools/make_props.py; map units, x right, y up (base 0), z front
+# svhse: built by tools/make/make_props.py; map units, x right, y up (base 0), z front
 o svhse
 v -25.200 0.000 -1.000
 v -25.200 0.000 -1.000

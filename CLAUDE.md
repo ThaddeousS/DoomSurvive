@@ -188,14 +188,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PlayerInCar). The other doors only give a message), SurvElevatorPanel
                         20068 (call buttons: every one in a map opens its one working door, SurvElevatorDoor.Working(), as using that door
                         does; already open = only a chime and a message), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, B2 (LEVEL_B2 100: always red and dead, brake or not), 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2); `braked` (= the emergency
+                        SurvElevatorMenu: B1, B2 (LEVEL_B2 100: always red and dead, brake or not), 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2, ATRIUM 3); `braked` (= the emergency
                         brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
                         BRAKE_CHECK tics; a map without a brake unit is never braked): every button red, the current floor's too, and
-                        refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D released on
-                        floor 1 / B1 / 2; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
+                        refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D / E released on
+                        floor 1 / B1 / 2 / 3; props_exact.elevator_buttons). Released: B1, 1, 2 and 3 Works() (white; `Answers`, not the current floor), 4-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
-                        2 = OFFICE (start 0, its car)). No elevator floor ends the game any more.
+                        2 = OFFICE, 3 = ATRIUM (start 0, their cars)). No elevator floor ends the game any more.
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -264,11 +264,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         lettering TRELLIS invents on the unseen rear) from beside it, smooth_paint evens the paint; build_basement01 puts
                         each nose CAR_*_NOSE in its bay),
                         SurvPayStation 20132 (SVPY, searchable, loot "pay_station"; breakable, cracks B-D), SurvHangingSign 20133 (SVHS, hangs itself MODEL_H under
-                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^, 8 POWER; lettering on both faces,
+                        the ceiling; arg0 0 ELEVATORS ^, 1 < PARKING, 2 PARKING >, 3 EXIT ^, 4 OFFICE, 5 LEVEL B1, 6 STAIRS v (a down arrow: props_draw LETTERS "v"), 7 STAIRS ^, 8 POWER, 9 LABS ^, 10 LEVEL 3; lettering on both faces,
                         the back's arrows swapped so they point the same way in the world; props_exact.hanging_sign), SurvRailing 20134 (SVRL,
                         64 units of yellow pipe railing, drawing only: the map's blocking line is the collision), SurvBollard 20135 (SVBL),
                         SurvTubeLight 20136 (SVTL, a SurvCeilingLight: fluorescent batten, A lit / B off / C, D shot up, like SurvLobbyLight),
-                        SurvAmbience 20137 (looping sound where it stands: arg0 0 surv/garagehum), SurvJammedShutter 20138 (invisible
+                        SurvAmbience 20137 (looping sound where it stands: arg0 0 surv/garagehum, 1 surv/atriumair, 2 surv/labhum), SurvJammedShutter 20138 (invisible
                         SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge"), SurvStairRail 20139 (SVHR, a steel
                         handrail along a stair wall for one flight (props_exact.stair_rail: 128 along, 96 down, its middle 36 over the steps'
                         nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; drawing only; RenderRadius 96, or it vanishes
@@ -301,6 +301,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvDoorPlanks 20179 (SVYP, drawing only): the planks boarding up the hall's blocked double doors, see OFFICE.
                         SurvOfficeWindow 20176: one bay of the slanted window wall (SVOW frame + SurvGlassPane SVOX glass; arg0 0 plain, 1 blind
                         down, 2 shot out); a building fitting, not craftable
+  actors/props/lab.zs   ATRIUM's laboratories, 3D models (make_props.py), breakable, some searchable, none craftable: SurvLabBench 20182 (SVAL, top at 34; what
+                        stands on it is hit first and falls when it breaks), SurvMicroscope 20183 (SVAM), SurvCentrifuge 20184 (SVAF), SurvServerRack 20185
+                        (SVAR, loot server_rack), SurvLabConsole 20186 (SVAC), SurvFumeHood 20187 (SVAH, loot fume_hood), SurvGasCylinders 20188 (SVAG),
+                        SurvAnalyzer 20189 (SVAZ, loot analyzer), SurvChemCabinet 20190 (SVAB, loot chem_cabinet), SurvExamTable 20191 (SVAX), SurvRobotArm 20192
+                        (SVAO), SurvScanner 20193 (SVAQ), SurvSpecimenTank 20194 (SVAJ + glass SurvTankGlass SVAU; arg0 1 = burst; smashing it:
+                        surv/tankburst, fluid, the drained base stays), SurvAtriumGlazing 20195 (SVGZ frames + SurvGlazePane SVGX; arg0 0 glass, 1 shot out, 2 beam,
+                        3 top band, 4 / 5 rib right / left; sizes GLAZE_* in props_exact.py = build_atrium's RUN / RISE / BANDS). Frame H = the look without
+                        power (mixin SurvPoweredLook). SurvWideContainer = a searchable prop longer than it is deep
   actors/props/security.zs Doors held by a key reader. SurvKeyReader 20177 (SVKR A no power / B red / C green, a SurvDeadFixture on the
                         wall, after references/key_reader.webp, its look only; arg0 = the id of its SurvSwingDoor, which has arg1 LOCKED,
                         arg1 = which card, CardFor): use scans. No power = dead, no / wrong card = refused (surv/carddeny), the right card =
@@ -596,7 +604,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   world/lights.zs       SurvCeilingLight (ednum 20107): invisible, hangs under the ceiling (DROP 6, at most MAX_HANG 120
                         above the floor) with one dynamic point light (radius from its height, max 255). arg0 kind 0
                         fluorescent / 1 red emergency / 2 elevator car; arg1 mode 0 steady / 1 flickering (shot up) /
-                        2 off until switched on (SwitchOn(); static SwitchOnIn(sector): the elevator car's lamp when
+                        2 off until switched on; arg3 = strength in percent (0 = 100; given: also fades out FAR_START..FAR_END from the player;
+                        negative = no light, only the lit fixture model) (SwitchOn(); static SwitchOnIn(sector): the elevator car's lamp when
                         its doors open). Point lights shine through walls
                         (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light.
                         Hooks for visible fixtures: Place() (where it hangs), LightDrop() (light below the actor),
@@ -738,7 +747,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
-                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1) and OFFICE (2); TEST_BED (only started directly), all in
+                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1), OFFICE (2) and ATRIUM (3); TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, Q objectives, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
@@ -867,8 +876,9 @@ maps/CANYON.wad          the canyon outside the facility (start of the game), ge
 maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build/build_lobby.py
 maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build/build_basement01.py
 maps/OFFICE.wad         floor 2: the open plan office under the facility's slanted windows, by tools/build/build_office.py
+maps/ATRIUM.wad         floor 3: the great hall behind the glazed slope, laboratories, by tools/build/build_atrium.py + build_atrium_things.py
 maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build/build_map.py; file name = map name
-models/nav/<MAP>.json   navigation meshes (zdoom-pathfinding's format), by tools/navmesh/build_navmesh.js: LOBBY, BASEMENT01, OFFICE
+models/nav/<MAP>.json   navigation meshes (zdoom-pathfinding's format), by tools/navmesh/build_navmesh.js: LOBBY, BASEMENT01, OFFICE, ATRIUM
 tools/                  The tool scripts, one folder per kind (by file name prefix, toolpaths.FOLDERS): tools/make/ every
                         make_*.py, tools/build/ every build_*.py (the maps, the package, the release), tools/import/ every
                         import_*.py, tools/generate/ every gen_*.py (the ComfyUI pictures, models, sounds, music), tools/redraw/
@@ -1105,7 +1115,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
     the night, a smooth rise over the whole morning (half at 7 AM), 1 through the day, a smooth fall over dusk (half at 6 PM); the
     night sky / lit windows at daylight < 0.35, from about 6:10 PM to 5:55 AM) × `SurvClock.SunLight()`: brightness follows the sun's height (`SunHeight`: 1 at SUN_PEAK 2:30 PM, the day's
     middle, -1 at 2:30 AM), DAY_LOW up to 1 by day, NIGHT_LIGHT down to NIGHT_DARK at night.
-  - Maps on the basement's power (`SurvFacilityPower.GRID_MAPS`: OFFICE) have none until NEEDED (4) of BASEMENT01's generators are
+  - Maps on the basement's power (`SurvFacilityPower.GRID_MAPS`: OFFICE, ATRIUM) have none until NEEDED (4) of BASEMENT01's generators are
     repaired: `SurvFacilityPower.MapPowered()` (true on every other map) is what anything electrical asks. Without it every
     SurvCeilingLight but an elevator car's is off (no red emergency lighting either), desk monitors show their off model (SVMN H, cracked
     E-G), key readers are dead, microwaves don't cook, and the indoor sectors get `SurvDayNight.Unpowered`: only the daylight that
@@ -1149,7 +1159,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   tiers above mult + 1 never come (0: tier 1 only; 1: 91% tier 1, 9% tier 2; 3: up to tier 4, a third tier 3+;
   6: up to tier 7, tiers 4-6 ~15% each). The night number scales nothing (only the
   "Night n begins" message and the once-a-night arrival message use it). ForceNight (= key) prints the skill
-  bonus, per-wave count, type mult and interval. Now: LOBBY, BASEMENT01 and OFFICE 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
+  bonus, per-wave count, type mult and interval. Now: LOBBY, BASEMENT01, OFFICE and ATRIUM 3 / 0 / 15 s, TEST_BED 3 / 1 / 27 s (CANYON has no waves).
 - Entering a map at night (new or a hub return) brings its first wave at once (`WorldLoaded`: nextWave = now); night
   (7 PM) falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
@@ -1435,6 +1445,24 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   The view: a 3D skybox (`sky_room()`, SKY_AT) rebuilt from build_canyon's own polygons (canyon floor, cliffs, parking lot, trucks),
   SkyViewpoint at the height of the facility's windows. Its own sky is SVSKYF (night swap as in CANYON). Dead staff and marines,
   gore and pickups; no creatures placed; waves 3 / 0 / 15 s. Jane (SurvJane) at the whiteboard in the middle of the open plan.
+- ATRIUM "Research Atrium" (cluster 1, LevelNum 104; has a navmesh: rerun tools/navmesh/build_navmesh.js ATRIUM after building it): floor 3, the
+  inside of the facility's glazed slope as CANYON shows it. tools/build/build_atrium.py = the geometry, build_atrium_things.py = everything in
+  it (its check() names solids standing in walls, in the air, in each other or in a doorway: keep it silent); `--plan FILE.png` (ComfyUI's
+  Python) draws the four storeys. The elevator's floor 3 brings the player into the car (player start 0). A hall 2560 wide, 1280 high: the
+  whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
+  galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
+  (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
+  (ROOMS: laboratories, offices) behind glass fronts on every storey; stations in the open on the ground and in the galleries' corners.
+  Outside is OFFICE's 3D skybox, seen from higher up.
+  How it is made: every storey, step and parapet is a solid 3D floor (Block; one control sector per different block, east of x 2048). The plan
+  is shapes painted over each other (shape / STOREYS), cut against each other (arrange) and merged by label (column_at: base + blocks).
+  Sectors: user_skylit 0-100 = an indoor ceiling's sector that takes that share of the outdoor colour (daynight.zs), user_daylight as in OFFICE.
+  MAPINFO `LightMode = 0`: sector light doesn't darken with distance (the far side went black). Lamps are the frame time here (74 real lights
+  doubled it; ~19 ms at worst now): only one fixture a room casts light, the others have arg3 -1 (see SurvCeilingLight arg3).
+  Navmesh: the generator can't see 3D floors, so the builder writes tools/navmesh/ATRIUM.boxes.json, which build_navmesh.js takes in
+  place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1300+ nodes).
+  On SurvFacilityPower's GRID_MAPS (dark until the basement's generators run). Waves 3 / 0 / 15 s; waves.zs StoreyAt picks the player's storey
+  SAME_STOREY of the time, portals and aftermath.zs decals know storeys. No NPC; dead staff and marines on every storey.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1577,13 +1605,14 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 
 ## Pathfinding (navigation meshes)
 - zdoom-pathfinding (MIT; ZScript in zscript/survival/lib/, see nav.zs above): a map's walkable floor as polygons, A* over them and a
-  funnel to a smooth route. Maps with models/nav/<MAP>.json have one (LOBBY, BASEMENT01, OFFICE); elsewhere everything walks as before.
+  funnel to a smooth route. Maps with models/nav/<MAP>.json have one (LOBBY, BASEMENT01, OFFICE, ATRIUM); elsewhere everything walks as before.
 - SurvNavPath (nav.zs) is the one path follower, shared: Jane (actors/npc/jane.zs, through SurvWalkingNPC) and our monsters. Create(self), then Step(mo, goal, speed, turn
   [, walkTurn]) each time it moves: routes are made in the mesh group the actor is in at the time (a door opened since counts), start
   and goal put on the mesh first (OnMesh: the nearest point on any polygon of the group; the library's own clamp took the polygon whose
   middle is nearest, which behind LOBBY's front desk was the far side of it); a new route when the goal has moved REPATH_MOVED or a
   quarter of the way, at most every REPATH_MIN tics (crowds), at least every REPATH_TICS; stuck = STUCK_TICS steps without getting
   nearer the next point (sliding along something counts as stuck), then a new route, after STUCK_GIVE_UP of them STEP_BLOCKED.
+  Its steps allow drops (TryMove dropoff 1): a wide body on stairs hangs over more than 24, which the engine takes for a ledge.
   A goal outside the group (behind a shut door) is reached as near as the group goes: STEP_ARRIVED there.
 - Our monsters (SurvClimber: the zombies, bloater, charger and spider; SurvHound; SurvVulture), not Freedoom's: mixin SurvPathChaser,
   PathChase in place of A_Chase in their walking states (the charger's ChaseStep, the vulture's FlyChase). It calls the engine's
@@ -1593,7 +1622,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   (the last bit and the attacks unchanged), and for CHASE_DIRECT calls after a route that ends short (a shut door: they shove it open
   as before) or sticks. PathChase names the states ('Melee' / 'Missile'): A_Chase given its own default labels takes the engine's
   classic branch, which ignores the flags and walks.
-- Build: `node tools/navmesh/build_navmesh.js [MAP ...]` (default NAV_MAPS: LOBBY, BASEMENT01, OFFICE; Node.js, once `npm ci` in
+- Build: `node tools/navmesh/build_navmesh.js [MAP ...]` (default NAV_MAPS: LOBBY, BASEMENT01, OFFICE, ATRIUM; Node.js, once `npm ci` in
   tools/navmesh/generator, whose node_modules/ is git-ignored), ~30 s a map. Rerun whenever a map is rebuilt or its props move.
   tools/navmesh/generator = disasteroftheuniverse's zdoom-navmesh-generator (MIT, commit c9867e8; its web app and server left out),
   Recast through recastjs. recastjs's OBJ loader deletes the buffer of the string it is given, which is then freed twice (an abort,
@@ -1649,6 +1678,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);
   surfaces fabric_blue, laminate_charcoal, steel_white, whiteboard_face, blind_fabric),
+  ATRIUM's laboratory props 20182-20195 (actors/props/lab.zs; textures SVAT*; surfaces concrete_pale, epoxy_white),
   BASEMENT01's garage: SurvParkedCar 20131 .. SurvElectricalBox 20141 (actors/props/garage.zs; gen_props.py car_* / pay_station,
   props_exact.py hanging_sign / railing / bollard / tube_light; textures SVPK*: gen_textures.py, the shutter SVPKSHT drawn
   over a plan in references/textures/plan/; the floors are one smooth, evenly sealed concrete picture, SVPKBASE (options despeck: stray marks the image model paints in
@@ -1870,7 +1900,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - OS: Windows 11
 - UZDoom: `D:\UZDoom\uzdoom.exe`
 - IWAD: `D:\Freedoom\freedoom2.wad` (doom2.wad is no longer used)
-- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level", "Run Office Level"
+- `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level", "Run Office Level", "Run Atrium Level"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean/clean_references.py --apply)

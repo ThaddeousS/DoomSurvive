@@ -535,11 +535,11 @@ class SurvElevatorPanel : SurvDeadFixture
 
 // Floor buttons inside the working elevator's car (back at its position on the car's
 // wall, raised by the thing's height). Use = SurvElevatorMenu: B1, B2 and 1-10, this map's floor
-// (CurrentFloor: LOBBY 1, BASEMENT01 B1, OFFICE 2) lit. While the emergency brake is engaged
+// (CurrentFloor: LOBBY 1, BASEMENT01 B1, OFFICE 2, ATRIUM 3) lit. While the emergency brake is engaged
 // (SurvGenerator.BrakeReleased: the brake unit in LOBBY's mechanical room not yet repaired)
 // every button is locked (red); a map without a brake unit has none to wait for. Once it's
 // released, B1, 1 and 2 answer (Answers): B1 = BASEMENT01 (its start in the car), 1 = LOBBY
-// (player start 2, in its car), 2 = OFFICE (its start in the car). The
+// (player start 2, in its car), 2 = OFFICE, 3 = ATRIUM (their starts in the car). The
 // current floor only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
@@ -564,7 +564,7 @@ class SurvElevatorButtons : SurvDeadFixture
 		SVEB A -1;		// the brake on: every button red
 		Stop;
 	Released:			// this floor amber, the others that answer white, the rest red
-		SVEB BCD -1;	// on floor 1 / B1 / 2 (ShowLit)
+		SVEB BCDE -1;	// on floor 1 / B1 / 2 / 3 (ShowLit)
 		Stop;
 	}
 
@@ -572,12 +572,13 @@ class SurvElevatorButtons : SurvDeadFixture
 	static clearscope int CurrentFloor()
 	{
 		if (level.MapName == "BASEMENT01") return 0;
+		if (level.MapName == "ATRIUM") return 3;
 		return level.MapName == "OFFICE" ? 2 : 1;
 	}
 	// floor: 0 = B1, 1..10, LEVEL_B2
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : floor == LEVEL_B2 ? "B2" : String.Format("%d", floor); }
 	// The floors the elevator goes to.
-	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2; }
+	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 3; }
 	// Does this floor's button answer now?
 	clearscope bool Works(int floor) const { return !braked && floor != CurrentFloor() && Answers(floor); }
 
@@ -612,7 +613,7 @@ class SurvElevatorButtons : SurvDeadFixture
 	void ShowLit()
 	{
 		int floor = CurrentFloor();
-		frame = braked ? 0 : floor == 0 ? 2 : floor == 2 ? 3 : 1;
+		frame = braked ? 0 : floor == 0 ? 2 : floor >= 2 ? floor + 1 : 1;
 	}
 
 	override bool Used(Actor user)
@@ -649,6 +650,7 @@ class SurvElevatorButtons : SurvDeadFixture
 		p.Notify(String.Format("The doors close. The car lurches %s.", floor < CurrentFloor() ? "down" : "up"));
 		if (floor == 0) level.ChangeLevel("BASEMENT01", 0, CHANGELEVEL_NOINTERMISSION);
 		else if (floor == 1) level.ChangeLevel("LOBBY", LOBBY_CAR_START, CHANGELEVEL_NOINTERMISSION);
+		else if (floor == 3) level.ChangeLevel("ATRIUM", 0, CHANGELEVEL_NOINTERMISSION);
 		else level.ChangeLevel("OFFICE", 0, CHANGELEVEL_NOINTERMISSION);
 	}
 }

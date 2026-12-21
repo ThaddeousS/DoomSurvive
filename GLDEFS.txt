@@ -34,6 +34,36 @@ object SurvDeskMonitor
 	frame SVMND { light SURV_DESKSCREEN }
 }
 
+// ATRIUM's specimen tanks glow through their fluid, its control consoles' screens over the panel, its server racks faintly.
+pointlight SURV_TANK
+{
+	attenuate 1
+	color 0.16 0.5 0.3
+	size 84
+	offset 0 46 0
+}
+
+object SurvSpecimenTank
+{
+	frame SVAJA { light SURV_TANK }
+}
+
+pointlight SURV_CONSOLE
+{
+	attenuate 1
+	color 0.08 0.2 0.3
+	size 34
+	offset 0 40 14
+}
+
+object SurvLabConsole
+{
+	frame SVACA { light SURV_CONSOLE }
+	frame SVACB { light SURV_CONSOLE }	// cracked copies
+	frame SVACC { light SURV_CONSOLE }
+	frame SVACD { light SURV_CONSOLE }
+}
+
 // A running microwave (LOBBY break room): warm light from its window.
 pointlight SURV_MICROWAVE
 {

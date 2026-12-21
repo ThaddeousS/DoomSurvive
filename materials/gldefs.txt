@@ -12,6 +12,94 @@ material texture SVASPH
 	texture aomap "materials/road/svasph_ao.png"
 }
 
+material texture SVATCEI
+{
+	normal "materials/atrium/svatcei_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatcei_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatcei_r.png"
+	texture aomap "materials/atrium/svatcei_ao.png"
+}
+
+material texture SVATCON
+{
+	normal "materials/atrium/svatcon_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatcon_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatcon_r.png"
+	texture aomap "materials/atrium/svatcon_ao.png"
+}
+
+material texture SVATFAS
+{
+	normal "materials/atrium/svatfas_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatfas_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatfas_r.png"
+	texture aomap "materials/atrium/svatfas_ao.png"
+}
+
+material texture SVATFLR
+{
+	normal "materials/atrium/svatflr_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatflr_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatflr_r.png"
+	texture aomap "materials/atrium/svatflr_ao.png"
+}
+
+material texture SVATGLS
+{
+	normal "materials/atrium/svatgls_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatgls_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatgls_r.png"
+	texture aomap "materials/atrium/svatgls_ao.png"
+}
+
+material texture SVATLAB
+{
+	normal "materials/atrium/svatlab_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatlab_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatlab_r.png"
+	texture aomap "materials/atrium/svatlab_ao.png"
+}
+
+material texture SVATMET
+{
+	normal "materials/atrium/svatmet_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatmet_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatmet_r.png"
+	texture aomap "materials/atrium/svatmet_ao.png"
+}
+
+material texture SVATWAL
+{
+	normal "materials/atrium/svatwal_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/atrium/svatwal_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/atrium/svatwal_r.png"
+	texture aomap "materials/atrium/svatwal_ao.png"
+}
+
 material texture SVCARPET
 {
 	normal "materials/lobby_floor/svcarpet_n.png"

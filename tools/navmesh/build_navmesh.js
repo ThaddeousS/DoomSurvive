@@ -12,6 +12,8 @@
 //      would be walkable;
 //   2. the generator turns the map's TEXTMAP into floors and walls, those obstacles go in as tall boxes, Recast builds the
 //      mesh (OPTIONS: in map units / 64, the generator's scale);
+//      A map whose storeys are 3D floors (ATRIUM) can't be read off its sectors: its builder writes its solid parts as boxes
+//      to tools/navmesh/<MAP>.boxes.json ({"boxes": [[x0, x1, y0, y1, z0, z1], ...]}), used in place of floors and walls;
 //   3. its JSON goes to models/nav/<MAP>.json.
 // UZDOOM / FREEDOOM_WAD env override the engine and IWAD paths.
 'use strict';
@@ -22,7 +24,7 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const GEN = path.join(__dirname, 'generator');
-const NAV_MAPS = ['LOBBY', 'BASEMENT01', 'OFFICE'];
+const NAV_MAPS = ['LOBBY', 'BASEMENT01', 'OFFICE', 'ATRIUM'];
 const UZDOOM = process.env.UZDOOM || 'D:/UZDoom/uzdoom.exe';
 const IWAD = process.env.FREEDOOM_WAD || 'D:/Freedoom/freedoom2.wad';
 const PROBE_TIMEOUT = 120000;   // ms
@@ -41,6 +43,7 @@ const OPTIONS = {               // Recast, in map units * SCALE
 	edgeMaxLen: 16,
 	edgeMaxError: 1.3,
 };
+const CURVED_RADIUS = 24;       // for a map given as boxes: actors are square boxes, their corners reach further against slanting parapets
 const WALL_H = 128;             // how tall a blocking line's wall and a prop's box stand over the floor (at least that)
 const WALL_T = 2;               // a blocking line's wall thickness
 
@@ -142,10 +145,19 @@ async function navmesh(map) {
 	const wad = await WadLoader.loadWAD(path.join(ROOT, 'maps', `${map}.wad`));
 	const scene = UDMFtoTHREE.makeScene(await UDMFParser.parse(unwalked(await WadLoader.getTextMap(wad)))).navScene;
 	const root = scene.children[0];             // the generator's map object, scaled by SCALE
-	const geometry = BufferUtils.mergeBufferGeometries(obstacles(found));
+	const parts = obstacles(found);
+	const solid = path.join(__dirname, `${map}.boxes.json`);
+	const options = { ...OPTIONS };
+	if (fs.existsSync(solid)) {
+		options.agentRadius = CURVED_RADIUS * SCALE;
+		root.clear();
+		for (const [x0, x1, y0, y1, z0, z1] of JSON.parse(fs.readFileSync(solid, 'utf-8')).boxes)
+			parts.push(box((x0 + x1) / 2, (y0 + y1) / 2, z0, x1 - x0, y1 - y0, z1 - z0));
+	}
+	const geometry = BufferUtils.mergeBufferGeometries(parts);
 	root.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
 	scene.updateMatrixWorld(true);
-	const config = { options: OPTIONS, triangulation: 'earcut', merge_distance: 1.0, solo: true };
+	const config = { options, triangulation: 'earcut', merge_distance: 1.0, solo: true };
 	const obj = UDMFtoTHREE.getOBJ(scene);
 	if (process.env.NAV_OBJ) fs.writeFileSync(path.join(process.env.NAV_OBJ, `${map}.obj`), obj);
 	const polys = await NavMesher.BuildRecastFromOBJ(obj, config);

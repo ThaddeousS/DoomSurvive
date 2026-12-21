@@ -104,6 +104,15 @@ TEXTURES = {
     "SVOFGLS": ((64, 128), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 25, "pane": (2, 4, 6, 0.2)}),
     "SVOFGLC": ((64, 128), "A tall pane of window glass seen straight on, smooth pale blue grey, two bullet holes in it, each with a white spiderweb of long thin cracks running out across the whole pane, no frame.", {"level": 0.9, "seed": 26, "pane": (2, 4, 6, 0.2)}),
     "SVOFGLT": ((64, 32), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 27, "pane": (2, 4, 3, 0.2)}),
+    # ATRIUM (its galleries after references/pyramid_inside.jpg: smooth white bands). The storeys are 256 high and so is the wall
+    "SVATWAL": ((128, 256), "A wall of large smooth satin white composite cladding, one even colour, extremely fine texture, no joints, no skirting board, no floor, no marks.", {"level": 1.0, "calm": 0.6, "tone": 206, "life": 0.3, "seed": 71, "grid": 128, "skirting": (120, 124, 130)}),
+    "SVATFAS": ((128, 128), "Smooth seamless matt white mineral composite surface, one even colour, extremely fine texture, a few very faint scuffs, no joints, no marks.", {"level": 1.0, "calm": 0.6, "tone": 214, "seed": 72}),
+    "SVATCEI": ((128, 128), "Smooth matt white painted metal ceiling panel seen from straight below, one even off white colour, extremely fine tiny perforations, clean, no joints, no lamps.", {"level": 1.0, "calm": 0.7, "tone": 188, "life": 0.4, "seed": 79, "grid": 64}),
+    "SVATFLR": ((256, 256), "Polished pale grey terrazzo floor seen from straight above, tiny white, grey and black stone chips evenly scattered, smooth, clean, one even colour all over, no joints, no lines, no stains.", {"level": 1.0, "calm": 0.8, "tone": 160, "seed": 74, "grid": 128}),
+    "SVATLAB": ((128, 128), "Smooth pale blue grey seamless laboratory vinyl floor seen from straight above, very fine tiny speckles, one even colour all over, no joints, no lines, clean.", {"level": 1.0, "calm": 0.7, "tone": 142, "seed": 75}),
+    "SVATMET": ((64, 64), "Plain brushed stainless steel sheet, fine horizontal brushing, clean, one even colour, no marks.", {"level": 1.0, "calm": 0.8, "tone": 150, "seed": 76}),
+    "SVATGLS": ((64, 64), "A pane of clean pale green tinted glass seen straight on, one even colour, soft very faint reflections, no frame, no cracks.", {"level": 1.0, "calm": 0.6, "tone": 176, "seed": 77}),
+    "SVATCON": ((128, 128), "Smooth light grey cast concrete wall, one even colour, fine grain, a few tiny air holes, no joints, no cracks, clean.", {"level": 1.0, "calm": 0.8, "tone": 150, "seed": 78}),
     "SVPKSHT": ((128, 128), "A closed corrugated steel roller shutter door seen straight on, many narrow horizontal slats, grey galvanised steel, dents, rust streaks, dirt.", {"plan": 0.55}),
 }
 # the facility model's materials (tools/make/make_facility.py reads references/facility/gen/): name: (its plan, prompt, options)
@@ -170,6 +179,9 @@ SURFACES = {
     "whiteboard_face": ((64, 36), "A white dry erase board covered in hand drawn marker sketches seen straight on, boxes joined by arrows, a graph curve, a big red circle drawn round one box, smeared blue and black marker, no words, no letters, no frame."),
     "blind_fabric": ((64, 64), "Plain pale warm grey roller blind fabric, flat, fine even weave, one even colour, soft."),
     "plank_rough": ((128, 64), "Plain rough sawn pale brown pine timber filling the whole picture, one continuous face of old dry wood, long straight horizontal grain running left to right, a few dark knots, small cracks, dirt stains, no gaps, no joints, no edges, no nails."),
+    # ATRIUM's glazed slope and lab furniture
+    "concrete_pale": ((64, 64), "Plain smooth light grey cast concrete, one even colour, fine grain, a few tiny air holes, no joints, no cracks, clean."),
+    "epoxy_white": ((64, 32), "Plain matt white laboratory worktop board, flat, one even colour, faint small scratches and dust, no edges."),
     "drawer_inside": ((14, 18), "The inside of an open steel desk drawer seen from straight above, a few crumpled papers, a pencil, dust."),
 }
 

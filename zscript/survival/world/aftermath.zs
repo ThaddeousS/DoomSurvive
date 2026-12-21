@@ -27,6 +27,8 @@ class SurvAftermath : EventHandler
 	const CLUSTERS_PER_256 = 2.4;	// average damage clusters per 256 units of wall
 	const MIN_WALL_HEIGHT = 40;
 
+	double storey;		// height over the sector's floor whose 3D floor the current cluster belongs to
+
 	override void WorldLoaded(WorldEvent e)
 	{
 		if (e.IsSaveGame || e.IsReopen) return;	// decals are saved with the map
@@ -61,6 +63,8 @@ class SurvAftermath : EventHandler
 	// One patch of damage: a burst of gunfire, a blood spatter, a fireball hit...
 	void Cluster(Line l, Sector s, Vector2 at, Vector2 dir, Vector2 normal, double along, double len, double maxZ)
 	{
+		storey = 0;		// a wall running through several storeys (3D floors): any of them
+		if (s.Get3DFloorCount()) storey = FRandom[SurvScar](0, s.ceilingplane.ZatPoint(at) - s.floorplane.ZatPoint(at));
 		int kind = Random[SurvScar](1, 100);
 		double baseZ = FRandom[SurvScar](20, max(24, maxZ - 10));
 		if (kind <= 40)		// gunfire: a spray of bullet chips
@@ -105,6 +109,8 @@ class SurvAftermath : EventHandler
 		double pos = clamp(along + side, 6, len - 6) - along;
 		Vector2 p = at + dir * pos + normal * 6;
 		double floorZ = s.floorplane.ZatPoint(p);
+		if (storey > 0) floorZ = s.NextLowestFloorAt(p.x, p.y, floorZ + storey);
+		if (z + 8 > s.ceilingplane.ZatPoint(p) - floorZ) return;	// under a slope, close to it
 		let sp = Actor.Spawn("SurvDecalSprayer", (p, floorZ + max(z, 3)));
 		if (!sp) return;
 		sp.A_SprayDecal(decal, 24, (0, 0, 0), (-normal.x, -normal.y, 0));

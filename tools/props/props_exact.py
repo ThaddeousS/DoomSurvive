@@ -166,9 +166,9 @@ def elevator_panel():
 
 
 def elevator_buttons():
-    """The car's floor buttons: A the emergency brake on (all red), B / C / D released, on floor 1 / B1 / 2 (that one amber,
-    the other two that work white, the rest dead: red; B2 always red). The display at the top shows the floor; A is LOBBY's, the brake's map."""
-    return {f: elevator_buttons_lit(here, braked) for f, here, braked in (("A", "1", True), ("B", "1", False), ("C", "B1", False), ("D", "2", False))}
+    """The car's floor buttons: A the emergency brake on (all red), B / C / D / E released, on floor 1 / B1 / 2 / 3 (that one amber,
+    the others that work white, the rest dead: red; B2 always red). The display at the top shows the floor; A is LOBBY's, the brake's map."""
+    return {f: elevator_buttons_lit(here, braked) for f, here, braked in (("A", "1", True), ("B", "1", False), ("C", "B1", False), ("D", "2", False), ("E", "3", False))}
 
 
 def elevator_buttons_lit(here, braked):
@@ -182,7 +182,7 @@ def elevator_buttons_lit(here, braked):
     s = b.shape()
     write_text(s, "z+", here, (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
     for name, x, y in floors:
-        c = (220, 40, 30) if braked or name not in ("B1", "1", "2") else (255, 176, 60) if name == here else (235, 235, 225)
+        c = (220, 40, 30) if braked or name not in ("B1", "1", "2", "3") else (255, 176, 60) if name == here else (235, 235, 225)
         box = lambda p, x=x, y=y: (p[..., 2] > 1.9) & (np.abs(p[..., 0] - x) < 2) & (np.abs(p[..., 1] - y) < 2)
         m = on(s, "z+", box)
         p = s.point[m]
@@ -462,7 +462,8 @@ def lobby_light():
 
 # ---------------------------------------------------------------- BASEMENT01's parking garage (after references/garage/entrance.jpg)
 
-HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"), ("I", "POWER"))
+HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"), ("I", "POWER"),
+                 ("J", "LABS ^"), ("K", "LEVEL 3"))
 HANG = 36           # a hanging sign's height, rods included: the plate is y 0..15, the rods reach the ceiling at HANG
 
 
@@ -991,7 +992,180 @@ def key_card():
 
 
 # name: (sprite prefix, builder, {intact frame: its first cracked copy})
+# ---------------------------------------------------------------- ATRIUM's laboratories and glazed slope
+
+LAB_BENCH_TOP = 34              # what stands on a bench goes at this UDMF height
+
+
+def lab_bench():
+    """A laboratory bench, 64 wide, 32 deep: white epoxy top, steel legs, two white cupboards and a drawer under it, a
+    reagent shelf along its back. A empty shelf, B in use: flasks, racks, papers."""
+    out = {}
+    glassy = ((118, 74, 32), (190, 205, 205), (120, 160, 150), (60, 88, 130))
+    for f in "AB":
+        b = Build()
+        T = LAB_BENCH_TOP
+        b.box((-32, 32), (T - 2.4, T), (-16, 16), "epoxy_white", span=64)
+        for x0, x1 in ((-31, -2), (2, 31)):
+            b.box((x0, x1), (4, T - 2.4), (-14, 12), "steel_white", span=50)
+            b.box((x0 + 1, x1 - 1), (T - 9, T - 3.4), (12, 12.8), "steel_white", span=50)          # drawer front
+            b.box((x0 + 1, x1 - 1), (5, T - 10), (12, 12.8), "steel_white", span=50)               # cupboard door
+            m = (x0 + x1) / 2
+            b.tube((m - 5, T - 6, 13.8), (m + 5, T - 6, 13.8), 0.5, "steel_brushed", sides=6)
+            b.tube((x1 - 4, T - 20, 13.8), (x1 - 4, T - 12, 13.8), 0.5, "steel_brushed", sides=6)
+            b.box((x0 + 1, x1 - 1), (0, 4), (-12, 9), "steel_black")
+        for x in (-29, 0, 29):                                                                     # the reagent shelf
+            b.box((x - 0.8, x + 0.8), (T, T + 15), (-14, -12.4), "steel_brushed", span=40)
+        b.box((-31, 31), (T + 13.6, T + 15), (-15, -7), "steel_white", span=50)
+        if f == "B":
+            rng = np.random.default_rng(4)
+            for k in range(9):                                                                     # bottles on the shelf
+                x, r, h = -27 + k * 6.6 + rng.uniform(-1, 1), rng.uniform(1.3, 2.2), rng.uniform(4, 8)
+                c = glassy[k % 4]
+                b.tube((x, T + 15, -11), (x, T + 15 + h, -11), r, c, sides=8, caps=False)
+                b.tube((x, T + 15 + h, -11), (x, T + 16.4 + h, -11), r, (225, 226, 222) if k % 3 else (40, 42, 46), r2=r * 0.6, sides=8)
+            for x, z, r, h in ((-22, 2, 3.2, 5), (-15, -2, 2.4, 4)):                               # conical flasks
+                b.tube((x, T, z), (x, T + h, z), r, (150, 200, 176), r2=0.9, sides=10)
+                b.tube((x, T + h, z), (x, T + h + 2.4, z), 0.9, (205, 215, 212), sides=8)
+            b.box((8, 20), (T, T + 1), (-3, 1), "steel_brushed")                                   # a rack of tubes
+            b.box((8, 20), (T + 3, T + 3.5), (-3, 1), "steel_brushed")
+            for k in range(6):
+                b.tube((9 + k * 2, T + 0.6, -1), (9 + k * 2, T + 5.4, -1), 0.6, ((190, 40, 36), (206, 190, 90), (90, 150, 190))[k % 3], sides=6)
+            b.box((-6, 1), (T, T + 0.3), (2, 11), (214, 212, 204), span=20)
+            b.box((-3, 4), (T, T + 0.35), (0, 9), (206, 206, 200), span=20)
+        out[f] = b.shape(seed=ord(f))
+    return out
+
+
+TANK_R, TANK_LO, TANK_HI = 17, 13, 84
+
+
+def specimen_tank():
+    """A specimen tank: a steel base and cap joined by two struts, a lit ring in the base, something grown in the facility
+    hanging in the fluid. A whole, B shot open: the thing lies in the base. Its glass and fluid: tank_glass."""
+    from props_scans import scan
+    out = {}
+    larva = scan("specimen", (-11, 11), (0, 11), (-27, 27), turn=0)
+    for f in "AB":
+        b = Build()
+        b.tube((0, 0, 0), (0, 4, 0), 21, "steel_black", sides=20)
+        b.tube((0, 4, 0), (0, TANK_LO, 0), 19.5, "epoxy_white", sides=20, span=50)
+        b.tube((0, TANK_LO - 3, 0), (0, TANK_LO - 1.6, 0), 19.9, (120, 235, 170) if f == "A" else (34, 48, 42), sides=20, caps=False, glow=0.9 if f == "A" else 0)
+        b.tube((0, TANK_HI, 0), (0, TANK_HI + 9, 0), 19.5, "epoxy_white", sides=20, span=50)
+        b.tube((0, TANK_HI + 9, 0), (0, TANK_HI + 12, 0), 14, "steel_black", sides=20)
+        for x in (-1, 1):
+            b.tube((x * 19, TANK_LO, 0), (x * 19, TANK_HI, 0), 1.3, "steel_brushed", sides=8, span=40)
+        for x, z in ((-6, -4), (5, -6)):                                              # hoses out of the cap, down the back
+            b.tube((x, TANK_HI + 11, z), (x, TANK_HI + 15, z - 4), 1.6, "steel_black", sides=8)
+            b.tube((x, TANK_HI + 15, z - 4), (x, TANK_HI + 13, -21), 1.6, "steel_black", sides=8)
+            b.tube((x, TANK_HI + 13, -21), (x, 3, -21), 1.6, "steel_black", sides=8, span=40)
+        b.box((-6, 6), (5, 10), (18.6, 20.6), "steel_black", front="glass_dark")      # its readout
+        s = b.shape(seed=ord(f))
+        lamp = (110, 240, 160) if f == "A" else (240, 60, 40)
+        paint(s, on(s, "z+", lambda p: (np.abs(p[..., 1] - 7.5) < 0.5) & (np.abs(p[..., 0]) < (4 if f == "A" else 1.5)) & (p[..., 2] > 20)), lamp, 1, 0.9)
+        if f == "A":
+            thing = larva.moved(turn("x", -90)).moved(by=(0, TANK_LO + 38, -5))
+        else:
+            thing = larva.moved(turn("y", 35), scale=0.62).moved(by=(1, TANK_LO, 0))
+            holes(s, 5, "z+", (-14, 14), (4, 12), 6, 0.7)
+        out[f] = [s, thing]
+    return out
+
+
+def tank_glass():
+    """A: the tank's glass with its glowing fluid; B: what's left of a shot-out one, jagged, no fluid. Drawn translucent."""
+    out = {}
+    for f in "AB":
+        b = Build(density=1.5)
+        b.tube((0, TANK_LO, 0), (0, TANK_HI, 0), TANK_R, (118, 222, 166) if f == "A" else (190, 214, 206), sides=20, caps=False, glow=0.55 if f == "A" else 0)
+        s = b.shape(seed=3, colours=0)
+        if f == "B":
+            p = s.point
+            a = np.arctan2(p[..., 2], p[..., 0])
+            teeth = 7 + 9 * np.abs((a * 2.1) % 1 - 0.5) + 14 * np.abs((a * 0.9 + 0.3) % 1 - 0.5)
+            s.cut |= s.used & (p[..., 1] > TANK_LO + teeth) & (p[..., 1] < TANK_HI - teeth * 0.6)
+        out[f] = s
+    return out
+
+
+# ATRIUM's glazed slope (tools/build/build_atrium.py): the front slope of the facility's roof from inside. Pieces for one bay,
+# GLAZE_BAY wide, each at its lower edge on the map's sloped sky ceiling, running up it; the same bands of glass and concrete
+# as tools/make/make_facility.py's outside (slope_bands), in shares of the slope's length
+GLAZE_RUN, GLAZE_RISE, GLAZE_BAY = 1024, 1248, 256
+GLAZE_LEN = math.hypot(GLAZE_RUN, GLAZE_RISE)
+GLAZE_BANDS = ((0.06, 0.26), (0.31, 0.51), (0.56, 0.76), (0.81, 0.95))      # the glass; concrete beams between
+GLAZE_GAP = 4
+RIB_LEN, RIB_W, RIB_DEEP, RIB_LEAN = GLAZE_LEN / 4, 140, 52, 10
+
+
+def slope_at(x, s, off=0.0):
+    """x across, s units up the slope from the piece's lower edge, off = into the hall from the glass plane."""
+    d = GLAZE_GAP + off
+    return (x, (GLAZE_RISE * s - GLAZE_RUN * d) / GLAZE_LEN, (GLAZE_RUN * s + GLAZE_RISE * d) / GLAZE_LEN)
+
+
+def slope_box(b, x0, x1, s0, s1, off, skin, lean=0.0, **k):
+    """A bar on the slope from the glass plane into the hall: the faces seen from inside."""
+    q = lambda x, s, o: slope_at(x + lean * (s - s0) / (s1 - s0), s, o)
+    b.quad(q(x0, s1, off), q(x1, s1, off), q(x0, s0, off), skin, **k)                # toward the hall
+    b.quad(q(x0, s0, off), q(x1, s0, off), q(x0, s0, -GLAZE_GAP), skin, gain=0.8, **k)      # its underside
+    b.quad(q(x0, s1, -GLAZE_GAP), q(x1, s1, -GLAZE_GAP), q(x0, s1, off), skin, **k)         # its top
+    b.quad(q(x0, s1, -GLAZE_GAP), q(x0, s1, off), q(x0, s0, -GLAZE_GAP), skin, gain=0.92, **k)
+    b.quad(q(x1, s1, off), q(x1, s1, -GLAZE_GAP), q(x1, s0, off), skin, gain=0.92, **k)
+
+
+def glazing():
+    """A: a glass band's steel frame, C: the short top band's; B: a concrete beam between two bands; D / E: a quarter of one of
+    the two big ribs running up the slope (leaning toward the middle as outside: D to +x, E to -x)."""
+    long_, short = [(t1 - t0) * GLAZE_LEN for t0, t1 in (GLAZE_BANDS[0], GLAZE_BANDS[3])]
+    out = {}
+    for f, length, rows in (("A", long_, 3), ("C", short, 2)):
+        b = Build(density=1.3)
+        for x, w, o in ((-128, 5, 12), (-64, 2.2, 5), (0, 5, 12), (64, 2.2, 5)):
+            slope_box(b, x - w, x + w, 0, length, o, "steel_white", span=90)
+        for k in range(1, rows):
+            s = length * k / rows
+            slope_box(b, -128, 128, s - 2.2, s + 2.2, 4.4, "steel_white", span=90)
+        out[f] = b.shape(seed=ord(f), colours=0)
+    b = Build(density=1.0)
+    slope_box(b, -128, 128, 0, 0.06 * GLAZE_LEN, 20, "concrete_pale", span=128)
+    out["B"] = b.shape(seed=6, colours=0)
+    for f, lean in (("D", RIB_LEAN), ("E", -RIB_LEAN)):
+        b = Build(density=1.0)
+        slope_box(b, -RIB_W / 2, RIB_W / 2, 0, RIB_LEN, RIB_DEEP, "concrete_pale", lean=lean, span=128)
+        for x in (-RIB_W / 2 + 14, RIB_W / 2 - 18):                                  # two raised fillets along it
+            slope_box(b, x, x + 4, 0, RIB_LEN, RIB_DEEP + 2, "concrete_pale", lean=lean, span=128)
+        out[f] = b.shape(seed=ord(f), colours=0)
+    return dict(sorted(out.items()))
+
+
+def glaze_glass():
+    """The panes of a glass band. A whole, B some of them shot out, C the short top band's. Drawn translucent (SurvGlazePane)."""
+    long_, short = [(t1 - t0) * GLAZE_LEN for t0, t1 in (GLAZE_BANDS[0], GLAZE_BANDS[3])]
+    out = {}
+    for f, length, rows in (("A", long_, 3), ("B", long_, 3), ("C", short, 2)):
+        b = Build(density=0.7)
+        for i in range(4):
+            for k in range(rows):
+                x0, x1, s0, s1 = -128 + 64 * i, -64 + 64 * i, length * k / rows, length * (k + 1) / rows
+                b.quad(slope_at(x0, s1), slope_at(x1, s1), slope_at(x0, s0), PANE)
+        s = b.shape(seed=3, colours=0)
+        if f == "B":
+            p = s.point
+            up = p[..., 2] * GLAZE_LEN / GLAZE_RUN
+            i, k = np.floor((p[..., 0] + 128) / 64), np.floor(up / (length / rows))
+            across, along = (p[..., 0] + 128) % 64, up % (length / rows)
+            edge = np.minimum(np.minimum(across, 64 - across), np.minimum(along, length / rows - along))
+            teeth = 5 + 14 * np.abs(((p[..., 0] + up * 1.3) / 23) % 1 - 0.5) + 9 * np.abs(((p[..., 0] * 0.7 - up) / 15) % 1 - 0.5)
+            out_ = ((i * 3 + k * 5) % 7 < 3)
+            s.cut |= s.used & out_ & (edge > teeth)
+        out[f] = s
+    return out
+
+
 EXACT = {
+    "lab_bench": ("SVAL", lab_bench, {"A": "C", "B": "F"}), "specimen_tank": ("SVAJ", specimen_tank, {}), "tank_glass": ("SVAU", tank_glass, {}),
+    "glazing": ("SVGZ", glazing, {}), "glaze_glass": ("SVGX", glaze_glass, {}),
     "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),
     "elevator_panel": ("SVEP", elevator_panel, {}), "elevator_buttons": ("SVEB", elevator_buttons, {}),
     "reception_counter": ("SVRC", reception_counter, {"A": "E", "B": "H", "C": "K"}),

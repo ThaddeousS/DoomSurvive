@@ -167,3 +167,32 @@ table janitor 1 3
 	SurvDirtyWater   10 1 1
 	SurvScrapMetal    8 1 1
 	none             15
+
+// ATRIUM's laboratories: racks and analyzers for their parts, cabinets and hoods for what stands in them
+table server_rack 1 3
+	SurvElectronicScrap 45 1 3
+	SurvWiring       18 1 2
+	SurvPlasticScrap 14 1 2
+	SurvMetalCogs     6 1 1
+	none             15
+
+table analyzer 2 3
+	SurvElectronicScrap 35 1 2
+	SurvMetalTubing  20 1 2
+	SurvMetalCogs    16 1 1
+	SurvWiring       14 1 1
+	SurvBrokenGlass  10 1 1
+
+table chem_cabinet 1 3
+	SurvChemicals    45 1 2
+	SurvGlassBottle  18 1 2
+	SurvBrokenGlass  12 1 2
+	SurvBandage       8 1 1
+	SurvMedkit        3 1 1
+	none             12
+
+table fume_hood 1 2
+	SurvChemicals    35 1 2
+	SurvGlassBottle  25 1 2
+	SurvBrokenGlass  15 1 2
+	none             20

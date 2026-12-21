@@ -573,6 +573,37 @@ def exit_switch():
     return {"A": lamp((46, 14, 12), 0), "B": lamp((96, 18, 14), 0), "C": lamp((255, 60, 40), 1), "D": lamp((70, 255, 110), 1)}
 
 
+def lab_console():
+    """Its two screens are on: a dim blue with a few traces drawn across."""
+    s = scan("lab_console", (-28, 28), (0, 50), (-15, 15), turn=0)
+    q = on(s, "z+", lambda p: p[..., 1] > 31) & (s.colour.max(-1) < 42)
+    p = s.point[q]
+    s.colour[q] = (16, 40, 62)
+    s.glow[q] = 0.5
+    x, y = np.abs(p[:, 0]) - 13, p[:, 1] - 39
+    wave = np.minimum(np.abs(y - 2.2 * np.sin(p[:, 0] * 0.9)), np.abs(y + 4 - 0.8 * np.sin(p[:, 0] * 2.3)))
+    paint(s, q, (120, 220, 235), ((wave < 0.28) & (np.abs(x) < 9)) * 0.9, 1)
+    return {"A": s, "H": unlit(s)}
+
+
+def unlit(s, dark=(14, 16, 19)):
+    """The same model with its lights off."""
+    o = s.moved()
+    o.colour, o.glow = s.colour.copy(), np.zeros_like(s.glow)
+    o.colour[s.used & (s.glow > 0)] = dark
+    return o
+
+
+def server_rack():
+    """Its small lights glow."""
+    s = scan("server_rack", (-14, 14), (0, 80), (-14, 14))
+    c = s.colour
+    lit = s.used & (c.max(-1) > 90) & (c.max(-1) - c.min(-1) > 45)
+    s.colour[lit] = np.clip(s.colour[lit] * 1.5, 0, 255)
+    s.glow[lit] = 0.9
+    return {"A": s, "H": unlit(s)}
+
+
 def generator():
     return {"A": scan("generator", (-26, 26), (0, 60), (-48, 48), colours=96)}
 
@@ -742,6 +773,18 @@ SCANNED = {
     "photocopier": ("SVCZ", single("photocopier", (-16, 16), (0, 42), (-13, 13)), {"A": "B"}),
     "water_cooler": ("SVWC", water_cooler, {"A": "B"}),
     "bookshelf": ("SVBS", single("bookshelf", (-20, 20), (0, 66), (-8, 8)), {"A": "B"}),
+    # ATRIUM's laboratories
+    "microscope": ("SVAM", single("microscope", (-5, 5), (0, 17), (-5.5, 5.5)), {"A": "B"}),
+    "centrifuge": ("SVAF", single("centrifuge", (-7.5, 7.5), (0, 11), (-8, 8), turn=90), {"A": "B"}),
+    "server_rack": ("SVAR", server_rack, {"A": "B", "H": "E"}),
+    "lab_console": ("SVAC", lab_console, {"A": "B", "H": "E"}),
+    "fume_hood": ("SVAH", single("fume_hood", (-24, 24), (0, 90), (-15, 15), turn=0), {"A": "B"}),
+    "gas_cylinders": ("SVAG", single("gas_cylinders", (-17, 17), (0, 56), (-9, 9)), {"A": "B"}),
+    "analyzer": ("SVAZ", single("analyzer", (-26, 26), (0, 68), (-15, 15)), {"A": "B"}),
+    "chem_cabinet": ("SVAB", single("chem_cabinet", (-18, 18), (0, 76), (-9, 9), turn=0), {"A": "B"}),
+    "exam_table": ("SVAX", single("exam_table", (-36, 36), (0, 42), (-15, 15)), {"A": "B"}),
+    "robot_arm": ("SVAO", single("robot_arm", (-42, 42), (0, 98), (-21, 21)), {}),
+    "scanner": ("SVAQ", single("scanner", (-44, 44), (0, 92), (-46, 46)), {}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "cooked_protein_bar": ("SVCP", single("cooked_protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
