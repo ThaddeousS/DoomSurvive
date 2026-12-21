@@ -303,7 +303,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvDoorPlanks 20179 (SVYP, drawing only): the planks boarding up the hall's blocked double doors, see OFFICE.
                         SurvOfficeWindow 20176: one bay of the slanted window wall (SVOW frame + SurvGlassPane SVOX glass; arg0 0 plain, 1 blind
                         down, 2 shot out); a building fitting, not craftable
-  actors/props/lab.zs   ATRIUM's laboratories, 3D models (make_props.py), breakable, some searchable, none craftable: SurvLabBench 20182 (SVAL, top at 34; what
+  actors/props/lab.zs   ATRIUM's laboratories, 3D models (make_props.py), breakable, some searchable, all breakable ones craftable (kits below): SurvLabBench 20182 (SVAL, top at 34; what
                         stands on it is hit first and falls when it breaks), SurvMicroscope 20183 (SVAM), SurvCentrifuge 20184 (SVAF), SurvServerRack 20185
                         (SVAR, loot server_rack), SurvLabConsole 20186 (SVAC), SurvFumeHood 20187 (SVAH, loot fume_hood), SurvGasCylinders 20188 (SVAG),
                         SurvAnalyzer 20189 (SVAZ, loot analyzer), SurvChemCabinet 20190 (SVAB, loot chem_cabinet), SurvExamTable 20191 (SVAX), SurvRobotArm 20192
@@ -1065,6 +1065,15 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   1 Metal Scrap);
   Sink (3 Broken Glass + 1 Metal Tubing) is by hand. They produce placeable kits in craftable_props.zs; the kits reuse
   existing prop models.
+  ATRIUM's breakable props, all `table`, kits SurvXKit 20198-20211 (craftable_props.zs; make_props.py PLACEABLES, kit / ghost sprites
+  SVYA-SVYZ, SVUA-SVUF): Coffee Table (3 Wood Scrap + 1 Wood Plank), Computer Monitor (2 Electronic Scrap + 1 Plastic Scrap + 1 Broken
+  Glass + 1 Wiring), Military Supply Box (3 Wood Scrap + 1 Wood Plank + 1 Metal Scrap), Lab Bench (3 Metal Scrap + 2 Metal Tubing + 2
+  Plastic Scrap), Microscope (2 Broken Glass + 1 Metal Scrap + 1 Electronic Scrap), Centrifuge (1 Metal Cogs + 1 Electronic Scrap + 2
+  Plastic Scrap), Server Rack (4 Electronic Scrap + 3 Metal Scrap + 2 Wiring), Control Console (3 Electronic Scrap + 2 Plastic Scrap +
+  1 Metal Tubing + 1 Broken Glass), Fume Hood (3 Metal Scrap + 3 Broken Glass + 1 Metal Tubing), Gas Cylinders (4 Metal Scrap + 1 Metal
+  Cogs), Analyzer (3 Electronic Scrap + 3 Metal Scrap + 2 Plastic Scrap + 1 Wiring), Chemical Cabinet (3 Broken Glass + 2 Metal Scrap +
+  1 Metal Tubing), Examination Table (2 Metal Tubing + 2 Metal Scrap + 2 Cloth), Specimen Tank (4 Broken Glass + 2 Metal Scrap + 1
+  Chemicals + 1 Metal Tubing; a player's comes apart whole, no drained base). Every breakable prop ATRIUM uses has a kit (corpses aside).
   From the user's list references/recipes.txt (name : recipe : type : description).
 
 ## Crafting table
@@ -1102,7 +1111,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
   using a machine that needs a specific part
   (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Breaking a craftable prop
-  with a player's melee weapon also teaches its matching placeable recipe, if unknown. Crafting a weapon teaches the
+  with a player's melee weapon also teaches its matching placeable recipe, if unknown, but only one the map placed; one a player
+  placed gives its kit back instead (SurvBreakable.BreakKit, from BreakApart; the specimen tank's own Die calls it too). Crafting a weapon teaches the
   recipes whose output is its AmmoType1 / AmmoType2 (`SurvivorPlayer.LearnAmmoFor`, from `CraftFor`; announced and
   marked NEW like a discovery): the pistol teaches Clip. Picking items up teaches nothing.
 - Debug: console `netevent surv_learnall` teaches every recipe.
@@ -1482,7 +1492,9 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
-  (ROOMS: laboratories, offices) behind glass fronts on every storey; stations in the open on the ground and in the galleries' corners.
+  (ROOMS: laboratories, offices) behind glass fronts on every storey; stations in the galleries' corners. The ground floor's open hall has no
+  laboratory equipment: only the specimen dais in the middle (robot arm, tanks), the reception desk, lobby seating, plants, the water coolers and the
+  office furniture along the room fronts (build_atrium_things ground(); the removed stations' random rolls are still made, so the rest stays the same).
   Outside is OFFICE's 3D skybox, seen from higher up.
   How it is made: every storey, step and parapet is a solid 3D floor (Block; one control sector per different block, east of x 2048). The plan
   is shapes painted over each other (shape / STOREYS), cut against each other (arrange) and merged by label (column_at: base + blocks).
@@ -1490,7 +1502,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   MAPINFO `LightMode = 0`: sector light doesn't darken with distance (the far side went black). Lamps are the frame time here (74 real lights
   doubled it; ~19 ms at worst now): only one fixture a room casts light, the others have arg3 -1 (see SurvCeilingLight arg3).
   Navmesh: the generator can't see 3D floors, so the builder writes tools/navmesh/ATRIUM.boxes.json, which build_navmesh.js takes in
-  place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1300+ nodes).
+  place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1200+ nodes).
   On SurvFacilityPower's GRID_MAPS (dark until the basement's generators run). Waves 3 / 0 / 15 s; waves.zs StoreyAt picks the player's storey
   SAME_STOREY of the time, portals and aftermath.zs decals know storeys. No NPC; dead staff and marines on every storey.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie

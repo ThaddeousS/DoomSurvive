@@ -57,7 +57,9 @@ class SurvWideProp : SurvProp abstract
 		let prop = SurvWideProp(def);
 		if (prop) return prop.halfWidth;
 		let shelf = SurvBookshelf(def);
-		return shelf ? shelf.halfWidth : 0;
+		if (shelf) return shelf.halfWidth;
+		let box = SurvWideContainer(def);
+		return box ? box.halfWidth : 0;
 	}
 
 	override void PostBeginPlay()

@@ -55,6 +55,20 @@ PLACEABLES = {
     "water_cooler": ("SVWX", "SVWG", 9),
     "whiteboard": ("SVWZ", "SVWY", 11),
     "bookshelf": ("SVBW", "SVBY", 9),
+    "coffee_table": ("SVYA", "SVYB", 15),
+    "desk_monitor": ("SVYC", "SVYD", 7),
+    "supply_box": ("SVYE", "SVYF", 13),
+    "lab_bench": ("SVYH", "SVYI", 17),
+    "microscope": ("SVYJ", "SVYK", 7),
+    "centrifuge": ("SVYL", "SVYM", 9),
+    "server_rack": ("SVYN", "SVYO", 15),
+    "lab_console": ("SVYR", "SVYS", 16),
+    "fume_hood": ("SVYT", "SVUF", 16),
+    "gas_cylinders": ("SVYV", "SVYW", 10),
+    "analyzer": ("SVYX", "SVYY", 16),
+    "chem_cabinet": ("SVYZ", "SVUA", 10),
+    "exam_table": ("SVUB", "SVUC", 16),
+    "specimen_tank": ("SVUD", "SVUE", 19),
 }
 
 

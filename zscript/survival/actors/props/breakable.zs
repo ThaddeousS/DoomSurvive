@@ -71,19 +71,46 @@ mixin class SurvBreakable
 		return source && source.player && source.player.ReadyWeapon && source.player.ReadyWeapon.bMeleeWeapon;
 	}
 
-	// Spill the items, splinters, dust and the crash; then the Broken state.
-	void BreakApart(Array<class<Inventory> > cls, Array<int> amt, Actor source)
+	// Placed by a player (SurvivorPlayer's placement mode), not by the map.
+	bool IsPlayerPlaced()
+	{
+		let prop = SurvProp(self);
+		if (prop) return prop.placedByPlayer;
+		let box = SurvContainer(self);
+		return box && box.placedByPlayer;
+	}
+
+	// Its kit (the placeable whose recipe places exactly this class): one the map placed teaches the player who broke it
+	// that recipe, if unknown; one a player placed gives the kit back (added to the drops, unless BreakDrops already has it).
+	void BreakKit(Array<class<Inventory> > cls, Array<int> amt, Actor source)
 	{
 		SurvivorPlayer player = SurvivorPlayer(source);
 		let data = SurvData.Get();
-		for (int i = 0; player && data && i < data.recipes.Size(); i++)
+		bool mine = IsPlayerPlaced();
+		for (int i = 0; data && i < data.recipes.Size(); i++)
 		{
 			let recipe = data.recipes[i];
 			let kit = SurvPlaceableItem(GetDefaultByType(recipe.output));
-			if (!kit || kit.placeClass != GetClass() || player.KnowsRecipe(recipe)) continue;
+			if (!kit || kit.placeClass != GetClass()) continue;
+			if (mine)
+			{
+				if (cls.Find(recipe.output) == cls.Size())
+				{
+					cls.Push(recipe.output);
+					amt.Push(1);
+				}
+				return;
+			}
+			if (!player || player.KnowsRecipe(recipe)) continue;
 			player.LearnRecipe(recipe);
 			Inventory.PrintPickupMessage(player.CheckLocalView(), "Learned recipe: " .. recipe.OutputName());
 		}
+	}
+
+	// Spill the items, splinters, dust and the crash; then the Broken state.
+	void BreakApart(Array<class<Inventory> > cls, Array<int> amt, Actor source)
+	{
+		BreakKit(cls, amt, source);
 
 		for (int i = 0; i < cls.Size(); i++) SpawnDrop(cls[i], amt[i]);
 		A_StartSound(breakSound, CHAN_BODY);

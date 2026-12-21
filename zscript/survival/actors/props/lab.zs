@@ -1,5 +1,6 @@
 // ATRIUM's laboratories: benches, instruments, machines and specimen tanks, and the pieces of the hall's glazed slope.
-// 3D models in meshes/ (tools/make/make_props.py). Breakable for scrap, some searchable; none can be crafted.
+// 3D models in meshes/ (tools/make/make_props.py). Breakable for scrap, some searchable. Each breakable one is craftable too (its kit
+// in craftable_props.zs): breaking one the map placed teaches the recipe (SurvBreakable.BreakKit); one a player placed gives its kit back.
 
 // A searchable prop longer than it is deep (SurvWideBody, office.zs).
 class SurvWideContainer : SurvContainer abstract
@@ -441,6 +442,13 @@ class SurvSpecimenTank : SurvProp
 		Array<class<Inventory> > cls;
 		Array<int> amt;
 		ParseDrops(BreakDrops(), cls, amt);
+		if (placedByPlayer)			// a player's tank comes apart whole: its kit back, no drained base left
+		{
+			if (glass) glass.Destroy();
+			BreakApart(cls, amt, source);
+			return;
+		}
+		BreakKit(cls, amt, source);
 		for (int i = 0; i < cls.Size(); i++) SpawnDrop(cls[i], amt[i]);
 		A_StartSound(breakSound, CHAN_BODY);
 		for (int i = 0; i < 70; i++)		// the fluid

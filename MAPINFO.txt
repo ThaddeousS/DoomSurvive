@@ -195,6 +195,21 @@ DoomEdNums
 	20195 = SurvAtriumGlazing        // the hall's glazed slope, one piece (arg0: 0 glass, 1 shot, 2 beam, 3 top band, 4 / 5 rib)
 	20196 = SurvTravelDoor           // a door to another map (actors/props/door.zs; arg1 its LevelNum, arg2 the player start there)
 	20197 = SurvShotgun              // sawed-off double barrel (weapons/shotgun.zs)
+	// kits of ATRIUM's breakable props (craftable_props.zs)
+	20198 = SurvCoffeeTableKit
+	20199 = SurvDeskMonitorKit
+	20200 = SurvMilitarySupplyBoxKit
+	20201 = SurvLabBenchKit
+	20202 = SurvMicroscopeKit
+	20203 = SurvCentrifugeKit
+	20204 = SurvServerRackKit
+	20205 = SurvLabConsoleKit
+	20206 = SurvFumeHoodKit
+	20207 = SurvGasCylindersKit
+	20208 = SurvAnalyzerKit
+	20209 = SurvChemCabinetKit
+	20210 = SurvExamTableKit
+	20211 = SurvSpecimenTankKit
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 

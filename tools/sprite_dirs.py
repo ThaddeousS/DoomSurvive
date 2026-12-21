@@ -104,6 +104,21 @@ DIRS = {
     "SVCZ": "photocopier", "SVCJ": "photocopier_ghost", "SVWC": "water_cooler", "SVWG": "water_cooler_ghost",
     "SVWB": "whiteboard", "SVWY": "whiteboard_ghost", "SVBS": "bookshelf", "SVBY": "bookshelf_ghost",
     "SVOW": "office_window", "SVOX": "office_window", "SVYP": "door_planks",
+    # ATRIUM's breakable props' placement ghosts
+    "SVYB": "coffee_table_ghost",
+    "SVYD": "desk_monitor_ghost",
+    "SVYF": "supply_box_ghost",
+    "SVYI": "lab_bench_ghost",
+    "SVYK": "microscope_ghost",
+    "SVYM": "centrifuge_ghost",
+    "SVYO": "server_rack_ghost",
+    "SVYS": "lab_console_ghost",
+    "SVUF": "fume_hood_ghost",
+    "SVYW": "gas_cylinders_ghost",
+    "SVYY": "analyzer_ghost",
+    "SVUA": "chem_cabinet_ghost",
+    "SVUC": "exam_table_ghost",
+    "SVUE": "specimen_tank_ghost",
 }
 
 # item pickups: meshes (tools/make/make_models.py, icons in graphics/icons/); their sprite images are
@@ -133,6 +148,20 @@ ITEM_DIRS = {
     "SVCP": "cooked_protein_bar",
     "SVWQ": "office_desk_kit", "SVFX": "filing_cabinet_kit", "SVTX": "task_chair_kit", "SVCQ": "cubicle_panel_kit",
     "SVCX": "photocopier_kit", "SVWX": "water_cooler_kit", "SVWZ": "whiteboard_kit", "SVBW": "bookshelf_kit",
+    "SVYA": "coffee_table_kit",
+    "SVYC": "desk_monitor_kit",
+    "SVYE": "supply_box_kit",
+    "SVYH": "lab_bench_kit",
+    "SVYJ": "microscope_kit",
+    "SVYL": "centrifuge_kit",
+    "SVYN": "server_rack_kit",
+    "SVYR": "lab_console_kit",
+    "SVYT": "fume_hood_kit",
+    "SVYV": "gas_cylinders_kit",
+    "SVYX": "analyzer_kit",
+    "SVYZ": "chem_cabinet_kit",
+    "SVUB": "exam_table_kit",
+    "SVUD": "specimen_tank_kit",
 }
 
 MESHES = os.path.join(ROOT, "meshes")

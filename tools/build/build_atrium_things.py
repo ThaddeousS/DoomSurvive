@@ -302,28 +302,18 @@ def islands(xs, ys, rng, z=None):
 def ground(A):
     rng = random.Random(11)
     t = []
-    # the middle: an industrial arm on a round dais, ringed by specimen tanks; its consoles stand round it
+    # the middle: an industrial arm on a round dais, ringed by specimen tanks. The rest of the open floor has no laboratory
+    # equipment: the wet lab, computing, examination and scanner stations that stood here are gone (the labs are in the rooms
+    # and up on the galleries)
     dx, dy, dr, dh = A.DAIS
     t.append((dx, dy, 90, ROBOT, 0, dh))
     for i in range(6):
         a = 30 + 60 * i
         t.append((dx + 116 * math.cos(math.radians(a)), dy + 116 * math.sin(math.radians(a)), a, TANK, int(i in (1, 4)), dh))
+    # rolled as before and thrown away, so the random numbers of everything after (plant variants, angles) stay as they were
     for a in (0, 90, 180, 270):
-        c, s = round(math.cos(math.radians(a))), round(math.sin(math.radians(a)))
-        t.append((dx + 206 * c, dy + 206 * s, a, CONSOLE, 0))
-        t.append((dx + 246 * c, dy + 246 * s, a + 180 + rng.randint(-25, 25), TASK_CHAIR, int(a == 180)))
-    # west: the open wet laboratory
-    t += islands([-640 + 68 * i for i in range(5)], (400, 540), rng)
-    t += [(-740, y, 0, FUME_HOOD, 0) for y in (420, 474, 528)] + [(-742, 590, 0, CHEM_CABINET, 0), (-742, 366, 0, CYLINDERS, 0)]
-    # east: computing
-    for y in (430, 570):
-        t += [(420 + 28.5 * i, y, 270, RACK, 0) for i in range(7) if (y, i) != (570, 4)]
-    t += [(x, 500, 90 if i % 2 else 270, CONSOLE, 0) for i, x in enumerate((440, 520))] + [(600, 500, 180, ANALYZER, 0)]
-    t += [(x, 350, 90, CONSOLE, 0) for x in (450, 520, 590)] + [(x + 4, 390, 270, TASK_CHAIR, 0) for x in (450, 520, 590)]
-    # inside the curves of the two stairs: examination, and the ring scanner
-    t += [(-420, 884, 0, EXAM_TABLE, 0), (-300, 884, 180, EXAM_TABLE, 0), (-356, 990, 270, CONSOLE, 0), (-356, 1050, 90, CHEM_CABINET, 0),
-          (-356, 780, 90, CHEM_CABINET, 0), (-456, 960, 0, STOOL, 0)]
-    t += [(356, 900, 270, SCANNER, 0), (250, 850, 90, CONSOLE, 0), (250, 890, 270, TASK_CHAIR, 0), (460, 930, 180, CYLINDERS, 0), (456, 830, 180, CABINET, 0)]
+        rng.randint(-25, 25)
+    islands([-640 + 68 * i for i in range(5)], (400, 540), rng)
     # coming from the elevators: a desk, seats, plants
     t += [(-64 + 32 * i, 1120, 90, COUNTER, 1 if i == 4 else 2 if i == 0 else 0) for i in range(5)]
     t += [(-30, 1114, 270, MONITOR, 0, 31), (40, 1114, 270, MONITOR, 0, 31), (0, 1080, 90, TASK_CHAIR, 0)]
@@ -337,7 +327,8 @@ def ground(A):
         t.append((x, y, 0, PLANT, 0, 18))
     for s in (-1, 1):
         t += [(s * (1010 + 44 * i), 88, rng.randrange(360), PLANT, int(rng.random() < 0.3), 18) for i in range(6)]
-        t += [(s * 1120 + 25 * i, 180, 270, LOBBY_CHAIR, 0) for i in range(-2, 3)]
+        if s > 0:
+            t += [(s * 1120 + 25 * i, 180, 270, LOBBY_CHAIR, 0) for i in range(-2, 3)]     # the west row is gone
     # under the galleries, along the room fronts
     t += [(-930, 700, 0, COOLER, 0), (930, 700, 180, COOLER, 0), (930, 480, 180, TRASH_CAN, 0), (-930, 1100, 0, TRASH_CAN, 0), (-700, 1440, 270, WHITEBOARD, 0),
           (700, 1448, 270, COPIER, 0), (-510, 1452, 270, COOLER, 0), (510, 1452, 270, CABINET, 0)]
@@ -351,7 +342,7 @@ def ground(A):
     t += [(-128 + 25 * i, 40 + 9 * (i % 3), 0, BROKEN_GLASS, 0) for i in range(0, 5, 2)] + [(-300, 600, 0, BROKEN_GLASS, 0), (170, 620, 0, BROKEN_GLASS, 0)]
     t += [(-220, 700, 0, CHEMICALS, 0), (640, 620, 0, WIRING, 0), (260, 300, 0, ELECTRONICS, 0), (-890, 1240, 0, BANDAGE, 0), (120, 1240, 0, FOOD, 0), (690, 1000, 0, SCRAP, 0),
           (-700, 260, 0, CLEAN_WATER, 0), (610, 390, 0, COGS, 0)]
-    t += [(0, 620, 0, AMBIENCE, AIR, 500), (-600, 470, 0, AMBIENCE, LAB_HUM, 60), (520, 500, 0, AMBIENCE, LAB_HUM, 60)]
+    t += [(0, 620, 0, AMBIENCE, AIR, 500)]           # no lab hum down here: no machines
     t.append((690, 1200, 0, PLANT, 0))
     return t
 

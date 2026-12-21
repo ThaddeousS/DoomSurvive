@@ -930,3 +930,411 @@ class SurvBookshelfGhost : SurvPlaceGhost
 		Stop;
 	}
 }
+
+// --- ATRIUM's laboratory and the other breakable props it uses (lab.zs, lobby.zs, vehicles.zs) ---
+
+class SurvCoffeeTableKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Coffee Table";
+		Inventory.Icon "SVYAICON";
+		Inventory.PickupMessage "Picked up a coffee table kit.";
+		SurvPlaceableItem.PlaceClass "SurvCoffeeTable";
+		SurvPlaceableItem.GhostClass "SurvCoffeeTableGhost";
+		SurvPlaceableItem.Description "A low wooden table for a seating group.";
+	}
+	States
+	{
+	Spawn:
+		SVYA A -1;
+		Stop;
+	}
+}
+
+class SurvCoffeeTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYB A -1;
+		Stop;
+	}
+}
+
+class SurvDeskMonitorKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Computer Monitor";
+		Inventory.Icon "SVYCICON";
+		Inventory.PickupMessage "Picked up a computer monitor kit.";
+		SurvPlaceableItem.PlaceClass "SurvDeskMonitor";
+		SurvPlaceableItem.GhostClass "SurvDeskMonitorGhost";
+		SurvPlaceableItem.Description "A monitor, keyboard and mouse to stand on a desk.";
+	}
+	States
+	{
+	Spawn:
+		SVYC A -1;
+		Stop;
+	}
+}
+
+class SurvDeskMonitorGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYD A -1;
+		Stop;
+	}
+}
+
+class SurvMilitarySupplyBoxKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Military Supply Box";
+		Inventory.Icon "SVYEICON";
+		Inventory.PickupMessage "Picked up a military supply box kit.";
+		SurvPlaceableItem.PlaceClass "SurvMilitarySupplyBox";
+		SurvPlaceableItem.GhostClass "SurvMilitarySupplyBoxGhost";
+		SurvPlaceableItem.Description "A wooden supply box to keep things in.";
+	}
+	States
+	{
+	Spawn:
+		SVYE A -1;
+		Stop;
+	}
+}
+
+class SurvMilitarySupplyBoxGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYF A -1;
+		Stop;
+	}
+}
+
+class SurvLabBenchKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Lab Bench";
+		Inventory.Icon "SVYHICON";
+		Inventory.PickupMessage "Picked up a lab bench kit.";
+		SurvPlaceableItem.PlaceClass "SurvLabBench";
+		SurvPlaceableItem.GhostClass "SurvLabBenchGhost";
+		SurvPlaceableItem.Description "A long laboratory bench with a reagent shelf.";
+	}
+	States
+	{
+	Spawn:
+		SVYH A -1;
+		Stop;
+	}
+}
+
+class SurvLabBenchGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYI A -1;
+		Stop;
+	}
+}
+
+class SurvMicroscopeKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Microscope";
+		Inventory.Icon "SVYJICON";
+		Inventory.PickupMessage "Picked up a microscope kit.";
+		SurvPlaceableItem.PlaceClass "SurvMicroscope";
+		SurvPlaceableItem.GhostClass "SurvMicroscopeGhost";
+		SurvPlaceableItem.Description "A laboratory microscope.";
+	}
+	States
+	{
+	Spawn:
+		SVYJ A -1;
+		Stop;
+	}
+}
+
+class SurvMicroscopeGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYK A -1;
+		Stop;
+	}
+}
+
+class SurvCentrifugeKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Centrifuge";
+		Inventory.Icon "SVYLICON";
+		Inventory.PickupMessage "Picked up a centrifuge kit.";
+		SurvPlaceableItem.PlaceClass "SurvCentrifuge";
+		SurvPlaceableItem.GhostClass "SurvCentrifugeGhost";
+		SurvPlaceableItem.Description "A benchtop centrifuge.";
+	}
+	States
+	{
+	Spawn:
+		SVYL A -1;
+		Stop;
+	}
+}
+
+class SurvCentrifugeGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYM A -1;
+		Stop;
+	}
+}
+
+class SurvServerRackKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Server Rack";
+		Inventory.Icon "SVYNICON";
+		Inventory.PickupMessage "Picked up a server rack kit.";
+		SurvPlaceableItem.PlaceClass "SurvServerRack";
+		SurvPlaceableItem.GhostClass "SurvServerRackGhost";
+		SurvPlaceableItem.Description "A server cabinet to keep parts in.";
+	}
+	States
+	{
+	Spawn:
+		SVYN A -1;
+		Stop;
+	}
+}
+
+class SurvServerRackGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYO A -1;
+		Stop;
+	}
+}
+
+class SurvLabConsoleKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Control Console";
+		Inventory.Icon "SVYRICON";
+		Inventory.PickupMessage "Picked up a control console kit.";
+		SurvPlaceableItem.PlaceClass "SurvLabConsole";
+		SurvPlaceableItem.GhostClass "SurvLabConsoleGhost";
+		SurvPlaceableItem.Description "Two screens over a sloping control panel.";
+	}
+	States
+	{
+	Spawn:
+		SVYR A -1;
+		Stop;
+	}
+}
+
+class SurvLabConsoleGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYS A -1;
+		Stop;
+	}
+}
+
+class SurvFumeHoodKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Fume Hood";
+		Inventory.Icon "SVYTICON";
+		Inventory.PickupMessage "Picked up a fume hood kit.";
+		SurvPlaceableItem.PlaceClass "SurvFumeHood";
+		SurvPlaceableItem.GhostClass "SurvFumeHoodGhost";
+		SurvPlaceableItem.Description "A ventilated laboratory hood with a cupboard under it.";
+	}
+	States
+	{
+	Spawn:
+		SVYT A -1;
+		Stop;
+	}
+}
+
+class SurvFumeHoodGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUF A -1;
+		Stop;
+	}
+}
+
+class SurvGasCylindersKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Gas Cylinders";
+		Inventory.Icon "SVYVICON";
+		Inventory.PickupMessage "Picked up gas cylinders kit.";
+		SurvPlaceableItem.PlaceClass "SurvGasCylinders";
+		SurvPlaceableItem.GhostClass "SurvGasCylindersGhost";
+		SurvPlaceableItem.Description "Steel gas cylinders chained in a rack.";
+	}
+	States
+	{
+	Spawn:
+		SVYV A -1;
+		Stop;
+	}
+}
+
+class SurvGasCylindersGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYW A -1;
+		Stop;
+	}
+}
+
+class SurvAnalyzerKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Analyzer";
+		Inventory.Icon "SVYXICON";
+		Inventory.PickupMessage "Picked up an analyzer kit.";
+		SurvPlaceableItem.PlaceClass "SurvAnalyzer";
+		SurvPlaceableItem.GhostClass "SurvAnalyzerGhost";
+		SurvPlaceableItem.Description "A laboratory analyzer to keep parts in.";
+	}
+	States
+	{
+	Spawn:
+		SVYX A -1;
+		Stop;
+	}
+}
+
+class SurvAnalyzerGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVYY A -1;
+		Stop;
+	}
+}
+
+class SurvChemCabinetKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Chemical Cabinet";
+		Inventory.Icon "SVYZICON";
+		Inventory.PickupMessage "Picked up a chemical cabinet kit.";
+		SurvPlaceableItem.PlaceClass "SurvChemCabinet";
+		SurvPlaceableItem.GhostClass "SurvChemCabinetGhost";
+		SurvPlaceableItem.Description "A glass-fronted cabinet for chemicals.";
+	}
+	States
+	{
+	Spawn:
+		SVYZ A -1;
+		Stop;
+	}
+}
+
+class SurvChemCabinetGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUA A -1;
+		Stop;
+	}
+}
+
+class SurvExamTableKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Examination Table";
+		Inventory.Icon "SVUBICON";
+		Inventory.PickupMessage "Picked up an examination table kit.";
+		SurvPlaceableItem.PlaceClass "SurvExamTable";
+		SurvPlaceableItem.GhostClass "SurvExamTableGhost";
+		SurvPlaceableItem.Description "A padded examination table.";
+	}
+	States
+	{
+	Spawn:
+		SVUB A -1;
+		Stop;
+	}
+}
+
+class SurvExamTableGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUC A -1;
+		Stop;
+	}
+}
+
+class SurvSpecimenTankKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Specimen Tank";
+		Inventory.Icon "SVUDICON";
+		Inventory.PickupMessage "Picked up a specimen tank kit.";
+		SurvPlaceableItem.PlaceClass "SurvSpecimenTank";
+		SurvPlaceableItem.GhostClass "SurvSpecimenTankGhost";
+		SurvPlaceableItem.Description "A tall glass tank on a steel base.";
+	}
+	States
+	{
+	Spawn:
+		SVUD A -1;
+		Stop;
+	}
+}
+
+class SurvSpecimenTankGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVUE A -1;
+		Stop;
+	}
+}
