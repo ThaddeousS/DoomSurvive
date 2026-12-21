@@ -180,7 +180,34 @@ class SurvStatusBar : BaseStatusBar
 		DrawString(mNumFont, FormatNumber(CPlayer.health, 3), (6, -20), DI_SCREEN_LEFT_BOTTOM, hcol, scale: (VITALS_SCALE, VITALS_SCALE));
 	}
 
-	// Debug: the player's map position and facing, top right (cvar surv_showpos).
+	// Frames per second for the readout below, averaged over FPS_WINDOW: called once each frame drawn.
+	const FPS_WINDOW = 500;		// ms
+	double fps;
+	uint fpsStart, fpsLast;
+	int fpsFrames;
+
+	void CountFrame()
+	{
+		uint now = MSTime();
+		if (!fpsStart || now - fpsLast > 2 * FPS_WINDOW)	// the first frame, or the HUD wasn't drawn for a while: start over
+		{
+			fpsStart = now;
+			fpsFrames = 0;
+		}
+		else
+		{
+			fpsFrames++;
+			if (now - fpsStart >= FPS_WINDOW)
+			{
+				fps = fpsFrames * 1000. / (now - fpsStart);
+				fpsStart = now;
+				fpsFrames = 0;
+			}
+		}
+		fpsLast = now;
+	}
+
+	// Debug: frames per second, the player's map position and facing, top right (cvar surv_showpos).
 	void DrawPosition()
 	{
 		if (SurvBuild.IsStandalone()) return;	// dev readout: never in the package
@@ -188,30 +215,33 @@ class SurvStatusBar : BaseStatusBar
 		if (!cv || !cv.GetBool() || !CPlayer.mo) return;
 		let mo = CPlayer.mo;
 		int flags = DI_SCREEN_RIGHT_TOP | DI_TEXT_ALIGN_RIGHT;
+		CountFrame();
+		DrawString(mSmall, String.Format("FPS %d  %.1f MS", int(round(fps)), fps > 0 ? 1000 / fps : 0.), (-6, 4), flags,
+			fps >= 60 ? Font.CR_GREEN : fps >= 30 ? Font.CR_YELLOW : Font.CR_RED);
 		DrawString(mSmall, String.Format("X %d  Y %d  Z %d", int(mo.pos.x), int(mo.pos.y), int(mo.pos.z)),
-			(-6, 4), flags, Font.CR_WHITE);
+			(-6, 13), flags, Font.CR_WHITE);
 		let data = SurvData.Get();
 		String skillName = StringTable.Localize(G_SkillName()).MakeUpper();
 		if (data && data.HasDifficultyOverride()) skillName = String.Format("SKILL %d*", data.DifficultyIndex() + 1);
 		DrawString(mSmall, String.Format("ANGLE %d  %s  %s", (int(mo.angle) % 360 + 360) % 360, level.MapName,
 			skillName),
-			(-6, 13), flags, Font.CR_GRAY);
+			(-6, 22), flags, Font.CR_GRAY);
 
 		// this map's waves (waves.txt, with the skill bonus)
 		if (!data) return;
 		String m = level.MapName;
 		if (data.WavesOff(m))
 		{
-			DrawString(mSmall, "WAVES OFF", (-6, 22), flags, Font.CR_DARKGRAY);
+			DrawString(mSmall, "WAVES OFF", (-6, 31), flags, Font.CR_DARKGRAY);
 			return;
 		}
 		double typeMult = data.EnemyTypeMult(m);
 		int maxTier;
 		double higher = data.HigherTierChance(typeMult, maxTier);
 		DrawString(mSmall, String.Format("PER WAVE %d  TYPE MULT %.2f  EVERY %d S", data.EnemiesPerWave(m), typeMult,
-			data.WaveInterval(m)), (-6, 22), flags, Font.CR_ORANGE);
+			data.WaveInterval(m)), (-6, 31), flags, Font.CR_ORANGE);
 		DrawString(mSmall, String.Format("TIER 2+ %.1f%%  MAX TIER %d", higher * 100, maxTier),
-			(-6, 31), flags, Font.CR_ORANGE);
+			(-6, 40), flags, Font.CR_ORANGE);
 	}
 
 	// The watch, right of the health number under the food and water bars: the day, the time

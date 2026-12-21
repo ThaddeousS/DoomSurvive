@@ -754,6 +754,7 @@ KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafti
 CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
                         _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
                         then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_showpos (debug: HUD top right shows the
+                        frames per second (green from 60, yellow from 30, red below) and the time per frame, then the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
                         (SurvData.HigherTierChance), or WAVES OFF; on by default; never drawn in the standalone package)
