@@ -167,7 +167,7 @@ def elevator_panel():
 
 def elevator_buttons():
     """The car's floor buttons: A the emergency brake on (all red), B / C / D / E released, on floor 1 / B1 / 2 / 3 (that one amber,
-    the others that work white, the rest dead: red; B2 always red). The display at the top shows the floor; A is LOBBY's, the brake's map."""
+    the others that work white, the rest dead: red; B2 always red, 3 too but on floor 3 itself). The display at the top shows the floor; A is LOBBY's, the brake's map."""
     return {f: elevator_buttons_lit(here, braked) for f, here, braked in (("A", "1", True), ("B", "1", False), ("C", "B1", False), ("D", "2", False), ("E", "3", False))}
 
 
@@ -182,7 +182,7 @@ def elevator_buttons_lit(here, braked):
     s = b.shape()
     write_text(s, "z+", here, (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
     for name, x, y in floors:
-        c = (220, 40, 30) if braked or name not in ("B1", "1", "2", "3") else (255, 176, 60) if name == here else (235, 235, 225)
+        c = (220, 40, 30) if braked or name not in ("B1", "1", "2", here) else (255, 176, 60) if name == here else (235, 235, 225)
         box = lambda p, x=x, y=y: (p[..., 2] > 1.9) & (np.abs(p[..., 0] - x) < 2) & (np.abs(p[..., 1] - y) < 2)
         m = on(s, "z+", box)
         p = s.point[m]

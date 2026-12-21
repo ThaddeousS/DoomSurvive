@@ -88,7 +88,7 @@ spawn_enemy charger 3
 ```
 
 Test keys: **=** skips to 8 PM, **-** skips to 8 AM, and **]** / **[** advance
-or rewind one in-game hour. `surv_showpos 1` shows position and wave diagnostics.
+or rewind one in-game hour. `dev_hud 1` / `dev_hud 0` shows or hides the frame rate, position and wave diagnostics.
 For cutscene testing, launch with `+surv_forceintro 1`, `+surv_forcehint 1`, or
 `+surv_forcemarine 1` as appropriate.
 

@@ -539,7 +539,7 @@ class SurvElevatorPanel : SurvDeadFixture
 // (SurvGenerator.BrakeReleased: the brake unit in LOBBY's mechanical room not yet repaired)
 // every button is locked (red); a map without a brake unit has none to wait for. Once it's
 // released, B1, 1 and 2 answer (Answers): B1 = BASEMENT01 (its start in the car), 1 = LOBBY
-// (player start 2, in its car), 2 = OFFICE, 3 = ATRIUM (their starts in the car). The
+// (player start 2, in its car), 2 = OFFICE (its start in the car). The
 // current floor only says you're there and the rest stay dead (red).
 class SurvElevatorButtons : SurvDeadFixture
 {
@@ -577,8 +577,8 @@ class SurvElevatorButtons : SurvDeadFixture
 	}
 	// floor: 0 = B1, 1..10, LEVEL_B2
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : floor == LEVEL_B2 ? "B2" : String.Format("%d", floor); }
-	// The floors the elevator goes to.
-	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 3; }
+	// The floors the elevator goes to. 3 never answers: ATRIUM is only started directly.
+	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2; }
 	// Does this floor's button answer now?
 	clearscope bool Works(int floor) const { return !braked && floor != CurrentFloor() && Answers(floor); }
 
@@ -650,7 +650,6 @@ class SurvElevatorButtons : SurvDeadFixture
 		p.Notify(String.Format("The doors close. The car lurches %s.", floor < CurrentFloor() ? "down" : "up"));
 		if (floor == 0) level.ChangeLevel("BASEMENT01", 0, CHANGELEVEL_NOINTERMISSION);
 		else if (floor == 1) level.ChangeLevel("LOBBY", LOBBY_CAR_START, CHANGELEVEL_NOINTERMISSION);
-		else if (floor == 3) level.ChangeLevel("ATRIUM", 0, CHANGELEVEL_NOINTERMISSION);
 		else level.ChangeLevel("OFFICE", 0, CHANGELEVEL_NOINTERMISSION);
 	}
 }

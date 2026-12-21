@@ -1,4 +1,4 @@
-// Debug: show the player's map position (x, y, z, facing) in the HUD's top right corner.
+// Debug: show the player's map position (x, y, z, facing) in the HUD's top right corner (console: dev_hud 1 / 0).
 user bool surv_showpos = true;
 // Debug: show the first-search hint (arrow over CANYON's nearest supply box) in dev runs too;
 // the standalone package always shows it on a fresh game.

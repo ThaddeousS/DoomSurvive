@@ -192,10 +192,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
                         BRAKE_CHECK tics; a map without a brake unit is never braked): every button red, the current floor's too, and
                         refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D / E released on
-                        floor 1 / B1 / 2 / 3; props_exact.elevator_buttons). Released: B1, 1, 2 and 3 Works() (white; `Answers`, not the current floor), 4-10 stay red ("dead");
+                        floor 1 / B1 / 2 / 3; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
-                        2 = OFFICE, 3 = ATRIUM (start 0, their cars)). No elevator floor ends the game any more.
+                        2 = OFFICE (start 0, its car); 3 is always disabled, on purpose: it must not lead to ATRIUM). No elevator floor ends the game any more.
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -747,13 +747,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
-                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1), OFFICE (2) and ATRIUM (3); TEST_BED (only started directly), all in
+                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1) and OFFICE (2); ATRIUM and TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, Q objectives, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
                         _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
-                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_showpos (debug: HUD top right shows the
+                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_showpos (debug, console `dev_hud 1` / `dev_hud 0`, a KEYCONF alias in DEV_COMMANDS: HUD top right shows the
                         frames per second (green from 60, yellow from 30, red below) and the time per frame, then the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come
@@ -1449,7 +1449,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - ATRIUM "Research Atrium" (cluster 1, LevelNum 104; has a navmesh: rerun tools/navmesh/build_navmesh.js ATRIUM after building it): floor 3, the
   inside of the facility's glazed slope as CANYON shows it. tools/build/build_atrium.py = the geometry, build_atrium_things.py = everything in
   it (its check() names solids standing in walls, in the air, in each other or in a doorway: keep it silent); `--plan FILE.png` (ComfyUI's
-  Python) draws the four storeys. The elevator's floor 3 brings the player into the car (player start 0). A hall 2560 wide, 1280 high: the
+  Python) draws the four storeys. Only started directly (`+map ATRIUM`): the elevator's floor 3 is always disabled; player start 0 is in its car. A hall 2560 wide, 1280 high: the
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms

@@ -11,6 +11,7 @@ alias give_item "netevent surv_give_item:%1 %2"
 alias give_recipe "netevent surv_give_recipe:%1"
 alias set_difficulty "netevent surv_set_difficulty %1"
 alias complete_objective "netevent surv_complete_objective:%1"
+alias dev_hud "surv_showpos %1"
 
 addkeysection "Doom Survival" DoomSurvivalKeys
 addmenukey "Inventory" surv_inventory
