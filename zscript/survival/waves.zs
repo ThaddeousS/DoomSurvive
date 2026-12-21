@@ -279,6 +279,7 @@ class SurvWaves : EventHandler
 		if (ceilZ - floorZ < def.height) return null;		// closed door, low ceiling
 		Vector3 pos = (xy, floorZ);
 		if (!level.IsPointInLevel(pos)) return null;		// in the void between rooms
+		if (SurvSunLamp.Shields(pos)) return null;		// a sun lamp's room
 		if (NearPlayer(pos, minDist)) return null;
 
 		let mo = Actor.Spawn(cls, pos, ALLOW_REPLACE);
@@ -387,6 +388,7 @@ class SurvWaves : EventHandler
 		Vector2 spot = tr.HitLocation.xy + n * (mo.radius + 2);
 		Sector sec = level.PointInSector(spot);
 		if (!sec || sec.GetUDMFInt("user_nospawn")) return false;
+		if (SurvSunLamp.Shields((spot, mo.pos.z))) return false;	// a sun lamp's room
 		double floorZ = sec.floorplane.ZatPoint(spot);
 		double ceilZ = sec.ceilingplane.ZatPoint(spot);
 		if (sec.Get3DFloorCount())

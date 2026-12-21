@@ -68,6 +68,8 @@ DIRS = {
     "SVJN": "jane",                                     # Jane, the armed scientist (tools/make/make_jane.py)
     "SVJF": "jane",                                     # her shotgun's muzzle flash
     "SVNM": "marine",                                   # the marine in BASEMENT01's power room (tools/make/make_marine.py)
+    "SVSU": "sun_lamp",                                 # the sun lamp (actors/props/sunlamp.zs, make_props.py sun_lamp)
+    "SVWI": "willard",                                  # Willard in ATRIUM (tools/make/make_willard.py)
     "SVBZ": "broken_pistol",                                                     # his pistol, broken (make_props.py)                            # seated marine + muzzle flash (tools/import/import_seated_marine.py)
     "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import/import_gibbed_marine.py)
     "SVBP": "dead_marine",                              # pool of blood (tools/import/import_gibbed_marine.py)

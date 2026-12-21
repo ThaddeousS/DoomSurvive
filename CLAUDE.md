@@ -311,6 +311,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         surv/tankburst, fluid, the drained base stays), SurvAtriumGlazing 20195 (SVGZ frames + SurvGlazePane SVGX; arg0 0 glass, 1 shot out, 2 beam,
                         3 top band, 4 / 5 rib right / left; sizes GLAZE_* in props_exact.py = build_atrium's RUN / RISE / BANDS). Frame H = the look without
                         power (mixin SurvPoweredLook). SurvWideContainer = a searchable prop longer than it is deep
+  actors/props/sunlamp.zs SurvSunLamp 20219 (SVSU A on / B off, a SurvDeadFixture, never damaged: not shootable, INVULNERABLE, NODAMAGE, no BREAKABLE flag; make_props.py sun_lamp: gen_props
+                        sun_lamp drawn over the outlines of references/sun_lamp.jpg (option "edges" takes a picture path; "blank" leaves
+                        its trailing cable out), glowing orange parts, its power cable into a floor socket part of the same model:
+                        props_scans SUN_CABLE / SUN_PLUG): use switches it on / off (surv/sunlampswitch, hum surv/sunlamphum), arg0 1 =
+                        starts off, arg1 = its reach (0 = DEFAULT_REACH 640). Shining (on and SurvFacilityPower.MapPowered()): a warm
+                        dynamic light, and its room = the sectors reached from its own through two-sided lines that don't block, only
+                        lines within its reach (MarkRoom; SurvDayNight.sunRooms, remade on SunChanged): those keep their day colour at any
+                        hour (ApplyLight: indoor = their own colour, sky sectors white; SurvCeilingLights there use IndoorNightAt = 0),
+                        and no wave creature comes through a portal there (SurvSunLamp.Shields in SurvWaves.TrySpot / WallPortal: a
+                        spot in its room, within its reach, within STOREY_UP 128 of its floor); every CLEAR_CHECK tics each living night creature
+                        (SurvNightSpawn) there (Covers) is taken away through a portal as at dawn (SurvWaves.LeaveByPortal, tag removed):
+                        one walking in, or all of them when it is switched on. ATRIUM has one on, behind Willard
   actors/props/security.zs Doors held by a key reader. SurvKeyReader 20177 (SVKR A no power / B red / C green, a SurvDeadFixture on the
                         wall, after references/key_reader.webp, its look only; arg0 = the id of its SurvSwingDoor, which has arg1 LOCKED,
                         arg1 = which card, CardFor): use scans. No power = dead, no / wrong card = refused (surv/carddeny), the right card =
@@ -603,6 +615,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         electrical cabinet's red lamps, rubbing his chin with his left hand (SVNM O-P up, Q-T rubbing), the pistol in his
                         right; PoseAlone, NearbyOnly. At night: single shots (10 rounds, 10-16 each, SHOOT 640, surv/pistol), reload
                         surv/magout, magin, rack. The room's shut doors keep him in.
+  actors/npc/willard.zs SurvWillard (20218, a SurvWalkingNPC, "Willard", dialogue "willard": placeholder lines, no hint, gives nothing): a senior
+                        scientist still alive in ATRIUM, unarmed and unhurt, in a clean white lab coat, on the floor in front of the specimen
+                        tanks on the hall's dais (build_atrium_things ground(): DAIS's north edge + 42, facing them). Idle SVWI A-F, now and
+                        then (WAIT_MIN..WAIT_MAX tics) he paces PACE (72) to one side along the tanks and back on the navmesh (walk G-N,
+                        WALK_SPEED); a player within NEAR in sight has his attention (stops, faces them until NEAR_LOSE). Doesn't fight.
+                        Sprites: tools/make/make_willard.py (as make_marine.py: `--concept SEED`, `--mesh`, `--sheet DIR`; its Unarmed figure
+                        has no gun; recolour cleans the coat's grime specks; POINTS twice the others', or the coat's dark inner wall showed
+                        through), references/npc/willard/ (git-ignored, concept seed 1)
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         SurvTravelDoor (ednum 20196, a SurvDeadFixture): a shut steel door at the back of a recess (drawn by a
@@ -813,7 +833,7 @@ sounds/                 sound effects (tools/generate/gen_sfx.py from Stable Aud
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn), Jane's shotgun and its reload (surv/janeshot, surv/janereload). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn), Jane's shotgun and its reload (surv/janeshot, surv/janereload), the sun lamp's switch and hum (surv/sunlampswitch, surv/sunlamphum). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -924,7 +944,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         local model the same.
                         make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, make_willard.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -1509,7 +1529,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   Navmesh: the generator can't see 3D floors, so the builder writes tools/navmesh/ATRIUM.boxes.json, which build_navmesh.js takes in
   place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1200+ nodes).
   On SurvFacilityPower's GRID_MAPS (dark until the basement's generators run). Waves 3 / 0 / 15 s; waves.zs StoreyAt picks the player's storey
-  SAME_STOREY of the time, portals and aftermath.zs decals know storeys. No NPC; dead staff and marines on every storey.
+  SAME_STOREY of the time, portals and aftermath.zs decals know storeys. Willard (SurvWillard) in front of the tanks, a SurvSunLamp (on) right behind him with its cable to a floor socket: the hall
+  keeps its day light at night and no creature comes out in it near the dais; dead staff and marines on every storey.
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1722,7 +1743,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
-  SurvJane 20180 (actors/npc/jane.zs), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
+  SurvJane 20180 (actors/npc/jane.zs), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);

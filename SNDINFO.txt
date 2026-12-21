@@ -105,3 +105,8 @@ $volume menu/dismiss    0.5
 $volume menu/invalid    0.5
 $volume menu/quit1      0.6
 $volume menu/quit2      0.6
+
+// the sun lamp (actors/props/sunlamp.zs)
+surv/sunlampswitch  svsunsw     // switched on / off: a heavy click, the lamp powering up (sunlampswitch_4, --length 2.4)
+surv/sunlamphum     svsunhum    // its hum while on, looped (sunlamphum_4, --loop 1.5)
+$volume surv/sunlamphum 0.6

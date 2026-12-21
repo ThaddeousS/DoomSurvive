@@ -6157,6 +6157,26 @@ Model SurvStairRail
 	FrameIndex SVHR E 0 0
 }
 
+Model SurvSunLamp
+{
+	Path "meshes/sun_lamp"
+	Model 0 "svsua.obj"
+	Skin 0 "svsua.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSU A 0 0
+}
+
+Model SurvSunLamp
+{
+	Path "meshes/sun_lamp"
+	Model 0 "svsub.obj"
+	Skin 0 "svsub.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSU B 0 0
+}
+
 Model SurvSwingDoorLeaf
 {
 	Path "meshes/swing_door"

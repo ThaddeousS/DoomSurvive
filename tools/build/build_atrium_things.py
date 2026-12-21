@@ -19,6 +19,8 @@ MONITOR, ELECTRONICS, PLASTIC, BROKEN_GLASS, COGS = 20097, 20098, 20100, 20101, 
 CEILING_LIGHT, LOBBY_LIGHT = 20107, 20108
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 20112, 20113
 HANGING_SIGN, AMBIENCE = 20133, 20137
+WILLARD = 20218                                         # SurvWillard (actors/npc/willard.zs)
+SUN_LAMP = 20219                                        # SurvSunLamp (actors/props/sunlamp.zs): on, its cable to a floor socket behind it
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 BENCH, MICROSCOPE, CENTRIFUGE, RACK, CONSOLE, FUME_HOOD, CYLINDERS, ANALYZER, CHEM_CABINET, EXAM_TABLE, ROBOT, SCANNER, TANK, GLAZING = range(20182, 20196)
@@ -307,6 +309,8 @@ def ground(A):
     # and up on the galleries)
     dx, dy, dr, dh = A.DAIS
     t.append((dx, dy, 90, ROBOT, 0, dh))
+    t.append((dx, dy + dr + 42, 270, WILLARD, 0))        # Willard, on the floor in front of the tanks, facing them
+    t.append((dx, dy + dr + 104, 270, SUN_LAMP, 0))      # right behind him, facing the tanks too: the sun lamp, on
     for i in range(6):
         a = 30 + 60 * i
         t.append((dx + 116 * math.cos(math.radians(a)), dy + 116 * math.sin(math.radians(a)), a, TANK, int(i in (1, 4)), dh))

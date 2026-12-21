@@ -230,6 +230,10 @@ class SurvDayNight : EventHandler
 	// Lightning (SurvLightningBolt): 0..1, how far the outdoor light is pushed toward
 	// FLASH_R / G / B. A bolt raises it every tic it shows; it halves each tic after.
 	double flash;
+	// Sun lamps (actors/props/sunlamp.zs): a flag per sector of the map, 1 = in a shining lamp's room (day light there
+	// at any hour); remade when a lamp changes (sunDirty)
+	Array<int> sunRooms;
+	bool sunDirty;
 	const FLASH_R = 230;
 	const FLASH_G = 220;
 	const FLASH_B = 255;
@@ -266,6 +270,7 @@ class SurvDayNight : EventHandler
 			skylitNow.Push(indoor.colors[i]);
 		}
 		appliedNight = -1;
+		sunDirty = true;
 		swapSky = false;
 		for (int i = 0; i + 1 < SKY_PAIRS.Size(); i += 2)
 		{
@@ -337,6 +342,14 @@ class SurvDayNight : EventHandler
 		return dn && dn.clock && dn.clock.Daylight() < NIGHT_SKY;
 	}
 
+	// IndoorNight for a light in sector sec: 0 in a sun lamp's room.
+	static clearscope double IndoorNightAt(Sector sec)
+	{
+		let dn = Get();
+		if (dn && sec && dn.SunLit(sec)) return 0;
+		return IndoorNight();
+	}
+
 	// 0 = day, 1 = night indoors (emergency lighting), in between over the twilight.
 	static clearscope double IndoorNight()
 	{
@@ -345,8 +358,39 @@ class SurvDayNight : EventHandler
 		return 1 - dn.clock.Daylight();
 	}
 
+	// A sun lamp went on or off (or its power did): the rooms are worked out again on the next ApplyLight.
+	static void SunChanged()
+	{
+		let dn = Get();
+		if (dn) dn.sunDirty = true;
+	}
+
+	clearscope bool SunLit(Sector sec) const
+	{
+		int i = sec.Index();
+		return i < sunRooms.Size() && sunRooms[i];
+	}
+
+	void UpdateSun()
+	{
+		sunDirty = false;
+		appliedNight = -1;		// indoors gets set again
+		sunRooms.Clear();
+		bool any = false;
+		let it = ThinkerIterator.Create("SurvSunLamp");
+		SurvSunLamp l;
+		while (l = SurvSunLamp(it.Next()))
+		{
+			if (!l.Shines() || l.bDestroyed) continue;
+			if (!any) for (int i = 0; i < level.Sectors.Size(); i++) sunRooms.Push(0);
+			any = true;
+			l.MarkRoom(sunRooms);
+		}
+	}
+
 	void ApplyLight()
 	{
+		if (sunDirty) UpdateSun();
 		// outdoors: the tint (day white -> dusk orange -> night blue) at the sun's brightness
 		double d = clock.Daylight();
 		Color dayCol = Color(255, 255, 255);
@@ -357,7 +401,12 @@ class SurvDayNight : EventHandler
 		else c = Lerp(nightCol, duskCol, d * 2);
 		c = Scale(c, clock.SunLight());
 		if (flash > 0) c = Lerp(c, Color(FLASH_R, FLASH_G, FLASH_B), flash);
-		for (int i = 0; i < outdoorSectors.Size(); i++) level.Sectors[outdoorSectors[i]].SetColor(c);
+		// (a sun lamp's room under the sky, e.g. ATRIUM's hall under its glass slope: full day light)
+		for (int i = 0; i < outdoorSectors.Size(); i++)
+		{
+			Sector sec = level.Sectors[outdoorSectors[i]];
+			sec.SetColor(SunLit(sec) ? Color(255, 255, 255) : c);
+		}
 
 		// indoors: each sector's own colour -> dim red
 		double n = 1 - d;
@@ -371,21 +420,22 @@ class SurvDayNight : EventHandler
 			{
 				Color own = indoor.colors[i];
 				Sector sec = level.Sectors[indoor.sectors[i]];
-				if (power || sec.GetUDMFInt("user_ownpower")) sec.SetColor(Lerp(own, red, n));
+				if (SunLit(sec)) sec.SetColor(own);	// a sun lamp's room: its day light
+				else if (power || sec.GetUDMFInt("user_ownpower")) sec.SetColor(Lerp(own, red, n));
 				else sec.SetColor(Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d));
 			}
 			for (int i = 0; i < skylit.Size(); i++)
 			{
 				Color own = indoor.colors[skylit[i]];
 				Sector sec = level.Sectors[indoor.sectors[skylit[i]]];
-				skylitNow[i] = power || sec.GetUDMFInt("user_ownpower") ? Lerp(own, red, n) : Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d);
+				skylitNow[i] = SunLit(sec) ? own : power || sec.GetUDMFInt("user_ownpower") ? Lerp(own, red, n) : Unpowered(own, sec.GetUDMFInt("user_daylight") / 100., d);
 			}
 		}
 		// under a glass roof (UDMF user_skylit, 0-100: how much of the light is the sky's): between the two, all the time
 		for (int i = 0; i < skylit.Size(); i++)
 		{
 			Sector sec = level.Sectors[indoor.sectors[skylit[i]]];
-			sec.SetColor(Lerp(skylitNow[i], c, sec.GetUDMFInt("user_skylit") / 100.));
+			sec.SetColor(Lerp(skylitNow[i], SunLit(sec) ? Color(255, 255, 255) : c, sec.GetUDMFInt("user_skylit") / 100.));
 		}
 
 		if (swapSky)

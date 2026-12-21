@@ -7384,6 +7384,29 @@ material texture "meshes/storage_crate_kit/svxqa.png"
 	texture aomap "meshes/storage_crate_kit/svxqa_ao.png"
 }
 
+material texture "meshes/sun_lamp/svsua.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sun_lamp/svsua_n.png"
+	specular "meshes/sun_lamp/svsua_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sun_lamp/svsua_r.png"
+	texture aomap "meshes/sun_lamp/svsua_ao.png"
+	brightmap "meshes/sun_lamp/svsua_b.png"
+}
+
+material texture "meshes/sun_lamp/svsub.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/sun_lamp/svsub_n.png"
+	specular "meshes/sun_lamp/svsub_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/sun_lamp/svsub_r.png"
+	texture aomap "meshes/sun_lamp/svsub_ao.png"
+}
+
 material texture "meshes/supply_box/svmba.png"
 {
 	shader "shaders/surv/surface.fp"

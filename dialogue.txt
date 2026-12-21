@@ -125,3 +125,27 @@ ask end      End
 node again
 say Still thinking. Watch the door for me, will you?
 ask end      End
+
+// ATRIUM, in front of the specimen tanks on the hall's dais: a senior scientist, unhurt. Placeholder lines: nothing of the story
+// hangs on them yet.
+npc willard
+
+node start
+say Ah. You're not one of them, at least. I'm Willard. I ran the research in this hall, for what that's worth now.
+ask tanks    What was in these tanks?
+ask stay     Why are you still here?
+ask end      End
+
+node tanks
+say Specimens. Living tissue we grew in the fluid, cells that aged slower than anything we had ever seen. When the surge hit, the tanks were emptied. I don't know where the specimens went, and I would rather not guess.
+ask stay     Why are you still here?
+ask end      End
+
+node stay
+say Someone has to remember what we did here. If I leave these tanks, there is no one left who understands them.
+ask tanks    What was in these tanks?
+ask end      End
+
+node again
+say I'll be here, with the tanks. Mind yourself out there.
+ask end      End

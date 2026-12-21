@@ -216,6 +216,8 @@ DoomEdNums
 	20215 = SurvMopBucketKit
 	20216 = SurvWetFloorSignKit
 	20217 = SurvComputerKit
+	20218 = SurvWillard               // the scientist in ATRIUM, in front of the specimen tanks (actors/npc/willard.zs)
+	20219 = SurvSunLamp              // the sun lamp: day light in its room, no night spawns there (actors/props/sunlamp.zs)
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 

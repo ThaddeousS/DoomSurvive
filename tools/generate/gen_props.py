@@ -173,6 +173,12 @@ PROPS = {
     "scanner": (None, "One big white medical ring scanner machine seen from its front, a thick upright white doughnut shaped ring with a round opening through its middle, a thin glowing blue light line round the opening, standing on a solid white base, a narrow padded patient bed on a pedestal reaching out of the opening toward the front, no text, no logos.", {"faces": 5500, "look": False, "seed": 1}),
     "specimen": (None, "One strange alien larva specimen hanging upright, a pale grey green segmented grub like body curled at its tail, eight thin folded spider legs held against its belly, long trailing tendrils, a blunt eyeless head with a ring of small teeth, wet translucent wrinkled skin, an original monster design.", {"faces": 4000, "look": False, "seed": 3}),
     "cooked_protein_bar": (None, "A single toasted protein bar made from compressed grains and seeds, browned lightly on the surface, cut cleanly across both ends, no wrapper, no plate, no text, small compact rectangular bar, realistic food prop for a survival video game.", {"faces": 1800, "look": False}),
+    # the sun lamp (actors/props/sunlamp.zs), drawn over the outlines of references/sun_lamp.jpg
+    "sun_lamp": (None, "One tall freestanding sun lamp machine as tall as a man: a wide conical spiked brushed silver metal hat with a thin mast on top and"
+                 " a flared rim ringed with small glowing warm orange studs and round orange glowing portholes, a row of glowing warm orange bulbs"
+                 " under the rim, a narrow steel neck, a round studded silver metal sphere body with round glowing orange windows, standing on"
+                 " four short spiked steel legs, nothing on the floor around it, no cable, no text.", {"faces": 5000, "look": False,
+                 "edges": "references/sun_lamp.jpg", "blank": ((0.67, 0.83, 1, 1), (0, 0.9, 1, 1)), "strength": 0.5, "seed": 1}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"
@@ -226,12 +232,20 @@ def depth_picture(tris, size=1024, fill=0.80, yaw=YAW):
 
 
 def edge_guide(name, source):
-    """The outlines of another prop's concept picture (white on black): the control that redraws the same design."""
+    """The outlines of another prop's concept picture (white on black): the control that redraws the same design.
+    A source with a file ending is a picture of the repository's own (references/...), read with PIL."""
     from scipy import ndimage
-    a = np.array(read_png(where("concept", source + ".png"))[2], float)[..., :3]
+    if "." in source:
+        from PIL import Image
+        a = np.array(Image.open(os.path.join(ROOT, source)).convert("RGB").resize((1024, 1024)), float)
+    else:
+        a = np.array(read_png(where("concept", source + ".png"))[2], float)[..., :3]
     lum = ndimage.gaussian_filter(a @ (0.3, 0.59, 0.11), 1.2)
     mag = np.hypot(ndimage.sobel(lum, 0), ndimage.sobel(lum, 1))
     edge = ndimage.binary_opening(mag > np.percentile(mag, 88), np.ones((2, 2)))
+    for x0, y0, x1, y1 in options(name).get("blank", ()):              # parts of the picture left out (fractions of it)
+        h, w = edge.shape
+        edge[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = False
     path = where("guide", name + ".png")
     write_png(path, [[(255,) * 3 if v else (0,) * 3 for v in row] for row in edge])
     return path

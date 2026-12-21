@@ -121,7 +121,7 @@ class SurvCeilingLight : Actor
 		Super.PostBeginPlay();
 		Place();
 		powered = HasPower();
-		night = SurvDayNight.IndoorNight();
+		night = SurvDayNight.IndoorNightAt(CurSector);
 		near = Nearness();
 		SetLit(Shows());
 		nextFlick = level.maptime + Random[SurvLight](0, 35);
@@ -178,7 +178,7 @@ class SurvCeilingLight : Actor
 		int t = level.maptime;
 		if (t % NIGHT_CHECK == 0)
 		{
-			double n = SurvDayNight.IndoorNight();
+			double n = SurvDayNight.IndoorNightAt(CurSector);
 			if (abs(n - night) > 0.01 || (n != night && (n == 0 || n == 1)))
 			{
 				night = n;

@@ -655,6 +655,40 @@ def bush():
     return {k.upper(): scan("bush_" + k, *b) for k, b in box.items()}
 
 
+# the sun lamp (actors/props/sunlamp.zs; gen_props sun_lamp, after references/sun_lamp.jpg): its power cable runs out of its
+# back over the floor into a socket on the floor (SUN_PLUG, model space), part of the same model
+SUN_PLUG = (-30.0, -44.0)           # (x, z) of the floor socket
+SUN_CABLE = ((-3, 13, -9), (-6, 6, -15), (-9, 1.0, -21), (-16, 1.0, -30), (-24, 1.0, -38), SUN_PLUG)
+
+
+def sun_cable():
+    b = Build()
+    pts = [(p[0], p[1], p[2]) if len(p) == 3 else (p[0], 1.0, p[1]) for p in SUN_CABLE]
+    pts[-1] = (SUN_PLUG[0] + 2.5, 1.0, SUN_PLUG[1] + 2.5)
+    for a, c in zip(pts, pts[1:]):
+        b.tube(a, c, 0.9, "steel_black", sides=8, span=30, caps=False)
+    for c in pts[1:-1]:                                                       # rounded bends
+        b.tube((c[0], c[1] - 0.9, c[2]), (c[0], c[1] + 0.9, c[2]), 0.9, "steel_black", sides=8)
+    x, z = SUN_PLUG
+    b.box((x - 4.5, x + 4.5), (0, 1.2), (z - 4.5, z + 4.5), "steel_grey", span=20)          # the floor box
+    b.box((x - 3.2, x + 3.2), (1.2, 1.6), (z - 3.2, z + 3.2), "cabinet_grey", span=20)      # its cover plate
+    b.box((x - 1.6, x + 3.4), (1.6, 3.6), (z - 1.6, z + 3.4), "steel_black", span=20)       # the plug in it
+    return b.shape(seed=19)
+
+
+def sun_lamp():
+    """A on: its studs, portholes and bulbs glow orange; B off."""
+    s = scan("sun_lamp", (-30, 30), (0, 72), (-30, 30), colours=96)
+    c = s.colour.astype(float)
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    lit = s.used & (r > 60) & (r - b > 0.35 * r) & (g > b)                    # the orange parts (dim in the scan)
+    warm = np.clip(r[lit] / 150, 0.55, 1)[:, None]
+    s.colour[lit] = np.clip(np.array((255, 176, 72)) * warm + 30, 0, 255)
+    s.glow[lit] = 1.0
+    cable = sun_cable()
+    return {"A": [s, cable], "B": [unlit(s, (58, 44, 34)), cable]}
+
+
 def work_lamp():
     s = scan("work_lamp", (-10, 10), (0, 50), (-9, 9), 0)
     m = on(s, "z+", lambda p: p[..., 1] > 33)
@@ -793,4 +827,5 @@ SCANNED = {
     # the seated marine's pistol, burst in his hand (LOBBY, marinescene.zs): laid flat, the torn-off piece beside it
     "broken_pistol": ("SVBZ", lambda: {"A": broken_pistol()}, {}),
     "wood_scrap": ("SVWS", single("wood_scrap", (-9, 9), (0, 5), (-6, 6)), {}),
+    "sun_lamp": ("SVSU", sun_lamp, {}),
 }
