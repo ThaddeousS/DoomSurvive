@@ -307,7 +307,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         stands on it is hit first and falls when it breaks), SurvMicroscope 20183 (SVAM), SurvCentrifuge 20184 (SVAF), SurvServerRack 20185
                         (SVAR, loot server_rack), SurvLabConsole 20186 (SVAC), SurvFumeHood 20187 (SVAH, loot fume_hood), SurvGasCylinders 20188 (SVAG),
                         SurvAnalyzer 20189 (SVAZ, loot analyzer), SurvChemCabinet 20190 (SVAB, loot chem_cabinet), SurvExamTable 20191 (SVAX), SurvRobotArm 20192
-                        (SVAO), SurvScanner 20193 (SVAQ), SurvSpecimenTank 20194 (SVAJ + glass SurvTankGlass SVAU; arg0 1 = burst; smashing it:
+                        (SVAO), SurvScanner 20193 (SVAQ), SurvSpecimenTank 20194 (SVAJ, empty: no specimen in it any more, + glass SurvTankGlass SVAU; arg0 1 = burst; smashing it:
                         surv/tankburst, fluid, the drained base stays), SurvAtriumGlazing 20195 (SVGZ frames + SurvGlazePane SVGX; arg0 0 glass, 1 shot out, 2 beam,
                         3 top band, 4 / 5 rib right / left; sizes GLAZE_* in props_exact.py = build_atrium's RUN / RISE / BANDS). Frame H = the look without
                         power (mixin SurvPoweredLook). SurvWideContainer = a searchable prop longer than it is deep

@@ -1079,11 +1079,9 @@ TANK_R, TANK_LO, TANK_HI = 17, 13, 84
 
 
 def specimen_tank():
-    """A specimen tank: a steel base and cap joined by two struts, a lit ring in the base, something grown in the facility
-    hanging in the fluid. A whole, B shot open: the thing lies in the base. Its glass and fluid: tank_glass."""
-    from props_scans import scan
+    """A specimen tank: a steel base and cap joined by two struts, a lit ring in the base, empty (the specimens that hung in the
+    fluid were taken out: the "specimen" scan is unused now). A whole, B shot open. Its glass and fluid: tank_glass."""
     out = {}
-    larva = scan("specimen", (-11, 11), (0, 11), (-27, 27), turn=0)
     for f in "AB":
         b = Build()
         b.tube((0, 0, 0), (0, 4, 0), 21, "steel_black", sides=20)
@@ -1101,12 +1099,9 @@ def specimen_tank():
         s = b.shape(seed=ord(f))
         lamp = (110, 240, 160) if f == "A" else (240, 60, 40)
         paint(s, on(s, "z+", lambda p: (np.abs(p[..., 1] - 7.5) < 0.5) & (np.abs(p[..., 0]) < (4 if f == "A" else 1.5)) & (p[..., 2] > 20)), lamp, 1, 0.9)
-        if f == "A":
-            thing = larva.moved(turn("x", -90)).moved(by=(0, TANK_LO + 38, -5))
-        else:
-            thing = larva.moved(turn("y", 35), scale=0.62).moved(by=(1, TANK_LO, 0))
+        if f == "B":
             holes(s, 5, "z+", (-14, 14), (4, 12), 6, 0.7)
-        out[f] = [s, thing]
+        out[f] = [s]
     return out
 
 
