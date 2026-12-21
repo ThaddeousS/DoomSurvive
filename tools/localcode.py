@@ -49,7 +49,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACTS = ("Engine facts: UZDoom runs at 35 tics per second (1 s = 35 tics). ZScript identifiers are case-insensitive. Game "
          "state changes go through netevents (EventHandler.SendNetworkEvent -> SurvEvents.NetworkProcess); menus and HUD "
          "only read. Our classes start with Surv. You don't know ZScript's API well: use only functions and fields you have "
-         "seen in this project's files, and READ or SEARCH for an example before using one.")
+         "seen in this project's files, and READ or SEARCH for an example before using one. "
+         "Tool scripts: a new Python script is named by its kind's prefix and goes in that kind's folder under tools/ "
+         "(tools/toolpaths.py FOLDERS: make_ -> tools/make/, build_ -> tools/build/, import_ -> tools/import/, gen_ -> "
+         "tools/generate/, redraw_ -> tools/redraw/, props_ -> tools/props/, clean_ -> tools/clean/); only a shared module "
+         "with no prefix stays in tools/ itself. A script in a subfolder starts with sys.path.insert(0, "
+         "os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) then import toolpaths, takes ROOT = toolpaths.ROOT, "
+         "and imports other tool modules by plain name.")
 SYSTEM = ("You are an expert programmer helping on a game made for the UZDoom engine (ZScript, plus Python tools that "
           "generate maps and assets). Answer with complete, working code in fenced code blocks with the language named, "
           "then at most a few short notes. Follow the style and names of any code you are shown. If something needed is "

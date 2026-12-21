@@ -190,7 +190,7 @@ class SurvCeilingLight : Actor
 
 
 // SurvLobbyLight (ednum 20108): the LOBBY lobby's ceiling lights, a visible fixture: a
-// square LED flush mount (mesh SVLL, tools/make_models.py lobby_light: two nested rings
+// square LED flush mount (mesh SVLL, tools/make/make_models.py lobby_light: two nested rings
 // of glowing acrylic, 56 units across) hanging under the ceiling, its warm light where
 // SurvCeilingLight would hang it. Same args (arg0 is ignored: always this fixture);
 // arg1 MODE_FLICKER = shot up (holes, dead LEDs, the inner ring askew). The model

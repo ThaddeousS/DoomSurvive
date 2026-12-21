@@ -1,5 +1,5 @@
-"""Turns the generated meshes of tools/gen_props.py into the game's models: geometry, skin and maps. numpy + scipy.
-tools/make_props.py says what is built with it.
+"""Turns the generated meshes of tools/generate/gen_props.py into the game's models: geometry, skin and maps. numpy + scipy.
+tools/make/make_props.py says what is built with it.
 
 Space: x left -> right seen from the front, y up, z back -> front, map units, the actor at the origin, y 0 = its floor
 (the OBJ files' own space; drawn at their size in map units: MODELDEF's 1.2 undoes the engine's own shrinking).
@@ -18,6 +18,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from pngio import read_png, write_png
+import toolpaths  # noqa: E402,F401  (gen_textures lives in tools/generate)
 
 DENSITY = 1 / 0.38
 AXES = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
@@ -818,7 +819,7 @@ def write(path, shapes):
             write_png(path + ".png", [[tuple(c) + (255 if a else 0,) for c, a in zip(r, q)] for r, q in zip(out.tolist(), see)], alpha=True)
         else:
             write_png(path + end + ".png", out.tolist())
-    lines = ["# %s: built by tools/make_props.py; map units, x right, y up (base 0), z front" % name, "o %s" % name]
+    lines = ["# %s: built by tools/make/make_props.py; map units, x right, y up (base 0), z front" % name, "o %s" % name]
     vi = 1
     for s in shapes:
         y = at[id(s.colour)]

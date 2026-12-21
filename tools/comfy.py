@@ -14,7 +14,7 @@ of Use; files: Comfy-Org/stable-audio-3).
   cutout(path)           the subject on transparency
   model(path, ...)       a picture of one thing -> .glb files: a dense one (figure=True: with a colour per vertex), and a light one
                          (from the 512 stage: the props end up at 2.6 pixels per map unit, so more would be lost)
-  sfx(prompt, ...)       text to a sound effect -> FLAC bytes (44.1 kHz stereo; tools/gen_sfx.py makes game sounds of it)
+  sfx(prompt, ...)       text to a sound effect -> FLAC bytes (44.1 kHz stereo; tools/generate/gen_sfx.py makes game sounds of it)
   music(tags, ...)       text to music -> FLAC bytes (MUSIC_GRAPH: the same graph as ComfyUI's own ACE-Step 1.5 template)
   text(prompt, ...)      a local language model's answer (Qwen3.5-9B, Apache 2.0, int8, files: Comfy-Org/Qwen3.5;
                          ComfyUI's own Generate Text node) -> str; tools/localcode.py asks it for code

@@ -4,7 +4,7 @@
 // parts, wire). Our own weapon (editor number 20095), not the engine's Pistol (nothing replaces
 // that; monsters never drop weapons, see monsters.zs). It fires from a MAG_SIZE-round magazine (SurvPistolChamber,
 // ammo 1) that the reload key (+reload, R) refills from your Bullets (Clip, ammo 2). Empty, the trigger dry-clicks.
-// Sprites (tools/make_pistol.py, rendered from its mesh, held in a right hand in a black glove redrawn in ComfyUI): SVPS A-B
+// Sprites (tools/make/make_pistol.py, rendered from its mesh, held in a right hand in a black glove redrawn in ComfyUI): SVPS A-B
 // held / firing, SVPG pickup, and for the reload SVPR A-H (A-E turning it on its side, F on its side, G the magazine out, H the
 // slide pulled back), SVPM the magazine dropping out (overlay MAG_LAYER), SVPH the other (left) hand (overlay HAND_LAYER): A its
 // fist round a fresh magazine, B gripping over the top of the slide (both ComfyUI pictures, cut out); C that magazine alone (overlay

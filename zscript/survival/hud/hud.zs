@@ -155,7 +155,7 @@ class SurvStatusBar : BaseStatusBar
 	}
 
 	// Top left while there is news about the objectives (SurvObjectives.news: given or done since the player last
-	// looked): a flashing scroll, and the key that opens their screen. Image: tools/make_quest_icon.py.
+	// looked): a flashing scroll, and the key that opens their screen. Image: tools/make/make_quest_icon.py.
 	const QUEST_D = 22;
 	const QUEST_RES = 6.;		// its texels per HUD unit
 	const QUEST_FLASH = 35;		// tics per flash
@@ -217,7 +217,7 @@ class SurvStatusBar : BaseStatusBar
 	// The watch, right of the health number under the food and water bars: the day, the time
 	// (12 hours), AM / PM, the section of the day (MORNING / DAY / DUSK / NIGHT, SurvClock.Period)
 	// with a sun (morning, day) or a moon (dusk, night). Always on. Its images and fonts are
-	// made by tools/make_watch.py at WATCH_RES texels per HUD unit.
+	// made by tools/make/make_watch.py at WATCH_RES texels per HUD unit.
 	const WATCH_D = 33;
 	const WATCH_X = 88.;		// its centre
 	const WATCH_Y = -17.5;

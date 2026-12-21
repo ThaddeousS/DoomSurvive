@@ -1,5 +1,5 @@
 // A survivor of the player's unit, slumped on the floor in front of LOBBY's front desk.
-// One image that always faces the camera (tools/import_seated_marine.py). Until he has talked
+// One image that always faces the camera (tools/import/import_seated_marine.py). Until he has talked
 // to the player he raises his pistol (SVMY A-D) when they come near, and lowers it once
 // they've talked (the talk screen pauses the game, so it stays up through the first talk)
 // or gone away again. He only ever fires in the cutscene of LOBBY's first night
@@ -113,7 +113,7 @@ class SurvSeatedMarine : SurvNPC
 }
 
 // The seated marine's pistol bursting in his hand: sparks drawn like his muzzle flash (an image his size,
-// its grab point on the pistol: tools/import_seated_marine.py SVMZ) and an orange light.
+// its grab point on the pistol: tools/import/import_seated_marine.py SVMZ) and an orange light.
 class SurvGunBurst : SurvMarineFlash
 {
 	States
@@ -166,7 +166,7 @@ class SurvBrokenPistol : SurvDeadFixture
 }
 
 // The flash of the seated marine's pistol: an image the size of his own, its grab point set so
-// that it sits on the raised gun's muzzle (tools/import_seated_marine.py), and a yellow light.
+// that it sits on the raised gun's muzzle (tools/import/import_seated_marine.py), and a yellow light.
 class SurvMarineFlash : SurvNPCFlash
 {
 	Default

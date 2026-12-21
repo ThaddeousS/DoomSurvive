@@ -1,7 +1,7 @@
 // The wrench (SurvMeleeWeapon).
 
 // The survivor's starting weapon: a heavy adjustable wrench. Melee only.
-// Sprites (tools/import_wrench.py): SVWN A-C the poses, SVWP the pickup.
+// Sprites (tools/import/import_wrench.py): SVWN A-C the poses, SVWP the pickup.
 class SurvWrench : SurvMeleeWeapon
 {
 	Default

@@ -202,7 +202,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         id of the doorway's blocking line, cleared while open; spawns SurvSwingDoorLeaf, model
                         SVSD pivoted on the hinge, and turns it +-90 away from whoever opens it: use, a player
                         walking into it, or a monster bumping it; swings shut after CLOSE_DELAY with nobody
-                        within NEAR). Sounds (tools/gen_sfx.py, references/sfx/): surv/creak (svcreak: latch, hinge squeak) as it opens,
+                        within NEAR). Sounds (tools/generate/gen_sfx.py, references/sfx/): surv/creak (svcreak: latch, hinge squeak) as it opens,
                         surv/doorsqueak (svdrsqk) as it starts swinging back, surv/doorshut (svdrshut: soft thud + latch) the tic it
                         meets the frame (cutting the squeak); the steel door pitched lower (HingePitch). arg1 flags: 1 LOCKED (use says "Locked.", nobody can push it open),
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
@@ -351,8 +351,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvWrench (ednum 20021, slot 1): the starting weapon, held like the pistol (same gloved hand,
                         WeaponScale 0.8 / 0.96). A floating glove (forearm cut square
                         ARM_LEN past the cuff, like the pistol's reload hand) grips low on the handle. Three poses,
-                        SVWN A ready / B mid-chop / C strike (160x224 canvases), cut by tools/import_wrench.py from
-                        PixelLab art in references/wrench/ (git-ignored), and SVWP (pickup). Held in a black leather glove: tools/redraw_weapons.py
+                        SVWN A ready / B mid-chop / C strike (160x224 canvases), cut by tools/import/import_wrench.py from
+                        PixelLab art in references/wrench/ (git-ignored), and SVWP (pickup). Held in a black leather glove: tools/redraw/redraw_weapons.py
                         (ComfyUI image-to-image over the old frames, kept in references/sprites/weapons/plan/, with the glove made black first;
                         each sprite keeps its plan's outline, canvas and offsets, so PIVOT_* and the key tables fit; the nail board's SVNB A-C the same; the glove = glove_region: the olive pixels closed up and filled, not the forearm or the red handle, its colour the
                         picture's brightness tinted black, black_glove). The axe-style chop is
@@ -365,7 +365,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crosshair, the hit at SWIPE_HIT_TIC, leans left at most +45 so the cut forearm never points
                         up, off the left edge, ready rises), Damage 24 / Reach 160 (double the wrench's), breakable (WearAmount 5), wooden sounds
                         surv/nailboardhit / surv/nailboardwall. Crafted: recipe 1 Metal Scrap + 1 Wood Plank (not `table`: made anywhere from C). Sprites
-                        SVNB A-C / SVNP (pickup + icon), cut by tools/import_nailboard.py from PixelLab edit_image
+                        SVNB A-C / SVNP (pickup + icon), cut by tools/import/import_nailboard.py from PixelLab edit_image
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
                         git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
                         SurvPistol (ednum 20095, slot 2; its own DoomWeapon, not a replacement of the engine's
@@ -381,11 +381,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         timeline (DROP_WAIT, HAND_IN, PUSH, TO_SLIDE, PULL, HOLD, HAND_OUT); sounds surv/magout, surv/magin,
                         surv/rack. The magazines (dropped and held) are negative layers, drawn behind the pistol, so they go into /
                         come out of the grip. Every sprite of it is on one 128x128 canvas with the same offsets: MAG_*, GRASP_*
-                        (the magazine's base in the fist), PINCH_*, RACK_*, PULL_* are canvas pixels, printed by tools/make_pistol.py.
+                        (the magazine's base in the fist), PINCH_*, RACK_*, PULL_* are canvas pixels, printed by tools/make/make_pistol.py.
                         AMMO_OPTIONAL: empty it stays in hand and the trigger dry-clicks (DryFire). The HUD shows
                         loaded "/6", the Bullets above it and "R: RELOAD" when empty with bullets left.
                         Sprites (SVPS A ready / B firing, an X-shaped flash centred on the muzzle (cross(): FLASH_* arms coloured from the old flame's colours, MUZZLE), behind the gun: the pistol and hand hide its middle; the Flash layer only lights the room: A_MuzzleLight,
-                        a short dynamic light, not A_Light1; SVPR, SVPH, SVPM; SVPG pickup + icon) by tools/make_pistol.py: the
+                        a short dynamic light, not A_Light1; SVPR, SVPH, SVPM; SVPG pickup + icon) by tools/make/make_pistol.py: the
                         repaired pistol's mesh (gen_props.py repaired_pistol, drawn over broken_pistol's outlines) rendered into
                         the revolver's old hands (references/sprites/revolver/, git-ignored: the glove and forearm kept pixel for
                         pixel, hand_mask: olive / skin seeds, dark pixels to whichever of hand or revolver is nearer, then only what
@@ -511,7 +511,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         of time, off the floor or blocked by a wall (moved < BLOCKED_MOVE in a tic): StopCharge -> Recover; pain
                         and death end it too (CancelCharge, no state change), each starting CHARGE_COOLDOWN 140. Close up, not
                         charging: BodySlam (half damage, a smaller shove). Climbs out of floor portals (SVIE A-J). Sprites: see
-                        "Zombie sprites" (E), rendered by tools/make_zombies.py from the mesh tools/make_charger.py makes
+                        "Zombie sprites" (E), rendered by tools/make/make_zombies.py from the mesh tools/make/make_charger.py makes
                         (`--concept`, ComfyUI's Python: comfy + PIL); sounds surv/charger* (gen_sfx.py seeds 5301-5307)
   actors/enemies/monsters.zs No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
                         crafted (recipes.txt Clip / Shell). SurvWolfensteinSS replaces
@@ -739,11 +739,11 @@ MENUDEF.txt             main menu (SVLOGO, SVSELECT, BigFont text items; no Doom
                         "WorldSettings" (New Game goes there; there is no skill menu any more) with its "PlayerSettings"
                         screen; all DontDim, so the
                         title art shows undimmed behind them
-fonts/                  our folder fonts (tools/make_fonts.py): smallfont, bigfont (replace the IWAD's),
-                        survhudnum (HUD numbers); survwatch / survwatchsm (the HUD watch, tools/make_watch.py)
-graphics/npctext/       the big font's letters in yellow, for NPC lines in the world (tools/make_fonts.py)
+fonts/                  our folder fonts (tools/make/make_fonts.py): smallfont, bigfont (replace the IWAD's),
+                        survhudnum (HUD numbers); survwatch / survwatchsm (the HUD watch, tools/make/make_watch.py)
+graphics/npctext/       the big font's letters in yellow, for NPC lines in the world (tools/make/make_fonts.py)
 graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELECT, view border BRDR_*
-                        (tools/make_standalone.py). SVTITLE (640x400, the title page and the menus' background) =
+                        (tools/make/make_standalone.py). SVTITLE (640x400, the title page and the menus' background) =
                         TITLE_ART, a PixelLab drawing of CANYON's facility and sky portal
                         (references/title/pixellab/facility_portal.png, create_image_pro 632x395 from an in-game
                         screenshot, references/title/ingame.png; git-ignored: without it the script leaves SVTITLE
@@ -752,17 +752,17 @@ graphics/               title screen SVTITLE, menu logo SVLOGO, selector SVSELEC
                         texel for texel; icons/<SPR>ICON: item inventory icons rendered from the
                         pickup models (make_models.py Mesh.save(icon=True))
 standalone/             only in the standalone IWAD (never loaded with -file): iwadinfo.txt, surviwad.txt
-                        marker, defbinds.txt default keys (tools/make_standalone.py)
+                        marker, defbinds.txt default keys (tools/make/make_standalone.py)
 dist/                   built packages and the release folder / zip (git-ignored)
-TEXTURES.txt            generated by tools/gen_textures.py: the scale of our textures and of the ammo / pickup / blood sprites
+TEXTURES.txt            generated by tools/generate/gen_textures.py: the scale of our textures and of the ammo / pickup / blood sprites
 recipes.txt  loot.txt  waves.txt  dialogue.txt  objectives.txt   data-driven content (format documented at the top of each)
 sprites/<object>/       sprites (SV**** names), one folder per object (pistol/, crate/, fence/...). The engine
                         finds them by file name in any subfolder. tools/sprite_dirs.py maps each 4-letter prefix
                         to its folder; make_sprites / make_models / import_pistol write through sprite_path(), which
                         refuses a prefix not in its DIRS: add new prefixes there (grep it first: one already
                         in DIRS wins silently and the new model overwrites the old one's files)
-music/                  our music (tools/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (CANYON, LOBBY)
-sounds/                 sound effects (tools/gen_sfx.py from Stable Audio 3 takes, 22050 Hz 16-bit mono .wav, SV* lump
+music/                  our music (tools/generate/gen_music.py + finish_music.py), lump = file name: svmus01.flac = SVMUS01 (CANYON, LOBBY)
+sounds/                 sound effects (tools/generate/gen_sfx.py from Stable Audio 3 takes, 22050 Hz 16-bit mono .wav, SV* lump
                         names <= 8 chars, fixed seed per name; --list shows them)
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
@@ -777,7 +777,7 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         restroom_tiles, garage, office, sky, facility_sky, skybox), lower-case file names (textures/lobby_wall/svlobby.png). The engine
                         finds them by file name anywhere under textures/. Generators write through
                         sprite_dirs.texture_path(), which refuses a prefix not in TEXTURE_DIRS: add new ones there
-                        (texture_files() lists them). Generated wall textures by tools/make_textures.py: SVCONP1-3 plain facility
+                        (texture_files() lists them). Generated wall textures by tools/make/make_textures.py: SVCONP1-3 plain facility
                         concrete (SVCONP1: CANYON's facade wall, recess, tunnel), SVCONC1-3 the same with windows and
                         SVSTACK / SVSOOT (the old tiered facility's walls and stacks; unused now); SVTILEW / SVTILEF restroom wall
                         tiles (blue band at waist height on 128-high walls) and floor tiles; SVROAD asphalt
@@ -787,22 +787,22 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         SVELCAR / SVELFLR / SVELCEI elevator car wall (64x112: one tile floor to ceiling, handrail),
                         rubber floor, light-panel ceiling
                         SVDESERT (CANYON canyon floor, build_canyon SAND): 1024x1024 cracked desert earth, not from
-                        make_textures: tools/import_desert_floor.py composes it from four PixelLab tiles
+                        make_textures: tools/import/import_desert_floor.py composes it from four PixelLab tiles
                         (references/desert/pixellab/floor_*.png, git-ignored, made from references/desert/floor.jpg;
                         SOURCES picks the four that match): edge outlines stripped, cracks softened, colours matched,
                         each made seamless, then an 8x8 board of 128 cells (random variant, random mirroring) with
                         noise-warped borders, so the floor repeats only every 1024 units and shows no grid
                         SVCARPET (LOBBY lobby floor: regions L / P / F, the side hallways Y / J, elevator hall E + alcoves A, restroom hall R; restrooms and break room keep SVTILEF): 512x512 grey loop-pile carpet planks, not from
-                        make_textures: tools/import_lobby_floor.py builds it from four PixelLab carpet tiles
+                        make_textures: tools/import/import_lobby_floor.py builds it from four PixelLab carpet tiles
                         (references/lobby_floor/pixellab/carpet_0..3.png, git-ignored, made from
                         references/lobby_floor/carpet.jpg): outlines stripped, speckle calmed (CONTRAST, blur along the
                         stripes), each design its own grey (TONES), laid as staggered 128x32 planks with dark joints
                         SVLOBBY (LOBBY walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
-                        form-tie holes, not from make_textures: tools/import_lobby_wall.py builds it from PixelLab art
+                        form-tie holes, not from make_textures: tools/import/import_lobby_wall.py builds it from PixelLab art
                         (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
                         references/walls/concrete_lobby.jpg), fixing the edge seam, warming the colour and deepening the
                         seams between the panels (SEAM_PROFILE: dark 2-texel groove, shadowed lip, lit edge)
-materials/<object>/     material maps for every textures/ texture except the skies (skybox faces SVKD / SVKN / SVYD / SVYN, plain SVSKYP*), by tools/make_materials.py,
+materials/<object>/     material maps for every textures/ texture except the skies (skybox faces SVKD / SVKN / SVYD / SVYN, plain SVSKYP*), by tools/make/make_materials.py,
                         in the same folder names as textures/<object>/ (materials/lobby_wall/svlobby_n.png; the texture
                         itself stays in textures/, where the engine finds wall textures; maps no texture writes any more
                         are deleted on each run): <name>_n (normal), _s (specular), _m (metallic),
@@ -835,13 +835,13 @@ shaders/surv/surface.fp the surface shader on every material make_models.py (mes
 meshes/<object>/        every 3D model, one folder per object like sprites/: <spr><frame>.obj (e.g. locker/svlka.obj =
                         sprite SVLK frame A) + <name>.png (texture atlas, the skin) + _n (normal) / _s (specular) / _b
                         (brightmap) / _r (roughness) / _ao maps. meshes/gldefs.txt = their materials (GLDEFS includes it:
-                        shader, normal, specular, roughmap, aomap[, brightmap]). _r / _ao by tools/make_mesh_maps.py (numpy,
+                        shader, normal, specular, roughmap, aomap[, brightmap]). _r / _ao by tools/make/make_mesh_maps.py (numpy,
                         derived from the skin and its specular map, next to the normal map: one pair per normal map, so the
                         facility's per-facing skins share svfc_<mat>_r / _ao; CONCRETE paths (facility concrete, tunnel
                         headwall, boulders, rocks) rough with stronger AO), which make_models.py runs after writing
-                        gldefs.txt (only maps missing or older than their skin; --force all). tools/make_models.py
+                        gldefs.txt (only maps missing or older than their skin; --force all). tools/make/make_models.py
                         writes them through sprite_dirs.mesh_path() (DIRS, plus ITEM_DIRS for the item pickups)
-                        Exception: meshes/facility/ (tools/make_facility.py): tiling textures, several per mesh, listed in
+                        Exception: meshes/facility/ (tools/make/make_facility.py): tiling textures, several per mesh, listed in
                         <name>.skins (see Maps, CANYON facility)
 MODELDEF.txt            generated by make_models.py from the meshes on disk: every <spr><frame>.obj for every class
                         whose states use that sprite. Don't edit by hand
@@ -850,13 +850,31 @@ GLDEFS.txt              dynamic lights: screens, microwave, exit switch lamp, el
                         barrel blast: the game lights them itself, no engine add-on package needed; every light
                         `attenuate 1`, so normal maps shade it);
                         skyboxes SVSKYF / SVSKYFN (CANYON: the giant facility roof) and SVSKYD / SVSKYN (unused)
-maps/CANYON.wad          the canyon outside the facility (start of the game), generated by tools/build_canyon.py
-maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build_lobby.py
-maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build_basement01.py
-maps/OFFICE.wad         floor 2: the open plan office under the facility's slanted windows, by tools/build_office.py
-maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build_map.py; file name = map name
+maps/CANYON.wad          the canyon outside the facility (start of the game), generated by tools/build/build_canyon.py
+maps/LOBBY.wad          the reception / lobby inside the entrance, generated by tools/build/build_lobby.py
+maps/BASEMENT01.wad     level B1: elevator hall, garage office, the parking garage's entrance and decks, by tools/build/build_basement01.py
+maps/OFFICE.wad         floor 2: the open plan office under the facility's slanted windows, by tools/build/build_office.py
+maps/TEST_BED.wad       test-bed map (UDMF), generated by tools/build/build_map.py; file name = map name
 models/nav/<MAP>.json   navigation meshes (zdoom-pathfinding's format), by tools/navmesh/build_navmesh.js: LOBBY, BASEMENT01, OFFICE
-tools/                  make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
+tools/                  The tool scripts, one folder per kind (by file name prefix, toolpaths.FOLDERS): tools/make/ every
+                        make_*.py, tools/build/ every build_*.py (the maps, the package, the release), tools/import/ every
+                        import_*.py, tools/generate/ every gen_*.py (the ComfyUI pictures, models, sounds, music), tools/redraw/
+                        every redraw_*.py, tools/props/ every props_*.py (props_draw / _exact / _scans), tools/clean/ every
+                        clean_*.py (clean_common + the deleters, clean_references); tools/ itself only the shared modules with no
+                        prefix (pngio, sprite_dirs, comfy, props3d, toolpaths, check_assets, finish_music, localcode, scrapify;
+                        launcher.cs). Run them by path (python tools/make/make_models.py, python tools/clean/clean_meshes.py).
+                        They import each other by plain name across the folders: a script in a subfolder first puts tools/ on
+                        sys.path and imports tools/toolpaths.py, which adds every folder and gives ROOT (the repository), TOOLS,
+                        MAKE / BUILD / IMPORT / GENERATE / REDRAW / PROPS / CLEAN and script(name) (a tool script's path from its
+                        file name).
+                        **Keep this layout for every new Python script**: name it with its kind's prefix and put it in that
+                        folder (a map builder = tools/build/build_<map>.py, a new generator = tools/generate/gen_<what>.py, ...),
+                        starting with the two lines of toolpaths.py's docstring and taking ROOT from toolpaths, never from its own
+                        __file__. A kind with no folder yet: a new prefix, a FOLDERS entry in toolpaths.py, its folder, a line
+                        here. Only a shared module with no prefix stays in tools/ itself. Another script is named by
+                        toolpaths.script(name), not a hand-built path (a subprocess, a runpy). localcode.py's FACTS tell the
+                        local model the same.
+                        make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
@@ -1048,7 +1066,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   what anything blocked by it asks.
 - No HUD message when one is given or done (only a console log line): SurvObjectives.news (saved) makes a yellow scroll flash at the
   HUD's top left with "[Q] to open" (the bound key; SurvStatusBar.DrawQuestIcon, graphics/quest/svquest.png by
-  tools/make_quest_icon.py) until the objectives screen is opened (netevent surv_objectives_seen).
+  tools/make/make_quest_icon.py) until the objectives screen is opened (netevent surv_objectives_seen).
 - An NPC's: `gives <name>` lines under `npc` in dialogue.txt; given when its talk screen closes, also early
   (netevent surv_npc_talked -> SurvNPC.GiveObjectives). The seated marine gives both below.
 - `basement_generators`: completed by SurvFacilityPower.GeneratorRepaired once NEEDED (4, all the repairable ones) generators are repaired, "Generators repaired: n of 4" until then; DoorsPowered()
@@ -1126,7 +1144,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   DAY n, the 12-hour time, AM / PM and the section (MORNING yellow / DAY gold / DUSK orange / NIGHT light blue; a sun in
   the morning and day, a moon at dusk and night). Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
   thin green digits, fonts/survwatchsm the small lettering: only the characters it needs) are drawn by
-  tools/make_watch.py at 6 texels per HUD unit (WATCH_RES). The game has no armor: no armor items, nothing on the HUD.
+  tools/make/make_watch.py at 6 texels per HUD unit (WATCH_RES). The game has no armor: no armor items, nothing on the HUD.
 - Debug: console `spawn_enemy <name> [amount]` (KEYCONF alias -> netevent `surv_spawn_enemy:<name> <amount>`,
   `SurvWaves.NetworkProcess`; amount 1-50, default 1) brings enemies in at any time of day, the way a wave does (TeleportIn:
   portals around the player, in view first; tagged, so the next dawn takes them). Names: shambler, limper, stalker, bloater,
@@ -1168,7 +1186,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   tagged sector's own light shows on the slab top. Control sectors sit outside the playable
   area. Sectors with UDMF `user_nospawn = 1` are skipped by night waves (control sectors, halls,
   the site and its lips).
-- The facility is one huge 3D model, `SurvFacility` (ednum 20116, world/facility.zs; tools/make_facility.py):
+- The facility is one huge 3D model, `SurvFacility` (ednum 20116, world/facility.zs; tools/make/make_facility.py):
   an original concrete research complex taking general cues from references/facility/lab.webp (a screenshot of
   another game: take architecture ideas only, never recreate it). A hip-roofed main hall (x +-1300, front wall to
   EAVE 1150, ridge RIDGE_Z 2850) whose front slope is glazed in bands, two concrete buttress ribs climbing it from
@@ -1247,12 +1265,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   thin LIP sectors along the facility's back and outer sides have a sky ceiling SKY_EDGE above
   their floor, so no wall is drawn above them and the sky shows. A low sky hides everything
   behind it, so only use it on outer edges.
-- Sky: CANYON's Sky1 is the skybox SVSKYF by day / SVSKYFN by night (GLDEFS; tools/make_facility_sky.py, numpy,
+- Sky: CANYON's Sky1 is the skybox SVSKYF by day / SVSKYFN by night (GLDEFS; tools/make/make_facility_sky.py, numpy,
   ~1 min, textures/facility_sky/svyd* / svyn*, 1024 faces): the plain hazy sky (stars at night) under black storm
   clouds gathered round the portal's direction (make_sky_portal.storm_sky: spiral-twisted fbm on the sphere, full
   cover within STORM_FULL 50 degrees of PORTAL_DIR thinning out by STORM_EDGE 98, lit red from below near it
   (UNDERGLOW, GLOW_DEG), a deep red-black spot under the portal). Nothing else is painted in it: the giant roof and
-  the portal are actors in the 3D skybox room (below). The plain sky SVSKYPD / SVSKYPN (tools/make_plain_sky.py,
+  the portal are actors in the 3D skybox room (below). The plain sky SVSKYPD / SVSKYPN (tools/make/make_plain_sky.py,
   textures/sky/) is kept, unused. SurvDayNight swaps each SKY_PAIRS day sky for its night one when daylight < 0.35
   (a hub return finding the night one up counts too).
 - Sky roof and portal: CANYON's **3D skybox room** (build_canyon.py `sky_room()`, numbers in make_sky_portal.py):
@@ -1279,10 +1297,10 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   it hits; flickering through FLICKER, with a `SurvLightningGlow` (SVLZ E) at its top; each tic it raises
   `SurvDayNight.flash`, which pushes the outdoor sector colour toward FLASH_R / G / B (ApplyLight runs every tic
   while it lasts, halving it), and thunder (surv/thunder, ATTN_NONE, random volume) follows THUNDER_MIN..MAX tics
-  later (no sound of the strike itself). Images by tools/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
+  later (no sound of the strike itself). Images by tools/make/make_sky_portal.py (numpy + scipy, seconds; sprites/sky_portal/, sprites/lightning/).
   Move or resize it: edit ROOF_* / PORTAL_* / ROOM there, then rerun make_facility_sky.py (the clouds follow
   PORTAL_DIR) and build_canyon.py.
-- Skybox, unused for now (kept for later): tools/make_skybox.py (~1 min) ray-casts cube faces SVKD* (day) /
+- Skybox, unused for now (kept for later): tools/make/make_skybox.py (~1 min) ray-casts cube faces SVKD* (day) /
   SVKN* (night) continuing the old tiered facility (CANYON had it in map geometry before the model; its
   constants are OLD_* in make_skybox.py): more tiers rising north, blocks sprawling east/west, stacks.
   GLDEFS defines SVSKYD / SVSKYN; a map with Sky1 = "SVSKYD" gets it, with the night swap.
@@ -1329,7 +1347,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   the ones that can be entered), sinks + mirrors on a side wall. Stall collision = STALL_LINES:
   blocking two-sided lines with the room's sector on both sides, no textures, ending 1 unit short
   of the walls (no T-junctions).
-- BASEMENT01 "Parking Garage" (cluster 1, LevelNum 102; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_basement01.py): level B1 under the lobby (tools/build_basement01.py, the lobby's
+- BASEMENT01 "Parking Garage" (cluster 1, LevelNum 102; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_basement01.py): level B1 under the lobby (tools/build/build_basement01.py, the lobby's
   16-unit region grid; things as there). LOBBY's elevator B1 brings the player down into the car (player start 0, ELEV_CAR_X
   -80 behind the hall's north wall; its doors open by themselves); floor 1 goes back up (LOBBY player start 2, in its car).
   The hall ("E", floor 8, SVPKORA orange walls, the plain garage concrete SVPKBASE underfoot like its alcoves and the landing, four elevators: notice / pried / shut) opens onto a raised landing ("P", 8
@@ -1380,7 +1398,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   The bays in front of it, above and below (STAIR_CLEAR x 976..1136), are plain concrete ("k" / "k2") and get no cars. Its
   lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
   SurvAmbience (the garage hum is off).
-- OFFICE "Offices" (cluster 1, LevelNum 103; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_office.py): floor 2 over the lobby (tools/build_office.py, the same region grid, in 8-unit cells; things as
+- OFFICE "Offices" (cluster 1, LevelNum 103; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_office.py): floor 2 over the lobby (tools/build/build_office.py, the same region grid, in 8-unit cells; things as
   there), after references/office.webp (its look only). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
   ELEV_CAR_Y 1024, line id 7); B1 and 1 go back down. The car opens onto the elevator hall ("E", four elevators in its west wall, blue SVOFBLU
   walls), whose wide opening ("B", glass either side) leads south into the open plan ("L" polished concrete, "K" carpet):
@@ -1424,12 +1442,12 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   no kill count, not solid or shootable, not raisable by Arch-viles (`bCorpse` cleared). No map places
   them any more (monsters, dead or alive, leave at dawn, so a body lying there by day would contradict
   that); the classes and ednums stay. The aftermath is dead marines, gore and decals.
-- Monster portal sprites (SVPV upright, SVPF floor, SVPU ceiling; sprites/portal/): tools/import_portal.py
+- Monster portal sprites (SVPV upright, SVPF floor, SVPU ceiling; sprites/portal/): tools/import/import_portal.py
   crops them from PixelLab art in references/portal/pixellab/ (git-ignored), after references/portal/portal.jpg,
   head-on from ground level like the dead marines: create_image_pro keys (a point, the open rift, the open rift
   with hands pasted into its void), animate_image between them (opening point -> open, open -> hands reaching).
   grAb at the bottom centre (SVPU: the top).
-- Dead marines: SurvDeadMarine / SurvCorpse (SVDM sprites, sprites/dead_marine/): tools/import_dead_marine.py (numpy + scipy)
+- Dead marines: SurvDeadMarine / SurvCorpse (SVDM sprites, sprites/dead_marine/): tools/import/import_dead_marine.py (numpy + scipy)
   builds them from references/marine/corpses/photo/<position>_<tone>.png (git-ignored): nine cut-outs made with Z-Image Turbo in
   the local ComfyUI in the seated marine's uniform, bareheaded (only the seated marine wears a beret), seen from ground level.
   Each is image-to-image (denoise 0.75-0.85) over the earlier PixelLab-drawn sprite with its beret painted out, which keeps the
@@ -1444,7 +1462,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   TEST_BED cycle their pile 0-2); pools of blood and flesh are SurvBloodFlesh (20111, SVBF A-C, from the same
   generator), pools of blood SurvBloodPool (20112, SVBP A-C), pools of brains SurvBrains (20113, SVBN A-B). No map
   places any Freedoom gore thing (10, 12, 24, 79, 80, 81) any more; our builders cycle each one's image via arg0.
-  The hacked-apart corpse (SurvCorpse's Broken state, SVDG A-C) and the other gore: tools/import_gibbed_marine.py (numpy + scipy)
+  The hacked-apart corpse (SurvCorpse's Broken state, SVDG A-C) and the other gore: tools/import/import_gibbed_marine.py (numpy + scipy)
   builds them from references/marine/gore/*.png (git-ignored), cut-outs made with Z-Image Turbo in the local ComfyUI
   (image-to-image, denoise 0.75-0.85, over the first script-drawn sprites; described as film-prop offal seen from floor level, with scraps of
   the marines' navy cloth, vest and steel plate in the piles), in the marines' pixel size (PIXEL 0.38 = SurvCorpse.GIB_SCALE), outline
@@ -1452,7 +1470,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   a thin ragged sliver along the floor line, Freedoom's blood colours). grAb at the bottom. SVBF A-C = scraps of meat and gut,
   SVBN A-B = brains, SVBP A-C = the sliver alone with a wet shine.
 - Dead scientists (sprites/dead_scientist/: SVDS A-I bodies, SVDJ A-C organ piles), after references/npc/scientist.jpg (its look only):
-  a young male lab scientist in a white lab coat over a grey t-shirt, dark trousers, safety goggles. tools/gen_scientists.py (ComfyUI
+  a young male lab scientist in a white lab coat over a grey t-shirt, dark trousers, safety goggles. tools/generate/gen_scientists.py (ComfyUI
   Python; `[names] [--seed --denoise]`) draws each image-to-image (Z-Image Turbo, denoise 0.8) over the marines' nine photo sources
   (same poses: head / feet / side x fair / olive / dark) and the three gore piles (lab coat scraps and goggles in them), cut out with
   BiRefNet (head / feet toward the camera: prompt FLAT, the camera lying on the floor, or the model draws them from above; seeds per
@@ -1465,7 +1483,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   feet-first women: that view looked up the dress; SEEDS_F picked from takes); `import_dead_marine.py --female` -> SVDF A-C head
   first, D-F side (fair / olive / dark), with SHINE off (skin_shine painted flat brown patches beside her coat, gloves and tights).
   The gibbed piles are shared (SVDJ).
-- Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc/seated_marine.zs, Scale 0.38, Height 36): tools/import_seated_marine.py
+- Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc/seated_marine.zs, Scale 0.38, Height 36): tools/import/import_seated_marine.py
   (numpy + scipy) from references/marine/seated/ (git-ignored): floor_rest.png (the marine of seated_a.png with his legs
   repainted as seen from floor level, so seat, hands and heels are all on the ground) and arm_lift / arm_up / arm_aim.png, the earlier picture with
   only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI,
@@ -1479,7 +1497,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
   pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
 - Jane's sprites (sprites/jane/, SVJN A-F idle, G-N walk, O-P hand to hip, Q-T held there, U aim, V the shot (kick), W recovering,
-  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make_jane.py (numpy + scipy, ~3 min; `--sheet DIR` = contact sheet only;
+  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make/make_jane.py (numpy + scipy, ~3 min; `--sheet DIR` = contact sheet only;
   `--concept SEED ...` pictures to pick from, `--mesh` the picked ones (CONCEPT_SEED, GUN_SEED) into meshes: ComfyUI's Python) from
   references/npc/jane/models/jane.glb + gun.glb (git-ignored): Z-Image Turbo drew her over the zombies' pose map and the gun over plain
   shapes (gun_plan), TRELLIS.2 made the meshes. make_zombies' thin rig; the gun is fixed to her left hand (GUN_LEN, GRIP, GUN_DOWN);
@@ -1495,7 +1513,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   (the charger: O-Q wind-up, R-Y charge, Z pain);
   SVX<n> A-G death, H-O torn apart, one image; SVI<n> A-N (stalker, charger A-J) climbing out of the floor, one front view, only what is above the
   floor drawn (poses in rise_a / rise_b / rise_c / rise_d: climb(hips' height over the floor, ...), hands and feet planted on fixed spots by
-  plant(); `--sheet DIR --rise` = only those, quickly; they take the other sprites' palette). tools/make_zombies.py (numpy + scipy, ~3 min per zombie; `--sheet DIR` = contact sheets only)
+  plant(); `--sheet DIR --rise` = only those, quickly; they take the other sprites' palette). tools/make/make_zombies.py (numpy + scipy, ~3 min per zombie; `--sheet DIR` = contact sheets only)
   renders them from references/zombie/models/zombie_<a|b|c|d>.glb (git-ignored): Z-Image Turbo pictures of one original man in an A-pose
   (references/zombie/concept/) turned into meshes by TRELLIS.2 in the local ComfyUI. The bloater (d) is another, fat man (CONCEPT_D, drawn over
   pose_fat.png, the pose map widened for his girth; references/zombie/fat.jpg was a guide to the general idea only) with his own skeleton:
@@ -1506,7 +1524,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 - Vulture sprites (sprites/vulture/): SVVU A-D hover (wing beats), E-H fly (leaning forward, faster beats), I-L cast (staff gathered,
   raised high, thrust forward, lowered), M-P dive (wings up, the stoop with wings folded along its body, the strike with talons and
   claws forward, the flare), Q pain, 8 rotations; SVVY A-G death (crumples, falls, lies on its back), H-O torn apart, one image;
-  SVVO A-D the orb (turning, throbbing), E-H its burst. tools/make_vulture.py (numpy + scipy, ~4 min; `--sheet DIR` = contact
+  SVVO A-D the orb (turning, throbbing), E-H its burst. tools/make/make_vulture.py (numpy + scipy, ~4 min; `--sheet DIR` = contact
   sheets only; `--concept` = the picture, mesh and orb picture again, ComfyUI's Python; `--orb` the orb picture alone, `--orb-frames`
   only SVVO) from references/vulture/models/vulture.glb (git-ignored): Z-Image Turbo drew references/vulture/concept/v_3.png
   (CONCEPT, seed CONCEPT_SEED 3, front view, wings spread, the staff upright in its right hand), BiRefNet cut it out, TRELLIS.2
@@ -1519,7 +1537,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   sparks by orb_frames(), its brightness the alpha. references/zombie/bird.jpg (a painted miniature) is a guide to the colours and
   general look only: never copy it.
 - Hound sprites (sprites/hound/): SVHN A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch, launch, in the air, landing),
-  Y pain, 8 rotations; SVHX A-G death (falls onto its side), H-O torn apart, one image. tools/make_hound.py (numpy + scipy, ~5 min;
+  Y pain, 8 rotations; SVHX A-G death (falls onto its side), H-O torn apart, one image. tools/make/make_hound.py (numpy + scipy, ~5 min;
   `--sheet DIR` = contact sheets only; `--concept` = the picture and mesh again, ComfyUI) from references/hell/models/hound.glb
   (git-ignored): Z-Image Turbo drew references/hell/concept/b_4.png (CONCEPT, seed 4), BiRefNet cut it out, TRELLIS.2 made the
   mesh (figure=True: a colour per vertex). The mesh stands side on (head +x, its left -z); to_render turns it into make_zombies'
@@ -1528,7 +1546,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   leap, pain, death) and make_zombies.render / finish / save / burst / heap draw it at the marines' pixel size. Shoulder SHOULDER
   34 map units. references/hell/dog.jpg (another studio's painting) is a guide to the mood only: never copy it.
 - Spider sprites (sprites/spider/): SVQA A-F idle, G-N walk, O-S bite, T-W spit, X pain, 8 rotations; SVQX A-G death (onto its back),
-  H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst (spit frames unused). tools/make_spider.py (numpy + scipy, ~10 min;
+  H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst (spit frames unused). tools/make/make_spider.py (numpy + scipy, ~10 min;
   `--sheet DIR` = contact sheets only) from references/spider/models/body.glb + leg.glb (git-ignored; pictures in concept/, made into
   meshes with comfy.model(figure=True) = a colour per vertex). Body: head, jaw, abdomen; the script grows TOOTH extra teeth and the eyes
   onto the face. Legs: one leg's thigh / shin / claw as rigid pieces, eight times, posed by where each claw stands (Pose, Pose.bones).
@@ -1582,21 +1600,21 @@ LEGACY_CRACKS), this section wins. **Don't run those old tools: they overwrite t
 import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay current.)
 - `tools/comfy.py`: the ComfyUI jobs (picture, cutout, model, free). Needs ComfyUI on port 8188; don't draw pictures
   while TRELLIS runs (12 GB of video memory).
-- **Textures**: `tools/gen_textures.py texture|build|surface [names]`: TEXTURES (prompt, size in map units, options), drawn
+- **Textures**: `tools/generate/gen_textures.py texture|build|surface [names]`: TEXTURES (prompt, size in map units, options), drawn
   over the old texture where its layout matters, made to wrap, written to textures/ + **TEXTURES.txt** (generated: gives each
-  its scale; also the SPRITES of the engine's own actors). Then `tools/make_materials.py`. SURFACES = flat pictures for the modular
+  its scale; also the SPRITES of the engine's own actors). Then `tools/make/make_materials.py`. SURFACES = flat pictures for the modular
   props; FACILITY = the five materials make_facility.py reads (references/facility/gen/). Ours in place of Freedoom's:
   SVCEILA-C, SVFLOOR1-3, SVTRIM, SVPLATE, SVSTEP, SVGRAVEL, SVROCKF / W (cliffs; build_canyon run_cliffs keeps the rock running on
   round each cliff), SVROCKW2-5 (more cliff faces: hollows, blocks, varnish streaks, ledges; option `ends` colours each like SVROCKW and
   makes it SVROCKW's rock within ROCK_END 128 units of its seam, so run_cliffs (CLIFF_WALLS) switches the face at random at a vertex
   near a seam, at most once per 1024 units, without a break), SVDOOR1 / 2, SVSLIME. No map uses a Freedoom texture any more.
-- **Models**: `tools/gen_props.py concept|model [names]` (PROPS: prompt + the old model's depth picture as guide) draws a prop and turns it into
-  a mesh in references/props/; `tools/make_props.py [names] [--dry --sheet PREFIX]` builds meshes/, sprites and icons from it.
+- **Models**: `tools/generate/gen_props.py concept|model [names]` (PROPS: prompt + the old model's depth picture as guide) draws a prop and turns it into
+  a mesh in references/props/; `tools/make/make_props.py [names] [--dry --sheet PREFIX]` builds meshes/, sprites and icons from it.
   props_scans.py (SCANNED) = generated shapes, their states (a lid, door or drawer is cut loose and turned) and cracked frames;
   props_exact.py (EXACT) = boxes / tubes covered with SURFACES for what must fit the map or its neighbour (doors, counters, stalls, signs,
   fences, pipe, lamp); props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
-- **Sprites**: `tools/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove), drawn over the old
+- **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove), drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),
@@ -1628,7 +1646,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - **New assets always come from these ComfyUI workflows**: new sound effects from the sound-effects workflow (gen_sfx.py), new
   music from the music workflow (gen_music.py + finish_music.py), new pictures / textures / models / sprites from the art workflow
   above. Every sound in sounds/ comes from the sound-effects workflow now (make_sounds.py, the old procedural generator, is gone).
-- **Sound effects from text**: `tools/gen_sfx.py` (run with ComfyUI's .venv Python: numpy + PyAV) `"prompt" --seconds 3 --takes 4
+- **Sound effects from text**: `tools/generate/gen_sfx.py` (run with ComfyUI's .venv Python: numpy + PyAV) `"prompt" --seconds 3 --takes 4
   --out references/sfx/<name>.flac`, then `--finish <take>.flac sounds/<lump>.wav [--loop S]` (22050 Hz mono WAV:
   silence trimmed, faded or loop-crossfaded, peak 0.89) and a SNDINFO line. `comfy.sfx()` / `sfx_graph()`: Stable Audio 3 Small-SFX
   (stable_audio_3_small_sfx in models/checkpoints, distilled: 8 steps, cfg 1, lcm) + t5gemma_b_b_ul2 text encoder (CLIPLoader type
@@ -1656,7 +1674,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   Tested 2026-12-16: it barely knows ZScript (invents API) unless shown project code (then it compiled); one-file edits
   good (puddle LASTS 700 -> 1050), changes across files often half right: always read the diff. Chosen over Qwen2.5-Coder-14B GGUF: ComfyUI can't load GGUF or that model without a llama-cpp-python custom node
   (no prebuilt GPU build for its Python 3.14 / CUDA 13).
-- **Music**: `tools/gen_music.py "style words" [--seconds --bpm --key --meter --seed --takes N --lyrics FILE
+- **Music**: `tools/generate/gen_music.py "style words" [--seconds --bpm --key --meter --seed --takes N --lyrics FILE
   --no-lm --out references/music/<name>.flac]` -> FLAC (the engine plays FLAC / OGG). `comfy.music()` / `music_graph()`: ACE-Step 1.5
   turbo (MIT; output usable commercially), text encoders qwen_0.6b_ace15 + qwen_1.7b_ace15 (from Qwen3, Apache 2.0; the 4B LM of
   ComfyUI's own template doesn't fit beside the rest in 12 GB), ace_1.5_vae; files from Comfy-Org/ACE-Step-1.5 (Hugging Face) in
@@ -1674,10 +1692,10 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 
 ## 3D models (props and item pickups)
 - **Every placeable world object and item pickup is a 3D model** (OBJ in meshes/, one per visual state),
-  made by **tools/make_models.py**, which writes the geometry straight to OBJ: no voxels, no converter.
+  made by **tools/make/make_models.py**, which writes the geometry straight to OBJ: no voxels, no converter.
   For a new prop or item, generate the OBJ, its skin texture and its maps (_n normal, _s specular, _b
   brightmap) and the material (meshes/gldefs.txt) with it; MODELDEF is regenerated from the meshes on disk.
-  `python tools/make_models.py` builds every entry in MODELS (`make_models.py lobby_light` one, `--list`,
+  `python tools/make/make_models.py` builds every entry in MODELS (`make_models.py lobby_light` one, `--list`,
   `--defs-only` only MODELDEF / materials / missing sprites). Pure stdlib.
 - **Every mesh frame needs a sprite image too**: the engine replaces a map thing whose sprite has no frames
   with its red "!" Unknown actor ("X at (x, y) has no frames" in the log) and never looks up the model; a
@@ -1726,11 +1744,11 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   build_map.py (it overwrites the map).
 
 ## Standalone build (no doom2.wad)
-- `python tools/make_standalone.py` then `python tools/build_ipk3.py` -> `dist/aftermath.ipk3`; run with
+- `python tools/make/make_standalone.py` then `python tools/build/build_ipk3.py` -> `dist/aftermath.ipk3`; run with
   `uzdoom.exe -iwad dist/aftermath.ipk3` (VS Code task "Build + Run Standalone"). The package = the mod
   folder minus dev files (tools/, references/, CLAUDE.md, README.md, *.py) + standalone/ at its root
   + `freedoom-assets.wad` + `licenses/freedoom-*.txt`.
-- **Release for players**: `python tools/build_release.py` (VS Code task "Build Release") rebuilds the package
+- **Release for players**: `python tools/build/build_release.py` (VS Code task "Build Release") rebuilds the package
   (`--no-package`: keeps it) and writes `dist/Aftermath/` + `dist/Aftermath-<VERSION>-win64.zip` (VERSION in the script:
   raise it per release; the names follow GAME_TITLE). The folder: `Aftermath.exe` (tools/launcher.cs, compiled with
   Windows' own .NET Framework csc.exe, so C# 5 only; icon drawn from sprites/sky_portal/SVVXA0.png), the package, the
@@ -1742,12 +1760,12 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   (old saves may behave weirdly; default no, and no when run without a terminal).
 - Testing fullscreen: CopyFromScreen can keep returning the UZDoom boot logo while the title is really up. Check with
   the engine's own screenshot (`+bind f8 screenshot`, press F8: lands in userdata/screenshots).
-- Before packaging, build_ipk3.py runs `tools/clean_meshes.py` (`clean(apply=True)`): it **deletes** from the
+- Before packaging, build_ipk3.py runs `tools/clean/clean_meshes.py` (`clean(apply=True)`): it **deletes** from the
   working tree every image / mesh file under meshes/ (and its subfolders) the game doesn't use. Used = what
   MODELDEF.txt loads (each block's Path + Model / Skin / SurfaceSkin files), the maps meshes/gldefs.txt gives those
   skins, and any meshes/ path named in another game text file (.txt / .zs ...). Other files (tool data such as the
   facility's .skins sidecars) stay. If it deleted anything it reruns `make_models.py --defs-only` so gldefs.txt
-  names no deleted file. `python tools/clean_meshes.py` alone is a dry run (lists them; `--apply` deletes). Deleted
+  names no deleted file. `python tools/clean/clean_meshes.py` alone is a dry run (lists them; `--apply` deletes). Deleted
   git-tracked files come back from git; untracked ones only by rerunning their generator.
 - It runs `clean_textures.py`, `clean_sounds.py` and `clean_sprites.py` the same way (dry run alone, `--apply` deletes;
   clean_common.py gathers every word of the game text files and the maps' TEXTMAP, upper-cased). A texture is used when
@@ -1837,4 +1855,4 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
 - `.vscode/tasks.json`: "Run Test Bed Level", "Run Canyon Level", "Run Lobby Level", "Run Basement Level", "Run Office Level"
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
-  "Check Doom asset references", "Clean References Folder" (tools/clean_references.py --apply)
+  "Check Doom asset references", "Clean References Folder" (tools/clean/clean_references.py --apply)

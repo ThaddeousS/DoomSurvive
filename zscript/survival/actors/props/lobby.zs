@@ -1,5 +1,5 @@
 // Reception / lobby furniture (LOBBY). All 3D model props (meshes/,
-// tools/make_models.py). Variants are picked with the map
+// tools/make/make_models.py). Variants are picked with the map
 // thing's first argument (arg0); each variant is its own state so GLDEFS lights
 // can attach to it.
 

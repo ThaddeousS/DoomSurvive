@@ -6,7 +6,7 @@
 // SVSKYF / SVSKYFN, storm clouds baked in), so it is drawn over the sky at any distance and can
 // move. SurvSkyRoof (facility.zs: the facility's sloped part alone, scaled way up) spawns it
 // above itself and hands it its scale: every size here is in the roof's model units, times that.
-// tools/make_sky_portal.py draws the images and holds the room's numbers.
+// tools/make/make_sky_portal.py draws the images and holds the room's numbers.
 //
 // SurvSkyPortal spawns the layers: flat sprites lying in its plane, each turning at its own speed
 // (SurvSkyPortalLayer: SVVX A main swirl, B fine filaments, C core glow, all additive; D the dark

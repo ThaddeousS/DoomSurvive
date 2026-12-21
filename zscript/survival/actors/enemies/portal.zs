@@ -4,7 +4,7 @@
 //   1 SURF_WALL     upright, flat on a wall (wall sprite, faces its angle, SVPV)
 //   2 SURF_FLOOR    lying on the floor, seen at floor level like the dead marines (SVPF)
 //   3 SURF_CEILING  on the ceiling (SVPU = SVPF upside down)
-// Frames (tools/import_portal.py): A-I opening from a point to open (I), J-Q thin shadowed
+// Frames (tools/import/import_portal.py): A-I opening from a point to open (I), J-Q thin shadowed
 // hands reaching out of the void. It opens, idles (I -> Q -> I, over and over), closes
 // (I -> A) and is gone. Tick picks the frame; the states only hold the sprites.
 //

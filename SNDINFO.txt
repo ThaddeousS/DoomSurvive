@@ -1,4 +1,4 @@
-// Sound definitions: logical name -> lump (sounds/<lump>.wav, made by tools/gen_sfx.py from Stable Audio 3 takes in
+// Sound definitions: logical name -> lump (sounds/<lump>.wav, made by tools/generate/gen_sfx.py from Stable Audio 3 takes in
 // references/sfx/; references/sfx/all/PICKS.txt = which take, prompt and seed for each of the older sounds).
 // Code plays the logical names (A_StartSound("surv/pistol")).
 
@@ -54,7 +54,7 @@ surv/vulturepain    svvupn      // SurvVulture hurt (vulpain_1, seed 6109)
 surv/vulturedeath   svvudth     // SurvVulture dying (vuldeath_2, seed 6110)
 surv/vultureorb     svvuorb     // SurvVultureOrb humming as it flies (loop; vulorb_1, seed 6105, --loop 1.0)
 surv/vultureorbpop  svvuobr     // SurvVultureOrb bursting (vulburst_2, seed 6106)
-surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/gen_sfx.py, references/sfx/door_open_3)
+surv/creak          svcreak     // swing door opening: latch click, hinge squeak (tools/generate/gen_sfx.py, references/sfx/door_open_3)
 surv/doorsqueak     svdrsqk     // swing door swinging back: hinge squeak (door_squeak_4)
 surv/doorshut       svdrshut    // swing door meeting the frame: soft thud, latch click (door_thud_3)
 surv/glassdoor      svgldop     // glass office door opening (OFFICE; gen_sfx.py glassdoor_open_2, seed 7001+1)
@@ -77,7 +77,7 @@ surv/thunder1       svthndr1    // lightning in the storm over CANYON's facility
 surv/thunder2       svthndr2    // far rumble (thunder_far_2)
 $random surv/thunder { surv/thunder1 surv/thunder2 }
 
-// menus (the engine's own and our grid screens): soft electronic interface sounds (svm*), tools/gen_sfx.py takes in references/sfx/ui/.
+// menus (the engine's own and our grid screens): soft electronic interface sounds (svm*), tools/generate/gen_sfx.py takes in references/sfx/ui/.
 // They replace Freedoom's (pistol shot, oof, switches); $volume keeps them quiet, the cursor tick quietest.
 menu/cursor         svmcur
 menu/change         svmchg

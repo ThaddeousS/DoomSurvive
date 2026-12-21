@@ -1,6 +1,6 @@
 // LOBBY's mechanical / janitor room (behind a locked steel swing door off the lobby):
 // the elevators' wrecked emergency brake unit (spits sparks), lockers, janitorial gear.
-// All 3D model props (meshes/, tools/make_models.py).
+// All 3D model props (meshes/, tools/make/make_models.py).
 
 // Janitor's cart: grey plastic frame, a yellow trash bag at one end, spray bottles and
 // rolls on the shelves. Searchable; searched = the bottles and rolls gone.

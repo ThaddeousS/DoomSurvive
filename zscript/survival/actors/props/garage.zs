@@ -1,6 +1,6 @@
 // BASEMENT01's parking garage (after references/garage/entrance.jpg: its look only): parked cars,
 // the pay station, hanging direction signs, railings, bollards, fluorescent tube fixtures, the
-// ventilation hum and the jammed exit shutter. 3D models in meshes/ (tools/make_props.py).
+// ventilation hum and the jammed exit shutter. 3D models in meshes/ (tools/make/make_props.py).
 
 // A car left in a parking bay. arg0 the body: 0 two door coupe, 1 compact saloon, 2 long saloon (made-up
 // designs, no badges); arg1 its paint: 0 white, 1 blue, 2 red, 3 gray, 4 black. Searchable (loot "car"): glovebox, boot, seats. Not solid

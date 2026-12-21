@@ -1,4 +1,4 @@
-// The game's double-click launcher (<Title>.exe), compiled by tools/build_release.py, which
+// The game's double-click launcher (<Title>.exe), compiled by tools/build/build_release.py, which
 // fills in @TITLE@, @IWAD@ and @VERSION@. It starts the engine beside it on our package only
 // (so the engine never offers or picks another game on the PC) with the player's settings,
 // saves and screenshots in a folder of our own, away from any UZDoom setup:

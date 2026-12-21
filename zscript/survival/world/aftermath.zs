@@ -190,7 +190,7 @@ class SurvDeadMancubus : SurvDeadBody { Default { SurvDeadBody.Monster "Fatso"; 
 class SurvDeadArachnotron : SurvDeadBody { Default { SurvDeadBody.Monster "Arachnotron"; } }
 
 // A dead marine (ednum 20109), Doom-corpse style: one image that always faces the camera
-// (SVDM, tools/import_dead_marine.py, from photo-like art drawn from ground level, the
+// (SVDM, tools/import/import_dead_marine.py, from photo-like art drawn from ground level, the
 // wounds added by the script). arg0 = variant 0-8 = position * 3 + skin tone:
 // positions 0 head toward the camera, 1 feet toward it, 2 side; tones 0 fair, 1 olive,
 // 2 dark. SCALES = each image's scale in the world. Drawing only, like the SurvDead* bodies. SurvCorpse uses the same images.
@@ -237,7 +237,7 @@ class SurvDeadMarine : Actor
 	}
 }
 
-// A dead scientist from the facility's staff: the dead marines' nine poses and tones (tools/gen_scientists.py,
+// A dead scientist from the facility's staff: the dead marines' nine poses and tones (tools/generate/gen_scientists.py,
 // import_dead_marine.py --scientist: SVDS A-I, same frames and scales), a white lab coat and safety goggles.
 // arg0 = variant 0-8 like SurvDeadMarine. Drawing only; SurvScientistCorpse is the searchable one.
 class SurvDeadScientist : SurvDeadMarine
@@ -251,7 +251,7 @@ class SurvDeadScientist : SurvDeadMarine
 }
 
 // A dead woman scientist (references/npc/female_scientist.jpg, its look only: lab coat over a blue dress, stethoscope,
-// gloves): tools/gen_scientists.py --female over the male scientist's pictures, import_dead_marine.py --female.
+// gloves): tools/generate/gen_scientists.py --female over the male scientist's pictures, import_dead_marine.py --female.
 // Only two positions: SVDF A-C head toward the camera, D-F on her side, each fair / olive / dark;
 // arg0 = variant 0-5 = position * 3 + tone. Drawing only; SurvFemaleScientistCorpse is the searchable one.
 class SurvDeadFemaleScientist : SurvDeadMarine
@@ -273,7 +273,7 @@ class SurvDeadFemaleScientist : SurvDeadMarine
 }
 
 // A marine hacked apart: a pile of organs and blood (the same images a broken SurvCorpse
-// leaves: SVDG A-C, tools/import_gibbed_marine.py). arg0 picks the pile (% GIBS). Drawing only;
+// leaves: SVDG A-C, tools/import/import_gibbed_marine.py). arg0 picks the pile (% GIBS). Drawing only;
 // replaces the Freedoom gibbed-marine things (Doom 10 / 12) in our maps.
 class SurvGibbedMarine : Actor
 {
@@ -314,7 +314,7 @@ class SurvGibbedScientist : SurvGibbedMarine
 }
 
 // A pool of blood and flesh: torn scraps of meat and gut lying in blood (SVBF A-C,
-// tools/import_gibbed_marine.py, same look and scale as the organ piles). arg0 picks one (% 3).
+// tools/import/import_gibbed_marine.py, same look and scale as the organ piles). arg0 picks one (% 3).
 // Drawing only; replaces Freedoom's pool of blood and flesh (Doom 24) in our maps.
 class SurvBloodFlesh : SurvGibbedMarine
 {

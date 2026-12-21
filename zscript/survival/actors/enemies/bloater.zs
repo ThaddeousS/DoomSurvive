@@ -11,9 +11,9 @@
 //   a breakable prop or container (SurvBreakable): DAMAGE to it, like a melee hit; enough of them break it;
 //   nothing, landing on the floor: a puddle of acid (SurvAcidPuddle) there, or the one already there grows.
 //
-// Sprites (tools/make_zombies.py d): SVZD (A-F idle, G-N walk, O-S spew, T pain; 8 rotations), SVXD (A-G death: topples
+// Sprites (tools/make/make_zombies.py d): SVZD (A-F idle, G-N walk, O-S spew, T pain; 8 rotations), SVXD (A-G death: topples
 // over backward, H-O torn apart), SVID (A-N climbing out of the floor). Sounds: surv/vomit, surv/acidsplat, surv/acidburn
-// (tools/gen_sfx.py); his voice is still Freedoom's grunt/*.
+// (tools/generate/gen_sfx.py); his voice is still Freedoom's grunt/*.
 
 class SurvZombieBloater : SurvZombie replaces ShotgunGuy
 {
@@ -287,7 +287,7 @@ class SurvAcidBurn : Inventory
 }
 
 // A puddle of acid where a gob landed on the floor (SurvAcidSpit.Splash): a flat glossy green model (SVAP A-D,
-// tools/make_props.py acid_puddle: RADIUS units across at Scale 1), picked at random and turned any way. More gobs
+// tools/make/make_props.py acid_puddle: RADIUS units across at Scale 1), picked at random and turned any way. More gobs
 // landing on it (within its radius + JOIN) make it spread (GROW, up to MAX_SCALE; Scale.x only, it never gets thicker) and
 // start its time again; it lasts LASTS tics,
 // the last FADE of them fading out. A player standing in it (on the floor, within its radius) takes HURT_DAMAGE every

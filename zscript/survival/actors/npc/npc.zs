@@ -45,7 +45,7 @@ class SurvDialogue
 // One letter of a line an NPC says (SurvNPC.Say): a sprite that always faces the camera. All
 // of a line's letters stand at the same point over its head, each shifted sideways along the
 // view (SpriteOffset), so the line reads left to right from any side. The images are
-// graphics/npctext/<hex code>.png, the big font in yellow (tools/make_fonts.py).
+// graphics/npctext/<hex code>.png, the big font in yellow (tools/make/make_fonts.py).
 class SurvSpeechGlyph : Actor
 {
 	double lineX;				// its left edge from the line's middle, in font pixels

@@ -9,9 +9,9 @@
 //     LeapTick bites once (LEAP_LOW-LEAP_HIGH) whatever it touches; back on the floor it lands (X).
 //   Otherwise the spit (Q-T): it rears its head, throws it forward and a SurvHoundFireball flies from its jaws.
 //
-// Sprites (tools/make_hound.py): SVHN, 8 rotations: A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch,
+// Sprites (tools/make/make_hound.py): SVHN, 8 rotations: A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch,
 // launch, in the air, landing), Y pain; SVHX, one image: A-G death (falls on its side), H-O torn apart.
-// Sounds (tools/gen_sfx.py): surv/houndsight, /houndactive, /houndpain, /hounddeath, /houndbite, /houndspit,
+// Sounds (tools/generate/gen_sfx.py): surv/houndsight, /houndactive, /houndpain, /hounddeath, /houndbite, /houndspit,
 // /houndleap, /houndfirehit.
 //
 // The run: a cycle is 16 tics and about 64 units of floor: Speed 8 every 2 tics.

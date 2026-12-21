@@ -1,6 +1,6 @@
 // Employee break room behind LOBBY's front desk: a kitchen counter run with a sink, a
 // microwave and a fridge, a table with chairs. All 3D model props (meshes/,
-// tools/make_models.py); arg0 picks a variant (SurvProp).
+// tools/make/make_models.py); arg0 picks a variant (SurvProp).
 
 // Square break-room table (48x48), a few mugs and papers left on it. Breakable:
 // laminated particleboard top (wood scrap, plastic), steel pedestal. A player-placed

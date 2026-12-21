@@ -1,5 +1,5 @@
 // The main menu (our own logo and text items) and New Game's World Settings / Player Settings screens (Doom's menu graphics aren't
-// used, so the same menus work in the standalone IWAD). Art: tools/make_standalone.py.
+// used, so the same menus work in the standalone IWAD). Art: tools/make/make_standalone.py.
 
 LISTMENU "MainMenu"
 {

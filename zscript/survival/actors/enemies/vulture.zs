@@ -17,9 +17,9 @@
 //   Right over its target (within DIVE_MIN), no dive cooling down: a swipe (Melee: the strike alone).
 //   Between dives (DIVE_COOLDOWN) it backs off to RETREAT, so it casts from range.
 //
-// Sprites (tools/make_vulture.py): SVVU, 8 rotations: A-D hover, E-H fly, I-L cast, M-P dive, Q pain;
+// Sprites (tools/make/make_vulture.py): SVVU, 8 rotations: A-D hover, E-H fly, I-L cast, M-P dive, Q pain;
 // SVVY, one image: A-G death (falls, lies on its back), H-O torn apart; SVVO the orb.
-// Sounds (tools/gen_sfx.py): surv/vulturesight, /vultureactive, /vultureflap, /vulturecast, /vulturedive,
+// Sounds (tools/generate/gen_sfx.py): surv/vulturesight, /vultureactive, /vultureflap, /vulturecast, /vulturedive,
 // /vulturehit, /vulturepain, /vulturedeath; the orb's /vultureorb (loop), /vultureorbpop.
 
 class SurvVulture : Actor replaces ChaingunGuy

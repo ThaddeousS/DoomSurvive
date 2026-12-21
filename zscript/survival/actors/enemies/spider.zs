@@ -2,7 +2,7 @@
 // stand-in imp (waves.txt, tier 1) with the imp's strength. Melee only, like the zombies: no Missile state, so it can
 // only run up and bite. Drops nothing.
 //
-// Sprites (tools/make_spider.py): SVQA, 8 rotations: A-F idle, G-N walk, O-S bite, T-W spit, X pain; SVQX, one
+// Sprites (tools/make/make_spider.py): SVQA, 8 rotations: A-F idle, G-N walk, O-S bite, T-W spit, X pain; SVQX, one
 // image: A-G death (over on its back), H-O torn apart; SVQR A-J climbing out of a floor portal (climber.zs);
 // SVQS A-B the spit, C-F its burst. The spit frames (SVQA T-W, SVQS) are unused since it lost its spit.
 //

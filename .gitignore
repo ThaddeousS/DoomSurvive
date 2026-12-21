@@ -1,5 +1,5 @@
 .vscode/
-tools/__pycache__/
+__pycache__/
 dist/
 references/
 tools/navmesh/generator/node_modules/

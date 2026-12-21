@@ -1,5 +1,5 @@
 // OFFICE's furniture and fittings (after references/office.webp: its look only). 3D models in meshes/
-// (tools/make_props.py). Every piece of furniture can be crafted: the kits are in craftable_props.zs.
+// (tools/make/make_props.py). Every piece of furniture can be crafted: the kits are in craftable_props.zs.
 
 // One box of a long prop's collision: passes use, the look prompt and damage on to the prop.
 class SurvPropBlocker : SurvTruckBlocker

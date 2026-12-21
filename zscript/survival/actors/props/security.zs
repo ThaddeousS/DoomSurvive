@@ -12,7 +12,7 @@
 class SurvFacilityPower : Thinker
 {
 	const NEEDED = 4;		// repaired generators (SurvPowerGenerator) the offices' circuit takes: every one in BASEMENT01
-							// that can be repaired (tools/build_basement01.py POWER_GEN_STATES: two stopped, two sparking)
+							// that can be repaired (tools/build/build_basement01.py POWER_GEN_STATES: two stopped, two sparking)
 
 	int repaired;
 

@@ -1,4 +1,4 @@
-// CANYON's facility: one huge 3D model (SVFC, tools/make_facility.py) standing on the flat
+// CANYON's facility: one huge 3D model (SVFC, tools/make/make_facility.py) standing on the flat
 // site behind the canyon's north edge, its origin at the facade's centre (the entrance),
 // facing south. Drawing only: the map's facade wall and the site sector block.
 // The model comes in five parts, one per material (A concrete, B windows, C metal, D vents,

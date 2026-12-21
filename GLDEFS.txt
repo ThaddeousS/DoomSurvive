@@ -307,7 +307,7 @@ object ExplosiveBarrel
 	frame BEXPE { light SURV_BARREL_X2 }
 }
 
-// CANYON's skybox (tools/make_facility_sky.py): the plain hazy sky with the facility's glazed roof,
+// CANYON's skybox (tools/make/make_facility_sky.py): the plain hazy sky with the facility's glazed roof,
 // scaled way up, looming behind the real one. SurvDayNight swaps SVSKYF -> SVSKYFN at night.
 skybox SVSKYF
 {
@@ -318,7 +318,7 @@ skybox SVSKYFN
 	SVYNN SVYNE SVYNS SVYNW SVYNT SVYNB
 }
 
-// The old tiered facility's skybox (tools/make_skybox.py), unused for now: north, east, south, west, top, bottom.
+// The old tiered facility's skybox (tools/make/make_skybox.py), unused for now: north, east, south, west, top, bottom.
 // SurvDayNight swaps SVSKYD -> SVSKYN at night.
 skybox SVSKYD
 {
@@ -329,8 +329,8 @@ skybox SVSKYN
 	SVKNN SVKNE SVKNS SVKNW SVKNT SVKNB
 }
 
-// mesh materials (tools/make_models.py)
+// mesh materials (tools/make/make_models.py)
 #include "meshes/gldefs.txt"
 
-// texture materials (tools/make_materials.py)
+// texture materials (tools/make/make_materials.py)
 #include "materials/gldefs.txt"

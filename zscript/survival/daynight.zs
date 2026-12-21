@@ -220,8 +220,8 @@ class SurvDayNight : EventHandler
 	bool wasNight;
 	int wasPeriod;
 	// Maps whose sky is one of SKY_PAIRS' day skies get its night sky swapped in after dusk:
-	// the giant-roof skybox (tools/make_facility_sky.py, CANYON now), the plain sky
-	// (tools/make_plain_sky.py) and the old skybox (tools/make_skybox.py), both unused for now.
+	// the giant-roof skybox (tools/make/make_facility_sky.py, CANYON now), the plain sky
+	// (tools/make/make_plain_sky.py) and the old skybox (tools/make/make_skybox.py), both unused for now.
 	static const String SKY_PAIRS[] = { "SVSKYF", "SVSKYFN", "SVSKYPD", "SVSKYPN", "SVSKYD", "SVSKYN" };
 	TextureID daySky, nightSky;
 	bool swapSky;

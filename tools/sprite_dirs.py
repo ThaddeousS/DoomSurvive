@@ -47,23 +47,23 @@ DIRS = {
     "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)
     "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
-    "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import_gibbed_marine.py)
+    "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import/import_gibbed_marine.py)
     "SVDS": "dead_scientist",                           # dead scientists (import_dead_marine.py --scientist, 9 frames)
     "SVDF": "dead_scientist",                           # dead woman scientists (import_dead_marine.py --female, 6 frames)
     "SVDJ": "dead_scientist",                           # gibbed scientist (import_gibbed_marine.py --scientist)
     "SVAP": "acid_puddle", "SVZA": "zombie", "SVZB": "zombie", "SVZC": "zombie", "SVZD": "zombie", "SVZE": "zombie",  # charger: wind-up O-Q, charge R-Y
     "SVXA": "zombie", "SVXB": "zombie", "SVXC": "zombie", "SVXD": "zombie", "SVXE": "zombie",  # ... and their deaths
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie", "SVIE": "zombie",  # ... climbing out of the floor
-    "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make_spider.py)
-    "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make_hound.py)
-    "SVVU": "vulture", "SVVY": "vulture", "SVVO": "vulture",   # vulture: alive, deaths, its orb (tools/make_vulture.py)
+    "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make/make_spider.py)
+    "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make/make_hound.py)
+    "SVVU": "vulture", "SVVY": "vulture", "SVVO": "vulture",   # vulture: alive, deaths, its orb (tools/make/make_vulture.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine", "SVMZ": "seated_marine",  # + his pistol bursting
-    "SVJN": "jane",                                     # Jane, the armed scientist (tools/make_jane.py)
+    "SVJN": "jane",                                     # Jane, the armed scientist (tools/make/make_jane.py)
     "SVJF": "jane",                                     # her shotgun's muzzle flash
-    "SVBZ": "broken_pistol",                                                     # his pistol, broken (make_props.py)                            # seated marine + muzzle flash (tools/import_seated_marine.py)
-    "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import_gibbed_marine.py)
-    "SVBP": "dead_marine",                              # pool of blood (tools/import_gibbed_marine.py)
-    "SVBN": "dead_marine",                              # pool of brains (tools/import_gibbed_marine.py)
+    "SVBZ": "broken_pistol",                                                     # his pistol, broken (make_props.py)                            # seated marine + muzzle flash (tools/import/import_seated_marine.py)
+    "SVBF": "dead_marine",                              # pool of blood and flesh (tools/import/import_gibbed_marine.py)
+    "SVBP": "dead_marine",                              # pool of blood (tools/import/import_gibbed_marine.py)
+    "SVBN": "dead_marine",                              # pool of brains (tools/import/import_gibbed_marine.py)
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
     "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
@@ -76,7 +76,7 @@ DIRS = {
     "SVVC": "vent_cover",                               # LOBBY ventilation duct cover
     # CANYON outdoors
     "SVTK": "military_truck", "SVTH": "tunnel_headwall", "SVFN": "fence", "SVFG": "fence",
-    "SVFC": "facility",                                 # CANYON facility (tools/make_facility.py)
+    "SVFC": "facility",                                 # CANYON facility (tools/make/make_facility.py)
     "SVSR": "facility",                                 # its sloped roof alone, for the 3D skybox (same file)
     "SVDT": "dead_tree", "SVDR": "barrel", "SVWL": "work_lamp",
     "SVBO": "boulder", "SVRK": "rocks", "SVGR": "scrub_grass", "SVBU": "bush",
@@ -98,7 +98,7 @@ DIRS = {
     "SVOW": "office_window", "SVOX": "office_window", "SVYP": "door_planks",
 }
 
-# item pickups: meshes (tools/make_models.py, icons in graphics/icons/); their sprite images are
+# item pickups: meshes (tools/make/make_models.py, icons in graphics/icons/); their sprite images are
 # front views rendered from the meshes (make_models.py ensure_sprites), the engine needs them
 ITEM_DIRS = {
     "SVSC": "scrap_metal", "SVCL": "cloth", "SVCH": "chemicals", "SVWD": "wood_planks",
@@ -179,8 +179,8 @@ TEXTURE_DIRS = {
     "SVLOBBY": "lobby_wall",     # LOBBY cast concrete
     "SVTILEW": "restroom_tiles", # wall tiles
     "SVTILEF": "restroom_tiles", # floor tiles (restrooms, break room)
-    "SVDESERT": "desert_floor",  # CANYON canyon floor (tools/import_desert_floor.py)
-    "SVCARPET": "lobby_floor",   # LOBBY lobby carpet (tools/import_lobby_floor.py)
+    "SVDESERT": "desert_floor",  # CANYON canyon floor (tools/import/import_desert_floor.py)
+    "SVCARPET": "lobby_floor",   # LOBBY lobby carpet (tools/import/import_lobby_floor.py)
     "SVCEIL": "ceiling",         # plain ceilings: A office tiles, B dark concrete, C tunnel
     "SVFLOOR": "floor",          # plain floors: 1 linoleum, 2 terrazzo, 3 industrial concrete
     "SVTRIM": "trim",            # door jambs
@@ -190,8 +190,8 @@ TEXTURE_DIRS = {
     "SVDOOR": "door",            # sliding doors (test bed): 1 grey, 2 red (exit)
     "SVSLIME": "slime",          # chemical waste (test bed)
     "SVROCK": "cliff",           # CANYON cliffs: W wall, F ground
-    "SVSKYP": "sky",             # CANYON plain sky, day / night (tools/make_plain_sky.py)
-    "SVYD": "facility_sky",      # CANYON skybox with the giant facility roof, day (tools/make_facility_sky.py)
+    "SVSKYP": "sky",             # CANYON plain sky, day / night (tools/make/make_plain_sky.py)
+    "SVYD": "facility_sky",      # CANYON skybox with the giant facility roof, day (tools/make/make_facility_sky.py)
     "SVYN": "facility_sky",      # ... night
     "SVKD": "skybox",            # CANYON skybox faces, day (unused for now)
     "SVKN": "skybox",            # ... night

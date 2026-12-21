@@ -97,15 +97,15 @@ For cutscene testing, launch with `+surv_forceintro 1`, `+surv_forcehint 1`, or
 Python 3 is needed for the build scripts. From the repository root:
 
 ```powershell
-python tools/make_standalone.py
-python tools/build_ipk3.py
+python tools/make/make_standalone.py
+python tools/build/build_ipk3.py
 & "..\..\UZDoom\uzdoom.exe" -iwad "dist\aftermath.ipk3" +set gl_precache 1
 ```
 
 The **Build + Run Standalone** VS Code task performs these steps and launches
 the game. The package embeds the required Freedoom assets and license notices;
 it does not need a separate IWAD. To build the Windows release folder and ZIP,
-run `python tools/build_release.py` (the release build expects UZDoom at
+run `python tools/build/build_release.py` (the release build expects UZDoom at
 `..\..\UZDoom`, relative to the repository root, or at the `UZDOOM_DIR`
 environment variable).
 

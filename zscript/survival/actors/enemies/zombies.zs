@@ -7,7 +7,7 @@
 //
 // Melee only: they have no Missile state, so they can do nothing but walk up to you. They drop nothing.
 //
-// Sprites (tools/make_zombies.py): SVZA / SVZB / SVZC, 8 rotations: A-F idle, G-N walk, O-S attack, T pain;
+// Sprites (tools/make/make_zombies.py): SVZA / SVZB / SVZC, 8 rotations: A-F idle, G-N walk, O-S attack, T pain;
 // SVXA / SVXB / SVXC, one image: A-G death, H-O torn apart. A blow that leaves one GibHealth or more below 0
 // tears it apart: in practice a nail board finishing off a wounded one.
 //

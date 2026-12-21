@@ -1,4 +1,4 @@
-"""Makes a generated track (tools/gen_music.py) into game music: even, moderate loudness, no sudden swells, a seamless loop.
+"""Makes a generated track (tools/generate/gen_music.py) into game music: even, moderate loudness, no sudden swells, a seamless loop.
 
   <ComfyUI venv python> tools/finish_music.py references/music/map01b_1.flac music/svmus01.flac [--target -24] [--fade 8]
 

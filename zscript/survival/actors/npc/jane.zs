@@ -1,5 +1,5 @@
 // Jane, a scientist of the facility who is still alive: field clothes scratched and bloodied, a sawed-off double
-// barrel in her left hand (sprites: tools/make_jane.py, 8 rotations). By day she stands at her spot in OFFICE (the
+// barrel in her left hand (sprites: tools/make/make_jane.py, 8 rotations). By day she stands at her spot in OFFICE (the
 // whiteboard), right hand on her hip (raised O-P, held Q-T), facing a player who comes near. At night she fights the
 // creatures with the shotgun (U aim, V-W the shot, X-Y reload), running to them along the navmesh (G-N), and walks
 // back home (SurvWalkingNPC.StepHome) once the night is over or they're all dead.
@@ -31,7 +31,7 @@ class SurvJane : SurvWalkingNPC
 	const SPREAD = 6.5;			// degrees either side
 	const SPREAD_UP = 3;
 	// where the muzzle is in the shot's frame (SVJN V): map units ahead of her, to her left, over the floor
-	// (tools/make_jane.py prints them)
+	// (tools/make/make_jane.py prints them)
 	const MUZZLE_FORWARD = 24.6;
 	const MUZZLE_LEFT = -10.5;
 	const MUZZLE_UP = 47.1;
@@ -286,7 +286,7 @@ class SurvJane : SurvWalkingNPC
 	}
 }
 
-// Jane's muzzle flash: a burst on the muzzle (tools/make_jane.py SVJF, from a ComfyUI picture) and a bright light that
+// Jane's muzzle flash: a burst on the muzzle (tools/make/make_jane.py SVJF, from a ComfyUI picture) and a bright light that
 // lights the room for the moment.
 class SurvJaneFlash : SurvNPCFlash
 {

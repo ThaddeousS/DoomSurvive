@@ -1,6 +1,6 @@
 // The Charging Zombie replaces the tier-3 Demon: a broad, powerful zombie that
 // lowers its shoulders, sprints in a straight line, smashes breakables, and hurls
-// a player it hits backward. Sprite frames are built by tools/make_zombies.py.
+// a player it hits backward. Sprite frames are built by tools/make/make_zombies.py.
 
 class SurvZombieCharger : SurvZombie replaces Demon
 {
