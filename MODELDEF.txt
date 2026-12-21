@@ -5557,6 +5557,36 @@ Model SurvStairRail
 	FrameIndex SVHR B 0 0
 }
 
+Model SurvStairRail
+{
+	Path "meshes/stair_rail"
+	Model 0 "svhrc.obj"
+	Skin 0 "svhrc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHR C 0 0
+}
+
+Model SurvStairRail
+{
+	Path "meshes/stair_rail"
+	Model 0 "svhrd.obj"
+	Skin 0 "svhrd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHR D 0 0
+}
+
+Model SurvStairRail
+{
+	Path "meshes/stair_rail"
+	Model 0 "svhre.obj"
+	Skin 0 "svhre.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHR E 0 0
+}
+
 Model SurvSwingDoorLeaf
 {
 	Path "meshes/swing_door"

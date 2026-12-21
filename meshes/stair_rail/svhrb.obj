@@ -1,4 +1,4 @@
-# svhrb: built by tools/make_props.py; map units, x right, y up (base 0), z front
+# svhrb: built by tools/make/make_props.py; map units, x right, y up (base 0), z front
 o svhrb
 v -76.400 84.000 -0.800
 v -75.697 82.303 -0.800

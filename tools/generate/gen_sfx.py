@@ -13,7 +13,8 @@ Run with ComfyUI's own Python (numpy + PyAV, which read / write FLAC and resampl
 --finish makes it a game sound: 22050 Hz 16-bit mono WAV, silence trimmed (TRIM_DB under its loudest),
 short fades (or, with --loop S, the last S seconds cross-faded over the start), peak PEAK; --highpass HZ takes out what is
 below (a fire's roar, rumble); --squash DB brings the quieter parts up by about DB, the peaks rounded off (sparse
-crackles, clicks); --length S keeps only the first S seconds of it (a click without its tail). Then add a SNDINFO line.
+crackles, clicks); --length S keeps only the first S seconds of it (a click without its tail); --notch HZ (again for more)
+takes a narrow band round HZ out (a beep in an ambience: svlabhum's 2046 Hz and its 4092 Hz harmonic). Then add a SNDINFO line.
 Up to 2 minutes a sound; 1-3 s for hits, 3-6 s for actions, 6-15 s for ambience. Don't run it while TRELLIS.2 works.
 """
 import argparse
@@ -60,6 +61,9 @@ def write_wav(path, x):
         w.writeframes(pcm.tobytes())
 
 
+NOTCH_W = 120                                               # --notch: Hz taken out round the tone
+
+
 def highpass(x, hz):
     """Below hz out, a smooth octave-wide ramp up to it (FFT, whole sound)."""
     spec = np.fft.rfft(x)
@@ -68,11 +72,21 @@ def highpass(x, hz):
     return np.fft.irfft(spec * g * g * (3 - 2 * g), len(x))
 
 
-def finish(src, dst, loop=0.0, cut=0.0, squash=0.0, length=0.0):
+def notch(x, hz, width=NOTCH_W):
+    """A band width Hz wide round hz out, its edges rounded over as much again (FFT, whole sound): a steady tone in it goes."""
+    spec = np.fft.rfft(x)
+    d = np.abs(np.fft.rfftfreq(len(x), 1 / RATE) - hz)
+    g = np.clip((d - width / 2) / width, 0, 1)
+    return np.fft.irfft(spec * g * g * (3 - 2 * g), len(x))
+
+
+def finish(src, dst, loop=0.0, cut=0.0, squash=0.0, length=0.0, notches=()):
     x = read(src)
     x -= x.mean()
     if cut:
         x = highpass(x, cut)
+    for hz in notches:
+        x = notch(x, hz)
     hop = RATE // 100                                       # 10 ms blocks
     n = len(x) // hop
     db = 20 * np.log10(np.maximum(np.sqrt((x[:n * hop] ** 2).reshape(n, hop).mean(1)), 1e-7))
@@ -111,10 +125,11 @@ def main():
     ap.add_argument("--length", type=float, default=0.0, help="with --finish: keep only the first this many seconds")
     ap.add_argument("--squash", type=float, default=0.0, help="with --finish: dB the quieter parts come up by (peaks soft-limited)")
     ap.add_argument("--highpass", type=float, default=0.0, help="with --finish: take out what is below this (Hz)")
+    ap.add_argument("--notch", type=float, action="append", default=[], help="with --finish: take out a narrow band round this (Hz); again for more")
     ap.add_argument("--export", help="write the graph (API format) here instead of running it")
     a = ap.parse_args()
     if a.finish:
-        finish(*a.finish, loop=a.loop, cut=a.highpass, squash=a.squash, length=a.length)
+        finish(*a.finish, loop=a.loop, cut=a.highpass, squash=a.squash, length=a.length, notches=a.notch)
         return
     if a.export:
         g = comfy.sfx_graph(a.prompt or "Wooden door creaking open slowly, old hinges, small room. Length: 3 seconds",

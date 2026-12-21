@@ -6681,6 +6681,39 @@ material texture "meshes/stair_rail/svhrb.png"
 	texture aomap "meshes/stair_rail/svhrb_ao.png"
 }
 
+material texture "meshes/stair_rail/svhrc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/stair_rail/svhrc_n.png"
+	specular "meshes/stair_rail/svhrc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/stair_rail/svhrc_r.png"
+	texture aomap "meshes/stair_rail/svhrc_ao.png"
+}
+
+material texture "meshes/stair_rail/svhrd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/stair_rail/svhrd_n.png"
+	specular "meshes/stair_rail/svhrd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/stair_rail/svhrd_r.png"
+	texture aomap "meshes/stair_rail/svhrd_ao.png"
+}
+
+material texture "meshes/stair_rail/svhre.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/stair_rail/svhre_n.png"
+	specular "meshes/stair_rail/svhre_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/stair_rail/svhre_r.png"
+	texture aomap "meshes/stair_rail/svhre_ao.png"
+}
+
 material texture "meshes/storage_crate_ghost/svxha.png"
 {
 	shader "shaders/surv/surface.fp"

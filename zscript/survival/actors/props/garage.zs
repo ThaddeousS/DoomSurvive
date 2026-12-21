@@ -172,6 +172,8 @@ class SurvRailing : SurvProp
 
 // A steel handrail along a stair wall, one flight long (BASEMENT01's stairwell). Its back at its position, the
 // middle on the steps' nosing line; arg0 0 = the high end on its right seen from the front, 1 = on its left.
+// arg0 2 / 3: the same, a free-standing railing with posts for a flight's open side (OFFICE's stairwell; the map's
+// blocking line beside it is the collision); 4: half a flight's length of it, level, for a landing's edge.
 // Drawing only.
 class SurvStairRail : SurvProp
 {
@@ -193,10 +195,26 @@ class SurvStairRail : SurvProp
 	Mirrored:
 		SVHR B -1;
 		Stop;
+	Open:
+		SVHR C -1;
+		Stop;
+	OpenMirrored:
+		SVHR D -1;
+		Stop;
+	Landing:
+		SVHR E -1;
+		Stop;
 	}
 	override State VariantState(int v)
 	{
-		return v == 1 ? ResolveState("Mirrored") : null;
+		switch (v)
+		{
+		case 1:	return ResolveState("Mirrored");
+		case 2:	return ResolveState("Open");
+		case 3:	return ResolveState("OpenMirrored");
+		case 4:	return ResolveState("Landing");
+		}
+		return null;
 	}
 }
 

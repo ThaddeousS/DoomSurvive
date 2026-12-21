@@ -7,7 +7,8 @@ car opens onto an elevator hall with four elevators in its west wall, glass eith
 office (after references/office.webp: its look only): cubicles on the west side, long bench desks on the east side, a
 lounge by the windows. Either side of the hall, along the north wall, rooms behind glass walls with glass doors: two
 offices, a meeting room and a corner office. In the hall's north wall, glass double doors nobody can open: planks
-board them up from the other side (SurvDoorPlanks).
+board them up from the other side (SurvDoorPlanks). Behind the key reader's door in the open plan's west wall, a stairwell
+(STAIR_*) climbs one floor, along the north wall and up the west one, to a door (SurvTravelDoor) that loads ATRIUM.
 
 The whole south side is the facility's glazed roof slope, as CANYON shows it from outside: from a sill 24 high the
 windows lean in over the room up to the ceiling (WINDOW_RUN in, WINDOW_RISE up: about 50 degrees, as
@@ -36,7 +37,7 @@ OUT = os.path.join(ROOT, "maps", "OFFICE.wad")
 MAP_NAME = "OFFICE"
 
 CELL = 8
-X0, X1 = -1104, 848
+X0, X1 = -1168, 848
 Y0, Y1 = -16, 1256
 
 CEIL = 160                              # the open plan's ceiling = the height of the painted wall textures
@@ -57,7 +58,8 @@ REGIONS = {
     "D": ROOM[:8] + (True,),                                                          #   the cells inside their doors
     "d": (0, 96, "SVPKBASE", "SVOFCEI", 130, "SVTRIM", None, 0, True),              # the security room's doorway, office side
     "g": (0, 96, "SVPKBASE", "SVOFCEI", 130, "SVTRIM", None, 0, True),              #   and its own side: the door line between
-    "s": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 104, "SVOFWAL", None, 0, True),      #   the room (locked: no waves in it)
+    "s": (0, 320, "SVPKBASE", "SVOFCEI", 120, "SVPKWHT", None, 0, True),           #   the stairwell (locked: no waves in it)
+    "e": (192, 288, "SVPKBASE", "SVOFCEI", 104, "SVPKWHT", None, 0, True),         # the recess at its top: ATRIUM's door
     "E": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     # elevator hall
     "B": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 144, "SVOFBLU", None, 0, False),     #   its opening
     "n": (0, ROOM_CEIL, "SVPKBASE", "SVOFCEI", 140, "SVOFBLU", None, 0, True),      #   the double doors' recess in its north wall
@@ -73,6 +75,22 @@ DAYLIGHT = {"L": 100, "K": 100, "o": 70, "D": 70, "B": 55, "E": 40, "n": 40, "p"
 _L = math.hypot(WINDOW_RISE, WINDOW_RUN)
 SLOPE = {"ceilingplane_a": 0.0, "ceilingplane_b": WINDOW_RISE / _L, "ceilingplane_c": -WINDOW_RUN / _L, "ceilingplane_d": SILL * WINDOW_RUN / _L}
 SECTOR_EXTRA = {"v": SLOPE, "w": SLOPE}
+# the stairwell, one floor up to ATRIUM's door (behind the key reader's door: SECURE): 16 steps of 12 high, 16 deep. "S0" floor level
+# at the foot, "S1".."S7" west along the north wall, "S8" the landing in the north-west corner, "S9".."S15" south along the west
+# wall, "S16" the top landing; open on the room's side (blocking lines, a railing on them), handrails on the walls.
+STAIR_N = 504                           # flight 1: y STAIR_N..SECURE's north, its foot (S0) at x STAIR_FOOT
+STAIR_FOOT = -976
+STAIR_W = -1088                         # flight 2 and the landings: x SECURE's west..STAIR_W
+STAIR_LANDING = 488                     # the corner landing reaches south to here
+STAIR_TOP = 376                         # the top landing: y SECURE's south..STAIR_TOP
+STAIR_UP = 12
+STAIR_CEIL = 320                        # one ceiling over the whole stairwell
+STAIR_DOOR = 296                        # south of the top landing: the recess "e" from here to SECURE's south, the door at its back
+ATRIUM_LEVELNUM = 104                   # MAPINFO
+STAIR_START = 1                         # player start 1, in both maps: in front of the stair door (arriving through it)
+for _k in range(17):
+    REGIONS["S%d" % _k] = (STAIR_UP * _k, STAIR_CEIL, "SVPKBASE", "SVOFCEI", 120, "SVPKWHT", "SVSTEP", 0, True)
+    DAYLIGHT["S%d" % _k] = 10
 SOLID = {"#": None, "|": "SVOFWAL"}     # solid cells: wall, column
 
 OPEN = (-832, 832, WINDOW_RUN, 816)     # the open plan
@@ -100,7 +118,7 @@ ELEV_CAR_ID = 7
 KEY_DOOR = (424, 488)                   # y
 KEY_DOOR_X = -848                       # the door's line, in the middle of a 32 deep doorway
 KEY_DOOR_ID = 5
-SECURE = (-1088, -864, 344, 568)
+SECURE = (-1152, -864, 312, 568)
 # glass front pieces that aren't whole: (x inside the piece) -> texture (every piece blocks, so never leave one empty)
 GLASS_AT = [(-500, "SVOFGLC"), (500, "SVOFGLC"), (190, "SVOFGLC")]
 GLASS, TRANSOM = "SVOFGLS", "SVOFGLT"
@@ -121,7 +139,9 @@ def region_at(x, y):
     if KEY_DOOR[0] <= cy < KEY_DOOR[1] and SECURE[1] <= cx < OPEN[0]:
         return "g" if cx < KEY_DOOR_X else "d"
     if SECURE[0] <= cx < SECURE[1] and SECURE[2] <= cy < SECURE[3]:
-        return "s"
+        return stair_at(cx, cy)
+    if SECURE[0] <= cx < STAIR_W and STAIR_DOOR <= cy < SECURE[2]:
+        return "e"
     for x0, x1, door, _ in ROOMS:
         if x0 <= cx < x1 and FRONT <= cy < NORTH:
             return "D" if door <= cx < door + 64 and cy < FRONT + 16 else "o"
@@ -139,6 +159,17 @@ def region_at(x, y):
     return "#"
 
 
+def stair_at(cx, cy):
+    """A cell of the stairwell: the room "s" or a step / landing "S<k>" (k = its height in steps)."""
+    if cy >= STAIR_N and cx < STAIR_FOOT + 16:
+        return "S8" if cx < STAIR_W else "S%d" % (int((STAIR_FOOT - cx) // 16) + 1)
+    if cx < STAIR_W:
+        if cy >= STAIR_LANDING:
+            return "S8"
+        return "S%d" % (int((STAIR_LANDING - cy) // 16) + 9) if cy >= STAIR_TOP else "S16"
+    return "s"
+
+
 # --- things -----------------------------------------------------------------
 PLAYER = 1
 CORPSE, SCRAP, FOOD, CLEAN_WATER, CLOTH = 20003, 20010, 20014, 20015, 20011
@@ -152,7 +183,10 @@ SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIS
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 WINDOW = 20176
 KEY_READER, KEY_CARD, DOOR_PLANKS = 20177, 20178, 20179
-LOCKER, SUPPLY_BOX, MEDKIT, COGS = 20002, 20081, 20017, 20102
+TRAVEL_DOOR = 20196                     # a door to another map: arg1 its LevelNum, arg2 the player start there
+HANGING_SIGN, STAIR_RAIL = 20133, 20139
+SIGN_LEVEL3 = 10
+RAIL_MIRRORED, RAIL_OPEN_MIRRORED, RAIL_LANDING = 1, 3, 4         # SurvStairRail arg0
 JANE = 20180                            # the armed scientist (actors/npc/jane.zs): fights by night, comes back here
 DOOR_LOCKED, DOOR_STEEL, DOOR_GLASS, DOOR_BLOCKED = 1, 2, 8, 16     # SurvSwingDoor arg1
 LAMP_PANEL, LAMP_EMERGENCY, LAMP_CAR = 0, 1, 2
@@ -162,7 +196,7 @@ PANEL_TALL, PANEL_LOW, PANEL_FALLEN = 0, 1, 2
 DESK_H = 26                             # a monitor's height on a desk
 
 
-# Things: (x, y, angle, type, arg0[, height or None[, arg1]])
+# Things: (x, y, angle, type, arg0[, height or None[, arg1[, arg2[, arg3]]]])
 def lamp(x, y, kind, mode):
     return (x, y, 0, CEILING_LIGHT, kind, None, mode)
 
@@ -317,19 +351,26 @@ def room_things():
 
 
 def security_things():
-    """The security room: its door and key reader, and what was locked away in it. Its card is with whoever held out in the
-    east corner office."""
+    """The stairwell behind the key reader's door: the door and reader, rails, lamps, a sign over the top landing, the door
+    to ATRIUM at its top and player start 1 (back from ATRIUM) in front of it. Its card is with whoever held out in the east corner office."""
     mid = sum(KEY_DOOR) // 2
     x0, x1, y0, y1 = SECURE
     t = [(KEY_DOOR_X, mid, 0, SWING_DOOR, KEY_DOOR_ID, None, DOOR_STEEL | DOOR_LOCKED),
          (OPEN[0] + 1, KEY_DOOR[1] + 16, 0, KEY_READER, KEY_DOOR_ID, 35)]
     t.append((748, 986, 200, KEY_CARD, 0))
-    t.append(light((x0 + x1) // 2, mid))
-    t += [(x0 + 14, y, 0, LOCKER, 0) for y in (384, 416, 496, 528)]                # against the west wall
-    t += [(-1000, y1 - 18, 270, OFFICE_DESK, 1), (-936, y1 - 18, 270, OFFICE_DESK, 0), (-1000, y1 - 14, 90, MONITOR, 0, DESK_H),
-          (-936, y1 - 14, 90, MONITOR, 0, DESK_H), (-968, y1 - 56, 80, TASK_CHAIR, 0)]
-    t += [(-1000, y0 + 24, 90, SUPPLY_BOX, 0), (-940, y0 + 14, 90, CABINET, 0), (-912, y0 + 14, 90, CABINET, 0)]
-    t += [(-1020, 448, 0, MEDKIT, 0), (-960, 392, 0, COGS, 0), (-980, 432, 0, WIRING, 0)]
+    lane = (x0 + STAIR_W) / 2                                         # flight 2 and the landings' middle
+    t.append((lane, (y0 + STAIR_TOP) / 2, 90, PLAYER, STAIR_START))
+    t.append((lane, STAIR_DOOR + 1, 90, TRAVEL_DOOR, 0, None, ATRIUM_LEVELNUM, STAIR_START))
+    # each flight's rails: the middle of its 128 on the upper step there (whose floor is on the nosing line); seen from the
+    # front the high ends are all on the left
+    f1, f2 = (STAIR_FOOT + STAIR_W) / 2 - 0.5, (STAIR_LANDING + STAIR_TOP) / 2 - 0.5
+    t += [(f1, y1 - 1, 270, STAIR_RAIL, RAIL_MIRRORED, None), (f1, STAIR_N + 1.5, 270, STAIR_RAIL, RAIL_OPEN_MIRRORED, None),
+          (x0 + 1, f2, 0, STAIR_RAIL, RAIL_MIRRORED, None), (STAIR_W - 1.5, f2, 0, STAIR_RAIL, RAIL_OPEN_MIRRORED, None),
+          (STAIR_W - 1.5, (y0 + STAIR_TOP) / 2, 0, STAIR_RAIL, RAIL_LANDING, None)]
+    t.append((lane, STAIR_TOP - 16, 90, HANGING_SIGN, SIGN_LEVEL3))   # read coming up the second flight
+    # one lamp, over the open floor, reaching far (arg2) at 75% (arg3): a second one by the stairs, or more strength, blew the
+    # west wall out white (it is lit from close by, and the engine's fake contrast lightens walls facing east / west)
+    t.append(light(x1 - 80, mid) + (255, 75))
     return t
 
 
@@ -474,6 +515,10 @@ def main():
             if front in "LKvw" and a[0] == b[0] == OPEN[0]:
                 tex = "SVOFBLU"                                 # the open plan's west wall
             sd["texturemiddle"] = tex
+            if front == "e":
+                sd["offsety"] = (STAIR_CEIL - F[1]) % 128           # the stairwell's concrete runs on
+            if front == "s" or front[0] == "S" or front == "e":
+                sd["nofakecontrast"] = True                         # every stairwell wall the same light, whichever way it faces
             if painted(tex):
                 sd["offsety"] = WALL_H - F[1]                   # hangs from the ceiling: bring the skirting to the floor
             ld["blocking"] = True
@@ -516,6 +561,11 @@ def main():
                 for side in (sidedefs[ld["sidefront"]], sidedefs[ld["sideback"]]):
                     side["texturemiddle"] = TRANSOM
                     side["offsetx_mid"] = float(-side["offsetx"] % 64)
+            if "s" in pair and (pair - {"s"}).pop()[0] == "S" and not (pair == {"s", "S0"} and a[0] == b[0]):
+                ld["blocking"] = True                            # the stairs' open side: a railing on it, nobody jumps off
+                ld["dontpegbottom"] = True
+                side = sidedefs[ld["sidefront"] if front == "s" else ld["sideback"]]
+                side["texturebottom"] = "SVPKWHT"
             if pair == {"d", "g"}:                               # the security room's door: blocks while shut
                 ld.update({"id": KEY_DOOR_ID, "blocking": True})
             if pair == {"A", "C"}:                               # the arrival car's doors: block while shut
@@ -565,6 +615,10 @@ def main():
             props["arg0"] = arg0
         if len(rest) > 1 and rest[1]:
             props["arg1"] = rest[1]
+        if len(rest) > 2 and rest[2]:
+            props["arg2"] = rest[2]
+        if len(rest) > 3 and rest[3]:
+            props["arg3"] = rest[3]
         block("thing", props)
     for x, y in vertices:
         block("vertex", {"x": float(x), "y": float(y)})
@@ -583,6 +637,8 @@ def main():
             sec["user_daylight"] = DAYLIGHT[ch]
         if ch == "C":
             sec["user_ownpower"] = 1
+        if ch[0] == "S":
+            sec["user_noseam"] = 1                                # the steps: no contact shadow toward each one's floor
         sec.update(SECTOR_EXTRA.get(ch, {}))
         block("sector", sec)
     for fl, ce, tex, lit in sky_sectors:

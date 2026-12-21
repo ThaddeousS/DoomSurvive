@@ -577,7 +577,7 @@ class SurvElevatorButtons : SurvDeadFixture
 	}
 	// floor: 0 = B1, 1..10, LEVEL_B2
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : floor == LEVEL_B2 ? "B2" : String.Format("%d", floor); }
-	// The floors the elevator goes to. 3 never answers: ATRIUM is only started directly.
+	// The floors the elevator goes to. 3 never answers: ATRIUM is reached by OFFICE's stairwell.
 	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2; }
 	// Does this floor's button answer now?
 	clearscope bool Works(int floor) const { return !braked && floor != CurrentFloor() && Answers(floor); }

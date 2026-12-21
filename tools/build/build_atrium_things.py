@@ -13,6 +13,7 @@ PLAYER = 1
 LOCKER, COMPUTER, CORPSE, SCRAP, CHEMICALS, FOOD, CLEAN_WATER, BANDAGE, MEDKIT, WIRING, TRASH_CAN = 20002, 20005, 20003, 20010, 20012, 20014, 20015, 20016, 20017, 20019, 20022
 LOBBY_CHAIR, COFFEE_TABLE, PLANT, SIGN, COUNTER = 20063, 20064, 20065, 20066, 20060
 ELEV_DOOR, ELEV_PANEL, ELEV_BUTTONS = 20067, 20068, 20106
+TRAVEL_DOOR = 20196                                     # a door to another map: arg1 its LevelNum, arg2 the player start there
 STOOL, SHELF, SUPPLY_BOX = 20075, 20092, 20081
 MONITOR, ELECTRONICS, PLASTIC, BROKEN_GLASS, COGS = 20097, 20098, 20100, 20101, 20102
 CEILING_LIGHT, LOBBY_LIGHT = 20107, 20108
@@ -262,6 +263,8 @@ def glazing(A):
 def elevators(A):
     N = A.NORTH
     t = [(A.ELEV_CAR + 32, N + 64, 270, PLAYER, 0)]
+    t.append((-A.HW + 32, sum(A.STAIR_DOOR) / 2, 0, PLAYER, A.STAIR_START))     # come up OFFICE's stairs: by the door, facing in
+    t.append((-A.HW - A.STAIR_DOOR_D + 1, sum(A.STAIR_DOOR) / 2, 0, TRAVEL_DOOR, 0, None, A.OFFICE_LEVELNUM, A.STAIR_START))
     for ax, look in A.ELEV.items():
         t.append((ax + 32, N + 31, 270, ELEV_DOOR, look, None, A.ELEV_CAR_ID if ax == A.ELEV_CAR else 0))
     for px in (-144, 112):

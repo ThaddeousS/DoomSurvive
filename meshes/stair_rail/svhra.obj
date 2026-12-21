@@ -1,4 +1,4 @@
-# svhra: built by tools/make_props.py; map units, x right, y up (base 0), z front
+# svhra: built by tools/make/make_props.py; map units, x right, y up (base 0), z front
 o svhra
 v -76.400 -12.000 -0.800
 v -75.697 -13.697 -0.800

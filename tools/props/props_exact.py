@@ -684,6 +684,44 @@ def stair_rail():
         for k in range(3):
             blot(s, (sx * (-40 + k * 40), up + (k - 1) * d * 0.62, z + 1), 2.5, (52, 46, 40), 0.35, k)
         out[f] = s
+    out.update(stair_balustrade())
+    return out
+
+
+STAIR_TREAD, STAIR_RISER = 16, 12             # the steps under it
+
+
+def stair_balustrade():
+    """Free-standing railings for the open side of a flight (OFFICE's stairwell), the same steel as the handrail: posts standing
+    on the treads, a top rail STAIR_RAIL_UP over the nosing line and two rails under it, parallel. The origin as stair_rail's
+    (the middle of the flight, on the upper step, the floor there on the nosing line). C: the high end at +x; D mirrored.
+    E: STAIR_RAIL_RUN / 2 of level railing for a landing's edge, its middle at the origin."""
+    out = {}
+    h, d, up = STAIR_RAIL_RUN / 2, STAIR_RAIL_DROP / 2, STAIR_RAIL_UP
+    slope = STAIR_RAIL_DROP / STAIR_RAIL_RUN
+    for f, sx in (("C", 1), ("D", -1)):
+        b = Build()
+
+        def floor(u):                                  # u: along the flight, + toward its high end; the tread's floor there
+            return STAIR_RISER * math.floor(u / STAIR_TREAD)
+        posts = (-h + 2, -h / 3, h / 3, h - 2)
+        for u in posts:
+            b.tube((sx * u, floor(u), 0), (sx * u, up + slope * u + 1.2, 0), 1.2, "steel_grey", sides=8)
+            b.disc((sx * u, floor(u) + 0.2, 0), (0, 1, 0), 2.6, "steel_grey", sides=10)
+        for rail, r in ((up, 1.4), (up * 0.62, 0.9), (up * 0.28, 0.9)):
+            b.tube((-sx * (h - 2), rail - slope * (h - 2), 0), (sx * (h - 2), rail + slope * (h - 2), 0), r, "steel_brushed", sides=8, span=40)
+        s = b.shape(seed=ord(f) + 11)
+        for k in range(3):
+            blot(s, (sx * (-40 + k * 40), up * 0.6 + (k - 1) * d * 0.62, 1), 2.5, (52, 46, 40), 0.35, k + 3)
+        out[f] = s
+    b = Build()
+    w = STAIR_RAIL_RUN / 4
+    for x in (-w + 2, w - 2):
+        b.tube((x, 0, 0), (x, up + 1.2, 0), 1.2, "steel_grey", sides=8)
+        b.disc((x, 0.2, 0), (0, 1, 0), 2.6, "steel_grey", sides=10)
+    for rail, r in ((up, 1.4), (up * 0.62, 0.9), (up * 0.28, 0.9)):
+        b.tube((-w + 2, rail, 0), (w - 2, rail, 0), r, "steel_brushed", sides=8, span=40)
+    out["E"] = blot(b.shape(seed=31), (8, up * 0.5, 1), 2.5, (52, 46, 40), 0.35, 9)
     return out
 
 

@@ -195,7 +195,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         floor 1 / B1 / 2 / 3; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
-                        2 = OFFICE (start 0, its car); 3 is always disabled, on purpose: it must not lead to ATRIUM). No elevator floor ends the game any more.
+                        2 = OFFICE (start 0, its car); 3 is always disabled, on purpose: ATRIUM is reached by OFFICE's stairwell). No elevator floor ends the game any more.
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -271,7 +271,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvAmbience 20137 (looping sound where it stands: arg0 0 surv/garagehum, 1 surv/atriumair, 2 surv/labhum), SurvJammedShutter 20138 (invisible
                         SurvDeadFixture in front of the exit ramp's roller shutter wall: "won't budge"), SurvStairRail 20139 (SVHR, a steel
                         handrail along a stair wall for one flight (props_exact.stair_rail: 128 along, 96 down, its middle 36 over the steps'
-                        nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; drawing only; RenderRadius 96, or it vanishes
+                        nosing line at its position, back on the wall); arg0 0 = high end on its right seen from the front, 1 mirrored; 2 / 3 the same as a
+                        free-standing railing with posts for a flight's open side, 4 a level 64 of it for a landing (props_exact stair_balustrade,
+                        SVHR C-E; OFFICE's stairwell); drawing only; RenderRadius 96, or it vanishes
                         when its middle is out of view), SurvPowerGenerator 20140 (the brake unit's model SVGN, a SurvMachine, solid
                         through two SurvTruckBlockers that proxy use / prompt to it; not a SurvGenerator, which would engage the elevator
                         brake in its map; arg0 (its `mode`) 0 stopped, 1 running (surv/genrun loop, a small green panel light; use: "running"),
@@ -585,6 +587,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         surv/magout, magin, rack. The room's shut doors keep him in.
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
+                        SurvTravelDoor (ednum 20196, a SurvDeadFixture): a shut steel door at the back of a recess (drawn by a
+                        SurvSwingDoorLeaf, SVSD B); "Open Door" loads another map: arg1 its LevelNum, arg2 the player start there
+                        (level.ChangeLevel, the hub keeps both). OFFICE's stairwell <-> ATRIUM's west wall.
                         Skips Super.Tick (physics would clamp it under a 3D-floor roof).
   world/aftermath.zs    SurvAftermath (procedural wall decals on map entry) + SurvDead* frozen demon corpses
                         (unused: no map places them, see Aftermath);
@@ -747,7 +752,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         PICKUP_TICS (longer past PICKUP_READ letters) then fading; the same message again within that time counts up on its line ("x3")
 MAPINFO.txt             GameInfo (player class, status bar, handlers, title page SVTITLE, border), skills
                         "Skill 1" .. "Skill 5" (see World Settings below), DoomEdNums 20001+, episode (starts CANYON),
-                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1) and OFFICE (2); ATRIUM and TEST_BED (only started directly), all in
+                        CANYON -> LOBBY (its Next = EndTitle is unused now); by elevator BASEMENT01 (B1) and OFFICE (2); ATRIUM by OFFICE's stairwell door; TEST_BED (only started directly), all in
                         hub cluster 1 (map state persists going back and forth)
 KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafting, Q objectives, H drink (no eat or heal key: food and medical items are used from the hotbar or inventory), R reload (+reload), = night / - day (test), ] / [ time +1 / -1 hour (test; they replaced the engine's invnext / invprev,
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
@@ -1436,8 +1441,12 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   where wood planks board the doorway up from the other side, floor to ceiling: one model, SurvDoorPlanks (props_exact.py
   door_planks, surface plank_rough), a second row of boards behind the first covering its gaps, so nothing shows through.
   In the open plan's west wall, at the end of the cubicles' middle walkway: the security room ("s", SECURE, user_nospawn; `security_things()`),
-  its doorway "d" / "g" (KEY_DOOR y 424..488, centred on the walkway's y 456, line id 5), a locked steel SurvSwingDoor and a SurvKeyReader beside it. Inside: lockers,
-  a military supply box, cabinets, a medkit, cogs, wiring. Its card lies by the dead marine in the east corner office.
+  its doorway "d" / "g" (KEY_DOOR y 424..488, centred on the walkway's y 456, line id 5), a locked steel SurvSwingDoor and a SurvKeyReader beside it. Its card
+  lies by the dead marine in the east corner office. The room is the stairwell up to ATRIUM (ceiling STAIR_CEIL 320, SVPKWHT concrete, nothing else in it):
+  16 steps of 12 x 16 (regions "S0".."S16", `stair_at`, user_noseam), flight 1 west along the north wall (from x STAIR_FOOT), the corner landing "S8",
+  flight 2 south along the west wall, the top landing "S16"; their open side to the room is blocking lines with SurvStairRail railings on them (arg0 3 /
+  4), handrails on the walls (arg0 1). In the top landing's south wall a 16-deep recess "e" (from STAIR_DOOR) with a SurvTravelDoor at its back: using
+  it loads ATRIUM at its player start 1 (STAIR_START); OFFICE's own player start 1 is on the top landing, facing down the stairs.
   Every region edge must be a multiple of CELL 8 (region_at tests cell centres: anything else shifts the opening by half a cell).
   The whole south side is the facility's glazed roof slope as CANYON shows it: from a sill 24 high the windows lean in over the
   room up to the 160 ceiling (WINDOW_RUN 112 in, WINDOW_RISE 136 up; the same numbers in props_exact.py), where a white head beam closes them against it. The strip under them
@@ -1449,7 +1458,9 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - ATRIUM "Research Atrium" (cluster 1, LevelNum 104; has a navmesh: rerun tools/navmesh/build_navmesh.js ATRIUM after building it): floor 3, the
   inside of the facility's glazed slope as CANYON shows it. tools/build/build_atrium.py = the geometry, build_atrium_things.py = everything in
   it (its check() names solids standing in walls, in the air, in each other or in a doorway: keep it silent); `--plan FILE.png` (ComfyUI's
-  Python) draws the four storeys. Only started directly (`+map ATRIUM`): the elevator's floor 3 is always disabled; player start 0 is in its car. A hall 2560 wide, 1280 high: the
+  Python) draws the four storeys. Reached by OFFICE's stairwell: its SurvTravelDoor brings the player to player start 1, in front of the door
+  back (a SurvTravelDoor in a 16-deep recess "stairdoor" in the west wall, STAIR_DOOR y 140..204). The elevator's floor 3 is always disabled;
+  player start 0 is in its car (a dev `+map ATRIUM` starts there). A hall 2560 wide, 1280 high: the
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
@@ -1703,7 +1714,8 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   **Licence: Stability AI Community License, free commercial use only under USD 1M annual revenue** (the user accepted this,
   2026-12-13; above it the game needs Stability's Enterprise licence); outputs are ours; text encoder under the Gemma Terms of Use.
   Every sound in sounds/ is from it (PICKS.txt in references/sfx/all/ and the SNDINFO comments say which take); finish options:
-  --loop S, --highpass HZ, --squash DB (quiet parts up), --length S (keep the start only).
+  --loop S, --highpass HZ, --squash DB (quiet parts up), --length S (keep the start only), --notch HZ (a narrow band out, repeatable:
+  svlabhum's beep, 2046 + 4092 Hz; the finish sets the peak level, so a sound whose peaks were the beep needs a SNDINFO $volume after).
 - **Local code model** (for when Claude's weekly limit or usage credits run out; nothing switches over by itself, the user
   runs it): `python tools/localcode.py "request" [-f FILE ...] [--project] [--out FILE] [--think]` asks Qwen3.5-9B (int8, Apache
   2.0; ComfyUI models/text_encoders/qwen3.5_9b_int8_convrot.safetensors from Comfy-Org/Qwen3.5) through ComfyUI's core Generate

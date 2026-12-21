@@ -2,7 +2,9 @@
 
 Run:  python tools/build/build_atrium.py [--plan FILE.png]      (--plan needs Pillow: ComfyUI's Python)
 
-The elevator's floor 3 button brings the player up here (player start 0, in the car). One giant hall: its whole south side
+The way in is OFFICE's stairwell (behind its key reader's door): the door at its top (SurvTravelDoor) loads this map at
+player start 1, in front of a door in the hall's west wall (STAIR_DOOR) that loads OFFICE again. The elevator's floor 3 button is dead (player
+start 0 stands in its car all the same). One giant hall: its whole south side
 is the glazed roof slope CANYON shows from outside (the same bands of glass and concrete and the two big ribs,
 SurvAtriumGlazing), leaning in over the hall from the ground to the ceiling 1280 up. Three storeys of galleries run round it
 (LEVELS), their edges sweeping curves with thick smooth white fascias and glass on top, joined by curved flights of stairs
@@ -86,6 +88,11 @@ KERB = 20                               # solid foot of the glass fronts
 
 DAIS = (0, 700, 150, 16)                # the round platform in the middle of the hall: x, y, radius, height
 POOLS = [(-330, 250, 70), (330, 250, 70)]     # round planters by the glass (x, y, r)
+
+# the door to OFFICE's stairwell, in a recess in the hall's west wall on the ground floor: y range, depth; using it loads OFFICE
+# at its player start 1 (on the stairwell's top landing)
+STAIR_DOOR, STAIR_DOOR_D = (140, 204), 16
+OFFICE_LEVELNUM, STAIR_START = 103, 1
 
 # elevators, in the elevator hall's north wall: west x of each 64-wide alcove -> its door's look (SurvElevatorDoor arg0)
 ELEV = {-240: 1, -112: 0, 16: 2, 144: 0}
@@ -211,6 +218,7 @@ BASES = {
     "lobby": (0, ROOM_TOP, FLOOR, CEIL, 172, WHITE, WHITE, 8, 45, False),
     "alcove": (0, 112, FLOOR, CEIL, 140, "SVTRIM", "SVTRIM", 0, 30, True),
     "car": (0, 112, "SVELFLR", "SVELCEI", 144, "SVELCAR", "SVELCAR", 0, 0, True),
+    "stairdoor": (0, 96, "SVPKBASE", CEIL, 140, "SVPKWHT", "SVPKWHT", 0, 20, True),     # the recess of the door to OFFICE's stairwell
 }
 
 
@@ -389,6 +397,7 @@ def plan():
     for x in ELEV:
         shape(rect(x, x + 64, NORTH, NORTH + 32), based("alcove"))
     shape(rect(ELEV_CAR, ELEV_CAR + 64, NORTH + 32, NORTH + 96), based("car"))
+    shape(rect(-HW - STAIR_DOOR_D, -HW, *STAIR_DOOR), based("stairdoor"))
     # the storeys: galleries, then the floors of the rooms over others (vinyl or carpet, less light under them)
     for k in LEVELS:
         storey(k)
