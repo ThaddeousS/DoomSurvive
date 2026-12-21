@@ -14,7 +14,7 @@ class SurvNavProbe : EventHandler
 		Actor a;
 		while (a = Actor(it.Next()))
 		{
-			if (!a.bSolid || a.player || a.bIsMonster || a is 'SurvNPC' || a.height <= 0 || a.radius <= 0
+			if (!a.bSolid || a.player || a.bIsMonster || a is 'SurvNPC' && SurvNPC(a).Walks() || a.height <= 0 || a.radius <= 0
 				|| a.ceilingpic == skyflatnum) continue;		// a skybox room: the tool leaves sky sectors out
 			Console.Printf("NAVSOLID %.1f %.1f %.1f %.1f %.1f %s", a.pos.x, a.pos.y, a.pos.z, a.radius, a.height, a.GetClassName());
 		}

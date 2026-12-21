@@ -61,7 +61,7 @@ class SurvZombieCharger : SurvZombie replaces Demon
 			SetStateLabel("Windup");
 			return;
 		}
-		A_Chase();
+		PathChase();
 	}
 
 	bool IsCharging() const

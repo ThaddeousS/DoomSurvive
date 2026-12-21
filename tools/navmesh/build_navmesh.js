@@ -1,5 +1,5 @@
 // Navigation meshes for zdoom-pathfinding (zscript/survival/lib/znav): models/nav/<MAP>.json, which the game loads with the
-// map (SurvNav, zscript/survival/nav.zs) and Jane (actors/npc.zs) follows paths on.
+// map (SurvNav, zscript/survival/nav.zs); Jane (actors/npc.zs) and our monsters (SurvPathChaser) follow paths on it.
 //
 //   node tools/navmesh/build_navmesh.js [MAP ...]          default: NAV_MAPS. Rerun after rebuilding the map.
 //
@@ -22,16 +22,17 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const GEN = path.join(__dirname, 'generator');
-const NAV_MAPS = ['OFFICE'];
+const NAV_MAPS = ['LOBBY', 'BASEMENT01', 'OFFICE'];
 const UZDOOM = process.env.UZDOOM || 'D:/UZDoom/uzdoom.exe';
 const IWAD = process.env.FREEDOOM_WAD || 'D:/Freedoom/freedoom2.wad';
 const PROBE_TIMEOUT = 120000;   // ms
 
 const SCALE = 1 / 64;           // the generator's map scale
+const AGENT_H = 60;            // Jane's height (our monsters' are about it)
 const OPTIONS = {               // Recast, in map units * SCALE
 	cellSize: 8 * SCALE,         // the maps' 8-unit cell grid
 	cellHeight: 4 * SCALE,
-	agentHeight: 60 * SCALE,     // Jane
+	agentHeight: AGENT_H * SCALE,
 	agentRadius: 16 * SCALE,
 	agentMaxClimb: 24 * SCALE,   // MaxStepHeight
 	agentMaxSlope: 40,
@@ -47,6 +48,22 @@ if (!fs.existsSync(path.join(GEN, 'node_modules'))) {
 	console.error('Run "npm ci" in tools/navmesh/generator first.');
 	process.exit(1);
 }
+// recastjs's OBJ loader (its recastnavigation.patch, rcMeshLoaderObj::loadContents) deletes the buffer of the string it
+// is given, which the string then frees a second time. Whether the allocator notices depends on the heap (OFFICE got
+// through, LOBBY aborted). So recastjs is loaded here, before the generator asks for it, without that delete.
+(function patchRecast() {
+	const Module = require('module');
+	const file = require.resolve('recastjs', { paths: [GEN] });
+	const BAD = 'if ($contents) __ZdaPv($contents);';
+	const src = fs.readFileSync(file, 'utf-8');
+	if (src.split(BAD).length != 2) throw new Error('recastjs: the OBJ loader\'s delete is not where it was');
+	const m = new Module(file, module);
+	m.filename = file;
+	m.paths = Module._nodeModulePaths(path.dirname(file));
+	m._compile(src.replace(BAD, ''), file);
+	m.loaded = true;
+	require.cache[file] = m;
+})();
 const THREE = require(require.resolve('three', { paths: [GEN] }));      // the generator's own copy
 const BufferUtils = require(path.join(GEN, 'src', 'three', 'BufferUtils'));
 const WadLoader = require(path.join(GEN, 'src', 'lib', 'WadLoader'));
@@ -107,24 +124,31 @@ function obstacles({ solids, lines }) {
 	return parts;
 }
 
-// Sectors under a sky ceiling are left out (user_nocast, the generator's own field): a map's 3D skybox room (OFFICE's view of
-// the canyon), the strip behind OFFICE's windows. Nobody walks there.
-function skyless(textmap) {
-	return textmap.replace(/sector\s*\{[^}]*\}/g, block =>
-		/textureceiling\s*=\s*"F_SKY1"/i.test(block) ? block.replace(/\}$/, 'user_nocast = true;\n}') : block);
+// Sectors nobody walks in are left out (user_nocast, the generator's own field): those under a sky ceiling (a map's 3D
+// skybox room, the strip behind OFFICE's windows) and those lower than an agent (LOBBY's crouch-high vent duct: the
+// generator knows no ceilings, so it would route through it).
+function unwalked(textmap) {
+	return textmap.replace(/sector\s*\{[^}]*\}/g, block => {
+		const num = key => { const m = block.match(new RegExp('\\b' + key + '\\s*=\\s*(-?[\\d.]+)', 'i')); return m ? +m[1] : 0; };
+		const sky = /textureceiling\s*=\s*"F_SKY1"/i.test(block);
+		const low = num('heightceiling') - num('heightfloor') < AGENT_H;
+		return sky || low ? block.replace(/\}$/, 'user_nocast = true;\n}') : block;
+	});
 }
 
 async function navmesh(map) {
 	const found = await probe(map);
 	console.log(`${map}: ${found.solids.length} solid actors, ${found.lines.length} blocking lines`);
 	const wad = await WadLoader.loadWAD(path.join(ROOT, 'maps', `${map}.wad`));
-	const scene = UDMFtoTHREE.makeScene(await UDMFParser.parse(skyless(await WadLoader.getTextMap(wad)))).navScene;
+	const scene = UDMFtoTHREE.makeScene(await UDMFParser.parse(unwalked(await WadLoader.getTextMap(wad)))).navScene;
 	const root = scene.children[0];             // the generator's map object, scaled by SCALE
 	const geometry = BufferUtils.mergeBufferGeometries(obstacles(found));
 	root.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
 	scene.updateMatrixWorld(true);
 	const config = { options: OPTIONS, triangulation: 'earcut', merge_distance: 1.0, solo: true };
-	const polys = await NavMesher.BuildRecastFromOBJ(UDMFtoTHREE.getOBJ(scene), config);
+	const obj = UDMFtoTHREE.getOBJ(scene);
+	if (process.env.NAV_OBJ) fs.writeFileSync(path.join(process.env.NAV_OBJ, `${map}.obj`), obj);
+	const polys = await NavMesher.BuildRecastFromOBJ(obj, config);
 	const { mesh, alt } = NavMesher.CreateSceneFromRecast(polys, config, scene);
 	const data = makeZoneJSON(mesh, alt);
 	const out = path.join(ROOT, 'models', 'nav', `${map}.json`);

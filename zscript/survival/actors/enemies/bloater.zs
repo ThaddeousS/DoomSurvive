@@ -75,7 +75,7 @@ class SurvZombieBloater : SurvZombie replaces ShotgunGuy
 		SVZD ABCDEF 10 A_Look;
 		Loop;
 	See:
-		SVZD GGHHIIJJKKLLMMNN 3 A_Chase;
+		SVZD GGHHIIJJKKLLMMNN 3 PathChase;
 		Loop;
 	Melee:
 	Missile:

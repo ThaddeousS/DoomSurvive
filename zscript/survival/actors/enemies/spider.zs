@@ -37,7 +37,7 @@ class SurvSpider : SurvClimber replaces DoomImp
 		SVQA ABCDEF 6 A_Look;
 		Loop;
 	See:
-		SVQA GHIJKLMN 2 A_Chase;
+		SVQA GHIJKLMN 2 PathChase;
 		Loop;
 	Melee:
 		SVQA O 5 A_FaceTarget;

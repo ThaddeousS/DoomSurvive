@@ -54,7 +54,7 @@ class SurvZombieShambler : SurvZombie replaces ZombieMan
 		SVZA ABCDEF 9 A_Look;
 		Loop;
 	See:
-		SVZA GGHHIIJJKKLLMMNN 2 A_Chase;
+		SVZA GGHHIIJJKKLLMMNN 2 PathChase;
 		Loop;
 	Melee:
 		SVZA O 7 A_FaceTarget;
@@ -125,8 +125,8 @@ class SurvZombieLimper : SurvZombie
 		SVZB F 12 A_Look;
 		Loop;
 	See:
-		SVZB GGHHIIJJ 2 A_Chase;	// the good leg steps ...
-		SVZB KKLLMMNN 3 A_Chase;	// ... and the bad one is dragged after it
+		SVZB GGHHIIJJ 2 PathChase;	// the good leg steps ...
+		SVZB KKLLMMNN 3 PathChase;	// ... and the bad one is dragged after it
 		Loop;
 	Melee:
 		SVZB O 6 A_FaceTarget;
@@ -194,7 +194,7 @@ class SurvZombieStalker : SurvZombie
 		SVZC ABCDEF 6 A_Look;
 		Loop;
 	See:
-		SVZC GHIJKLMN 3 A_Chase;
+		SVZC GHIJKLMN 3 PathChase;
 		Loop;
 	Melee:
 		SVZC O 5 A_FaceTarget;

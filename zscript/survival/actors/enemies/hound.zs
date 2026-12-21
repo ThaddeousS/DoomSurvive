@@ -18,6 +18,8 @@
 
 class SurvHound : Actor replaces LostSoul
 {
+	mixin SurvPathChaser;
+
 	const BITE_LOW = 4;
 	const BITE_HIGH = 14;
 	const LEAP_LOW = 6;
@@ -118,7 +120,7 @@ class SurvHound : Actor replaces LostSoul
 		SVHN ABCD 8 A_Look;
 		Loop;
 	See:
-		SVHN EFGHIJKL 2 A_Chase;
+		SVHN EFGHIJKL 2 PathChase;
 		Loop;
 	Melee:
 		SVHN M 4 A_FaceTarget;

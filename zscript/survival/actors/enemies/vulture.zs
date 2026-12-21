@@ -24,6 +24,8 @@
 
 class SurvVulture : Actor replaces ChaingunGuy
 {
+	mixin SurvPathChaser;
+
 	const HOVER = 56;		// how high over its target's feet it flies
 	const CLIMB = 3.0;		// the fastest it climbs or sinks, units a tic
 	const DIVE_MIN = 48;		// dives only at a target this far ...
@@ -131,7 +133,7 @@ class SurvVulture : Actor replaces ChaingunGuy
 			vel.xy = AngleToVector(angle + 180, RETREAT_SPEED);
 			A_Chase(null, null, CHF_DONTMOVE | CHF_NODIRECTIONTURN);
 		}
-		else A_Chase(null, null);
+		else PathChase(null, null);
 		Steer();
 	}
 

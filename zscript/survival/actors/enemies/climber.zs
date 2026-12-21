@@ -6,6 +6,8 @@
 
 class SurvClimber : Actor abstract
 {
+	mixin SurvPathChaser;
+
 	bool low;		// climbing out of the floor, not on its feet yet
 
 	// Climbing out of the floor. Nothing stops or moves it meanwhile.

@@ -217,6 +217,9 @@ class SurvNPC : Actor
 	// It has just died (a `dies` node of its conversation): show it.
 	virtual void Perish() {}
 
+	// It walks about (SurvJane): the navmesh builder's probe leaves it out of the obstacles. One that stays put is one.
+	clearscope virtual bool Walks() const { return false; }
+
 	clearscope String GetPrompt() const { return dead || lastWordsLeft > 0 ? "" : "Talk to " .. GetTag(); }
 
 	// The player closed the conversation (Escape, walking off) before its end, and it has last words (a `dies`
@@ -427,6 +430,8 @@ class SurvJane : SurvNPC
 	int side;					// which way she sidesteps: 1 left, -1 right
 	SurvNavPath path;
 	SurvClock clock;
+
+	override bool Walks() const { return true; }
 
 	Default
 	{
