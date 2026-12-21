@@ -19,7 +19,12 @@
 // The first conversation opens on node "start", later ones on "again" if there is one. With the
 // facility's power on (the basement's generators), one opens on "power" if there is one, and once
 // that has been shown on "power_again" if there is one.
-// A node without any reply gets a plain "Leave." Up to 9 replies a node (keys 1-9).
+// A reply the player has picked is never offered again (the same words, in any node, this conversation
+// or a later one). Replies that close the talk ("end", "End", or leading to a `dies` node) always stay.
+// A later conversation's first node also offers the replies not yet asked of every node shown before, so
+// nothing is lost by leaving early; once every choice is asked it is only its line ("again" /
+// "power_again": the line the NPC repeats) and the way out.
+// A node left without any reply gets a plain "Leave." Up to 9 replies a node (keys 1-9).
 // Text can't contain # or two slashes in a row (they start a comment).
 
 npc marine

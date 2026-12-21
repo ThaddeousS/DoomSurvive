@@ -323,6 +323,14 @@ class SurvEvents : EventHandler
 		{
 			if (p.openNPC) p.openNPC.NodeShown(p, e.Name.Mid(14));	// handled once the game goes on: the screen may be closed
 		}
+		else if (e.Name.Left(15) ~== "surv_npc_asked:")	// a reply picked on the talk screen: never offered again
+		{
+			if (p.openNPC) p.openNPC.Asked(e.Name.Mid(15));
+		}
+		else if (e.Name.Left(14) ~== "surv_npc_seen:")	// a node shown on the talk screen
+		{
+			if (p.openNPC) p.openNPC.Seen(e.Name.Mid(14));
+		}
 		else if (e.Name ~== "surv_npc_left")			// the talk screen closed before its `dies` node: last words anyway
 		{
 			if (p.openNPC) p.openNPC.LeftEarly();		// not ReachableNPC: walking off closes it too

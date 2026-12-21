@@ -545,7 +545,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         saved) on "again" if it has one; with the power on (SurvFacilityPower.DoorsPowered) on "power" if it has one, then "power_again"
                         (SurvNPC.ChooseFirstNode, picked in Used: openNode). A node's `item <class> [n]` lines are given the first time it is shown (once:
                         `reached`, saved; no room = given next time) and its `teaches <class>` recipes learned (netevent surv_npc_node:<node> -> NodeShown;
-                        announced when the screen closes, AnnounceLearned). Replies only move between nodes; a node marked `dies` is the NPC's last words: no replies,
+                        announced when the screen closes, AnnounceLearned). A reply picked is never offered again (by its words, any node, any later
+                        conversation: SurvTalkMenu.askedNow while the screen is up, the game being paused, then SurvNPC.askedReplies, saved, via netevent
+                        surv_npc_asked); replies that close the talk ('end', "End", or into a `dies` node) always stay. The node a later conversation opens
+                        on also offers the unasked replies of every node shown before (SurvNPC.seenNodes, netevent surv_npc_seen), so once all are asked
+                        the NPC only repeats that node's line ("again" / "power_again") with the way out (BuildReplies). Replies only move between nodes; a node marked `dies` is the NPC's last words: no replies,
                         the screen closes by itself (LAST_WORDS 4 s, or Enter / click) and it dies once the game goes on (netevent surv_npc_dies ->
                         dying -> dead, virtual Perish()): no prompt, no talk, no hint any more. Leaving earlier (Escape, walking off:
                         SurvTalkMenu.OnDestroy on any node but the `dies` one -> netevent surv_npc_left -> player.openNPC.LeftEarly) doesn't

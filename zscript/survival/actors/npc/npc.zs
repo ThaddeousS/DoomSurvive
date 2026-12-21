@@ -94,6 +94,8 @@ class SurvNPC : Actor
 	int timesTalked;			// conversations opened so far (saved, kept through the hub)
 	Name openNode;				// where the conversation that is open began (Used: FirstNode)
 	Array<Name> reached;		// nodes whose items it has handed over (saved): never given twice
+	Array<String> askedReplies;	// replies the player has picked (lower case, saved): never offered again (SurvTalkMenu)
+	Array<Name> seenNodes;		// nodes the player has been shown (saved): a later conversation offers their replies not yet asked
 	String hint;				// said by itself to a player nearby who hasn't talked to it yet
 	double hintRange;
 	property Dialogue: dialogue;
@@ -316,6 +318,18 @@ class SurvNPC : Actor
 			p.learnedPending.Push(GetTag() .. " gave you " .. (given > 1 ? given .. " x " .. what : what) .. ".");
 		}
 		if (all) reached.Push(key);
+	}
+
+	// A reply picked / a node shown on the talk screen (netevents surv_npc_asked / surv_npc_seen, once the game goes on).
+	void Asked(String reply)
+	{
+		reply = reply.MakeLower();
+		if (askedReplies.Find(reply) == askedReplies.Size()) askedReplies.Push(reply);
+	}
+
+	void Seen(Name key)
+	{
+		if (seenNodes.Find(key) == seenNodes.Size()) seenNodes.Push(key);
 	}
 
 	override bool Used(Actor user)

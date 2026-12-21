@@ -1750,6 +1750,14 @@ class SurvTalkMenu : SurvGridMenu
 
 	SurvDialogue talk;
 	SurvDialogueNode node;
+	// The replies offered on this node (BuildReplies): never one the player has picked before, in this conversation
+	// (askedNow: the game is paused, so the NPC's own list only catches up once it closes) or an earlier one
+	// (SurvNPC.askedReplies). Replies that close the talk ('end', "End", or leading to the last words) always stay, last.
+	// The node a conversation opens on also offers the replies not yet asked of every node shown before (SurvNPC.seenNodes),
+	// so a choice left behind isn't lost; once all are asked, it is only its line and the way out.
+	Array<String> replyText;
+	Array<Name> replyTarget;
+	Array<String> askedNow;
 	int sel;
 	double repliesY;			// top of the reply list, as last drawn
 	int nodeTics;				// how long this node has been up
@@ -1786,13 +1794,68 @@ class SurvTalkMenu : SurvGridMenu
 		if (!npc || !data) return;
 		talk = data.FindDialogue(npc.dialogue);
 		if (talk) node = talk.Find(npc.FirstNode());
+		BuildReplies(true);
 		Shown();
+	}
+
+	bool Closes(String text, Name target)
+	{
+		if (target == 'end' || text == "End") return true;
+		let next = talk ? talk.Find(target) : null;
+		return next && next.dies;
+	}
+
+	bool WasAsked(String text)
+	{
+		text = text.MakeLower();
+		if (askedNow.Find(text) < askedNow.Size()) return true;
+		let npc = Speaker();
+		return npc && npc.askedReplies.Find(text) < npc.askedReplies.Size();
+	}
+
+	void Offer(String text, Name target)
+	{
+		for (int i = 0; i < replyText.Size(); i++) if (replyText[i] ~== text) return;
+		replyText.Push(text);
+		replyTarget.Push(target);
+	}
+
+	void BuildReplies(bool opening)
+	{
+		replyText.Clear();
+		replyTarget.Clear();
+		if (!node || node.dies) return;
+		for (int i = 0; i < node.replies.Size(); i++)
+		{
+			if (!Closes(node.replies[i], node.targets[i]) && !WasAsked(node.replies[i])) Offer(node.replies[i], node.targets[i]);
+		}
+		let npc = Speaker();
+		for (int s = 0; opening && npc && talk && s < npc.seenNodes.Size(); s++)
+		{
+			let old = talk.Find(npc.seenNodes[s]);
+			if (!old || old == node) continue;
+			for (int i = 0; i < old.replies.Size(); i++)
+			{
+				if (!Closes(old.replies[i], old.targets[i]) && !WasAsked(old.replies[i])) Offer(old.replies[i], old.targets[i]);
+			}
+		}
+		for (int i = 0; i < node.replies.Size(); i++)
+		{
+			if (Closes(node.replies[i], node.targets[i])) Offer(node.replies[i], node.targets[i]);
+		}
+		if (replyText.Size() == 0)
+		{
+			replyText.Push("Leave.");
+			replyTarget.Push('end');
+		}
 	}
 
 	// What a node gives or teaches (dialogue.txt item / teaches) happens in the game: SurvNPC.NodeShown.
 	void Shown()
 	{
-		if (node && (node.items.Size() || node.teaches.Size())) EventHandler.SendNetworkEvent("surv_npc_node:" .. node.key);
+		if (!node) return;
+		EventHandler.SendNetworkEvent("surv_npc_seen:" .. node.key);
+		if (node.items.Size() || node.teaches.Size()) EventHandler.SendNetworkEvent("surv_npc_node:" .. node.key);
 	}
 
 	override void Ticker()
@@ -1809,9 +1872,14 @@ class SurvTalkMenu : SurvGridMenu
 			if (nodeTics >= LAST_WORDS_MIN) Close();
 			return;
 		}
-		if (!node || i < 0 || i >= node.targets.Size()) return;
+		if (!node || i < 0 || i >= replyTarget.Size()) return;
 		MenuSound("menu/choose");
-		let next = talk.Find(node.targets[i]);
+		if (!Closes(replyText[i], replyTarget[i]))
+		{
+			askedNow.Push(replyText[i].MakeLower());
+			EventHandler.SendNetworkEvent("surv_npc_asked:" .. replyText[i]);
+		}
+		let next = talk.Find(replyTarget[i]);
 		if (!next)
 		{
 			Close();
@@ -1820,13 +1888,14 @@ class SurvTalkMenu : SurvGridMenu
 		node = next;
 		sel = 0;
 		nodeTics = 0;
+		BuildReplies(false);
 		Shown();
 		if (node.dies) EventHandler.SendNetworkEvent("surv_npc_dies");	// it happens once the game goes on
 	}
 
 	override bool MenuEvent(int mkey, bool fromcontroller)
 	{
-		int n = node ? node.replies.Size() : 0;
+		int n = node ? replyText.Size() : 0;
 		if (n > 0 && (mkey == MKEY_Up || mkey == MKEY_Down))
 		{
 			sel = (sel + (mkey == MKEY_Up ? n - 1 : 1)) % n;
@@ -1859,7 +1928,7 @@ class SurvTalkMenu : SurvGridMenu
 		}
 		if (!node || mouseX < PANEL_X || mouseX > PANEL_X + PANEL_W || mouseY < repliesY) return true;
 		int i = int((mouseY - repliesY) / REPLY_H);
-		if (i >= node.replies.Size()) return true;
+		if (i >= replyText.Size()) return true;
 		if (i != sel) MenuSound("menu/cursor");
 		sel = i;
 		if (type == MOUSE_Click) Choose(i);
@@ -1873,7 +1942,7 @@ class SurvTalkMenu : SurvGridMenu
 		if (!npc || !node) return;
 		double textW = PANEL_W - 2 * PAD;
 		int lines = SmallFont.BreakLines(node.text, int(textW)).Count();
-		double h = 2 * PAD + 16 + lines * DETAIL_LINE + 8 + node.replies.Size() * REPLY_H;
+		double h = 2 * PAD + 16 + lines * DETAIL_LINE + 8 + replyText.Size() * REPLY_H;
 		double y = PANEL_Y;
 		Rect(PANEL_X, y, PANEL_W, h, Color(20, 18, 15), 0.85);
 		Frame(PANEL_X, y, PANEL_W, h, Color(90, 84, 70));
@@ -1881,10 +1950,10 @@ class SurvTalkMenu : SurvGridMenu
 		Text(SmallFont, Font.CR_GOLD, PANEL_X + PAD, y, npc.GetTag());
 		y = TextWrapped(SmallFont, Font.CR_WHITE, PANEL_X + PAD, y + 16, node.text, 0, textW) + 8;
 		repliesY = y;
-		for (int i = 0; i < node.replies.Size(); i++)
+		for (int i = 0; i < replyText.Size(); i++)
 		{
 			if (i == sel) Rect(PANEL_X + 4, y - 2, PANEL_W - 8, REPLY_H, Color(78, 72, 62), 0.9);
-			Text(SmallFont, i == sel ? Font.CR_GOLD : Font.CR_GRAY, PANEL_X + PAD, y, node.replies[i] == "End" ? node.replies[i] : String.Format("%d. %s", i + 1, node.replies[i]));
+			Text(SmallFont, i == sel ? Font.CR_GOLD : Font.CR_GRAY, PANEL_X + PAD, y, replyText[i] == "End" ? replyText[i] : String.Format("%d. %s", i + 1, replyText[i]));
 			y += REPLY_H;
 		}
 	}
