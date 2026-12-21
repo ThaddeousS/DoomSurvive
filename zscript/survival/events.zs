@@ -327,7 +327,7 @@ class SurvEvents : EventHandler
 			let npc = p.ReachableNPC();
 			if (npc) npc.dying = true;
 		}
-		else if (e.Name ~== "surv_elevator")			// arg = floor (0 = B1, 1..10)
+		else if (e.Name ~== "surv_elevator")			// arg = floor (0 = B1, 1..10, SurvElevatorButtons.LEVEL_B2)
 		{
 			let b = p.ReachableButtons();
 			if (b) b.Press(p, e.Args[0]);

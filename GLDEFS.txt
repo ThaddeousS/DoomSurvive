@@ -96,9 +96,19 @@ pointlight SURV_ELEVBUTTONS
 	size 16
 	offset 3 28 0
 }
+pointlight SURV_ELEVBUTTONS_RED		// the emergency brake on: every button red
+{
+	attenuate 1
+	color 0.2 0.05 0.04
+	size 16
+	offset 3 28 0
+}
 object SurvElevatorButtons
 {
-	frame SVEBA { light SURV_ELEVBUTTONS }
+	frame SVEBA { light SURV_ELEVBUTTONS_RED }
+	frame SVEBB { light SURV_ELEVBUTTONS }
+	frame SVEBC { light SURV_ELEVBUTTONS }
+	frame SVEBD { light SURV_ELEVBUTTONS }
 }
 
 // --- Stand-in (Freedoom) lamps, monster attacks and effects -------------------

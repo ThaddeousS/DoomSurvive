@@ -1615,9 +1615,9 @@ class SurvCookingMenu : SurvTableMenu
 }
 
 // ---------------------------------------------------------------------------
-// Elevator floor buttons (lobby.zs SurvElevatorButtons): B1 and 1-10 in two columns,
+// Elevator floor buttons (lobby.zs SurvElevatorButtons): B1, B2 and 1-10 in two columns,
 // the top floors at the top. The current floor is lit amber; floors that don't answer
-// are red. One click (or Enter) presses a button.
+// are red, and all of them (the current one too) while the emergency brake is on. One click (or Enter) presses a button.
 // ---------------------------------------------------------------------------
 
 class SurvElevatorMenu : SurvGridMenu
@@ -1661,17 +1661,17 @@ class SurvElevatorMenu : SurvGridMenu
 		let g = grids[0];
 		g.Clear();
 		TextureID none;
-		// rows top to bottom: 9 10 / 7 8 / 5 6 / 3 4 / 1 2 / B1
+		// rows top to bottom: 9 10 / 7 8 / 5 6 / 3 4 / 1 2 / B1 B2
 		for (int row = 0; row < 5; row++)
 		{
 			for (int c = 0; c < 2; c++)
 			{
 				int floor = 9 - row * 2 + c;
-				g.Add(none, 0, floor, !Works(floor) && floor != SurvElevatorButtons.CurrentFloor());
+				g.Add(none, 0, floor, Braked() || (!Works(floor) && floor != SurvElevatorButtons.CurrentFloor()));
 			}
 		}
-		g.Add(none, 0, 0, !Works(0));
-		g.Add(none, 0, -1);
+		g.Add(none, 0, 0, Braked() || (!Works(0) && SurvElevatorButtons.CurrentFloor() != 0));
+		g.Add(none, 0, SurvElevatorButtons.LEVEL_B2, true);	// always red
 	}
 
 	// one click presses (no select-then-click, no dragging)
@@ -1714,7 +1714,7 @@ class SurvElevatorMenu : SurvGridMenu
 			int floor = g.ref[i];
 			double x = g.x + (i % g.cols) * PITCH;
 			double y = g.y + (i / g.cols) * PITCH;
-			bool current = floor == SurvElevatorButtons.CurrentFloor();
+			bool current = floor == SurvElevatorButtons.CurrentFloor() && !Braked();
 			if (current) Rect(x + 2, y + 2, SLOT - 4, SLOT - 4, Color(255, 176, 40), 0.55);
 			int col = current ? Font.CR_GOLD : g.disabled[i] ? Font.CR_RED : Font.CR_WHITE;
 			Text(BigFont, col, x + SLOT / 2., y + SLOT / 2. - BigFont.GetHeight() / 2., SurvElevatorButtons.FloorName(floor), 1);
@@ -1725,9 +1725,9 @@ class SurvElevatorMenu : SurvGridMenu
 	{
 		int floor = grids[gi].ref[index];
 		String name = SurvElevatorButtons.FloorName(floor);
-		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 ? "Basement level B1" : "Floor " .. name, 1);
+		Text(SmallFont, Font.CR_GOLD, VW / 2, y, floor == 0 || floor == SurvElevatorButtons.LEVEL_B2 ? "Basement level " .. name : "Floor " .. name, 1);
 		String s = floor == SurvElevatorButtons.CurrentFloor() ? "\cdYou are here."
-			: Braked() ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
+			: Braked() && floor != SurvElevatorButtons.LEVEL_B2 ? "\cgEMERGENCY BRAKE ENGAGED. The button won't stay lit."
 			: !Works(floor) ? "\cgThe button is dead."
 			: "\cdPress to go there.";
 		TextWrapped(SmallFont, Font.CR_WHITE, VW / 2, y + DETAIL_LINE, s);

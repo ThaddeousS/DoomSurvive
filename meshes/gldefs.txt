@@ -1434,6 +1434,42 @@ material texture "meshes/elevator_buttons/sveba.png"
 	brightmap "meshes/elevator_buttons/sveba_b.png"
 }
 
+material texture "meshes/elevator_buttons/svebb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebb_n.png"
+	specular "meshes/elevator_buttons/svebb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebb_r.png"
+	texture aomap "meshes/elevator_buttons/svebb_ao.png"
+	brightmap "meshes/elevator_buttons/svebb_b.png"
+}
+
+material texture "meshes/elevator_buttons/svebc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebc_n.png"
+	specular "meshes/elevator_buttons/svebc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebc_r.png"
+	texture aomap "meshes/elevator_buttons/svebc_ao.png"
+	brightmap "meshes/elevator_buttons/svebc_b.png"
+}
+
+material texture "meshes/elevator_buttons/svebd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebd_n.png"
+	specular "meshes/elevator_buttons/svebd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebd_r.png"
+	texture aomap "meshes/elevator_buttons/svebd_ao.png"
+	brightmap "meshes/elevator_buttons/svebd_b.png"
+}
+
 material texture "meshes/elevator_door/svela.png"
 {
 	shader "shaders/surv/surface.fp"

@@ -1203,6 +1203,36 @@ Model SurvElevatorButtons
 	FrameIndex SVEB A 0 0
 }
 
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebb.obj"
+	Skin 0 "svebb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB B 0 0
+}
+
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebc.obj"
+	Skin 0 "svebc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB C 0 0
+}
+
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebd.obj"
+	Skin 0 "svebd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB D 0 0
+}
+
 Model SurvElevatorDoor
 {
 	Path "meshes/elevator_door"

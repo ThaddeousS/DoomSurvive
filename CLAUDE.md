@@ -185,12 +185,14 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         line is cleared, the car sector's light set to CAR_LIGHT, its SurvCeilingLight switched on
                         (SwitchOnIn) and the door leaves the blockmap; stays open. A player standing in the shut car (just
                         arrived by elevator: the car is a player start) gets them opened after ARRIVAL_OPEN tics (Tick,
-                        PlayerInCar). The others only give a message), SurvElevatorPanel
-                        20068 (call buttons), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2); `braked` (= the emergency
+                        PlayerInCar). The other doors only give a message), SurvElevatorPanel
+                        20068 (call buttons: every one in a map opens its one working door, SurvElevatorDoor.Working(), as using that door
+                        does; already open = only a chime and a message), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
+                        SurvElevatorMenu: B1, B2 (LEVEL_B2 100: always red and dead, brake or not), 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2); `braked` (= the emergency
                         brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
-                        BRAKE_CHECK tics; a map without a brake unit is never braked): every button red and
-                        refused ("EMERGENCY BRAKE ENGAGED"). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
+                        BRAKE_CHECK tics; a map without a brake unit is never braked): every button red, the current floor's too, and
+                        refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D released on
+                        floor 1 / B1 / 2; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
                         2 = OFFICE (start 0, its car)). No elevator floor ends the game any more.

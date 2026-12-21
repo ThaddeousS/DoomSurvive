@@ -166,24 +166,30 @@ def elevator_panel():
 
 
 def elevator_buttons():
+    """The car's floor buttons: A the emergency brake on (all red), B / C / D released, on floor 1 / B1 / 2 (that one amber,
+    the other two that work white, the rest dead: red; B2 always red). The display at the top shows the floor; A is LOBBY's, the brake's map."""
+    return {f: elevator_buttons_lit(here, braked) for f, here, braked in (("A", "1", True), ("B", "1", False), ("C", "B1", False), ("D", "2", False))}
+
+
+def elevator_buttons_lit(here, braked):
     b = Build(density=5)                                   # small lettering, seen from close by
     b.box((-7, 7), (0, 40), (0, 1.5), "steel_brushed", span=40)
     b.box((-4.6, 4.6), (31.5, 37.5), (1.4, 2.0), "steel_black", front="glass_dark")
     floors = [("10", 3, 27), ("9", -3, 27), ("8", 3, 22.4), ("7", -3, 22.4), ("6", 3, 17.8), ("5", -3, 17.8), ("4", 3, 13.2), ("3", -3, 13.2),
-              ("2", 3, 8.6), ("1", -3, 8.6), ("B1", -3, 4)]
+              ("2", 3, 8.6), ("1", -3, 8.6), ("B1", -3, 4), ("B2", 3, 4)]
     for _, x, y in floors:
         b.box((x - 1.9, x + 1.9), (y - 1.9, y + 1.9), (1.4, 2.0), (38, 40, 42))
     s = b.shape()
-    write_text(s, "z+", "1", (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
+    write_text(s, "z+", here, (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
     for name, x, y in floors:
-        c = (235, 235, 225) if name in ("B1", "2") else (255, 176, 60) if name == "1" else (220, 40, 30)
+        c = (220, 40, 30) if braked or name not in ("B1", "1", "2") else (255, 176, 60) if name == here else (235, 235, 225)
         box = lambda p, x=x, y=y: (p[..., 2] > 1.9) & (np.abs(p[..., 0] - x) < 2) & (np.abs(p[..., 1] - y) < 2)
         m = on(s, "z+", box)
         p = s.point[m]
         ring = np.maximum(np.abs(p[:, 0] - x), np.abs(p[:, 1] - y))
         paint(s, m, c, np.where(ring > 1.5, 0.85, 0.1), 0.9)
         write_text(s, "z+", name, (x, y), 2.0, c, 0.2, worn=0, glow=1, limit=box, wide=0.6 if len(name) > 1 else 1, gap=1.4)
-    return {"A": s}
+    return s
 
 
 # ---------------------------------------------------------------- the reception and kitchen runs
