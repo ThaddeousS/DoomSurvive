@@ -317,6 +317,11 @@ class SurvEvents : EventHandler
 		else if (e.Name ~== "surv_npc_talked")		// the talk screen closed, whatever was said: its objectives
 		{
 			if (p.openNPC) p.openNPC.GiveObjectives(p);
+			p.AnnounceLearned();						// what it gave and taught (SurvNPC.NodeShown)
+		}
+		else if (e.Name.Left(14) ~== "surv_npc_node:")	// the talk screen shows a node that gives or teaches something
+		{
+			if (p.openNPC) p.openNPC.NodeShown(p, e.Name.Mid(14));	// handled once the game goes on: the screen may be closed
 		}
 		else if (e.Name ~== "surv_npc_left")			// the talk screen closed before its `dies` node: last words anyway
 		{

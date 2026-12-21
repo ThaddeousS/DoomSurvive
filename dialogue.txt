@@ -12,7 +12,13 @@
 //                           Leaving the conversation earlier (Escape, walking off) doesn't save it:
 //                           it says these words over its head and dies
 //
-// The first conversation opens on node "start", later ones on "again" if there is one.
+//   item <class> [n]        given to the player the first time the node is shown (n default 1; what
+//                           doesn't fit is given the next time); announced when the screen closes
+//   teaches <class>         the recipe for that output class is learned when the node is shown
+//
+// The first conversation opens on node "start", later ones on "again" if there is one. With the
+// facility's power on (the basement's generators), one opens on "power" if there is one, and once
+// that has been shown on "power_again" if there is one.
 // A node without any reply gets a plain "Leave." Up to 9 replies a node (keys 1-9).
 // Text can't contain # or two slashes in a row (they start a comment).
 
@@ -47,27 +53,49 @@ node dying
 say Night time....monsters....elevator.....ahhh
 dies
 
-// OFFICE, by the elevators. Placeholder lines: nothing of the story hangs on them yet.
+// OFFICE, at the whiteboard. Before the basement's generators are running she has the stairwell's key card
+// and no power for its reader; once they run ("power") she hands it over.
 npc jane
 
 node start
-say Easy with that. I'm Jane, I'm a scientist here.
-ask hurt     Are you hurt?
-ask gun      Where did you get the shotgun?
+say Easy with that. Who are you?
+ask who      I don't know. I woke up outside.
+
+node who
+say You don't remember? Then you're as lost as the rest of us. I'm trying to get upstairs, to the security office and the main research facilities. I have the key card for the stairwell door, but the power is out and the reader is dead.
+ask happened What happened here?
+ask weapon   Where did you get the weapon?
 ask end      End
 
-node hurt
-say Scratches, mostly. Not all of the blood is mine.
-ask gun      Where did you get the shotgun?
+node happened
+say We were running experiments on time. Slowing it down. If it worked, people might live much, much longer. Then there was a power surge, a huge quake, and everything went dark.
+ask weapon   Where did you get the weapon?
 ask end      End
 
-node gun
-say Let's just say its last owner doesn't need it any more.
-ask hurt     Are you hurt?
+node weapon
+say I made it. Found a cracked gun in the basement, cut the barrels down and put it back together. Here, I'll show you how.
+teaches SurvShotgun
+ask happened What happened here?
 ask end      End
 
 node again
-say Still here, still breathing. Watch yourself when it gets dark.
+say Still no power. The stairwell door won't open without it.
+ask happened What happened here?
+ask weapon   Where did you get the weapon?
+ask end      End
+
+// With the power back. Gives the card the first time.
+node power
+say The lights are back. The main research facilities are up there, past the security office. Take the key card and head upstairs.
+item SurvSecurityCard
+ask happened What happened here?
+ask weapon   Where did you get the weapon?
+ask end      End
+
+node power_again
+say You have the card. The main research facilities are upstairs: go.
+ask happened What happened here?
+ask weapon   Where did you get the weapon?
 ask end      End
 
 // BASEMENT01's power room, at the electrical cabinet. Placeholder lines: nothing of the story hangs on them yet.

@@ -327,7 +327,16 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         MAPINFO ednum to place it, recipes.txt line to craft it; the how-to is at the top of base.zs):
                         base.zs = SurvWeapon (: Weapon) + SurvWear + mixin SurvWearStore; melee.zs = SurvMeleeWeapon (:
                         SurvWeapon: melee flags, swing keys, hit, Damage / Reach); wrench.zs, nailboard.zs (:
-                        SurvMeleeWeapon); pistol.zs = SurvPistol (: SurvWeapon, was DoomWeapon) + SurvPistolChamber.
+                        SurvMeleeWeapon); pistol.zs = SurvPistol (: SurvWeapon, was DoomWeapon) + SurvPistolChamber; shotgun.zs = SurvShotgun (20197, slot 3: a sawed-off
+                        over-under double barrel like Jane's, one barrel a shot (10 pellets), two shots loaded (ammo 1 SurvShotgunChamber, MaxAmount 2, no
+                        icon, like the pistol's; ammo 2 Shell, the reserve; HUD "n /2"); after the second shot (or R with a barrel spent) the reload,
+                        loading what the Shells carried allow (A_ShellsIn); empty with no Shells = a dry click; held pointing ahead (the pistol's
+                        own ready pose SVPS A mirrored, drawn in perspective: make_shotgun EYE); the reload: up on its
+                        side in the hand (LIFT, like the pistol's), broken open, the spent shells fly out (overlays SHELL_LAYER, as many as were fired, moved in DoEffect),
+                        the other hand (HAND_LAYER) brings two shells to the chambers and pushes them home, snapped shut, back down; timed to Jane's
+                        reload sound surv/janereload (open, shells in at +14 tics, shut at +27), shot surv/janeshot. Sprites SVOA A-B, SVOB A-H,
+                        SVOE A-D, SVOG A-B, SVOI (pickup) by tools/make/make_shotgun.py (see there); recipe 2 Metal Tubing + 1 Wood Plank + 2 Metal
+                        Scrap + 1 Wiring `table`, taught by Jane).
                         SurvWeapon (every weapon's base; wear: +SURVWEAPON.BREAKABLE,
                         SurvWeapon.Durability (starts at its default, 100) and .WearAmount: every hit that lands
                         takes WearAmount off (Wear()): anything the swing damages (creatures, breakable props and
@@ -533,7 +542,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
                         conversation named by SurvNPC.Dialogue from dialogue.txt (SurvData.dialogues: SurvDialogue /
                         SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
-                        saved) on "again" if it has one. Replies only move between nodes; a node marked `dies` is the NPC's last words: no replies,
+                        saved) on "again" if it has one; with the power on (SurvFacilityPower.DoorsPowered) on "power" if it has one, then "power_again"
+                        (SurvNPC.ChooseFirstNode, picked in Used: openNode). A node's `item <class> [n]` lines are given the first time it is shown (once:
+                        `reached`, saved; no room = given next time) and its `teaches <class>` recipes learned (netevent surv_npc_node:<node> -> NodeShown;
+                        announced when the screen closes, AnnounceLearned). Replies only move between nodes; a node marked `dies` is the NPC's last words: no replies,
                         the screen closes by itself (LAST_WORDS 4 s, or Enter / click) and it dies once the game goes on (netevent surv_npc_dies ->
                         dying -> dead, virtual Perish()): no prompt, no talk, no hint any more. Leaving earlier (Escape, walking off:
                         SurvTalkMenu.OnDestroy on any node but the `dies` one -> netevent surv_npc_left -> player.openNPC.LeftEarly) doesn't
@@ -566,7 +578,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
   actors/npc/jane.zs    SurvJane (a SurvArmedNPC) and SurvJaneFlash:
-                        SurvJane (20180, "Jane", dialogue "jane": placeholder lines, no hint, gives nothing): a scientist still alive, a sawed-off
+                        SurvJane (20180, "Jane", dialogue "jane", no hint): a scientist still alive (no power yet: asks who you are, wants to go upstairs, has the
+                        stairwell's key card; "Where did you get the weapon?" teaches the SurvShotgun recipe; power on: node "power" gives the
+                        SurvSecurityCard), a sawed-off
                         double barrel in her left hand. OFFICE places her at (0, 639) looking at the whiteboard at (0, 560): home = where the map
                         put her and her angle. Modes (mode): MODE_HOME = right hand on her hip (SVJN O-P up, Q-T held) facing homeAngle, or a
                         player in sight within NEAR 176 (until NEAR_LOSE 240). MODE_FIGHT: at night (SurvClock.IsNight) with a creature about
@@ -906,7 +920,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         local model the same.
                         make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -1442,7 +1456,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   door_planks, surface plank_rough), a second row of boards behind the first covering its gaps, so nothing shows through.
   In the open plan's west wall, at the end of the cubicles' middle walkway: the security room ("s", SECURE, user_nospawn; `security_things()`),
   its doorway "d" / "g" (KEY_DOOR y 424..488, centred on the walkway's y 456, line id 5), a locked steel SurvSwingDoor and a SurvKeyReader beside it. Its card
-  lies by the dead marine in the east corner office. The room is the stairwell up to ATRIUM (ceiling STAIR_CEIL 320, SVPKWHT concrete, nothing else in it):
+  is Jane's: she gives it once the power is on (dialogue.txt node "power"). The room is the stairwell up to ATRIUM (ceiling STAIR_CEIL 320, SVPKWHT concrete, nothing else in it):
   16 steps of 12 x 16 (regions "S0".."S16", `stair_at`, user_noseam), flight 1 west along the north wall (from x STAIR_FOOT), the corner landing "S8",
   flight 2 south along the west wall, the top landing "S16"; their open side to the room is blocking lines with SurvStairRail railings on them (arg0 3 /
   4), handrails on the walls (arg0 1). In the top landing's south wall a 16-deep recess "e" (from STAIR_DOOR) with a SurvTravelDoor at its back: using
@@ -1673,7 +1687,9 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   props_exact.py (EXACT) = boxes / tubes covered with SURFACES for what must fit the map or its neighbour (doors, counters, stalls, signs,
   fences, pipe, lamp); props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
-- **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove), drawn over the old
+- **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove;
+  the shotgun, tools/make/make_shotgun.py: gen_props.py sawed_off's mesh (drawn over the outlines of Jane's gun, jane_shotgun) rendered into the
+  pistol's own gloved hands, frame by frame (its ready fist, its reload's turn onto the side), the other hand a ComfyUI picture levelled to that glove), drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),

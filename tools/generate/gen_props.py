@@ -126,6 +126,14 @@ PROPS = {
     "repaired_pistol": (None, "One home made repaired black semi-automatic handgun lying on its side, crudely fixed by hand: rough carved pale wooden grip panels held on with screws,"
                         " a wooden block lashed under the barrel, the slide bound back together with twisted steel wire and a hose clamp, strips of black tape, scratched black steel,"
                         " nothing else beside it.", {"edges": "broken_pistol", "strength": 0.55, "seed": 3}),
+    # the player's shotgun: a sawed-off over-under double barrel made from a cracked gun, the way Jane made hers. jane_shotgun is
+    # Jane's gun picture (references/npc/jane/concept/gun_3.png, padded square), only its outlines are used (a picture only); the
+    # held sprites are rendered from sawed_off's mesh (tools/make/make_shotgun.py)
+    "jane_shotgun": (None, "", {"ref": True}),
+    "sawed_off": (None, "One home made sawed-off over-under double barrel shotgun lying on its side, muzzle to the left, two short stacked black steel barrels"
+                  " crudely cut down, a dark worn wooden fore-end and pistol grip, a cracked receiver repaired by hand: bound with twisted steel wire and a"
+                  " steel hose clamp, strips of black tape on the grip, scratched blued steel, nothing else beside it.",
+                  {"edges": "jane_shotgun", "strength": 0.55, "seed": 1}),
     "plastic_bottle": (None, "One empty clear plastic drinks bottle standing upright, slightly crumpled, white screw cap, no label, scuffed and dusty."),
     # BASEMENT01's parking garage
     # the garage's parked cars: only the kind of car and its finish come from references/cars/car1.jpg,

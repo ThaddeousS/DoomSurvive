@@ -1786,6 +1786,13 @@ class SurvTalkMenu : SurvGridMenu
 		if (!npc || !data) return;
 		talk = data.FindDialogue(npc.dialogue);
 		if (talk) node = talk.Find(npc.FirstNode());
+		Shown();
+	}
+
+	// What a node gives or teaches (dialogue.txt item / teaches) happens in the game: SurvNPC.NodeShown.
+	void Shown()
+	{
+		if (node && (node.items.Size() || node.teaches.Size())) EventHandler.SendNetworkEvent("surv_npc_node:" .. node.key);
 	}
 
 	override void Ticker()
@@ -1813,6 +1820,7 @@ class SurvTalkMenu : SurvGridMenu
 		node = next;
 		sel = 0;
 		nodeTics = 0;
+		Shown();
 		if (node.dies) EventHandler.SendNetworkEvent("surv_npc_dies");	// it happens once the game goes on
 	}
 

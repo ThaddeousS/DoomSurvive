@@ -352,12 +352,11 @@ def room_things():
 
 def security_things():
     """The stairwell behind the key reader's door: the door and reader, rails, lamps, a sign over the top landing, the door
-    to ATRIUM at its top and player start 1 (back from ATRIUM) in front of it. Its card is with whoever held out in the east corner office."""
+    to ATRIUM at its top and player start 1 (back from ATRIUM) in front of it. Its card is Jane's: she hands it over once the power is back (dialogue.txt, node "power")."""
     mid = sum(KEY_DOOR) // 2
     x0, x1, y0, y1 = SECURE
     t = [(KEY_DOOR_X, mid, 0, SWING_DOOR, KEY_DOOR_ID, None, DOOR_STEEL | DOOR_LOCKED),
          (OPEN[0] + 1, KEY_DOOR[1] + 16, 0, KEY_READER, KEY_DOOR_ID, 35)]
-    t.append((748, 986, 200, KEY_CARD, 0))
     lane = (x0 + STAIR_W) / 2                                         # flight 2 and the landings' middle
     t.append((lane, (y0 + STAIR_TOP) / 2, 90, PLAYER, STAIR_START))
     t.append((lane, STAIR_DOOR + 1, 90, TRAVEL_DOOR, 0, None, ATRIUM_LEVELNUM, STAIR_START))

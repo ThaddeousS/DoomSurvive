@@ -128,7 +128,7 @@ for _n, (_p, _t, _o) in FACILITY.items():
     TEXTURES["facility_" + _n] = ((FACILITY_SIZE, FACILITY_SIZE), _t, dict(_o, scale=1, facility=_p))
 
 # the engine's own actors' sprites (tools/redraw/redraw_sprites.py ammo): width, height in map units, where the actor stands (0..1)
-SPRITES = {"CLIPA0": (16, 12, 0.5, 1), "SHELA0": (14, 12, 0.5, 1), "SVWPA0": (40, 16, 0.5, 1), "SVNPA0": (40, 17, 0.5, 1), "SVPGA0": (40, 18, 0.5, 1),
+SPRITES = {"CLIPA0": (16, 12, 0.5, 1), "SHELA0": (14, 12, 0.5, 1), "SVWPA0": (40, 16, 0.5, 1), "SVNPA0": (40, 17, 0.5, 1), "SVPGA0": (40, 18, 0.5, 1), "SVOIA0": (56, 20, 0.5, 1),
            **{"PUFF%s0" % f: (14, 14, 0.5, 0.5) for f in "ABCD"}, **{"BLUD%s0" % f: (14, 14, 0.5, 0.5) for f in "ABC"}}
 # in place of Freedoom's in the test bed and the canyon / reception maps
 REPLACES = {"CEIL3_5": "SVCEILA", "CEIL1_1": "SVCEILB", "CEIL5_1": "SVCEILC", "FLOOR0_1": "SVFLOOR1", "FLOOR0_3": "SVFLOOR2",

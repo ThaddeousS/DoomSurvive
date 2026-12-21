@@ -19,6 +19,8 @@ DIRS = {
     "SVNB": "nailboard", "SVNP": "nailboard",           # first person, pickup
     "SVPS": "pistol", "SVPG": "pistol",                 # first person, pickup
     "SVPR": "pistol", "SVPH": "pistol", "SVPB": "pistol", "SVPM": "pistol",  # reload: gun frames, left hand, casing, magazine
+    "SVOA": "shotgun", "SVOI": "shotgun",               # first person (ready, shot), pickup
+    "SVOB": "shotgun", "SVOE": "shotgun", "SVOG": "shotgun",  # reload: gun frames, spent shell, left hand with shells
     # (item pickups - materials, food, water, medical, kits - have no sprite images:
     #  see ITEM_DIRS)
     # fortifying / placing

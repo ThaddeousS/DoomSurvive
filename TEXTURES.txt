@@ -469,6 +469,13 @@ Sprite "SVPGA0", 105, 47
 	Offset 52, 47
 	Patch "sprites/pistol/SVPGA0.png", 0, 0
 }
+Sprite "SVOIA0", 138, 51
+{
+	XScale 2.46429
+	YScale 2.55
+	Offset 69, 51
+	Patch "sprites/shotgun/SVOIA0.png", 0, 0
+}
 Sprite "PUFFA0", 37, 37
 {
 	XScale 2.64286

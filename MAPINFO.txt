@@ -194,6 +194,7 @@ DoomEdNums
 	20194 = SurvSpecimenTank         // Specimen Tank (arg0: 1 burst)
 	20195 = SurvAtriumGlazing        // the hall's glazed slope, one piece (arg0: 0 glass, 1 shot, 2 beam, 3 top band, 4 / 5 rib)
 	20196 = SurvTravelDoor           // a door to another map (actors/props/door.zs; arg1 its LevelNum, arg2 the player start there)
+	20197 = SurvShotgun              // sawed-off double barrel (weapons/shotgun.zs)
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 

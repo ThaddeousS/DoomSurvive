@@ -19,6 +19,9 @@ class SurvDialogueNode
 	Array<String> replies;
 	bool dies;					// its last words: the screen closes by itself and the NPC dies
 	Array<Name> targets;		// the node each reply leads to ('end' = close)
+	Array<Name> items;			// `item <class> [n]`: given to the player the first time this node is shown ...
+	Array<int> itemCounts;		// ... this many of each
+	Array<Name> teaches;		// `teaches <output class>`: recipes the player learns when it is shown
 }
 
 // One NPC's conversation.
@@ -89,6 +92,8 @@ class SurvNPC : Actor
 	bool dead;					// can't be talked to any more
 	int lastWordsLeft;			// left its conversation early: saying its last words over its head, dies when they're done
 	int timesTalked;			// conversations opened so far (saved, kept through the hub)
+	Name openNode;				// where the conversation that is open began (Used: FirstNode)
+	Array<Name> reached;		// nodes whose items it has handed over (saved): never given twice
 	String hint;				// said by itself to a player nearby who hasn't talked to it yet
 	double hintRange;
 	property Dialogue: dialogue;
@@ -257,12 +262,60 @@ class SurvNPC : Actor
 		for (int i = 0; d && i < d.gives.Size(); i++) SurvObjectives.Give(p, d.gives[i]);
 	}
 
-	// Where the conversation opens.
-	clearscope Name FirstNode() const
+	// Where the conversation opens (read by the talk screen): what Used picked.
+	clearscope Name FirstNode() const { return openNode != 'None' ? openNode : 'start'; }
+
+	// Where a conversation opens: with the facility's power on (SurvFacilityPower.DoorsPowered) on node "power" if
+	// it has one ("power_again" once "power" has been shown, if there is one), otherwise "start", from the second
+	// time on "again" if there is one.
+	Name ChooseFirstNode()
 	{
 		let data = SurvData.Get();
 		let d = data ? data.FindDialogue(dialogue) : null;
-		return timesTalked > 1 && d && d.Find('again') ? 'again' : 'start';
+		if (!d) return 'start';
+		if (d.Find('power') && SurvFacilityPower.DoorsPowered())
+		{
+			return reached.Find('power') < reached.Size() && d.Find('power_again') ? 'power_again' : 'power';
+		}
+		return timesTalked > 1 && d.Find('again') ? 'again' : 'start';
+	}
+
+	// The talk screen shows a node (netevent surv_npc_node): it teaches its recipes and, the first time, hands
+	// over its items (one at a time through the room check; what doesn't fit is given the next time it is shown).
+	// Both are announced when the screen closes (SurvivorPlayer.AnnounceLearned).
+	void NodeShown(SurvivorPlayer p, Name key)
+	{
+		let data = SurvData.Get();
+		let d = data ? data.FindDialogue(dialogue) : null;
+		let node = d ? d.Find(key) : null;
+		if (!node) return;
+		for (int i = 0; i < node.teaches.Size(); i++)
+		{
+			for (int j = 0; j < data.recipes.Size(); j++) if (data.recipes[j].key == node.teaches[i]) p.LearnAtScreen(data.recipes[j]);
+		}
+		if (node.items.Size() == 0 || reached.Find(key) < reached.Size()) return;
+		bool all = true;
+		for (int i = 0; i < node.items.Size(); i++)
+		{
+			class<Inventory> cls = node.items[i];
+			if (!cls) continue;
+			int before = p.CountInv(cls);
+			for (int n = 0; n < node.itemCounts[i]; n++)
+			{
+				int had = p.CountInv(cls);
+				p.GiveInventory(cls, 1);
+				if (p.CountInv(cls) <= had)
+				{
+					all = false;		// no room
+					break;
+				}
+			}
+			int given = p.CountInv(cls) - before;
+			if (given <= 0) continue;
+			String what = GetDefaultByType(cls).GetTag();
+			p.learnedPending.Push(GetTag() .. " gave you " .. (given > 1 ? given .. " x " .. what : what) .. ".");
+		}
+		if (all) reached.Push(key);
 	}
 
 	override bool Used(Actor user)
@@ -270,6 +323,7 @@ class SurvNPC : Actor
 		let p = SurvivorPlayer(user);
 		if (!p || p.health <= 0 || dead || lastWordsLeft > 0) return false;
 		timesTalked++;
+		openNode = ChooseFirstNode();
 		ClearSpeech();			// now: the talk screen pauses the game
 		p.openNPC = self;
 		p.HideWeapon();			// back once the talk screen closes
