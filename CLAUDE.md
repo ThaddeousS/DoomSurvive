@@ -61,8 +61,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         core lump" error. Sorted into world/ (non-interactive map decoration:
                         lights, plants, effects, wrecks, aftermath), hud/ (HUD, inventory menus
                         and inventory management), weapons/ and actors/ (enemies/ for monsters
-                        and their portals, props/ for world props and devices; items, NPCs and utility
-                        actors stay directly in actors/); the core systems (data, player,
+                        and their portals, props/ for world props and devices, npc/ for people to talk to,
+                        one file per NPC; items and utility actors stay directly in actors/); the core systems (data, player,
                         events, daynight, waves) stay at the top. zscript.zs #includes each file
                         by its path: a new file needs a line there.
   data.zs               SurvData (StaticEventHandler): parses recipes.txt + loot.txt + waves.txt, RollLoot(),
@@ -517,7 +517,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crafted (recipes.txt Clip / Shell). SurvWolfensteinSS replaces
                         the engine's just to empty the drop list (ChaingunGuy is replaced by SurvVulture) (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
-  actors/npc.zs         People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
+  actors/npc/npc.zs     People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
                         conversation named by SurvNPC.Dialogue from dialogue.txt (SurvData.dialogues: SurvDialogue /
                         SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
@@ -533,6 +533,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         props and walls in front hide it. Used clears it at once (the talk screen pauses the game).
                         SurvNPC.Hint = a line it says by itself when a player comes within .HintRange (320, distance only), again HINT_DELAY
                         (175 tics = 5 s) after each time it has faded while they stay there, until first talked to
+                        Shared up the tree: SurvNPC has NearestPlayer / SeesPlayer / PlayerNear and TurnTo; SurvWalkingNPC (: SurvNPC,
+                        npc.zs) = one that walks about: Walks() true, home / homeAngle (where the map put it), its SurvNavPath (path,
+                        made on its first tic) and StepHome(speed, turn) (back along the mesh, the last bit straight); SurvNPCFlash
+                        (npc.zs) = the additive muzzle flash base (SurvMarineFlash, SurvGunBurst, SurvJaneFlash).
+  actors/npc/seated_marine.zs SurvSeatedMarine, SurvMarineFlash, SurvGunBurst, SurvBrokenPistol:
                         SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against LOBBY's front desk. Until first talked to he
                         raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs),
                         where it bursts in his hand after the last shot (BreakGun: Burst state SVMY F-J, a SurvGunBurst (SVMZ sparks, orange light),
@@ -542,6 +547,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         use = learns the SurvPistol recipe ("Learned recipe: Pistol" at once), later only a message.
                         Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
                         stays, solid, not searchable.
+  actors/npc/jane.zs    SurvJane (a SurvWalkingNPC) and SurvJaneFlash:
                         SurvJane (20180, "Jane", dialogue "jane": placeholder lines, no hint, gives nothing): a scientist still alive, a sawed-off
                         double barrel in her left hand. OFFICE places her at (0, 639) looking at the whiteboard at (0, 560): home = where the map
                         put her and her angle. Modes (mode): MODE_HOME = right hand on her hip (SVJN O-P up, Q-T held) facing homeAngle, or a
@@ -1459,7 +1465,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
   feet-first women: that view looked up the dress; SEEDS_F picked from takes); `import_dead_marine.py --female` -> SVDF A-C head
   first, D-F side (fair / olive / dark), with SHINE off (skin_shine painted flat brown patches beside her coat, gloves and tights).
   The gibbed piles are shared (SVDJ).
-- Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc.zs, Scale 0.38, Height 36): tools/import_seated_marine.py
+- Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc/seated_marine.zs, Scale 0.38, Height 36): tools/import_seated_marine.py
   (numpy + scipy) from references/marine/seated/ (git-ignored): floor_rest.png (the marine of seated_a.png with his legs
   repainted as seen from floor level, so seat, hands and heels are all on the ground) and arm_lift / arm_up / arm_aim.png, the earlier picture with
   only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI,
@@ -1536,7 +1542,7 @@ tools/                  make_sprites.py, make_textures.py, make_models.py, make_
 ## Pathfinding (navigation meshes)
 - zdoom-pathfinding (MIT; ZScript in zscript/survival/lib/, see nav.zs above): a map's walkable floor as polygons, A* over them and a
   funnel to a smooth route. Maps with models/nav/<MAP>.json have one (LOBBY, BASEMENT01, OFFICE); elsewhere everything walks as before.
-- SurvNavPath (nav.zs) is the one path follower, shared: Jane (npc.zs) and our monsters. Create(self), then Step(mo, goal, speed, turn
+- SurvNavPath (nav.zs) is the one path follower, shared: Jane (actors/npc/jane.zs, through SurvWalkingNPC) and our monsters. Create(self), then Step(mo, goal, speed, turn
   [, walkTurn]) each time it moves: routes are made in the mesh group the actor is in at the time (a door opened since counts), start
   and goal put on the mesh first (OnMesh: the nearest point on any polygon of the group; the library's own clamp took the polygon whose
   middle is nearest, which behind LOBBY's front desk was the far side of it); a new route when the goal has moved REPATH_MOVED or a
@@ -1602,7 +1608,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
-  SurvJane 20180 (actors/npc.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
+  SurvJane 20180 (actors/npc/jane.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);

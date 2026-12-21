@@ -8,7 +8,7 @@ picks up by folder name:
   fonts/bigfont/      BigFont: the same glyphs doubled, bevelled, 2 px shadow
   fonts/survhudnum/   SurvHudNum: bold digits, % and - for the HUD numbers
   graphics/npctext/   BigFont in yellow, one image per character: the letters of the lines
-                      NPCs say in the world (zscript/survival/actors/npc.zs, SurvSpeechGlyph)
+                      NPCs say in the world (zscript/survival/actors/npc/npc.zs, SurvSpeechGlyph)
 
 Glyphs are grey ramps (light at the top) so the engine's text colours (Font.CR_*)
 can tint them; the HUD digits are amber and are drawn untranslated by default.

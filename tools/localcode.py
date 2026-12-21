@@ -1,7 +1,7 @@
 """Text to code with a local model, for when Claude is unavailable (weekly limit or usage credits used up).
 
   python tools/localcode.py "write a ZScript actor that ..." [-f FILE ...] [--out FILE] [--project] [--think]
-  python tools/localcode.py -f zscript/survival/actors/npc.zs "explain SurvNPC.LeftEarly"
+  python tools/localcode.py -f zscript/survival/actors/npc/npc.zs "explain SurvNPC.LeftEarly"
   echo "prompt" | python tools/localcode.py -
   python tools/localcode.py --export tools/workflows/text_to_code_api.json      the graph, for ComfyUI's UI (drag it in)
   python tools/localcode.py --edit "make the seated marine say a line when the player walks off" [-f FILE ...] [--check]

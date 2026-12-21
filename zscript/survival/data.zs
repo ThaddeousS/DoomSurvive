@@ -239,7 +239,7 @@ class SurvData : StaticEventHandler
 {
 	Array<SurvRecipe> recipes;
 	Array<SurvLootTable> lootTables;
-	Array<SurvDialogue> dialogues;	// npc.zs
+	Array<SurvDialogue> dialogues;	// actors/npc/npc.zs
 	Array<SurvObjective> objectives;	// objectives.zs
 	SurvWorldConfig config;		// this game's world settings (SurvWorldConfig.Get)
 

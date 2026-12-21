@@ -1735,7 +1735,7 @@ class SurvElevatorMenu : SurvGridMenu
 }
 
 // ---------------------------------------------------------------------------
-// Talking to an NPC (npc.zs, dialogue.txt): what it says and the player's replies, in a
+// Talking to an NPC (actors/npc/npc.zs, dialogue.txt): what it says and the player's replies, in a
 // panel at the top, clear of the NPC and the HUD's bars.
 // Unlike the other screens it pauses the game: nobody gets hurt, hungry or thirsty mid-conversation. Up / Down + Enter, the mouse or keys 1-9.
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 // Navigation meshes for zdoom-pathfinding (zscript/survival/lib/znav): models/nav/<MAP>.json, which the game loads with the
-// map (SurvNav, zscript/survival/nav.zs); Jane (actors/npc.zs) and our monsters (SurvPathChaser) follow paths on it.
+// map (SurvNav, zscript/survival/nav.zs); Jane (actors/npc/jane.zs) and our monsters (SurvPathChaser) follow paths on it.
 //
 //   node tools/navmesh/build_navmesh.js [MAP ...]          default: NAV_MAPS. Rerun after rebuilding the map.
 //

@@ -1,5 +1,5 @@
 """Jane's sprites: a scientist of the facility still alive, in scratched and bloodied field clothes, a sawed-off double
-barrel in her left hand (SurvJane, zscript/survival/actors/npc.zs).
+barrel in her left hand (SurvJane, zscript/survival/actors/npc/jane.zs).
 
 Run from anywhere:  python tools/make_jane.py                  (numpy + scipy, ~3 minutes)
                     python tools/make_jane.py --sheet DIR      a contact sheet only, no sprites

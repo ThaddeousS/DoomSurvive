@@ -42,7 +42,7 @@ class SurvivorPlayer : DoomPlayer
 	Array<class<Inventory> > learnedNew;	// ... their outputs (the recipe grid marks them NEW meanwhile)
 	SurvCraftingTableBase openTable;	// crafting table whose screen is open (placement.zs)
 	SurvHandCraft handCraft;	// what the C screen crafts with (placement.zs)
-	SurvNPC openNPC;			// who the player is talking to (npc.zs)
+	SurvNPC openNPC;			// who the player is talking to (actors/npc/npc.zs)
 	// The weapon's layers while it's out of view (HideWeapon), and what each showed.
 	Array<int> hiddenLayer;
 	Array<int> hiddenSprite;
