@@ -1,4 +1,4 @@
-# svgrd: built by tools/make_props.py; map units, x right, y up (base 0), z front
+# svgrd: built by tools/make/make_props.py; map units, x right, y up (base 0), z front
 o svgrd
 v -11.942 0.000 -3.694
 v -11.942 0.000 -3.694

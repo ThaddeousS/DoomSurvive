@@ -140,12 +140,161 @@ def thin_out(v, f, most):
     return v, g
 
 
+def simplify(v, f, most, border=10.0):
+    """Quadric edge collapse (Garland and Heckbert) down to at most `most` triangles: the cheapest edge first, each
+    pair of points becoming the one point that keeps the planes around both best. Open edges are held in place by
+    planes standing on them (`border` times as strong), and no collapse may turn a triangle over or squash one flat.
+    The skin's colour and normal map come from the dense scan, so only the outline is lost."""
+    import heapq
+    if len(f) <= most:
+        return v, f
+    v, f = v.astype(float).copy(), [list(t) for t in f]
+    n, area = face_normals(v, np.array(f))
+    plane = np.concatenate([n, -(n * v[np.array(f)[:, 0]]).sum(1)[:, None]], 1)
+    # each triangle's plane counts by the square root of its area, not the area: small parts (an armrest, a leaf) would
+    # otherwise cost next to nothing to flatten away
+    weight = np.sqrt(area / max(area.mean(), 1e-12))
+    Q = np.zeros((len(v), 4, 4))
+    for k in range(3):
+        np.add.at(Q, np.array(f)[:, k], plane[:, :, None] * plane[:, None, :] * weight[:, None, None])
+    edges = {}
+    for i, t in enumerate(f):
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            edges.setdefault((min(a, b), max(a, b)), []).append(i)
+    for (a, b), fs in edges.items():                     # open edges: a plane through the edge, across its triangle
+        if len(fs) != 1:
+            continue
+        e = v[b] - v[a]
+        m = np.cross(e, n[fs[0]])
+        L = np.linalg.norm(m)
+        if L < 1e-12:
+            continue
+        m /= L
+        p = np.append(m, -m @ v[a])
+        K = np.outer(p, p) * border * (e @ e)
+        Q[a] += K
+        Q[b] += K
+    faces_of = [set() for _ in range(len(v))]
+    for i, t in enumerate(f):
+        for a in t:
+            faces_of[a].add(i)
+    alive = [True] * len(f)
+    keyed = {}
+    for i, t in enumerate(f):
+        if frozenset(t) in keyed:
+            alive[i] = False
+            for x in t:
+                faces_of[x].discard(i)
+        else:
+            keyed[frozenset(t)] = i
+    stamp = [0] * len(v)
+    left = sum(alive)
+
+    def best(a, b):
+        """The places the pair may become, cheapest first: the plane-fitting point, either end, the middle."""
+        q = Q[a] + Q[b]
+        tries = [v[a], v[b], (v[a] + v[b]) / 2]
+        try:
+            x = np.linalg.solve(q[:3, :3] + np.eye(3) * 1e-12 * np.trace(q[:3, :3]), -q[:3, 3])
+            if np.linalg.norm(x - tries[2]) <= np.linalg.norm(v[a] - v[b]) * 2:
+                tries.append(x)
+        except np.linalg.LinAlgError:
+            pass
+        return sorted(((max(float(np.append(p, 1) @ q @ np.append(p, 1)), 0.0), k, p) for k, p in enumerate(tries)),
+                      key=lambda c: c[0])
+
+    heap, tie = [], 0
+    for a, b in edges:
+        c = best(a, b)
+        tie += 1
+        heap.append((c[0][0], tie, a, b, 0, 0, c))
+    heapq.heapify(heap)
+
+    def normal(t, moved=None, to=None):
+        p = [to if (moved is not None and x in moved) else v[x] for x in t]
+        return np.cross(p[1] - p[0], p[2] - p[0])
+
+    def keeps(a, b, p, around):
+        """Nothing around turned over or squashed to a sliver."""
+        for i in around:
+            before, after = normal(f[i]), normal(f[i], (a, b), p)
+            la, lb = np.linalg.norm(before), np.linalg.norm(after)
+            if lb < 1e-4 * la or before @ after <= 0:
+                return False
+        return True
+
+    while left > most and heap:
+        c, _, a, b, sa, sb, cands = heapq.heappop(heap)
+        if stamp[a] != sa or stamp[b] != sb:
+            continue
+        shared = faces_of[a] & faces_of[b]
+        around = (faces_of[a] | faces_of[b]) - shared
+        ok = [k for k, cand in enumerate(cands) if keeps(a, b, cand[2], around)]
+        if not ok:
+            continue
+        k = ok[0]
+        if k and heap and cands[k][0] > heap[0][0]:      # the cheap places don't work: wait its turn at the true cost
+            tie += 1
+            heapq.heappush(heap, (cands[k][0], tie, a, b, sa, sb, cands[k:]))
+            continue
+        p = cands[k][2]
+        v[a] = p
+        Q[a] += Q[b]
+
+        def kill(i):
+            nonlocal left
+            alive[i] = False
+            left -= 1
+            if keyed.get(frozenset(f[i])) == i:
+                del keyed[frozenset(f[i])]
+            for x in f[i]:
+                faces_of[x].discard(i)
+        for i in shared:
+            kill(i)
+        for i in list(faces_of[b]):                      # the scans aren't closed, clean surfaces: a triangle that comes to
+            if keyed.get(frozenset(f[i])) == i:          # lie on the same three points as another goes
+                del keyed[frozenset(f[i])]
+            f[i] = [a if x == b else x for x in f[i]]
+            faces_of[b].discard(i)
+            faces_of[a].add(i)
+            if frozenset(f[i]) in keyed:
+                alive[i] = False
+                left -= 1
+                for x in f[i]:
+                    faces_of[x].discard(i)
+            else:
+                keyed[frozenset(f[i])] = i
+        faces_of[b] = set()
+        stamp[a] += 1
+        stamp[b] += 1
+        for x in {x for i in faces_of[a] for x in f[i]} - {a}:
+            lo, hi = (a, x) if a < x else (x, a)
+            c2 = best(lo, hi)
+            tie += 1
+            heapq.heappush(heap, (c2[0][0], tie, lo, hi, stamp[lo], stamp[hi], c2))
+    g = np.array([t for t, ok in zip(f, alive) if ok], int)
+    used = np.unique(g)
+    remap = np.zeros(len(v), int)
+    remap[used] = np.arange(len(used))
+    return v[used], remap[g]
+
+
+def tri_budget(size):
+    """How many triangles a prop of this size (map units: width, height, depth) may have: a hand's width of item a few
+    hundred, a chair or cabinet about a thousand, a vehicle more."""
+    big = max(s for s in size if s)
+    return int(min(max(MIN_TRIS, TRIS_PER_UNIT * big), MAX_TRIS if big < 150 else MAX_TRIS_LARGE))
+
+
+MIN_TRIS, TRIS_PER_UNIT, MAX_TRIS, MAX_TRIS_LARGE = 300, 24, 1800, 3000
+
+
 class Scan:
     """A generated mesh, turned and scaled to its size in the game."""
 
-    def __init__(self, folder, name, size, turn=None, base=0.0, centre=(0, 0)):
+    def __init__(self, folder, name, size, turn=None, base=0.0, centre=(0, 0), most=None):
         """size: (width, height, depth) in map units; a None follows the others. turn: degrees about the upright axis, None =
-        found by comparing it with its picture."""
+        found by comparing it with its picture. most: its triangles at most (None: tri_budget of its size)."""
         p = os.path.join(folder, name)
         self.name, self.folder = name, folder
         self.v, self.f, _, _ = load_glb(p + "_dense.glb")
@@ -175,6 +324,7 @@ class Scan:
         self.rough = picture(p + "_rough.png")[at[:, 0], at[:, 1], 0] / 255.0
         self.lv, self.lf = weld(lv, lf)
         self.lv, self.lf = thin_out(self.lv, self.lf, 8000 if "truck" in name else 5000)
+        self.lv, self.lf = simplify(self.lv, self.lf, tri_budget(size) if most is None else most)
         self.match()
         turn = self.facing() if turn is None else turn
         self.turn = turn

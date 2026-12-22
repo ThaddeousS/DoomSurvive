@@ -1517,9 +1517,14 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
-  (ROOMS: laboratories, offices) behind glass fronts on every storey; stations in the galleries' corners. The ground floor's open hall has no
-  laboratory equipment: only the specimen dais in the middle (robot arm, tanks), the reception desk, lobby seating, plants, the water coolers and the
-  office furniture along the room fronts (build_atrium_things ground(); the removed stations' random rolls are still made, so the rest stays the same).
+  (ROOMS: laboratories, offices) behind glass fronts on every storey. Outside the rooms there is no furniture or equipment at all: bare()
+  takes every PROPS thing out of ground() and galleries() (the hall's floor, the galleries / walkways round the stairs, the terraces), except
+  the specimen dais in the middle (robot arm, tanks, Willard, the sun lamp); bodies, gore and pickups stay (the generators still roll for
+  what they took out, so the rest stays the same).
+  ATRIUM is the players' base hub (room to build): build_things ends with thinned(), which keeps only KEEP_SHARE 0.4 of each THINNED
+  kind of furniture / equipment in the rooms (random, THIN_SEED; what stood on a removed bench / desk goes too; the dais group stays whole).
+  ~880 -> 270 props: the worst top-floor view was 13.9 ms a frame, 10.8 ms at 354 props (measured 2026-12-21; each model actor costs
+  its own draw, whatever its triangles).
   Outside is OFFICE's 3D skybox, seen from higher up.
   How it is made: every storey, step and parapet is a solid 3D floor (Block; one control sector per different block, east of x 2048). The plan
   is shapes painted over each other (shape / STOREYS), cut against each other (arrange) and merged by label (column_at: base + blocks).
@@ -1727,7 +1732,10 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   a mesh in references/props/; `tools/make/make_props.py [names] [--dry --sheet PREFIX]` builds meshes/, sprites and icons from it.
   props_scans.py (SCANNED) = generated shapes, their states (a lid, door or drawer is cut loose and turned) and cracked frames;
   props_exact.py (EXACT) = boxes / tubes covered with SURFACES for what must fit the map or its neighbour (doors, counters, stalls, signs,
-  fences, pipe, lamp); props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
+  fences, pipe, lamp); every scan is simplified (props3d.simplify, quadric edge collapse after thin_out) to tri_budget of its
+  size (24 triangles per unit of its biggest side, 300..1800, 3000 past 150 units; scan(most=...) overrides: plants FOLIAGE_TRIS
+  2400): the skin and normal map still come from the dense scan, so only the outline is coarser. Measured in ATRIUM (2026-12-21):
+  3.3M -> 1.25M triangles changed the frame time by nothing; its ~2000 props cost per actor drawn, not per triangle; props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
 - **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove;
   the shotgun, tools/make/make_shotgun.py: gen_props.py sawed_off's mesh (drawn over the outlines of Jane's gun, jane_shotgun) rendered into the

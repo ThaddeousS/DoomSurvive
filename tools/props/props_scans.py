@@ -178,10 +178,14 @@ def car_frames():
     return out
 
 
-def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, clean=False, **finish):
+FOLIAGE_TRIS = 2400                 # leaves lose the most when a mesh is simplified: plants keep more triangles
+
+
+def scan(name, x, y, z, turn=None, density=DENSITY, colours=64, tint=None, clean=False, most=None, **finish):
     """A generated mesh fitted into the box of ranges. turn: its quarter turn (None: found by comparing with its picture).
-    clean: a clean, smooth painted thing with no badges (debadge, smooth_paint), finished without grain or few colours."""
-    s = Scan(MODELS, name, (x[1] - x[0], y[1] - y[0], z[1] - z[0]), turn, y[0], ((x[0] + x[1]) / 2, (z[0] + z[1]) / 2))
+    clean: a clean, smooth painted thing with no badges (debadge, smooth_paint), finished without grain or few colours.
+    most: its triangles at most (None: props3d.tri_budget of its size; foliage needs more)."""
+    s = Scan(MODELS, name, (x[1] - x[0], y[1] - y[0], z[1] - z[0]), turn, y[0], ((x[0] + x[1]) / 2, (z[0] + z[1]) / 2), most)
     s = scanned(s, density)
     if clean:
         s = smooth_paint(smooth_paint(smooth_paint(debadge(s))))
@@ -470,8 +474,8 @@ def _with_skin(part, s):
 
 
 def potted_plant():
-    a = scan("potted_plant", (-16, 16), (0, 56), (-15, 15))
-    d = scan("potted_dead", (-16, 16), (0, 48), (-16, 16))
+    a = scan("potted_plant", (-16, 16), (0, 56), (-15, 15), most=FOLIAGE_TRIS)
+    d = scan("potted_dead", (-16, 16), (0, 48), (-16, 16), most=FOLIAGE_TRIS)
     v = a.v
     pot = v[v[:, 1] < 12]
     r = (pot[:, 0].max() - pot[:, 0].min()) / 2

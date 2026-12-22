@@ -463,8 +463,60 @@ def check(A, things):
     return bad
 
 
+# ATRIUM is the players' base: room to build in, and every placed prop is a model drawn on its own (~2000 of them took half the
+# frame on the top floor, whatever their triangles). So only KEEP_SHARE of each kind of furniture / equipment stays, picked at
+# random (THIN_SEED); what stood on one that went (a microscope on a bench, a monitor on a desk) goes with it. The dais in the
+# middle (Willard, the tanks, the robot arm, the sun lamp) and the reception desk stay whole; bodies, gore, pickups, lamps, signs,
+# doors and the glazing aren't props.
+THINNED = {PLANT, RACK, BENCH, LOBBY_CHAIR, SHELF, CHEM_CABINET, STOOL, CABINET, TANK, TASK_CHAIR, BOOKSHELF, MICROSCOPE, LOCKER, CYLINDERS,
+           COOLER, MONITOR, FUME_HOOD, CONSOLE, OFFICE_DESK, CENTRIFUGE, ANALYZER, EXAM_TABLE, COFFEE_TABLE, COPIER, WHITEBOARD, TRASH_CAN,
+           ROBOT, SCANNER, SUPPLY_BOX}
+SUPPORTS = {BENCH, OFFICE_DESK}
+KEEP_SHARE, THIN_SEED = 0.4, 31
+ON_TOP = 48                     # how near a support's middle something on top of it stands
+
+
+def thinned(A, things):
+    def storey_floor(t):
+        z = t[5] if len(t) > 5 and t[5] is not None else 0
+        return max(A.at(k) for k in (0, *A.LEVELS) if A.at(k) <= z + 0.5)
+
+    def on_dais(t):
+        x, y, r, _ = A.DAIS
+        return storey_floor(t) == 0 and math.hypot(t[0] - x, t[1] - y) < r + 60
+
+    def raised(t):
+        return len(t) > 5 and t[5] is not None and t[5] - storey_floor(t) > 4
+    rng = random.Random(THIN_SEED)
+    drop = set()
+    for typ in sorted(THINNED):
+        mine = [i for i, t in enumerate(things) if t[3] == typ and t[1] > -100 and not on_dais(t)]
+        rng.shuffle(mine)
+        drop.update(mine[round(len(mine) * KEEP_SHARE):])
+    supports = [(i, t) for i, t in enumerate(things) if t[3] in SUPPORTS]
+    for i, t in enumerate(things):                       # what stood on a support that went
+        if i in drop or not raised(t) or t[3] in (GLAZING, LOBBY_LIGHT, CEILING_LIGHT, SIGN, HANGING_SIGN, ELEV_BUTTONS, ELEV_PANEL):
+            continue
+        under = [j for j, s in supports if storey_floor(s) == storey_floor(t) and math.hypot(s[0] - t[0], s[1] - t[1]) < ON_TOP]
+        if under and all(j in drop for j in under):
+            drop.add(i)
+    return [t for i, t in enumerate(things) if i not in drop]
+
+
+PROPS = THINNED | {COUNTER}
+
+
+def bare(A, things):
+    """No furniture or equipment outside the rooms: the walkways, terraces and the hall's floor are left for players to build on.
+    Only the dais group (Willard, the tanks, the robot arm, the sun lamp) stays; bodies, gore and pickups stay everywhere."""
+    x, y, r, _ = A.DAIS
+    return [t for t in things if t[3] not in PROPS
+            or (math.hypot(t[0] - x, t[1] - y) < r + 60 and (t[5] if len(t) > 5 and t[5] is not None else 0) < A.at(1))]
+
+
 def build_things(A):
-    things = glazing(A) + elevators(A) + ground(A) + gallery_lamps(A) + galleries(A) + room_things(A) + sky(A)
+    things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A)
+    things = thinned(A, things)
     n = check(A, things)
     if n:
         print("%d things stand wrong" % n)
