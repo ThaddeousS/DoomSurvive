@@ -14,7 +14,7 @@ shoulder plates, fingerless gloves; bareheaded (only the seated marine wears a b
 Rigged and drawn by make_jane's Armed / draw, with a skeleton a little broader than hers.
 
 Writes sprites/marine/:  SVNM  A-F idle, G-N walk, O-P his left hand going to his chin, Q-T rubbing it, U aim, V the shot,
-W recovering, X-Y reload: 8 rotations. The muzzle flash is Jane's (SVJF), drawn smaller.
+W recovering, X-Y reload; SVNR A-H run: 8 rotations. The muzzle flash is Jane's (SVJF), drawn smaller.
 """
 import os
 import sys
@@ -43,6 +43,9 @@ CONCEPT_SEED, GUN_SEED = 14, 3
 HEIGHT = 66                 # map units, standing
 COLOURS = 56
 IDLE, WALK, RAISE, RUB = 6, 8, 2, 4
+# SurvMarine's WalkSpeed / RunSpeed (map units a tic) and his Walk / Run states' tics a frame: the strides are made from
+# them, so his feet keep pace with the floor (make_jane.gait()). Change them together with marine.zs.
+WALK_SPEED, WALK_TICS, RUN_SPEED, RUN_TICS = 1.5, 4, 2.8, 3
 SHOT = IDLE + WALK + RAISE + RUB + 1           # the shot's frame (V): where the muzzle is goes to SurvMarine's Muzzle
 z.RIGS["marine"] = {
     "joints": {**z.THIN["joints"], "arm": (0.115, 0.295, -0.02), "fore": (0.188, 0.155, -0.03), "hand": (0.236, 0.045, 0.0),
@@ -102,14 +105,28 @@ def idle(p):
     return o
 
 
-def walk(p):
-    """A steady soldier's walk, leaning in a little; the gun arm swings less."""
+def walk(m, p):
+    """A steady soldier's walk, a little forward over his feet; the gun arm swings less. His left foot comes down at p 0
+    (make_jane.gait())."""
     o = {}
-    z.trunk(o, 8 + 1.2 * sin(2 * p), yaw=6 * sin(p), side=1.5 * sin(p, 0.25), head=-6, look=-4 * sin(p), hips=-5 * sin(p))
-    for s in (1, -1):
-        z.walk_legs(o, p, s, 24, 8, 42, -5, 2)
-    gun_arm(o, -10 - 8 * sin(p), 24)
-    z.arms(o, 1, -6 + 22 * sin(p), 26 + 8 * sin(p), 7, 4)
+    c, a = sin(p, 0.25), sin(p, 0.25 - jane.ARM_LAG)              # 1 = his left foot forward; the arms a little behind
+    z.trunk(o, 4 + 0.8 * sin(2 * p, 0.5), yaw=6 * c, side=1.5 * sin(p, 0.5), head=-3, look=-4 * c, hips=-5 * c)
+    jane.gait(o, m, p, jane.stride(WALK_SPEED, WALK_TICS, HEIGHT), 0.6, 0.05, 0.01, 0.045, out=2)
+    gun_arm(o, -10 - 8 * a, 24)
+    z.arms(o, 1, -6 + 22 * a, 26 + 8 * a, 7, 4)
+    return o
+
+
+def run(m, p):
+    """Running at a creature: leaning into it, knees high, both feet off the floor between steps; the pistol held low,
+    the other arm pumping."""
+    o = {}
+    c, a = sin(p, 0.25), sin(p, 0.25 - jane.ARM_LAG)
+    z.trunk(o, 10 + 1.2 * sin(2 * p, 0.5), yaw=9 * c, side=2 * sin(p, 0.5), head=-7, look=-5 * c, hips=-7 * c)
+    jane.gait(o, m, p, jane.stride(RUN_SPEED, RUN_TICS, HEIGHT), 0.38, 0.12, 0.02, 0.03, roll=30, strike=6, out=2,
+              run=True)
+    gun_arm(o, -12 - 10 * a, 40)
+    z.arms(o, 1, 6 + 34 * a, 80 - 18 * a, 6, 4)
     return o
 
 
@@ -163,7 +180,7 @@ def reload(m, t):
 
 
 def poses(m):
-    return ([idle(k / IDLE) for k in range(IDLE)] + [walk(k / WALK) for k in range(WALK)]
+    return ([idle(k / IDLE) for k in range(IDLE)] + [walk(m, k / jane.FRAMES) for k in range(jane.FRAMES)]
             + [chin((k + 1) / (RAISE + 1)) for k in range(RAISE)] + [chin(1, k / RUB) for k in range(RUB)]
             + [aim(m, 0), aim(m, 1), aim(m, 0.35), reload(m, 0), reload(m, 1)])
 
@@ -182,7 +199,9 @@ def concept(seeds):
 
 
 def build(sheet=None):
-    jane.draw(Marine, HEIGHT, "SVNM", poses(Marine()), SHOT, COLOURS, sheet and os.path.join(sheet, "marine.png"))
+    m = Marine()
+    jane.draw(Marine, HEIGHT, "SVNM", poses(m), SHOT, COLOURS, sheet and os.path.join(sheet, "marine.png"),
+              more=[("SVNR", [run(m, (k + 0.5) / jane.FRAMES) for k in range(jane.FRAMES)])])
 
 
 if __name__ == "__main__":

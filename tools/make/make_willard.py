@@ -39,6 +39,9 @@ CONCEPT_SEED = 1
 HEIGHT = 65                 # map units, standing
 COLOURS = 56
 IDLE, WALK = 6, 8
+# SurvWillard's WALK_SPEED (map units a tic) and his Walk state's tics a frame: the stride is made from them, so his feet
+# keep pace with the floor (make_jane.gait()). Change them together with willard.zs.
+WALK_SPEED, WALK_TICS = 1.3, 4
 POINTS = 2 * z.POINTS     # surface points drawn: twice the others' (the white coat showed its dark inner wall through the gaps)
 RIG = "a"                   # make_zombies' skeleton his mesh is rigged with
 
@@ -114,19 +117,20 @@ def idle(p):
     return o
 
 
-def walk(p):
-    """An unhurried walk, upright, the arms swinging a little."""
+def walk(w, p):
+    """An unhurried walk, upright (his mesh already stoops a little: no more lean than standing), the arms swinging a
+    little. His left foot comes down at p 0 (make_jane.gait())."""
     o = {}
-    z.trunk(o, 5 + 1.0 * sin(2 * p), yaw=6 * sin(p), side=1.5 * sin(p, 0.25), head=-2, look=-4 * sin(p), hips=-5 * sin(p))
-    for s in (1, -1):
-        z.walk_legs(o, p, s, 21, 6, 38, -4, 0)
-    z.arms(o, -1, -4 - 18 * sin(p), 20 - 6 * sin(p), 5, 4)
-    z.arms(o, 1, -4 + 18 * sin(p), 20 + 6 * sin(p), 5, 4)
+    c, a = sin(p, 0.25), sin(p, 0.25 - jane.ARM_LAG)              # 1 = his left foot forward; the arms a little behind
+    z.trunk(o, 2 + 0.6 * sin(2 * p, 0.5), yaw=5 * c, side=1.5 * sin(p, 0.5), head=0, look=-4 * c, hips=-5 * c)
+    jane.gait(o, w, p, jane.stride(WALK_SPEED, WALK_TICS, HEIGHT), 0.62, 0.045, 0.01, 0.04, roll=20, strike=8)
+    z.arms(o, -1, -4 - 18 * a, 20 - 6 * a, 5, 4)
+    z.arms(o, 1, -4 + 18 * a, 20 + 6 * a, 5, 4)
     return o
 
 
-def poses():
-    return [idle(k / IDLE) for k in range(IDLE)] + [walk(k / WALK) for k in range(WALK)]
+def poses(w):
+    return [idle(k / IDLE) for k in range(IDLE)] + [walk(w, k / jane.FRAMES) for k in range(jane.FRAMES)]
 
 
 def concept(seeds):
@@ -141,7 +145,7 @@ def concept(seeds):
 
 
 def build(sheet=None):
-    jane.draw(Willard, HEIGHT, "SVWI", poses(), -1, COLOURS, sheet and os.path.join(sheet, "willard.png"))
+    jane.draw(Willard, HEIGHT, "SVWI", poses(Willard()), -1, COLOURS, sheet and os.path.join(sheet, "willard.png"))
 
 
 if __name__ == "__main__":

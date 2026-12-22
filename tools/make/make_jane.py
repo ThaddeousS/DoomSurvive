@@ -16,7 +16,9 @@ She is rigged with make_zombies' thin skeleton, the gun fixed to her left hand, 
 the marines' pixel size, light and outline, one palette. Armed (a figure with a gun in one hand), draw() and mesh() are
 make_marine.py's too.
 
-Writes sprites/jane/:  SVJN  A-F idle, G-N walk, O-P her right hand going to her hip, Q-T resting there: 8 rotations
+Writes sprites/jane/:  SVJN  A-F idle, G-N walk, O-P her right hand going to her hip, Q-T resting there, U-Y shooting and
+reloading; SVJR A-H run: 8 rotations. The walk and run are gait(): the feet planted on the floor, moving under her at her
+WalkSpeed / RunSpeed (WALK_SPEED .. RUN_TICS), the hips on the actor's spot.
 """
 import io
 import math
@@ -57,6 +59,10 @@ HEIGHT = 63                 # map units, standing (the zombies are 66)
 COLOURS = 56
 WORKERS = 6                 # poses drawn at once (each process holds the mesh: ~0.7 GB)
 IDLE, WALK, RAISE, HOLD = 6, 8, 2, 4
+# how fast she goes (SurvJane's WalkSpeed / RunSpeed, map units a tic) and her Walk / Run states' tics a frame: the walk's
+# and run's strides are made from them, so her feet keep pace with the floor. Change them together with jane.zs.
+WALK_SPEED, WALK_TICS, RUN_SPEED, RUN_TICS = 1.4, 4, 2.6, 3
+ARM_LAG = 0.04              # the arms swing this share of a cycle behind the legs
 SHOT = IDLE + WALK + RAISE + HOLD + 1          # the shot's frame (V): where the muzzle is goes to SurvJane's Muzzle
 # the gun, in the mesh's space (she is 1 tall): its length; where her left fist is, from the wrist, with the arm hanging; how
 # far along it from the muzzle (0) to the butt (1) and up (0 bottom, 1 top) the fist holds it; the barrels' angle under level
@@ -244,7 +250,8 @@ class Armed(z.Body):
 
     def posed(self, pose):
         out = super().posed(pose)
-        out[:, 1] -= np.percentile(out[:-self.gun, 1], 0.02)        # the feet on the floor, not the gun
+        if "place" not in pose:                                     # (a gait places the hips over its own floor)
+            out[:, 1] -= np.percentile(out[:-self.gun, 1], 0.02)    # the feet on the floor, not the gun
         return out
 
 
@@ -260,19 +267,24 @@ def _start(kind, height):
 
 def _draw(job):
     name, pose, rots, shot = job
-    v = z.centred(_figure.posed(pose), 1.0)
+    v = _figure.posed(pose)
+    if "place" not in pose:                 # a gait's hips are already on the actor's spot (its feet move under them)
+        v = z.centred(v, 1.0)
     points = z.surface(_figure, v)
     # rotation 1 = facing the viewer, 3 = facing the viewer's left, 5 = away
     return ([("%s%d" % (name, r + 1),) + z.finish(*z.render(_figure, v, -45 * r, points=points)) for r in rots],
             v[_figure.muzzle] if shot else None)
 
 
-def draw(kind, height, prefix, poses, shot, colours, sheet=None):
+def draw(kind, height, prefix, poses, shot, colours, sheet=None, more=()):
     """Draws every pose from eight sides, WORKERS at a time, and writes the sprites (sheet: only a contact sheet there).
-    kind: the figure's class; shot: the pose whose muzzle is printed, for the actor's Muzzle."""
+    kind: the figure's class; shot: the pose whose muzzle is printed, for the actor's Muzzle; more: (prefix, poses) of
+    other sprites of the same figure (the run), drawn with one palette."""
     began = time.time()
-    jobs = [("%s%s" % (prefix, chr(65 + n)), pose, (0, 1, 2, 4, 6) if sheet else range(8), n == shot)
-            for n, pose in enumerate(poses)]
+    rots = (0, 1, 2, 4, 6) if sheet else range(8)
+    jobs = [("%s%s" % (prefix, chr(65 + n)), pose, rots, n == shot) for n, pose in enumerate(poses)]
+    for other, some in more:
+        jobs += [("%s%s" % (other, chr(65 + n)), pose, rots, False) for n, pose in enumerate(some)]
     pics = []
     with ProcessPoolExecutor(WORKERS, initializer=_start, initargs=(kind, height)) as pool:
         for some, muzzle in pool.map(_draw, jobs):
@@ -318,6 +330,117 @@ class Jane(Armed):
                 self.col[on & (off < 1)] = (44, 10, 10)
 
 
+# ---------------------------------------------------------------- walking and running
+#
+# A gait is made from where the feet are, not from leg angles: over a cycle (p 0..1, two steps, the left foot coming down
+# at p 0, the right at 0.5) the actor moves `stride` (its speed x the frame tics x the frames, so the sprite's feet keep
+# pace with the floor). A foot in stance stays on the floor and so goes back under the hips at exactly that speed; then
+# it rolls onto its toes, lifts and swings forward, and comes down heel first. The hips stay over the actor's spot
+# (pose["place"]: no centring on the feet, which made the body lurch to and fro from frame to frame), riding a little
+# up and down; the legs are solved to reach the feet (leg()).
+
+FRAMES = 8                  # frames in a walk or run cycle (a run's are drawn half a frame on, at (k + 0.5) / FRAMES, so
+                            # one of each step's four is in the air)
+ROLL_SHARE = 0.25           # the last share of a stance the heel lifts in (onto the toes)
+STRIKE_SHARE = 0.15         # the first share of a stance the toes come down in (from heel first)
+SETTLE = 0.06               # walking: how long (share of a cycle) after a foot comes down the hips are lowest
+_floors = {}
+
+
+def ground(body):
+    """The rest pose's sole height (mesh space): the floor a gait stands its feet on."""
+    if id(body) not in _floors:
+        v = body.v[:len(body.v) - getattr(body, "gun", 0)]
+        _floors[id(body)] = np.percentile(v[:, 1], 0.02)
+    return _floors[id(body)]
+
+
+def stride(speed, tics, height):
+    """How far (mesh units: the figure is 1 tall) the actor goes in a cycle, at speed map units a tic, tics a frame."""
+    return speed * tics * FRAMES / height
+
+
+def leg(o, s, ankle, foot, out=0.0):
+    """Thigh and knee for side s so its ankle joint is at ankle (y, z), the foot at `foot` degrees from flat (+ = toes
+    down); the knee bends forward only."""
+    from scipy.optimize import least_squares
+
+    def miss(a):
+        z.legs(o, s, a[0], a[1], out, 0)
+        return z.joints(o)["foot", s][1][1:] - ankle
+    a = least_squares(miss, (0.0, 20.0), bounds=((-100, 0), (100, 150))).x
+    z.legs(o, s, a[0], a[1], out, -(a[0] + a[1]) + foot)
+
+
+def gait(o, body, p, step, duty, lift, bend, bob, roll=24, strike=10, out=0.0, run=False):
+    """The legs and hips for cycle point p. step: stride(); duty: the share of the cycle each foot is on the floor (over
+    0.5 walking: both feet down for a moment; under 0.5 running: both off); lift: how high a swinging foot comes up; bend:
+    how far the hips stay below standing at most; bob: how far they ride up from their lowest (walking: low as a foot comes
+    down, high over the planted one; running: low with the weight on a foot, high in the air), a smooth wave that never
+    asks a planted leg for more than it reaches; roll / strike: the foot's toe-off and heel-strike angles."""
+    floor = ground(body)
+    J = z.JOINTS
+    ankle_up = J["foot"][1] - floor                             # a flat foot's ankle over the floor
+    toe = (z.TIPS["foot"][2] - J["foot"][2]) * 0.7              # ankle to the ball of the foot, along the floor
+    reach = (np.linalg.norm(np.subtract(J["shin"], J["thigh"])) + np.linalg.norm(np.subtract(J["foot"], J["shin"]))) * 0.995
+    reach = math.sqrt(reach ** 2 - (J["foot"][0] - J["thigh"][0]) ** 2)       # the feet stand wider than the hips
+    behind = J["foot"][2] - J["thigh"][2]                       # a foot at rest is a little behind its hip
+    half = step * duty / 2                                      # a planted foot goes from +half to -half under the hips
+    drop = J["pelvis"][1] - J["thigh"][1]                       # pelvis joint over the hip joints
+    top = J["pelvis"][1] - floor - bend
+
+    def feet_at(p):
+        feet = {}
+        for s in (1, -1):
+            q = (p - (0 if s > 0 else 0.5)) % 1
+            if q < duty:                                        # on the floor
+                t = q / duty
+                dz, y, a = half * (1 - 2 * t), ankle_up, 0.0
+                if t > 1 - ROLL_SHARE:                          # the heel lifts, the ball stays down
+                    a = roll * ((t - 1 + ROLL_SHARE) / ROLL_SHARE) ** 1.5
+                    y += toe * math.sin(math.radians(a))
+                elif t < STRIKE_SHARE:                          # heel first, the toes coming down
+                    a = -strike * (1 - t / STRIKE_SHARE)
+                feet[s] = (dz, y, a, True)
+            else:                                               # swinging forward
+                t = (q - duty) / (1 - duty)
+                dz = -half * math.cos(math.pi * t)
+                a = roll * max(0.0, 1 - t / 0.45) ** 2 - strike * max(0.0, (t - 0.55) / 0.45)
+                y = (ankle_up + toe * math.sin(math.radians(roll)) * max(0.0, 1 - t / 0.3) ** 2
+                     + lift * math.sin(math.pi * t ** 0.7))
+                feet[s] = (dz, y, a, False)
+        return feet
+
+    def highest(p):                                             # the hips as high as the planted feet let them
+        h = top
+        for dz, y, a, down in feet_at(p).values():
+            if down:
+                h = min(h, y + math.sqrt(max(reach ** 2 - (dz + behind) ** 2, 0)) + drop)
+        return h
+
+    lows = [highest(k / 96) for k in range(48)]                 # (each step is the other mirrored)
+    low = min(min(lows), top - bob)
+    # the wave is lowest walking just after a foot comes down (the weight settling onto it, the back foot pushing off),
+    # highest as the legs pass; running: lowest with the weight on a foot (mid-stance), highest in the air
+    dip = duty / 2 if run else lows.index(min(lows)) / 96 + SETTLE
+    wave = 0.5 - 0.5 * math.cos(4 * math.pi * (p - dip))
+    o["place"] = (0.0, min(highest(p), low + bob * wave), J["pelvis"][2])
+    feet = feet_at(p)
+    for s, (dz, y, a, down) in feet.items():
+        leg(o, s, np.array((y, J["foot"][2] + dz)), a, out)
+    # a mesh's boot heel can go with the shin: tilted forward as the heel comes down, it dips under the floor. Such a leg's
+    # ankle goes up by as much as it dips.
+    n = len(body.v) - getattr(body, "gun", 0)
+    for s, (dz, y, a, down) in feet.items():
+        mine = body.w[:n, [z.BONES.index((b, s)) for b in ("shin", "foot")]].sum(1) > 0.5
+        for _ in range(3):
+            dip = -body.posed(o)[:n][mine, 1].min()
+            if dip < 0.001:
+                break
+            y += dip
+            leg(o, s, np.array((y, J["foot"][2] + dz)), a, out)
+
+
 # ---------------------------------------------------------------- the animations
 
 sin = z.sin
@@ -341,14 +464,26 @@ def idle(p):
     return o
 
 
-def walk(p):
-    """An even, upright walk; the gun arm swings less."""
+def walk(jane, p):
+    """An even, upright walk; the gun arm swings less. Her left foot comes down at p 0 (gait())."""
     o = {}
-    z.trunk(o, 6 + 1.2 * sin(2 * p), yaw=7 * sin(p), side=1.5 * sin(p, 0.25), head=-4, look=-5 * sin(p), hips=-5 * sin(p))
-    for s in (1, -1):
-        z.walk_legs(o, p, s, 23, 6, 40, -4, 0)
-    gun_arm(o, -8 + 8 * sin(p), 20)
-    z.arms(o, -1, -4 - 22 * sin(p), 22 - 8 * sin(p), 5, 4)
+    c, a = sin(p, 0.25), sin(p, 0.25 - ARM_LAG)                    # 1 = her left foot forward; the arms a little behind
+    z.trunk(o, 3 + 0.8 * sin(2 * p, 0.5), yaw=6 * c, side=1.5 * sin(p, 0.5), head=-2, look=-4 * c, hips=-5 * c)
+    gait(o, jane, p, stride(WALK_SPEED, WALK_TICS, HEIGHT), 0.6, 0.05, 0.01, 0.045)
+    gun_arm(o, -8 + 8 * a, 20)
+    z.arms(o, -1, -4 - 22 * a, 22 - 8 * a, 5, 4)
+    return o
+
+
+def run(jane, p):
+    """Running at a creature: leaning into it, knees high, both feet off the floor between steps; the gun held low and
+    steady, the other arm pumping."""
+    o = {}
+    c, a = sin(p, 0.25), sin(p, 0.25 - ARM_LAG)
+    z.trunk(o, 10 + 1.2 * sin(2 * p, 0.5), yaw=9 * c, side=2 * sin(p, 0.5), head=-7, look=-5 * c, hips=-7 * c)
+    gait(o, jane, p, stride(RUN_SPEED, RUN_TICS, HEIGHT), 0.38, 0.12, 0.02, 0.03, roll=30, strike=6, run=True)
+    gun_arm(o, -12 + 10 * a, 40)
+    z.arms(o, -1, 6 - 34 * a, 80 + 18 * a, 6, 4)
     return o
 
 
@@ -402,13 +537,15 @@ def reload(jane, t):
 
 
 def poses(jane):
-    return ([idle(k / IDLE) for k in range(IDLE)] + [walk(k / WALK) for k in range(WALK)]
+    return ([idle(k / IDLE) for k in range(IDLE)] + [walk(jane, k / FRAMES) for k in range(FRAMES)]
             + [hip((k + 1) / (RAISE + 1)) for k in range(RAISE)] + [hip(1, k / HOLD) for k in range(HOLD)]
             + [aim(jane, 0), aim(jane, 1), aim(jane, 0.35), reload(jane, 0), reload(jane, 1)])
 
 
 def build(sheet=None):
-    draw(Jane, HEIGHT, "SVJN", poses(Jane()), SHOT, COLOURS, sheet and os.path.join(sheet, "jane.png"))
+    jane = Jane()
+    draw(Jane, HEIGHT, "SVJN", poses(jane), SHOT, COLOURS, sheet and os.path.join(sheet, "jane.png"),
+         more=[("SVJR", [run(jane, (k + 0.5) / FRAMES) for k in range(FRAMES)])])
     if not sheet:
         flash_frames()
 

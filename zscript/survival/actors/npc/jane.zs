@@ -9,8 +9,8 @@ class SurvJane : SurvArmedNPC
 	{
 		Tag "Jane";
 		SurvNPC.Dialogue "jane";
-		SurvArmedNPC.WalkSpeed 1.4;			// her steps over the walk's 32 tics
-		SurvArmedNPC.RunSpeed 2.6;			// the same steps, quicker (Run: 3 tics a frame)
+		SurvArmedNPC.WalkSpeed 1.4;			// her steps over the walk's 32 tics (make_jane.py WALK_SPEED: the sprites' feet keep this pace)
+		SurvArmedNPC.RunSpeed 2.6;			// her run's steps over its 24 tics (make_jane.py RUN_SPEED)
 		SurvArmedNPC.ShootRange 448;
 		SurvArmedNPC.Magazine 2;			// both barrels
 		SurvArmedNPC.ShotTics 14, 12;
@@ -29,8 +29,8 @@ class SurvJane : SurvArmedNPC
 	Walk:
 		SVJN GHIJKLMN 4;
 		Loop;
-	Run:
-		SVJN GHIJKLMN 3;
+	Run:							// her own run (SVJR): both feet off the floor between steps
+		SVJR ABCDEFGH 3;
 		Loop;
 	Pose:							// her hand on her hip
 		SVJN OP 4;

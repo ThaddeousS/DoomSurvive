@@ -9,8 +9,8 @@ class SurvMarine : SurvArmedNPC
 	{
 		Tag "Marine";
 		SurvNPC.Dialogue "power_marine";
-		SurvArmedNPC.WalkSpeed 1.5;			// his steps over the walk's 32 tics
-		SurvArmedNPC.RunSpeed 2.8;
+		SurvArmedNPC.WalkSpeed 1.5;			// his steps over the walk's 32 tics (make_marine.py WALK_SPEED: the sprites' feet keep this pace)
+		SurvArmedNPC.RunSpeed 2.8;			// his run's steps over its 24 tics (make_marine.py RUN_SPEED)
 		SurvArmedNPC.ShootRange 640;
 		SurvArmedNPC.Magazine 10;
 		SurvArmedNPC.ShotTics 12, 4;
@@ -31,8 +31,8 @@ class SurvMarine : SurvArmedNPC
 	Walk:
 		SVNM GHIJKLMN 4;
 		Loop;
-	Run:
-		SVNM GHIJKLMN 3;
+	Run:							// his own run (SVNR)
+		SVNR ABCDEFGH 3;
 		Loop;
 	Pose:							// his left hand at his chin
 		SVNM OP 4;

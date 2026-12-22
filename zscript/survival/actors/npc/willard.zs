@@ -8,7 +8,7 @@ class SurvWillard : SurvWalkingNPC
 	const NEAR = 176;
 	const NEAR_LOSE = 240;
 	const TURN = 6;					// degrees a tic, standing
-	const WALK_SPEED = 1.3;			// map units a tic: his steps over the walk's 32 tics
+	const WALK_SPEED = 1.3;			// map units a tic: his steps over the walk's 32 tics (make_willard.py WALK_SPEED)
 	const PACE = 72;				// how far he paces either side of his spot
 	const WAIT_MIN = 210;			// tics he stands before pacing on (6-12 s)
 	const WAIT_MAX = 420;

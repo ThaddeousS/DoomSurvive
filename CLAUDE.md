@@ -605,7 +605,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         AIM_SLOP, fires (Fire: V the shot, W, U; Shoot() = PELLETS 10 LineAttacks of 5-10 spread SPREAD / SPREAD_UP from the muzzle,
                         SurvArmedNPC.Muzzle = make_jane.py's print, a SurvJaneFlash there, surv/janeshot), BARREL_GAP between the barrels, after both
                         (or with the creature out of sight) Reload (X, Y, X; surv/janereload); a player in her line of fire (ClearShot) = she
-                        sidesteps instead. Further or out of sight: she runs to it along the navmesh (SurvNavPath, Run = the walk at 3 tics,
+                        sidesteps instead. Further or out of sight: she runs to it along the navmesh (SurvNavPath, Run = her own run cycle SVJR at 3 tics,
                         RUN_SPEED). busy = a shot / reload playing out. +NEVERTARGET: hits don't turn creatures on her (she isn't shootable
                         anyway, as an NPC). MODE_RETURN: the night over (dawn takes them) or every creature dead: reloads if a barrel is spent,
                         walks home along the navmesh (WALK_SPEED, Walk G-N), the last bit straight (the mesh stops her radius short of things),
@@ -1637,7 +1637,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
   pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
 - Jane's sprites (sprites/jane/, SVJN A-F idle, G-N walk, O-P hand to hip, Q-T held there, U aim, V the shot (kick), W recovering,
-  X-Y reload; 8 rotations; SVJF A-B her muzzle flash): tools/make/make_jane.py (numpy + scipy, under a minute; `--sheet DIR` = contact sheet only;
+  X-Y reload; SVJR A-H run; 8 rotations; SVJF A-B her muzzle flash): tools/make/make_jane.py (numpy + scipy, under a minute; `--sheet DIR` = contact sheet only;
   `--concept SEED ...` pictures to pick from, `--mesh` the picked ones (CONCEPT_SEED, GUN_SEED) into meshes: ComfyUI's Python) from
   references/npc/jane/models/jane.glb + gun.glb (git-ignored): Z-Image Turbo drew her over the zombies' pose map and the gun over plain
   shapes (gun_plan), TRELLIS.2 made the meshes. make_zombies' thin rig; the gun is fixed to her left hand (GUN_LEN, GRIP, GUN_DOWN);
@@ -1649,7 +1649,17 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   flash.png (FLASH_PROMPT, FLASH_SEED 1: a round head-on burst, picked from takes); every build cuts SVJF from it (flash_frames:
   brightness = alpha, FLASH_PX wide, grab at its middle). references/npc/battle_scientist.jpg is a guide to the
   kind of clothes and the hand on hip pose only: never copy it.
-- The marine's sprites (sprites/marine/, SVNM A-Y, the same frame letters as Jane's, O-T = his hand to his chin and rubbing it):
+  Walks and runs (Jane, the marine, Willard) are make_jane.gait(), made from where the feet are, not leg angles: over a cycle
+  (8 frames, the left foot coming down at p 0) the actor goes stride(speed, tics, height) = its WalkSpeed / RunSpeed x the state's
+  tics x 8, so a planted foot moves back under the hips at exactly the actor's speed (no sliding); it rolls onto its toes, lifts,
+  swings forward, comes down heel first; the legs are solved to reach the feet (leg(): thigh + knee, the knee bending forward only),
+  a leg whose boot heel dips under the floor is lifted. The hips stay on the actor's spot (pose["place"]: such a pose isn't centred
+  on its feet, which made the old walks lurch to and fro from frame to frame) and ride a smooth wave (walking: lowest just after a
+  foot lands, SETTLE; running: lowest mid-stance, highest in the air). duty = the share of a cycle a foot is down (walk 0.6, run
+  0.38: a flight; run frames are drawn at (k + 0.5) / 8, so one per step is in the air). Each script's WALK_SPEED / WALK_TICS /
+  RUN_SPEED / RUN_TICS must match its actor's speeds and Walk / Run tics: change them together. draw(more=...) draws the run
+  sprites (SVJR / SVNR) with the same palette.
+- The marine's sprites (sprites/marine/, SVNM A-Y, the same frame letters as Jane's, O-T = his hand to his chin and rubbing it; SVNR A-H run):
   tools/make/make_marine.py (`--sheet DIR`, `--concept SEED ...`, `--mesh` as make_jane.py) from references/npc/marine/ (git-ignored),
   the other marines' uniform, bareheaded. It uses make_jane's Armed (a figure with a gun fixed to either hand), draw() (poses drawn by
   WORKERS processes, under a minute) and mesh(), with a broader skeleton (RIGS["marine"]). A new armed NPC: the same way.
