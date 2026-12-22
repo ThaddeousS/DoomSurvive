@@ -315,7 +315,7 @@ class SurvDayNight : EventHandler
 	override void WorldTick()
 	{
 		if (!clock) return;
-		if (!SurvMarineScene.Stopped()) clock.elapsedTics++;
+		if (!SurvMarineScene.TimeStopped()) clock.elapsedTics++;
 		if (flash > 0 || level.time % UPDATE_TICS == 0) ApplyLight();
 		flash = flash < 0.01 ? 0 : flash * 0.5;
 

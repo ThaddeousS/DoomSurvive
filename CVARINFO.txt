@@ -21,3 +21,4 @@ server int surv_player_water = 2;		// clean water at the start (0-12)
 server int surv_player_food = 2;		// canned food at the start (0-12)
 // Debug: LOBBY's seated marine cutscene (marinescene.zs) also when the game starts on LOBBY.
 server noarchive bool surv_forcemarine = false;
+server noarchive bool surv_forceatrium = false;	// debug: ATRIUM's arrival cutscene when starting there

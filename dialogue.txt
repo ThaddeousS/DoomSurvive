@@ -15,6 +15,9 @@
 //   item <class> [n]        given to the player the first time the node is shown (n default 1; what
 //                           doesn't fit is given the next time); announced when the screen closes
 //   teaches <class>         the recipe for that output class is learned when the node is shown
+//   by <name>               in a group talk: who says this node (shown over the text: the NPC's Tag, e.g. Jane, Willard,
+//                           Marine; it turns to the one it answers, the others to it)
+//   next <node>             no replies: "Continue" goes to that node (never remembered as a picked reply)
 //
 // The first conversation opens on node "start", later ones on "again" if there is one. With the
 // facility's power on (the basement's generators), one opens on "power" if there is one, and once
@@ -103,27 +106,43 @@ ask happened What happened here?
 ask weapon   Where did you get the weapon?
 ask end      End
 
-// BASEMENT01's power room, at the electrical cabinet. Placeholder lines: nothing of the story hangs on them yet.
+// BASEMENT01's power room, at the electrical cabinet: what the generators power, and the blocked elevator shafts.
 npc power_marine
 
 node start
 say Hm? Oh. Didn't hear you come in. Good to see another one of us on their feet.
 ask lights   What are you looking at?
+ask power    What is still running?
 ask squad    Where is everyone else?
 ask end      End
 
 node lights
 say This cabinet. One light for every generator down here. Green is running, red isn't. Been trying to work out what it would take to turn them all green.
+ask power    What is still running?
+ask squad    Where is everyone else?
+ask end      End
+
+node power
+say The couple of generators that still run are keeping the garage and the lobby up on level 1 lit. That's all they can carry.
+say Most of the rest of the facility is dark. No lights, no doors, no readers.
+ask shafts   Can the elevators get us further up?
+ask squad    Where is everyone else?
+ask end      End
+
+node shafts
+say Not past the second floor. The shafts are blocked from floor 3 upwards. Something came down in them during the fighting.
+say Get these generators running, all of them you can, and I should be able to clear the blockage in the shafts. Then we'd have the full elevators working again.
 ask squad    Where is everyone else?
 ask end      End
 
 node squad
 say Look around. We came down here to get the power back on. I'm what's left.
 ask lights   What are you looking at?
+ask power    What is still running?
 ask end      End
 
 node again
-say Still thinking. Watch the door for me, will you?
+say Still thinking. Fix those generators and I'll see to the shafts. Watch the door for me, will you?
 ask end      End
 
 // ATRIUM, in front of the specimen tanks on the hall's dais: a senior scientist, unhurt. Placeholder lines: nothing of the story
@@ -148,4 +167,34 @@ ask end      End
 
 node again
 say I'll be here, with the tanks. Mind yourself out there.
+ask end      End
+
+// ATRIUM's group talk (SurvAtriumScene): the first time after the arrival scene that the player uses Jane, Willard or the
+// marine there, the camera pans out over all three and this plays. Each node is one line, `by` its speaker. Heard to its
+// last line (the one without `next`) it is done; left early, it plays again next time.
+npc atrium_group
+
+node start
+by Jane
+say Willard? I can't believe you're still alive.
+next lamp
+
+node lamp
+by Willard
+say Neither can I, some nights. I owe it to this device here: the sun lamp. While it shines, the creatures keep out of this part of the room.
+next wish
+
+node wish
+by Marine
+say I wish my squad had one of those. Where did you get it?
+next built
+
+node built
+by Willard
+say We built it. My team, I mean. It was never meant as a weapon: it is a medical device, to give people the benefits of sunlight without needing to go outside.
+next portals
+
+node portals
+by Willard
+say Then the other teams' time experiments broke open portals to... other realities. More than one. Since then, the portals have opened all over the facility every night. Except where this lamp shines. It seems to work against them.
 ask end      End

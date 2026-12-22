@@ -452,6 +452,7 @@ class SurvData : StaticEventHandler
 
 	// ---------------------------------------------------------------------
 	// dialogue.txt: npc <id> / gives <objective> / node <name> / say <text> / ask <node> <text> / item <class> [n] / teaches <class>
+	// / by <speaker> / next <node>
 	// ---------------------------------------------------------------------
 
 	clearscope SurvDialogue FindDialogue(Name key) const
@@ -502,6 +503,8 @@ class SurvData : StaticEventHandler
 				node.text = node.text .. (node.text.Length() ? "\n" : "") .. rest;
 			}
 			else if (word ~== "dies" && node) node.dies = true;
+			else if (word ~== "by" && node && rest.Length()) node.speaker = rest;
+			else if (word ~== "next" && node && rest.Length()) node.next = rest;
 			else if (word ~== "item" && node && rest.Length())
 			{
 				String cls, count;
@@ -546,7 +549,9 @@ class SurvData : StaticEventHandler
 					for (int r = 0; r < recipes.Size() && !found; r++) found = recipes[r].key == node.teaches[k];
 					if (!found) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no recipe for '%s'", d.key, node.key, node.teaches[k]);
 				}
-				if (node.replies.Size() == 0 && !node.dies)
+				if (node.next != 'None' && !d.Find(node.next))
+					Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no node '%s'", d.key, node.key, node.next);
+				if (node.replies.Size() == 0 && !node.dies && node.next == 'None')
 				{
 					node.replies.Push("Leave.");
 					node.targets.Push('end');

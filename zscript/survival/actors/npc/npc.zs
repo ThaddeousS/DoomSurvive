@@ -18,6 +18,8 @@ class SurvDialogueNode
 	String text;				// what the NPC says
 	Array<String> replies;
 	bool dies;					// its last words: the screen closes by itself and the NPC dies
+	String speaker;				// `by <name>`: who says it, in a group talk (SurvAtriumScene; the name over the text); empty = the NPC
+	Name next;					// `next <node>`: no replies, only "Continue" to that node (never remembered as a picked reply)
 	Array<Name> targets;		// the node each reply leads to ('end' = close)
 	Array<Name> items;			// `item <class> [n]`: given to the player the first time this node is shown ...
 	Array<int> itemCounts;		// ... this many of each
@@ -96,6 +98,7 @@ class SurvNPC : Actor
 	Array<Name> reached;		// nodes whose items it has handed over (saved): never given twice
 	Array<String> askedReplies;	// replies the player has picked (lower case, saved): never offered again (SurvTalkMenu)
 	Array<Name> seenNodes;		// nodes the player has been shown (saved): a later conversation offers their replies not yet asked
+	bool scripted;				// a cutscene moves it (SurvAtriumScene): its own behaviour waits
 	String hint;				// said by itself to a player nearby who hasn't talked to it yet
 	double hintRange;
 	property Dialogue: dialogue;
@@ -336,6 +339,8 @@ class SurvNPC : Actor
 	{
 		let p = SurvivorPlayer(user);
 		if (!p || p.health <= 0 || dead || lastWordsLeft > 0) return false;
+		if (SurvAtriumScene.StartGroupTalk(self, p)) return true;	// ATRIUM's three: their talk together comes first
+		p.openDialogue = 'None';
 		timesTalked++;
 		openNode = ChooseFirstNode();
 		ClearSpeech();			// now: the talk screen pauses the game
@@ -505,7 +510,7 @@ class SurvArmedNPC : SurvWalkingNPC
 	override void Tick()
 	{
 		Super.Tick();
-		if (dead || isFrozen()) return;
+		if (dead || isFrozen() || scripted) return;
 		if (!clock) clock = SurvClock.GetOrCreate();
 		if (shotWait > 0) shotWait--;
 		if (busy > 0)

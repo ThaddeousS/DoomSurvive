@@ -316,24 +316,29 @@ class SurvEvents : EventHandler
 		}
 		else if (e.Name ~== "surv_npc_talked")		// the talk screen closed, whatever was said: its objectives
 		{
-			if (p.openNPC) p.openNPC.GiveObjectives(p);
+			if (p.openNPC && p.openDialogue == 'None') p.openNPC.GiveObjectives(p);
 			p.AnnounceLearned();						// what it gave and taught (SurvNPC.NodeShown)
 		}
 		else if (e.Name.Left(14) ~== "surv_npc_node:")	// the talk screen shows a node that gives or teaches something
 		{
-			if (p.openNPC) p.openNPC.NodeShown(p, e.Name.Mid(14));	// handled once the game goes on: the screen may be closed
+			if (p.openNPC && p.openDialogue == 'None') p.openNPC.NodeShown(p, e.Name.Mid(14));	// handled once the game goes on: the screen may be closed
 		}
 		else if (e.Name.Left(15) ~== "surv_npc_asked:")	// a reply picked on the talk screen: never offered again
 		{
-			if (p.openNPC) p.openNPC.Asked(e.Name.Mid(15));
+			if (p.openNPC && p.openDialogue == 'None') p.openNPC.Asked(e.Name.Mid(15));
 		}
 		else if (e.Name.Left(14) ~== "surv_npc_seen:")	// a node shown on the talk screen
 		{
-			if (p.openNPC) p.openNPC.Seen(e.Name.Mid(14));
+			if (p.openDialogue != 'None') SurvAtriumScene.GroupNodeShown(p, e.Name.Mid(14));	// a group talk: whose turn it is
+			else if (p.openNPC) p.openNPC.Seen(e.Name.Mid(14));
 		}
 		else if (e.Name ~== "surv_npc_left")			// the talk screen closed before its `dies` node: last words anyway
 		{
-			if (p.openNPC) p.openNPC.LeftEarly();		// not ReachableNPC: walking off closes it too
+			if (p.openNPC && p.openDialogue == 'None') p.openNPC.LeftEarly();	// not ReachableNPC: walking off closes it too
+		}
+		else if (e.Name ~== "surv_group_closed")		// a group talk's screen closed
+		{
+			SurvAtriumScene.GroupClosed(p);
 		}
 		else if (e.Name ~== "surv_npc_dies")			// the talk screen shows a `dies` node (dialogue.txt)
 		{

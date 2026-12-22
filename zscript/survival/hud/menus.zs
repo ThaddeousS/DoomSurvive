@@ -1773,16 +1773,28 @@ class SurvTalkMenu : SurvGridMenu
 	override void Init(Menu parent)
 	{
 		Super.Init(parent);
-		menuactive = Menu.On;		// pauses (the base screen's OnNoPause doesn't)
+		// pauses (the base screen's OnNoPause doesn't); a group talk doesn't, so they can turn to whoever speaks (the scene holds
+		// the player, the clock and the waves meanwhile: SurvAtriumScene)
+		menuactive = Group() ? Menu.OnNoPause : Menu.On;
 	}
 
 	override bool StillValid() { return node != null && Speaker() != null; }
+
+	// A group talk (dialogue.txt `by` lines, SurvAtriumScene): the conversation isn't the NPC's own.
+	Name GroupKey()
+	{
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		return p ? p.openDialogue : 'None';
+	}
+
+	bool Group() { return GroupKey() != 'None'; }
 
 	// Closed (Escape, walking off) before the NPC's last words: it says them over its head and dies anyway.
 	// Either way the player gets the objectives it gives.
 	override void OnDestroy()
 	{
 		if (node) EventHandler.SendNetworkEvent("surv_npc_talked");
+		if (Group()) EventHandler.SendNetworkEvent("surv_group_closed");
 		if (node && !node.dies && talk && talk.LastWords()) EventHandler.SendNetworkEvent("surv_npc_left");
 		Super.OnDestroy();
 	}
@@ -1792,8 +1804,8 @@ class SurvTalkMenu : SurvGridMenu
 		let npc = Speaker();
 		let data = SurvData.Get();
 		if (!npc || !data) return;
-		talk = data.FindDialogue(npc.dialogue);
-		if (talk) node = talk.Find(npc.FirstNode());
+		talk = data.FindDialogue(Group() ? GroupKey() : npc.dialogue);
+		if (talk) node = Group() ? talk.Find('start') : talk.Find(npc.FirstNode());
 		BuildReplies(true);
 		Shown();
 	}
@@ -1825,6 +1837,12 @@ class SurvTalkMenu : SurvGridMenu
 		replyText.Clear();
 		replyTarget.Clear();
 		if (!node || node.dies) return;
+		if (node.next != 'None')			// only on to the next line
+		{
+			replyText.Push("Continue");
+			replyTarget.Push(node.next);
+			return;
+		}
 		for (int i = 0; i < node.replies.Size(); i++)
 		{
 			if (!Closes(node.replies[i], node.targets[i]) && !WasAsked(node.replies[i])) Offer(node.replies[i], node.targets[i]);
@@ -1874,7 +1892,7 @@ class SurvTalkMenu : SurvGridMenu
 		}
 		if (!node || i < 0 || i >= replyTarget.Size()) return;
 		MenuSound("menu/choose");
-		if (!Closes(replyText[i], replyTarget[i]))
+		if (!Closes(replyText[i], replyTarget[i]) && node.next == 'None')
 		{
 			askedNow.Push(replyText[i].MakeLower());
 			EventHandler.SendNetworkEvent("surv_npc_asked:" .. replyText[i]);
@@ -1947,13 +1965,13 @@ class SurvTalkMenu : SurvGridMenu
 		Rect(PANEL_X, y, PANEL_W, h, Color(20, 18, 15), 0.85);
 		Frame(PANEL_X, y, PANEL_W, h, Color(90, 84, 70));
 		y += PAD;
-		Text(SmallFont, Font.CR_GOLD, PANEL_X + PAD, y, npc.GetTag());
+		Text(SmallFont, Font.CR_GOLD, PANEL_X + PAD, y, node.speaker.Length() ? node.speaker : npc.GetTag());
 		y = TextWrapped(SmallFont, Font.CR_WHITE, PANEL_X + PAD, y + 16, node.text, 0, textW) + 8;
 		repliesY = y;
 		for (int i = 0; i < replyText.Size(); i++)
 		{
 			if (i == sel) Rect(PANEL_X + 4, y - 2, PANEL_W - 8, REPLY_H, Color(78, 72, 62), 0.9);
-			Text(SmallFont, i == sel ? Font.CR_GOLD : Font.CR_GRAY, PANEL_X + PAD, y, replyText[i] == "End" ? replyText[i] : String.Format("%d. %s", i + 1, replyText[i]));
+			Text(SmallFont, i == sel ? Font.CR_GOLD : Font.CR_GRAY, PANEL_X + PAD, y, replyText[i] == "End" || node.next != 'None' ? replyText[i] : String.Format("%d. %s", i + 1, replyText[i]));
 			y += REPLY_H;
 		}
 	}

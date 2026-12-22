@@ -58,14 +58,22 @@ class SurvMarineScene : EventHandler
 	static clearscope bool Playing()
 	{
 		let h = Get();
-		return h && (h.tic >= 0 || h.holding);
+		return (h && (h.tic >= 0 || h.holding)) || SurvAtriumScene.Playing();	// ATRIUM's arrival scene counts too
 	}
 
 	// The world stands still (the scene proper, not the hold before it): no waves, no clock.
 	static clearscope bool Stopped()
 	{
 		let h = Get();
-		return h && h.tic >= 0;
+		return (h && h.tic >= 0) || SurvAtriumScene.Playing() || SurvAtriumScene.Holds();
+	}
+
+	// The clock and hunger / thirst stand still: in any cutscene or group talk (Stopped), in this scene's hold too (the wave
+	// still comes then: it is what the scene is about) and in the opening cutscene. (A plain conversation pauses the game.)
+	static clearscope bool TimeStopped()
+	{
+		let h = Get();
+		return Stopped() || (h && h.holding) || SurvIntro.IntroPlaying();
 	}
 
 	override void OnRegister()

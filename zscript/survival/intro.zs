@@ -44,6 +44,13 @@ class SurvIntro : EventHandler
 		return (h && h.tic >= 0) || SurvMarineScene.Playing();
 	}
 
+	// This cutscene alone (not the seated marine's).
+	static clearscope bool IntroPlaying()
+	{
+		let h = Get();
+		return h && h.tic >= 0;
+	}
+
 	static void Start(bool hint)
 	{
 		let h = Get();

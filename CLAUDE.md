@@ -610,7 +610,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         anyway, as an NPC). MODE_RETURN: the night over (dawn takes them) or every creature dead: reloads if a barrel is spent,
                         walks home along the navmesh (WALK_SPEED, Walk G-N), the last bit straight (the mesh stops her radius short of things),
                         then MODE_HOME. SurvJaneFlash: SVJF A-B (additive, bright) with a bright orange attached light for 4 tics.
-  actors/npc/marine.zs  SurvMarine (20181, a SurvArmedNPC, "Marine", dialogue "power_marine": placeholder lines, no hint, gives nothing) and
+  actors/npc/marine.zs  SurvMarine (20181, a SurvArmedNPC, "Marine", dialogue "power_marine": the running generators power only the garage and lobby, the shafts are blocked from floor 3 up and he could clear them once the generators run (nothing does that yet); no hint, gives nothing) and
                         SurvPistolFlash (SVJF, smaller): a marine still alive in BASEMENT01's power room, at (1040, -1672) looking at the
                         electrical cabinet's red lamps, rubbing his chin with his left hand (SVNM O-P up, Q-T rubbing), the pistol in his
                         right; PoseAlone, NearbyOnly. At night: single shots (10 rounds, 10-16 each, SHOOT 640, surv/pistol), reload
@@ -725,6 +725,31 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst stand still, and from
                         the scene proper on (SurvMarineScene.Stopped(), not while holding) the clock and the waves too (the skipped night costs none). Never by day or on a later visit. Started on LOBBY directly (dev): only
                         with +surv_forcemarine 1
+  atriumscene.zs        SurvAtriumScene (event handler): ATRIUM's arrival cutscene, the first load of ATRIUM coming from OFFICE (cameFrom; dev:
+                        +surv_forceatrium 1, which also turns the power on). Players held (frozen, bNoDamage, bInvisible: the camera would be inside their own
+                        body) PLAYER_AT in front of the SurvTravelDoor on the south side of the hallway it opens on (y 128-240, the west rooms' fronts
+                        north of it), the view a SurvSceneCamera at their eyes: Jane is spawned behind them (creak), walks down the hallway's north
+                        side (not solid meanwhile) and looks about; fade; she stands
+                        BESIDE Willard (cut, a shot from SHOT_DIR); the camera pans to the working SurvElevatorDoor, it opens (SlideOpen) on
+                        the marine (spawned in the car), who steps out; fade; the three in a circle (CIRCLE_R west of Willard) turn to whoever
+                        speaks (Talk); fade, control back. NPCs it moves have SurvNPC.scripted (their own Tick waits). After it Jane and the
+                        marine live in ATRIUM (home = the circle) and those in OFFICE / BASEMENT01 are removed on load: SurvNPCMemo (STAT_STATIC,
+                        per dialogue id: conversation state saved on WorldUnloaded, restored on the spawned ones; Jane's `moved` = played).
+                        SurvMarineScene.Playing() / Stopped() include it (HUD, keys, clock, waves, hunger stand still)
+                        Pausing rule, every cutscene and talk: SurvMarineScene.Stopped() = waves stop (the marine scene proper, the ATRIUM
+                        scene, a group talk); TimeStopped() = the clock (daynight.zs) and hunger / thirst (SurvivorPlayer.Tick) stop (Stopped,
+                        the marine scene's hold, the opening cutscene: SurvIntro.IntroPlaying); monsters / portals / missiles: level.setFrozen
+                        (the marine scene proper; the ATRIUM scene and group talk: SurvAtriumScene.Freeze, bNoTimeFreeze on the people and the
+                        elevator door it moves). A plain conversation (SurvTalkMenu) pauses the game. Only exception: the marine scene's hold
+                        lets its first wave come and climb out (what the scene is about); CANYON's opening has no monsters or waves
+                        The group talk (same file): after it, the first use of Jane, Willard or the marine in ATRIUM (SurvNPC.Used ->
+                        StartGroupTalk) holds the player, flies the camera from their eyes out to frame all three (from the player's side),
+                        then opens SurvTalkMenu on dialogue.txt `atrium_group` (SurvivorPlayer.openDialogue: a conversation not the NPC's own;
+                        its netevents leave the NPC's own talk state alone). Nodes have `by <Tag>` (the speaker's name on the panel) and
+                        `next <node>` ("Continue", never remembered as asked). A group talk's screen doesn't pause: the speaker turns to the
+                        one it answers, the others to it (surv_npc_seen -> GroupNodeShown); Holds() (not Playing(), which closes grid screens)
+                        keeps the clock, waves, hunger and the weapon still. Closed (surv_group_closed) the camera flies back; heard to its last
+                        node (no `next`) it is done for good (SurvNPCMemo 'atrium_group' .moved), left early it plays again
   actors/enemies/portal.zs SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
@@ -796,7 +821,7 @@ KEYCONF.txt             keys: Tab inventory (replaces the automap key), C crafti
                         unused: nothing is on the engine inventory bar, no INVBAR items, so Enter does nothing)
 CVARINFO.txt            surv_world_skill / _daymin / _hunger / _thirst / _stack and surv_player_health / _invsize /
                         _water / _food (server, archived: the World / Player Settings sliders; a value saved in the ini outlives a changed default), surv_forcehint (debug: the first-search hint in dev runs), surv_forceintro (debug: the opening cutscene,
-                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_showpos (debug, console `dev_hud 1` / `dev_hud 0`, a KEYCONF alias in DEV_COMMANDS: HUD top right shows the
+                        then the hint, in dev runs), surv_forcemarine (debug: the marine cutscene when starting on LOBBY), surv_forceatrium (debug: ATRIUM's arrival cutscene when starting there), surv_showpos (debug, console `dev_hud 1` / `dev_hud 0`, a KEYCONF alias in DEV_COMMANDS: HUD top right shows the
                         frames per second (green from 60, yellow from 30, red below) and the time per frame, then the
                         player's X / Y / Z, facing angle, map name and skill, then the map's waves: per wave, type mult, seconds between waves
                         (with the skill bonus), the chance of a tier 2+ monster and the highest tier that can come

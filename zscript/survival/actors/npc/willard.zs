@@ -58,7 +58,7 @@ class SurvWillard : SurvWalkingNPC
 	override void Tick()
 	{
 		Super.Tick();
-		if (dead || isFrozen() || !path) return;
+		if (dead || isFrozen() || !path || scripted) return;
 		let mo = NearestPlayer(attending ? NEAR_LOSE : NEAR);
 		attending = mo != null;
 		if (attending)
