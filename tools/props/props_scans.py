@@ -658,6 +658,12 @@ def bush():
 # the sun lamp (actors/props/sunlamp.zs; gen_props sun_lamp, after references/sun_lamp.jpg): its power cable runs out of its
 # back over the floor into a socket on the floor (SUN_PLUG, model space), part of the same model
 SUN_PLUG = (-30.0, -44.0)           # (x, z) of the floor socket
+SUN_SILVER = (186, 189, 194)        # the lamp's one metal colour
+SUN_GLOW = (255, 186, 86)           # its light ring and windows
+SUN_RING = (28.4, 38.8, 41.4)       # the light ring: past this radius, between these heights (the hood's rim edge)
+SUN_BALL = (15.0, 14.3)             # the base sphere's middle height and radius
+SUN_WINDOW_Y = 16.0                 # the windows' middle height
+SUN_WINDOWS = ((45, 15), (135, 15), (225, 15), (315, 15), (0, 9), (90, 9), (180, 9), (270, 9))   # (angle, half size in degrees)
 SUN_CABLE = ((-3, 13, -9), (-6, 6, -15), (-9, 1.0, -21), (-16, 1.0, -30), (-24, 1.0, -38), SUN_PLUG)
 
 
@@ -677,14 +683,42 @@ def sun_cable():
 
 
 def sun_lamp():
-    """A on: its studs, portholes and bulbs glow orange; B off."""
-    s = scan("sun_lamp", (-30, 30), (0, 72), (-30, 30), colours=96)
-    c = s.colour.astype(float)
-    r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    lit = s.used & (r > 60) & (r - b > 0.35 * r) & (g > b)                    # the orange parts (dim in the scan)
-    warm = np.clip(r[lit] / 150, 0.55, 1)[:, None]
-    s.colour[lit] = np.clip(np.array((255, 176, 72)) * warm + 30, 0, 255)
-    s.glow[lit] = 1.0
+    """A on: the light ring round the hood's rim and the round windows in the base glow orange; B off. Everything else is
+    one flat, smooth silver metal: no colour of the scan's own (TRELLIS lost most of the orange anyway), only a little of
+    its shading over several units, a flat normal map (the mesh's own smooth shading) and a low roughness. The glowing
+    parts are placed by position on the mesh (SUN_RING, SUN_WINDOWS), not found by colour."""
+    s = scan("sun_lamp", (-30, 30), (0, 72), (-30, 30), colours=0, sharp=0.0)
+    u = s.used
+    p, n = s.point[u], s.normal[u]
+    lum = s.colour[u] @ (0.3, 0.59, 0.11)
+    soft = even_light(s, lum, np.ones(len(p), bool), cell=8.0)
+    shade = np.clip(soft / max(np.median(lum), 1.0), 0.82, 1.06) ** 0.5               # broad shading only: no blotches
+    col = np.array(SUN_SILVER, float) * shade[:, None]
+    r = np.hypot(p[:, 0], p[:, 2])
+    ring = (r > SUN_RING[0]) & (p[:, 1] > SUN_RING[1]) & (p[:, 1] < SUN_RING[2]) & (np.abs(n[:, 1]) < 0.75)
+    glass, bezel = np.zeros(len(p), bool), np.zeros(len(p), bool)
+    cy, rad = SUN_BALL
+    d = p - (0, cy, 0)
+    d /= np.maximum(np.linalg.norm(d, axis=1), 1e-6)[:, None]
+    for ang, size in SUN_WINDOWS:                                                       # angle between texel and window middle
+        a, el = np.radians(ang), np.arctan2(SUN_WINDOW_Y - cy, rad)
+        w = np.array((np.cos(a) * np.cos(el), np.sin(el), np.sin(a) * np.cos(el)))
+        off = np.degrees(np.arccos(np.clip(d @ w, -1, 1)))
+        glass |= off < size
+        bezel |= (off >= size) & (off < size + 3.0)
+    col[bezel] *= 0.72                                                                  # a darker steel frame round each
+    glow = ring | glass
+    col[glow] = SUN_GLOW
+    s.colour[u] = col
+    g = s.glow[u]
+    g[:] = 0
+    g[glow] = 1.0
+    s.glow[u] = g
+    s.bump[u] = s.normal[u]
+    rough, metal = s.rough[u], s.metal[u]
+    rough[:], metal[:] = 0.25, 0.9
+    rough[glow], metal[glow] = 0.4, 0.0
+    s.rough[u], s.metal[u] = rough, metal
     cable = sun_cable()
     return {"A": [s, cable], "B": [unlit(s, (58, 44, 34)), cable]}
 

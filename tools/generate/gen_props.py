@@ -1,4 +1,4 @@
-"""Draws the props and item pickups anew in the local ComfyUI: the sources tools/make/make_props.py builds the game's
+﻿"""Draws the props and item pickups anew in the local ComfyUI: the sources tools/make/make_props.py builds the game's
 models from. Same road as the zombies: Z-Image Turbo draws the thing, TRELLIS.2 turns the picture into a mesh.
 
   python tools/generate/gen_props.py guide            the shapes to follow, from the models in meshes/ (done once)
@@ -174,11 +174,13 @@ PROPS = {
     "specimen": (None, "One strange alien larva specimen hanging upright, a pale grey green segmented grub like body curled at its tail, eight thin folded spider legs held against its belly, long trailing tendrils, a blunt eyeless head with a ring of small teeth, wet translucent wrinkled skin, an original monster design.", {"faces": 4000, "look": False, "seed": 3}),
     "cooked_protein_bar": (None, "A single toasted protein bar made from compressed grains and seeds, browned lightly on the surface, cut cleanly across both ends, no wrapper, no plate, no text, small compact rectangular bar, realistic food prop for a survival video game.", {"faces": 1800, "look": False}),
     # the sun lamp (actors/props/sunlamp.zs), drawn over the outlines of references/sun_lamp.jpg
-    "sun_lamp": (None, "One tall freestanding sun lamp machine as tall as a man: a wide conical spiked brushed silver metal hat with a thin mast on top and"
-                 " a flared rim ringed with small glowing warm orange studs and round orange glowing portholes, a row of glowing warm orange bulbs"
-                 " under the rim, a narrow steel neck, a round studded silver metal sphere body with round glowing orange windows, standing on"
-                 " four short spiked steel legs, nothing on the floor around it, no cable, no text.", {"faces": 5000, "look": False,
-                 "edges": "references/sun_lamp.jpg", "blank": ((0.67, 0.83, 1, 1), (0, 0.9, 1, 1)), "strength": 0.5, "seed": 1}),
+    # flat smooth metal: only the hood's glowing rim ring and the base's round windows are kept of the reference's details
+    "sun_lamp": (None, "One tall freestanding sun lamp machine as tall as a man, made of flat smooth polished plain silver metal with clean"
+                 " even surfaces: a wide smooth conical metal hood with a thin mast on top, one thin continuous glowing warm orange light ring"
+                 " running round the hood's lower rim, a narrow plain steel neck, a smooth round plain silver metal sphere base with a few"
+                 " round glowing warm orange circular windows set in it, standing on four short plain steel legs, no studs, no rivets, no bolts,"
+                 " no bulbs, no spikes, no panels, no texture, nothing on the floor around it, no cable, no text.", {"faces": 5000, "look": False,
+                 "edges": "references/sun_lamp.jpg", "blank": ((0.67, 0.83, 1, 1), (0, 0.9, 1, 1)), "strength": 0.35, "seed": 4}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"

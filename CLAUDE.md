@@ -313,7 +313,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         power (mixin SurvPoweredLook). SurvWideContainer = a searchable prop longer than it is deep
   actors/props/sunlamp.zs SurvSunLamp 20219 (SVSU A on / B off, a SurvDeadFixture, never damaged: not shootable, INVULNERABLE, NODAMAGE, no BREAKABLE flag; make_props.py sun_lamp: gen_props
                         sun_lamp drawn over the outlines of references/sun_lamp.jpg (option "edges" takes a picture path; "blank" leaves
-                        its trailing cable out), glowing orange parts, its power cable into a floor socket part of the same model:
+                        its trailing cable out), one flat smooth silver metal (SUN_SILVER, flat normal map, low roughness), only the light ring round the hood's rim and the base's eight round windows glow orange (placed by position: SUN_RING, SUN_WINDOWS; the scan lost their colour), its power cable into a floor socket part of the same model:
                         props_scans SUN_CABLE / SUN_PLUG): use switches it on / off (surv/sunlampswitch, hum surv/sunlamphum), arg0 1 =
                         starts off, arg1 = its reach (0 = DEFAULT_REACH 640). Shining (on and SurvFacilityPower.MapPowered()): a warm
                         dynamic light, and its room = the sectors reached from its own through two-sided lines that don't block, only
