@@ -60,6 +60,9 @@ class SurvAftermath : EventHandler
 		}
 	}
 
+	// Maps whose walls get no blood (ATRIUM: no bodies or gore there either, tools/build/build_atrium_things.py GORE).
+	static bool NoGore() { return level.MapName ~== "ATRIUM"; }
+
 	// One patch of damage: a burst of gunfire, a blood spatter, a fireball hit...
 	void Cluster(Line l, Sector s, Vector2 at, Vector2 dir, Vector2 normal, double along, double len, double maxZ)
 	{
@@ -71,6 +74,11 @@ class SurvAftermath : EventHandler
 		{
 			for (int i = Random[SurvScar](3, 8); i > 0; i--)
 				Spray(s, at, dir, normal, along, len, FRandom[SurvScar](-40, 40), baseZ + FRandom[SurvScar](-14, 14), "BulletChip");
+		}
+		else if (kind <= 65 && NoGore())	// a map without gore: only the gunfire
+		{
+			for (int i = Random[SurvScar](2, 5); i > 0; i--)
+				Spray(s, at, dir, normal, along, len, FRandom[SurvScar](-30, 30), baseZ + FRandom[SurvScar](-14, 14), "BulletChip");
 		}
 		else if (kind <= 65)	// someone died here: splats, a smear running down, chips around
 		{

@@ -13,7 +13,7 @@
 // leave it be).
 class SurvSunLamp : SurvDeadFixture
 {
-	const DEFAULT_REACH = 640;			// how far the room may reach from the lamp
+	const DEFAULT_REACH = 800;			// how far the room may reach from the lamp
 	const STOREY_UP = 128;		// spawn spots higher than this over its floor are another storey
 	const LIGHT_SIZE = 420;
 	const POWER_CHECK = 35;

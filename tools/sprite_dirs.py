@@ -49,6 +49,7 @@ DIRS = {
     "SVAM": "microscope", "SVAF": "centrifuge", "SVAR": "server_rack", "SVAC": "lab_console", "SVAH": "fume_hood",
     "SVAG": "gas_cylinders", "SVAZ": "analyzer", "SVAB": "chem_cabinet", "SVAX": "exam_table", "SVAO": "robot_arm",
     "SVAQ": "scanner", "SVAL": "lab_bench", "SVAJ": "specimen_tank", "SVAU": "specimen_tank",   # the tank, its glass and fluid
+    "SVVF": "vault_door", "SVVD": "vault_door",            # ATRIUM's vault doors: frame, leaf
     "SVGZ": "atrium_glazing", "SVGX": "atrium_glazing",                                         # frames / beams / ribs, panes
     "SVPV": "portal",                                   # monster portal, upright (standing / on a wall)
     "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)

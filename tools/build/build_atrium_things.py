@@ -20,6 +20,7 @@ CEILING_LIGHT, LOBBY_LIGHT = 20107, 20108
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 20112, 20113
 HANGING_SIGN, AMBIENCE = 20133, 20137
 WILLARD = 20218                                         # SurvWillard (actors/npc/willard.zs)
+VAULT_DOOR = 20220                                      # SurvVaultDoor (actors/props/vault.zs): the east ground-floor rooms' doors
 SUN_LAMP = 20219                                        # SurvSunLamp (actors/props/sunlamp.zs): on, its cable to a floor socket behind it
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
@@ -514,9 +515,51 @@ def bare(A, things):
             or (math.hypot(t[0] - x, t[1] - y) < r + 60 and (t[5] if len(t) > 5 and t[5] is not None else 0) < A.at(1))]
 
 
+# the vault doors: the thing on the front wall's hall face in the opening's middle, facing the hall; its leaf swings into the room
+# about a pin VAULT_PIN behind the wall (props_exact.py VAULT_HINGE x VAULT_K: model x right seen from the front, z forward), VAULT_SWEEP
+# long: nothing may stand where it swings
+VAULT_PIN, VAULT_SWEEP = (-51, -16), 106
+
+
+def vaults(A):
+    out = []
+    for r in A.ROOMS:
+        if r[:3] in A.VAULT_ROOMS:
+            out.append((r.x0, r.doors[0], 180 if r.side == "e" else 0, VAULT_DOOR, 0))
+    return out
+
+
+def unswept(A, things):
+    """Everything out of the vault leaves' way (bodies and pickups too: the leaf would sweep through them); lamps stay."""
+    pins = []
+    for x, y, ang, typ, *_ in things:
+        if typ == VAULT_DOOR:
+            a = math.radians(ang)
+            right, fwd = (math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)), (math.cos(a), math.sin(a))
+            pins.append(((x + right[0] * VAULT_PIN[0] + fwd[0] * VAULT_PIN[1], y + right[1] * VAULT_PIN[0] + fwd[1] * VAULT_PIN[1]), right, fwd))
+
+    def swept(t):
+        if t[3] in (VAULT_DOOR, CEILING_LIGHT, LOBBY_LIGHT) or (len(t) > 5 and t[5] is not None and t[5] > 20):
+            return False
+        half, deep, _ = SIZE.get(t[3], (12, 12, 0))
+        for (px, py), right, fwd in pins:
+            d = (t[0] - px, t[1] - py)
+            across, back = d[0] * right[0] + d[1] * right[1], -(d[0] * fwd[0] + d[1] * fwd[1])
+            reach = max(half, deep) + 8
+            if across > -reach and back > -reach and math.hypot(max(across, 0), max(back, 0)) < VAULT_SWEEP + reach:
+                return True
+        return False
+    return [t for t in things if not swept(t)]
+
+
+# no bodies or gore anywhere in ATRIUM (the hall is the players' base); world/aftermath.zs leaves its walls without blood too
+GORE = {DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS, CORPSE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST,
+        FEMALE_SCIENTIST_CORPSE}
+
+
 def build_things(A):
-    things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A)
-    things = thinned(A, things)
+    things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A) + vaults(A)
+    things = [t for t in unswept(A, thinned(A, things)) if t[3] not in GORE]
     n = check(A, things)
     if n:
         print("%d things stand wrong" % n)

@@ -85,6 +85,11 @@ PART_E = {0: (640, 1056), 1: (992,), 2: (1056,), 3: ()}
 PART_N = {0: (-LOBBY_HW, LOBBY_HW), 1: (-384, 384), 2: (-512, 512), 3: (-320, 320)}
 DOOR_W, DOOR_H, GLASS_H = 80, 120, 160
 KERB = 20                               # solid foot of the glass fronts
+# the ground floor's east rooms have solid fronts, each with a round vault door (SurvVaultDoor) in the middle: its square opening,
+# VAULT_W wide and VAULT_H high (props_exact.py: the hole once shrunk, 46 either side, up to 106), the frame's round hole
+# over it; their south end (room 0's, over the terrace) is solid too
+VAULT_ROOMS = {("e", 0, 0), ("e", 0, 1), ("e", 0, 2)}
+VAULT_W, VAULT_H = 96, 108
 
 DAIS = (0, 700, 150, 16)                # the round platform in the middle of the hall: x, y, radius, height
 POOLS = [(-330, 250, 70), (330, 250, 70)]     # round planters by the glass (x, y, r)
@@ -229,6 +234,8 @@ def front(k, kind):
         return adds(block(z + DOOR_H, top, FASCIA))
     if kind == "wide":
         return adds(block(z + GLASS_H, top, FASCIA))
+    if kind == "vault":
+        return adds(block(z + VAULT_H, top, WHITE))
     if kind == "glass":
         return adds(block(z, z + KERB, FASCIA), block(z + KERB, z + GLASS_H, GLASS, alpha=70), block(z + GLASS_H, top, FASCIA))
     return adds(block(z, top, METAL if kind == "post" else WHITE))
@@ -264,7 +271,8 @@ def _rooms():
             for i, (a, b) in enumerate(zip(edges, edges[1:])):
                 x = (-HW, -SIDE) if side == "w" else (SIDE, HW)
                 mid = (a + b) / 2 + (48 if side == "w" else -48)
-                out.append(Room(side, k, i, *x, a, b, (mid,) if b - a < 560 else (a + 150, b - 150)))
+                doors = ((a + b) / 2,) if (side, k, i) in VAULT_ROOMS else (mid,) if b - a < 560 else (a + 150, b - 150)
+                out.append(Room(side, k, i, *x, a, b, doors))
     for k in range(4):
         edges = [-SIDE, *PART_N[k], SIDE]
         for i, (a, b) in enumerate(zip(edges, edges[1:])):
@@ -312,6 +320,20 @@ def edge_pieces(k):
     return pieces
 
 
+def on_flight(p, z):
+    """Is p on a curved flight (its parapets included) whose steps there are within three of z? No gallery or landing parapet
+    goes there: the flight's own parapets do (one ran across the east flight's first steps)."""
+    for c, a0, a1, first in CURVED.values():
+        r = math.dist(p, c)
+        if not R_IN - PARAPET <= r <= R_OUT + PARAPET:
+            continue
+        a = math.degrees(math.atan2(p[1] - c[1], p[0] - c[0]))
+        t = ((a - a0 + 180) % 360 - 180) / (a1 - a0)
+        if 0 <= t <= 1 and abs(at(first) + STEP * min(STEPS, int(t * STEPS) + 1) - z) <= 3 * STEP:
+            return True
+    return False
+
+
 def storey(k):
     """Storey k's floor: the galleries, terraces, landings and bridge with their parapets."""
     z, y0 = at(k), SOUTH[k]
@@ -330,7 +352,7 @@ def storey(k):
             return
         if (gallery and inside(p, inner) and not inside(p, wider)) or any(inside(p, e[1]) for e in on):
             c.blocks.add(floor)
-        else:
+        elif not on_flight(p, z):
             c.blocks.update(fence)
     STOREYS.append(([whole, inner, hole, wider] + [q for e in extra for q in e], do))
 
@@ -421,10 +443,18 @@ def plan():
             continue
         f = (r.x1 - WALL, r.x1) if r.side == "w" else (r.x0, r.x0 + WALL)
         lo, hi = (r.x0, r.x1 - WALL) if r.side == "w" else (r.x0 + WALL, r.x1)
-        for a, b, kind in runs(r.y0, r.y1, r.doors):
+        vault = r[:3] in VAULT_ROOMS
+        if vault:                                          # a solid front, the vault door's opening in its middle
+            d = r.doors[0]
+            pieces = [(r.y0, d - VAULT_W / 2, "wall"), (d - VAULT_W / 2, d + VAULT_W / 2, "vault"), (d + VAULT_W / 2, r.y1, "wall")]
+        else:
+            pieces = runs(r.y0, r.y1, r.doors)
+        for a, b, kind in pieces:
             shape(rect(*f, a, b), front(r.k, kind))
         if r.i:
             shape(rect(lo, hi, r.y0 - WALL / 2, r.y0 + WALL / 2), front(r.k, "wall"))
+        elif vault:
+            shape(rect(lo, hi, r.y0, r.y0 + WALL), front(r.k, "wall"))
         else:                                              # the south end looks out over the terrace: glass
             for a, b, kind in runs(lo, hi, ()):
                 shape(rect(a, b, r.y0, r.y0 + WALL), front(r.k, kind))

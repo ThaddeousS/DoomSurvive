@@ -218,6 +218,7 @@ DoomEdNums
 	20217 = SurvComputerKit
 	20218 = SurvWillard               // the scientist in ATRIUM, in front of the specimen tanks (actors/npc/willard.zs)
 	20219 = SurvSunLamp              // the sun lamp: day light in its room, no night spawns there (actors/props/sunlamp.zs)
+	20220 = SurvVaultDoor            // ATRIUM's round vault doors on the east rooms' fronts (actors/props/vault.zs)
 	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
 }
 

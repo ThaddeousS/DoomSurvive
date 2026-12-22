@@ -110,3 +110,6 @@ $volume menu/quit2      0.6
 surv/sunlampswitch  svsunsw     // switched on / off: a heavy click, the lamp powering up (sunlampswitch_4, --length 2.4)
 surv/sunlamphum     svsunhum    // its hum while on, looped (sunlamphum_4, --loop 1.5)
 $volume surv/sunlamphum 0.6
+// ATRIUM's vault doors (actors/props/vault.zs)
+surv/vaultopen      svvltop     // bolts clunking back, hydraulic hiss, the heavy hinge groaning open (gen_sfx.py vaultopen_2, seed of take 2)
+surv/vaultshut      svvltsh     // swung shut: a deep boom, the bolts going home (vaultshut_2)

@@ -1196,7 +1196,167 @@ def glaze_glass():
     return out
 
 
+# ATRIUM's vault doors (SurvVaultDoor, actors/props/vault.zs; after references/science_door.jpg, its look only, a flat panel
+# display in place of its glowing centre). The frame is on the wall's hall face (z 0 = the face, the wall 8 deep behind it),
+# its round hole over the map's square opening (VAULT_HOLE_R either side of the middle, floor to VAULT_CY + VAULT_HOLE_R:
+# build_atrium.py VAULT_W / VAULT_H); the leaf turns about its hinge pin (VAULT_HINGE: x, z) behind the wall, its model's origin.
+# The builders draw it at a design size (VAULT_CY ...); vault_sized() shrinks it across (x, y) by VAULT_K to a person's door, its
+# middle at VAULT_MID over the floor, so its round collar clears the floor; depths (z: the wall's) stay. In the game: the hole's
+# radius VAULT_HOLE_R x VAULT_K (46), its top 106, the hinge pin at (VAULT_HINGE x * VAULT_K, z).
+VAULT_CY, VAULT_HOLE_R, VAULT_R = 88, 80, 78
+VAULT_PLATE = (-116, 116, -16, 188)         # the frame's plate: x and y (design size; its foot is on the floor once shrunk)
+VAULT_HINGE = (-88, -16)
+VAULT_K, VAULT_MID = 0.58, 60
+
+
+def vault_sized(s):
+    """A part at the size it is in the game (see VAULT_K)."""
+    o = s.moved()
+    v = o.v.copy()
+    v[:, 0] *= VAULT_K
+    v[:, 1] = (v[:, 1] - VAULT_CY) * VAULT_K + VAULT_MID
+    o.v = v
+    return o
+
+
+def vault_ring(b, r_in, r_out, z, skin, facing=1, n=64, span=40, outer=None, **k):
+    """A flat ring round (0, VAULT_CY) at depth z facing +z (facing 1) or -z; outer: (x0, x1, y0, y1), a rectangle in place
+    of the outer circle (a plate with a round hole), its corners on the grid's vertices."""
+    c = np.array((0.0, VAULT_CY))
+
+    def edge(u):                                           # the outer edge at u, and its direction from the middle
+        if outer is None:
+            w = u * 2 * math.pi
+            return c[None, None] + r_out * np.stack([np.cos(w), np.sin(w)], -1)
+        x0, x1, y0, y1 = outer
+        corners = np.array(((x1, y0), (x1, y1), (x0, y1), (x0, y0), (x1, y0)), float)
+        i = np.clip((u * 4).astype(int), 0, 3)
+        t = (u * 4 - i)[..., None]
+        return c + corners[i] * (1 - t) + corners[i + 1] * t
+
+    def at(u, v):
+        u = u if facing > 0 else 1 - u
+        o = edge(u)
+        d = o - c
+        d = d / np.maximum(np.linalg.norm(d, axis=-1), 1e-9)[..., None]
+        p = c + d * r_in
+        q = p + (o - p) * v[..., None]
+        return np.concatenate([q, np.full(q.shape[:-1] + (1,), float(z))], -1)
+    size = (r_out if outer is None else max(abs(q) for q in outer)) * 2
+    return b.patch(at, size * math.pi, size / 2 - r_in, skin, nu=n, span=span, **k)
+
+
+def vault_lining(b, r, z0, z1, skin, n=64, **k):
+    """The inside of a round hole (faces inward)."""
+    def at(u, v):
+        w = -u * 2 * math.pi
+        return np.stack([r * np.cos(w), VAULT_CY + r * np.sin(w), z1 + (z0 - z1) * v], -1)
+    return b.patch(at, 2 * math.pi * r, z1 - z0, skin, nu=n, span=40, **k)
+
+
+def turned_about(b, n0, degrees):
+    """The patches from n0 on turned about the door's axis (z through (0, VAULT_CY))."""
+    m = turn("z", degrees)
+    for p in b.patches[n0:]:
+        p["at"] = (lambda f: lambda u, v: (f(u, v) - (0, VAULT_CY, 0)) @ m.T + (0, VAULT_CY, 0))(p["at"])
+
+
+def vault_frame():
+    """The steel surround: a plate with a round hole on the wall, a thick collar round the hole with bolts, clamps either side,
+    a plate on the room side too, the hinge's two mounts and its pin."""
+    b = Build()
+    x0, x1, y0, y1 = VAULT_PLATE
+    rel = (x0, x1, y0 - VAULT_CY, y1 - VAULT_CY)
+    vault_ring(b, VAULT_HOLE_R, 0, 3, "steel_grey", outer=rel)                       # the plate on the hall side
+    vault_ring(b, VAULT_HOLE_R, 0, -11, "steel_grey", -1, outer=rel)                # ... and on the room side
+    for z0, z1 in ((0, 3), (-11, -8)):                                               # their edges
+        b.box((x0, x1), (y0, y1), (z0, z1), "steel_grey", skip="fb")
+    vault_lining(b, VAULT_HOLE_R, -11, 12, "steel_black")
+    b.tube((0, VAULT_CY, 3), (0, VAULT_CY, 12), 99, "steel_brushed", sides=64, caps=False, span=60)
+    vault_ring(b, VAULT_HOLE_R, 99, 12, "steel_brushed")                             # the collar's face
+    vault_ring(b, 86, 93, 12.4, "steel_black", n=64)                                 # a dark groove in it
+    for k in range(16):                                                              # its bolts
+        a = math.radians(k * 22.5 + 11.25)
+        p = (89.5 * math.cos(a), VAULT_CY + 89.5 * math.sin(a))
+        b.tube((p[0], p[1], 12), (p[0], p[1], 14), 2.2, "steel_brushed", sides=6)
+    for s in (-1, 1):                                                                # the clamps either side
+        b.box(sorted((s * 98, s * 112)), (VAULT_CY - 10, VAULT_CY + 10), (3, 9), "steel_brushed")
+        b.box(sorted((s * 102, s * 110)), (VAULT_CY - 34, VAULT_CY + 34), (9, 14), "steel_grey")
+        b.tube((s * 106, VAULT_CY - 52, 11.5), (s * 106, VAULT_CY + 52, 11.5), 1.8, "steel_brushed", sides=8)
+        for e in (-1, 1):
+            b.tube((s * 106, VAULT_CY + e * 52, 11.5), (s * 106, VAULT_CY + e * 58, 11.5), 4, "steel_black", sides=10)
+        for e in (-1, 1):                                                            # brackets top and bottom, at 45 degrees
+            n0 = len(b.patches)
+            b.box((-7, 7), (VAULT_CY + 96, VAULT_CY + 108), (3, 13), "steel_grey")
+            turned_about(b, n0, s * 45 + (0 if e > 0 else 180))
+    b.box((-14, 14), (VAULT_CY + 97, y1 + 2), (3, 15), "steel_grey")                 # the top mount
+    hx, hz = VAULT_HINGE
+    for e in (-1, 1):                                                                # the hinge's mounts on the room side
+        b.box((hx - 12, hx + 8), sorted((VAULT_CY + e * 54, VAULT_CY + e * 72)), (hz - 8, -11), "steel_grey")
+    b.tube((hx, VAULT_CY - 74, hz), (hx, VAULT_CY + 74, hz), 2.6, "steel_brushed", sides=10)
+    s = b.shape(seed=61)
+    rust(s, 8, 0.78)
+    return {"A": vault_sized(s)}
+
+
+def vault_door():
+    """The leaf: a thick steel disc, a raised hub, eight locking bolt housings round it, a flat panel display in the middle,
+    two heavy hinge arms to the pin behind the wall. A powered and shut (the display lit: SEALED, blue lamps), B without power,
+    C powered and open (OPEN, green). Its origin is the hinge pin (VAULT_HINGE)."""
+    out = {}
+    for f in "ABC":
+        lit = f != "B"
+        b = Build()
+        b.tube((0, VAULT_CY, -7), (0, VAULT_CY, 11), VAULT_R, "steel_grey", sides=64, span=60)
+        vault_ring(b, 64, 68, 11.3, "steel_black")                                     # the channel between rim and face
+        b.tube((0, VAULT_CY, 11), (0, VAULT_CY, 15), 48, "steel_brushed", sides=48, span=50)
+        vault_ring(b, 42, 45, 15.3, "steel_black", n=48)                     # a lit ring round the display
+        for k in range(8):                                                             # the locking bolt housings
+            n0 = len(b.patches)
+            b.box((-6.5, 6.5), (VAULT_CY + 47, VAULT_CY + 74), (11, 18), "steel_grey")
+            b.box((-4, 4), (VAULT_CY + 58, VAULT_CY + 68), (18, 20), "steel_brushed")
+            b.box((-2, 2), (VAULT_CY + 50, VAULT_CY + 54), (18, 19), "steel_black")
+            turned_about(b, n0, k * 45 + 22.5)
+        b.box((-27, 27), (VAULT_CY - 19, VAULT_CY + 19), (15, 19), "laminate_charcoal", span=40, tint=0.55)     # the display's bezel
+        b.quad((-23.5, VAULT_CY + 15.5, 19.05), (23.5, VAULT_CY + 15.5, 19.05), (-23.5, VAULT_CY - 15.5, 19.05), (12, 18, 26))
+        hx, hz = VAULT_HINGE
+        for e in (-1, 1):                                                              # hinge arms and knuckles
+            y = sorted((VAULT_CY + e * 34, VAULT_CY + e * 50))
+            b.box((hx + 4, -44), y, (hz - 4, -7), "steel_grey")
+            b.tube((hx, y[0], hz), (hx, y[1], hz), 7, "steel_brushed", sides=12)
+        s = b.shape(seed=62)
+        rust(s, 9, 0.8)
+        blue, dark = ((70, 190, 255) if f == "A" else (80, 255, 150)), (20, 34, 44)
+        ring = on(s, "z+", lambda p: (np.abs(np.hypot(p[..., 0], p[..., 1] - VAULT_CY) - 43.5) < 1.6) & (p[..., 2] > 15.2) & (p[..., 2] < 15.5))
+        paint(s, ring, blue if lit else dark, 1.0, glow=1.0 if lit else None)
+        for k in range(8):                                                             # a lamp on each bolt housing
+            cx, cy = -52 * math.sin(math.radians(k * 45 + 22.5)), VAULT_CY + 52 * math.cos(math.radians(k * 45 + 22.5))
+            lamp = on(s, "z+", lambda p, cx=cx, cy=cy: (np.hypot(p[..., 0] - cx, p[..., 1] - cy) < 1.7) & (p[..., 2] > 18.5) & (p[..., 2] < 19.5))
+            paint(s, lamp, blue if lit else dark, 1.0, glow=1.0 if lit else None)
+        screen = lambda p: (p[..., 2] > 19.0) & (p[..., 2] < 19.1) & (np.abs(p[..., 0]) < 23.6) & (np.abs(p[..., 1] - VAULT_CY) < 15.6)
+        m = on(s, "z+", screen)
+        if lit:
+            p = s.point[m]
+            x, y = p[:, 0], p[:, 1] - VAULT_CY
+            paint(s, m, (10, 26, 40), 1.0, glow=0.55)                                  # the display's dark blue
+            ui = (np.abs(np.maximum(np.abs(x) - 21.5, np.abs(y) - 13.5)) < 0.35)       # its border
+            ui |= (np.abs(y - 4.6) < 0.22) & (np.abs(x) < 21.5)                        # a rule under the heading
+            ui |= (np.abs(y + 8) < 1.4) & (x > -19) & (x < 19) & ((np.abs(y + 8) > 1.0) | (x < 6))  # a bar, two thirds full
+            for k in range(3):                                                         # lines of status text
+                ui |= (np.abs(y - (1.6 - k * 2.7)) < 0.45) & (x > -19) & (x < -19 + (24, 15, 20)[k]) & ((x * 2.3).astype(int) % 3 != 0)
+            if f == "C":
+                ui &= ~((np.abs(y + 8) <= 1.0) & (x >= 6))                              # the bar full
+            paint(s, m, (120, 220, 255) if f == "A" else (120, 255, 170), ui.astype(float), glow=1.0)
+            write_text(s, "z+", "SEALED" if f == "A" else "OPEN", (0, VAULT_CY + 8.9), 4.4, (150, 236, 255) if f == "A" else (160, 255, 190),
+                       0.42, gap=0.9, worn=0, glow=1.0, limit=screen)
+        else:
+            paint(s, m, (8, 9, 11), 1.0)
+        out[f] = vault_sized(s).moved(by=(-hx * VAULT_K, 0, -hz))
+    return out
+
+
 EXACT = {
+    "vault_frame": ("SVVF", vault_frame, {}), "vault_door": ("SVVD", vault_door, {}),
     "lab_bench": ("SVAL", lab_bench, {"A": "C", "B": "F"}), "specimen_tank": ("SVAJ", specimen_tank, {}), "tank_glass": ("SVAU", tank_glass, {}),
     "glazing": ("SVGZ", glazing, {}), "glaze_glass": ("SVGX", glaze_glass, {}),
     "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),

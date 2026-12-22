@@ -315,7 +315,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         sun_lamp drawn over the outlines of references/sun_lamp.jpg (option "edges" takes a picture path; "blank" leaves
                         its trailing cable out), one flat smooth silver metal (SUN_SILVER, flat normal map, low roughness), only the light ring round the hood's rim and the base's eight round windows glow orange (placed by position: SUN_RING, SUN_WINDOWS; the scan lost their colour), its power cable into a floor socket part of the same model:
                         props_scans SUN_CABLE / SUN_PLUG): use switches it on / off (surv/sunlampswitch, hum surv/sunlamphum), arg0 1 =
-                        starts off, arg1 = its reach (0 = DEFAULT_REACH 640). Shining (on and SurvFacilityPower.MapPowered()): a warm
+                        starts off, arg1 = its reach (0 = DEFAULT_REACH 800). Shining (on and SurvFacilityPower.MapPowered()): a warm
                         dynamic light, and its room = the sectors reached from its own through two-sided lines that don't block, only
                         lines within its reach (MarkRoom; SurvDayNight.sunRooms, remade on SunChanged): those keep their day colour at any
                         hour (ApplyLight: indoor = their own colour, sky sectors white; SurvCeilingLights there use IndoorNightAt = 0),
@@ -623,6 +623,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Sprites: tools/make/make_willard.py (as make_marine.py: `--concept SEED`, `--mesh`, `--sheet DIR`; its Unarmed figure
                         has no gun; recolour cleans the coat's grime specks; POINTS twice the others', or the coat's dark inner wall showed
                         through), references/npc/willard/ (git-ignored, concept seed 1)
+  actors/props/vault.zs SurvVaultDoor (20220, a SurvDeadFixture, "Vault Door"): ATRIUM's round steel vault doors on the ground floor's three
+                        east rooms (after references/science_door.jpg, its look only, a flat panel display in place of its glowing centre).
+                        The thing stands on the front wall's hall face in the middle of the map's square opening (build_atrium VAULT_W 96 x
+                        VAULT_H 108: a person's door), facing the hall; its model SVVF is the frame (props_exact.py vault_frame: a plate with a round hole
+                        either side of the wall, a bolted collar, clamps, the hinge's mounts and pin; drawn at a design size, then shrunk across by VAULT_K 0.58 round VAULT_MID 60 over the floor,
+                        depths kept: vault_sized), the leaf a SurvVaultLeaf (SVVD, origin
+                        = the hinge pin VAULT_HINGE behind the wall; A shut, display SEALED, blue lamps / B no power, dark / C open, OPEN in
+                        green). Use: the bolts go back (UNLOCK_TICS, surv/vaultopen), it swings 90 into the room (SWING_SPEED) and stays
+                        open; use again closes it (surv/vaultshut as it meets the frame) unless someone stands in its way (InTheWay). No power
+                        (MapPowered): it stays as it is. Collision: SurvTruckBlockers (radius 12, proxy = the door, so use and prompt work on
+                        them) across the opening and the collar while shut, along the open leaf while open. build_atrium_things vaults() /
+                        unswept(): nothing stands where the leaf swings (VAULT_SWEEP from the pin)
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         SurvTravelDoor (ednum 20196, a SurvDeadFixture): a shut steel door at the back of a recess (drawn by a
@@ -858,7 +870,7 @@ sounds/                 sound effects (tools/generate/gen_sfx.py from Stable Aud
 SNDINFO.txt             logical names surv/* -> those lumps; code plays the logical names. Pistol shot
                         (A_FireSurvPistol: A_FirePistol with our sound), wrench swing / creature hit / wall clang
                         (LineTrace before A_CustomPunch), pickups, item use (eat / drink), container search, crafting,
-                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn), Jane's shotgun and its reload (surv/janeshot, surv/janereload), the sun lamp's switch and hum (surv/sunlampswitch, surv/sunlamphum). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
+                        pistol reload (surv/magout, surv/magin, surv/rack), swing door squeak open / squeak + thud shut / locked rattle, glass door open / shut (surv/glassdoor, surv/glassdoorshut), key reader (surv/cardok, surv/carddeny), the water cooler's glug (surv/cooler), a tool breaking (surv/toolbreak), generator sparks + looping hum, wall-pipe salvage, portal open / close, thunder (surv/thunder: $random of svthndr1 near / svthndr2 far), fire crackle (surv/fire), the bloater's spew / acid splat / acid burning (surv/vomit, surv/acidsplat, surv/acidburn), Jane's shotgun and its reload (surv/janeshot, surv/janereload), the sun lamp's switch and hum (surv/sunlampswitch, surv/sunlamphum), ATRIUM's vault doors (surv/vaultopen, surv/vaultshut). Every engine menu sound (menu/cursor, change, choose, activate, backup, clear,
                         prompt, dismiss, invalid, quit1 / 2) is ours: soft electronic svm* clicks and blips (gen_sfx.py, takes in references/sfx/ui/; cursor / buzz cut with --length),
                         kept quiet with SNDINFO $volume lines; our grid screens use the same names.
                         New sound: gen_sfx.py takes, --finish the best into sounds/, add a line here (references/sfx/all/PICKS.txt:
@@ -1542,9 +1554,10 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
-  (ROOMS: laboratories, offices) behind glass fronts on every storey. Outside the rooms there is no furniture or equipment at all: bare()
+  (ROOMS: laboratories, offices) behind glass fronts on every storey, except the ground floor's three east rooms (VAULT_ROOMS): solid white
+  fronts (and south end), each with a round SurvVaultDoor in the middle (a VAULT_W x VAULT_H opening; shut, they cut the rooms off the navmesh). Outside the rooms there is no furniture or equipment at all: bare()
   takes every PROPS thing out of ground() and galleries() (the hall's floor, the galleries / walkways round the stairs, the terraces), except
-  the specimen dais in the middle (robot arm, tanks, Willard, the sun lamp); bodies, gore and pickups stay (the generators still roll for
+  the specimen dais in the middle (robot arm, tanks, Willard, the sun lamp); pickups stay (the generators still roll for
   what they took out, so the rest stays the same).
   ATRIUM is the players' base hub (room to build): build_things ends with thinned(), which keeps only KEEP_SHARE 0.4 of each THINNED
   kind of furniture / equipment in the rooms (random, THIN_SEED; what stood on a removed bench / desk goes too; the dais group stays whole).
@@ -1560,7 +1573,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1200+ nodes).
   On SurvFacilityPower's GRID_MAPS (dark until the basement's generators run). Waves 3 / 0 / 15 s; waves.zs StoreyAt picks the player's storey
   SAME_STOREY of the time, portals and aftermath.zs decals know storeys. Willard (SurvWillard) in front of the tanks, a SurvSunLamp (on) right behind him with its cable to a floor socket: the hall
-  keeps its day light at night and no creature comes out in it near the dais; dead staff and marines on every storey.
+  keeps its day light at night and no creature comes out in it near the dais. No bodies or gore anywhere (build_atrium_things GORE), and no blood on its walls (SurvAftermath.NoGore: gunfire only).
 - TEST_BED "Outpost Delta" (cluster 1, hub): the vertical-slice base. A wrench (SurvWrench, 20021), a nail board (SurvNailBoard, 20115), a pistol (SurvPistol, 20095) and a clip lie
   just east of the player start, for testing. Breakable wall pipe runs
   (SurvWallPipe, TEST_BED only): corridor north and south walls, storage north wall.
@@ -1786,7 +1799,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
-  SurvJane 20180 (actors/npc/jane.zs), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
+  SurvJane 20180 (actors/npc/jane.zs), SurvVaultDoor 20220 (actors/props/vault.zs; props_exact.py vault_frame / vault_door), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);
