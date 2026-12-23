@@ -1584,8 +1584,9 @@ class SurvObjectivesMenu : SurvGridMenu
 			let def = SurvObjectives.Find(shown[i]);
 			if (!def) continue;
 			bool done = SurvObjectives.IsDone(shown[i]);
-			int lines = SmallFont.BreakLines(def.title, int(w)).Count();
-			if (def.text.Length()) lines += SmallFont.BreakLines(def.text, int(w)).Count();
+			String title = SurvObjectives.Filled(def.key, def.title), text = SurvObjectives.Filled(def.key, def.text);
+			int lines = SmallFont.BreakLines(title, int(w)).Count();
+			if (text.Length()) lines += SmallFont.BreakLines(text, int(w)).Count();
 			if (i > first && y + lines * DETAIL_LINE > PANEL_Y + PANEL_H - PAD)
 			{
 				more = true;
@@ -1594,8 +1595,8 @@ class SurvObjectivesMenu : SurvGridMenu
 			Rect(x, y, BOX, BOX, Color(30, 28, 24));
 			Frame(x, y, BOX, BOX, Color(140, 130, 108));
 			if (done) Rect(x + 2, y + 2, BOX - 4, BOX - 4, Color(80, 200, 80));
-			y = TextWrapped(SmallFont, done ? Font.CR_GREEN : Font.CR_GOLD, x + INDENT, y, def.title, 0, w);
-			if (def.text.Length()) y = TextWrapped(SmallFont, done ? Font.CR_GRAY : Font.CR_WHITE, x + INDENT, y, def.text, 0, w);
+			y = TextWrapped(SmallFont, done ? Font.CR_GREEN : Font.CR_GOLD, x + INDENT, y, title, 0, w);
+			if (text.Length()) y = TextWrapped(SmallFont, done ? Font.CR_GRAY : Font.CR_WHITE, x + INDENT, y, text, 0, w);
 			y += DETAIL_LINE;
 		}
 		if (first > 0) Text(SmallFont, Font.CR_YELLOW, PANEL_X + PANEL_W + 8, PANEL_Y, "^");

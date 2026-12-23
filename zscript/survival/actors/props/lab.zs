@@ -426,6 +426,12 @@ class SurvSpecimenTank : SurvProp
 
 	override State VariantState(int v) { return v == 1 ? ResolveState("Drained") : null; }
 
+	override void OnDestroy()		// the rift's run director clears whole maps: its glass goes with it
+	{
+		if (glass) glass.Destroy();
+		Super.OnDestroy();
+	}
+
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();

@@ -152,6 +152,7 @@ ITEM_DIRS = {
     "SVBQ": "break_room_table_kit",
     "SVKI": "cooking_table", "SVSW": "meat_stew",
     "SVKU": "key_card", "SVGB": "glass_bottle", "SVPO": "plastic_bottle",
+    "SVSJ": "specimen_jar",                             # the rift's specimens (rift.zs)
     "SVTQ": "trash_can_kit", "SVUQ": "toilet_kit", "SVSQ": "sink_kit",
     "SVRQ": "reception_counter_kit", "SVPQ": "potted_plant_kit",
     "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVKX": "kitchen_chair_kit", "SVXQ": "storage_crate_kit",
@@ -222,6 +223,7 @@ TEXTURE_DIRS = {
     "SVPARK": "parking_lot",     # parking stalls
     "SVOF": "office",            # OFFICE: white and blue walls, ceiling, carpet, glass walls
     "SVPK": "garage",            # BASEMENT01 parking garage: walls, floor, stalls, crosswalk, walkway, ceiling, shutter
+    "SVRF": "rift",              # the rift (build_rift.py): grimy, decayed walls, floors, ceilings
     "SVAT": "atrium",            # ATRIUM: white walls and gallery bands, terrazzo, slat ceiling, rail steel, balustrade glass
     "SVPAVE": "walkway",         # paving slabs from the front door
     "SVSTACK": "smoke_stack",    # stack rim

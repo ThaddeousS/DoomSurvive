@@ -44,9 +44,11 @@ class SurvClock : Thinker
 	}
 
 	// Game seconds since midnight of day 1.
+	// In the rift (rift.zs) always midnight.
 	clearscope double TotalSeconds() const
 	{
-		return START_HOUR * 3600. + elapsedTics * (double(SECONDS_PER_DAY) / DayLengthTics());
+		double real = START_HOUR * 3600. + elapsedTics * (double(SECONDS_PER_DAY) / DayLengthTics());
+		return SurvRift.InRift() ? SurvRift.FrozenSeconds(real) : real;
 	}
 
 	clearscope int Day() const
@@ -315,7 +317,7 @@ class SurvDayNight : EventHandler
 	override void WorldTick()
 	{
 		if (!clock) return;
-		if (!SurvMarineScene.TimeStopped()) clock.elapsedTics++;
+		if (!SurvMarineScene.TimeStopped() && !SurvRift.InRift()) clock.elapsedTics++;	// the rift: frozen at midnight
 		if (flash > 0 || level.time % UPDATE_TICS == 0) ApplyLight();
 		flash = flash < 0.01 ? 0 : flash * 0.5;
 

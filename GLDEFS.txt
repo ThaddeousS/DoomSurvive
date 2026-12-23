@@ -374,3 +374,17 @@ skybox SVSKYN
 
 // texture materials (tools/make/make_materials.py)
 #include "materials/gldefs.txt"
+
+// The rift's specimens (rift.zs): a faint green glow from the preservative, so they show in the dark rooms.
+pointlight SURV_SPECIMEN
+{
+	attenuate 1
+	color 0.22 0.4 0.12
+	size 40
+	offset 0 10 0
+}
+
+object SurvSpecimen
+{
+	frame SVSJA { light SURV_SPECIMEN }
+}

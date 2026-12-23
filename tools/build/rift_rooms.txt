@@ -1,0 +1,371 @@
+# Room templates for the rift, the alternate facility behind ATRIUM's big portal (tools/build/build_rift.py pieces them
+# together into maps/RIFTnn.wad). One cell = 16 map units. North is at the top of each grid. The generator may turn a
+# template a quarter turn at a time and mirror it, so draw each room once.
+#
+#   room <name>              starts a template
+#   type <type>              arrival (where the player comes out: exactly one per map), exit (the way back out: one per map),
+#                            corridor (pieces between rooms; dead-end corridors are pruned), or any room type
+#                            (office, lab, storage, ...: build_rift.py THEMES gives each its textures)
+#   weight <n>               how often it is picked against the others (default 1)
+#   max <n>                  at most n of it in one map (default no limit)
+#   ceiling <h>              its ceiling height (default 128; doorways are 96)
+#   key <c> <thing> [opts]   what the character <c> stands for in this grid: a thing from build_rift.py THINGS.
+#                            Draw its footprint: each 4-connected block of the character is one thing, placed in the
+#                            block's middle. Options:
+#                              facing n|e|s|w  which way its front faces (default: away from the nearest wall)
+#                              arg <a|b|c>     arg0, picked at random from the list (default: THINGS' own choices)
+#                              chance <p>      placed only this often (0-1)
+#   grid                     the rows follow, up to `end`
+#
+# Grid characters (any character not listed is a key, and floor under it):
+#   #  wall                  .  floor               ,  second floor (carpet / tiles, by the room's theme)
+#   o  column (solid)           (space) outside the room
+#   D  connector: a 4-cell run in the outer wall, where another room's connector can meet it (it becomes a doorway,
+#      maybe with a door, or stays wall if nothing meets it). Every run on the border must be exactly 4 long.
+#   L  a lamp spot (a red emergency light hangs here in the rooms the generator lights; most are left dark)
+#   m  a monster spot (filled by depth: further from the arrival = more and stronger creatures)
+#   i  an item spot (a random pickup, or nothing)
+#   S  a specimen spot (the "collect specimens" objective puts them here)
+#   X  the exit spot (exit rooms)
+#   P  the player's arrival spot (arrival room), R the rift they came through (behind P)
+
+room arrival
+type arrival
+grid
+################
+#..............#
+#..L........L..#
+#..............#
+#......R.......#
+#..............#
+#......P.......#
+#..............#
+D..............D
+D..............D
+D..............D
+D..............D
+#.....i...i....#
+######DDDD######
+end
+
+room exit_vault
+type exit
+key c crate
+key t trash_can
+grid
+######DDDD######
+#..............#
+#.ccc.......L..#
+#.ccc..........#
+#.ccc..........#
+#..............#
+D..............D
+D......X.......D
+D..............D
+D..............D
+#..............#
+#..t.......m...#
+#..............#
+######DDDD######
+end
+
+room corridor_short
+type corridor
+weight 3
+grid
+#DDDD#
+#....#
+#....#
+#..L.#
+#....#
+#.m..#
+#....#
+#....#
+#..i.#
+#....#
+#DDDD#
+end
+
+room corridor_long
+type corridor
+weight 2
+grid
+#DDDD#
+#....#
+#....#
+#....#
+#..L.#
+#....#
+#.m..#
+#....#
+#....#
+#....#
+#..i.#
+#....#
+#....#
+#....#
+#..m.#
+#....#
+#....#
+#....#
+#....#
+#DDDD#
+end
+
+room corridor_side
+type corridor
+weight 3
+grid
+#DDDD#
+#....#
+#....#
+#....#
+#..L.#
+#....#
+#....D
+#....D
+#....D
+#....D
+#....#
+#.m..#
+#....#
+#....#
+#..i.#
+#....#
+#DDDD#
+end
+
+room corridor_corner
+type corridor
+weight 2
+grid
+##########
+#........D
+#..L.....D
+#........D
+#.....m..D
+#....#####
+#....#
+#.i..#
+#....#
+#DDDD#
+end
+
+room hall
+type hall
+weight 1
+max 2
+ceiling 160
+grid
+######DDDD######
+#..............#
+#..............#
+#...oo....oo...#
+#...oo.L..oo...#
+#..............#
+D......m.......D
+D..............D
+D.......i......D
+D..............D
+#..............#
+#...oo....oo...#
+#...oo..m.oo...#
+#..............#
+#..............#
+######DDDD######
+end
+
+room office_desks
+type office
+weight 2
+key f filing_cabinet
+key b bookshelf
+key d desk facing s
+key c office_chair arg 1
+key x photocopier
+key p potted_plant
+key t trash_can
+grid
+######################
+#ff..ff......bbb.bbb.#
+#ff..ff......bbb.bbb.#
+#....................#
+#..dddd....dddd......D
+#..dddd....dddd......D
+#..c..........c......D
+#..c...L......c......D
+#..dddd....dddd......#
+#..dddd....dddd..m...#
+#....................#
+#.......i............#
+#..dddd....dddd..xx..#
+#..dddd....dddd..xx..#
+#..m.................#
+#..............pp..t.#
+#..............pp....#
+#######DDDD###########
+end
+
+room office_cubicles
+type office
+weight 2
+key b bookshelf
+key u cubicle_panel facing s
+key v cubicle_panel facing e
+key k task_chair chance 0.7
+key w water_cooler
+grid
+######################
+#.....bbb....bbb..ww.#
+#.....bbb....bbb..ww.#
+#....................#
+#.uuuu.uuuu.uuuu.....D
+#.v..v.v..v.v..v.....D
+#.vkkv.v..v.vkkv.....D
+#.v..v.vkkv.v..v..m..D
+#.v..v.v..v.v..v.....#
+#....................#
+#...L.......L........#
+#....................#
+#.uuuu.uuuu.uuuu..i..#
+#.v..v.v..v.v..v.....#
+#.vkkv.vkkv.v..v.....#
+#.v..v.v..v.vkkv..m..#
+#.v..v.v..v.v..v.....#
+###DDDD###############
+end
+
+room lab_benches
+type lab
+weight 2
+ceiling 144
+key h fume_hood
+key g gas_cylinders
+key e chem_cabinet
+key a analyzer
+key l lab_bench facing s
+key x exam_table facing n
+key t specimen_tank
+grid
+########################
+#hhh..hhh.ggg..eee.aaaa#
+#hhh..hhh.ggg..eee.aaaa#
+#......................#
+#..llll....llll....S...D
+#..llll....llll........D
+#......................D
+#...S.....L.......m....D
+#..llll....llll........#
+#..llll....llll........#
+#......................#
+#.........i.....S.....m#
+#..xxxxx...ttt...ttt...#
+#..xxxxx...ttt...ttt...#
+#..........ttt...ttt...#
+#..L...................#
+#......................#
+#########DDDD###########
+end
+
+room lab_containment
+type lab
+weight 1
+max 2
+ceiling 160
+key r server_rack
+key t specimen_tank
+key n lab_console facing n
+grid
+####################
+#rr.rr.rr....rr.rr.#
+#rr.rr.rr....rr.rr.#
+#..................#
+#..ttt..ttt..ttt...D
+#..ttt..ttt..ttt...D
+#..ttt..ttt..ttt...D
+#..................D
+#...S....L....S....#
+#..................#
+#..ttt..ttt..ttt...#
+#..ttt..ttt..ttt.m.#
+#..ttt..ttt..ttt...#
+#..................#
+#.S.....nnnn.....i.#
+#.......nnnn.......#
+#########DDDD#######
+end
+
+room storage
+type storage
+weight 2
+key c crate
+key k locker
+key j janitor_cart
+key b mop_bucket
+key t trash_can
+grid
+####################
+#kk.kk.kk.......ccc#
+#kk.kk.kk.......ccc#
+#...............ccc#
+#..................D
+#..ccc..ccc....L...D
+#..ccc..ccc........D
+#..ccc..ccc..m.....D
+#..................#
+#.i.....S....ccc...#
+#............ccc...#
+#..jjj.......ccc...#
+#..jjj..b......t...#
+#..jjj.............#
+#..................#
+#####DDDD###########
+end
+
+room break_room
+type kitchen
+weight 1
+max 2
+key n kitchen_counter
+key u kitchen_cupboard
+key f fridge
+key T break_table
+key c kitchen_chair arg 0|1
+grid
+##################
+#nnnnuunnuunnff..#
+#nnnnuunnuunnff..#
+#................#
+#....c.......c...#
+#..cTTTc...cTTTc.D
+#...TTT.....TTT..D
+#..cTTT....cTTT..D
+#....c.......c...D
+#................#
+#..i....L.....m..#
+#................#
+######DDDD########
+end
+
+room server_room
+type server
+weight 1
+max 2
+key r server_rack
+key n lab_console facing n
+grid
+##################
+#................#
+#.rr.rr.rr.rr.rr.#
+#.rr.rr.rr.rr.rr.#
+#................D
+#.rr.rr.rr.rr.rr.D
+#.rr.rr.rr.rr.rr.D
+#........L.......D
+#.rr.rr.rr.rr.rr.#
+#.rr.rr.rr.rr.rr.#
+#..m.........i...#
+#....nnnn........#
+#....nnnn........#
+#######DDDD#######
+end

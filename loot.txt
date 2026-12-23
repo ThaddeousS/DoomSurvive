@@ -196,3 +196,20 @@ table fume_hood 1 2
 	SurvGlassBottle  25 1 2
 	SurvBrokenGlass  15 1 2
 	none             20
+
+// the rift's floor pickups (rift.zs SurvRiftDirector: every item spot re-rolled each run, one roll)
+table rift_floor 1 1
+	SurvScrapMetal       30 1 2
+	SurvWoodScrap        14 1 2
+	SurvElectronicScrap  16 1 2
+	SurvPlasticScrap     14 1 2
+	SurvFiberScrap       14 1 2
+	SurvBrokenGlass      10 1 2
+	SurvChemicals         8 1 1
+	SurvDirtyWater        8 1 1
+	SurvCannedFood        6 1 1
+	SurvBandage           6 1 1
+	SurvWiring            5 1 1
+	SurvMetalCogs         3 1 1
+	SurvProteinBar        4 1 1
+	none                 40

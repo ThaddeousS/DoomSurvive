@@ -29,6 +29,7 @@ SCALE = 2.5
 FLAT = (" Seamless texture photograph, seen perfectly straight on, flat, fills the whole frame edge to edge, even soft light,"
         " no shadows, no perspective, no objects, sharp, realistic, highly detailed, muted natural colours.")
 OLD = " Old, grimy, scuffed and worn."
+GRIM = " Abandoned for many decades, decayed, filthy, dark and gloomy, no text, no signs."
 
 # name: ((width, height) in map units, what it is[, options])
 #   plan: draw over the texture of the same name the game had, denoise = how freely (1 = not at all bound)
@@ -114,6 +115,20 @@ TEXTURES = {
     "SVATGLS": ((64, 64), "A pane of clean pale green tinted glass seen straight on, one even colour, soft very faint reflections, no frame, no cracks.", {"level": 1.0, "calm": 0.6, "tone": 176, "seed": 77}),
     "SVATCON": ((128, 128), "Smooth light grey cast concrete wall, one even colour, fine grain, a few tiny air holes, no joints, no cracks, clean.", {"level": 1.0, "calm": 0.8, "tone": 150, "seed": 78}),
     "SVPKSHT": ((128, 128), "A closed corrugated steel roller shutter door seen straight on, many narrow horizontal slats, grey galvanised steel, dents, rust streaks, dirt.", {"plan": 0.55}),
+    # the rift (tools/build/build_rift.py THEMES): the facility abandoned for decades, darker, filthier, decayed (GRIM)
+    "SVRFWAL1": ((128, 128), "A wall of painted concrete in an abandoned building, the dirty off white paint peeling off in big flakes showing dark grey concrete, black mould spreading up from the bottom, long brown water streaks running down, grime." + GRIM, {"level": 0.6, "tone": 88, "seed": 301}),
+    "SVRFWAL2": ((128, 128), "A wall of rotten plaster in an abandoned office, grimy yellowed paint, large patches of black and green mould, brown water damage stains, plaster crumbled away in places showing the brick behind, cracks." + GRIM, {"level": 0.6, "tone": 84, "seed": 302}),
+    "SVRFLAB": ((128, 128), "A wall of square laboratory cladding panels in an abandoned building, once white, now yellowed and filthy, dark dirty joints between the panels, rust stains from the screws, black mould, scratches." + GRIM, {"level": 0.6, "tone": 92, "seed": 303, "grid": 64}),
+    "SVRFTILW": ((64, 128), "A wall of small square ceramic tiles in an abandoned washroom, once white, now yellow brown with grime, black mouldy grout, many tiles cracked and some fallen off showing grey mortar." + GRIM, {"level": 0.6, "tone": 90, "seed": 304}),
+    "SVRFPLT": ((128, 128), "A wall of big riveted steel plates covered in thick flaking rust, orange brown and black, the old grey paint almost gone, streaks of dirt, corroded holes." + GRIM, {"level": 0.6, "tone": 70, "seed": 305, "grid": 64}),
+    "SVRFCON": ((128, 128), "A wall of dark grey cast concrete panels in an abandoned building, deep dark joints, rusty tie holes, black soot and mould stains, long water streaks, cracks, crumbling edges." + GRIM, {"level": 0.6, "tone": 74, "seed": 306}),
+    "SVRFFLR": ((192, 192), "The bare concrete floor of a building abandoned for decades seen from straight above, a thick layer of dust and dirt, dark stains, scattered grit and small debris, cracks, puddle marks." + GRIM, {"level": 0.6, "tone": 70, "seed": 307}),
+    "SVRFCAR": ((192, 192), "Rotten old office carpet seen from straight above, short dense woven loop pile with fine fibres visible all over, faded dark blue grey, matted and flattened, large irregular brown water stains, patches of black mould, dust." + GRIM, {"level": 0.6, "tone": 62, "seed": 320}),
+    "SVRFLAF": ((128, 128), "An old laboratory vinyl floor seen from straight above in a building abandoned for decades, once pale grey, now filthy brown grey, peeling and cracked, dark stains, chemical spill marks, thick dust." + GRIM, {"level": 0.6, "tone": 78, "seed": 309}),
+    "SVRFTILF": ((64, 64), "A floor of small square ceramic tiles seen from straight above in an abandoned building, grey and off white, filthy black grout, many tiles cracked or broken, grime and dirt in the corners." + GRIM, {"level": 0.6, "tone": 76, "seed": 310}),
+    "SVRFGRT": ((128, 128), "Rusty steel floor plate with a raised diamond tread pattern seen from straight above, heavy brown rust, black grime, scratches, a few corroded holes." + GRIM, {"level": 0.6, "tone": 64, "seed": 311}),
+    "SVRFCEI1": ((128, 128), "Old mineral fibre ceiling tiles seen from straight below in a building abandoned for decades, square tiles in a thin rusty metal grid, sagging, brown water stain rings, speckles of black mould, every tile in place." + GRIM, {"level": 0.6, "tone": 72, "seed": 323, "grid": 64}),
+    "SVRFCEI2": ((128, 128), "A dark bare concrete ceiling seen from straight below in a building abandoned for decades, black mould, brown water stains, rusty drips, cracks with crumbling edges, soot." + GRIM, {"level": 0.6, "tone": 58, "seed": 313}),
 }
 # the facility model's materials (tools/make/make_facility.py reads references/facility/gen/): name: (its plan, prompt, options)
 FACILITY = {

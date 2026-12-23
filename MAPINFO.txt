@@ -10,7 +10,7 @@ GameInfo
 	QuitMessages = "Leave the facility?"
 	PlayerClasses = "SurvivorPlayer"
 	StatusBarClass = "SurvStatusBar"
-	AddEventHandlers = "SurvData", "SurvEvents", "SurvIntro", "SurvDayNight", "SurvWaves", "SurvMarineScene", "SurvAtriumScene", "SurvAftermath", "SurvNav"
+	AddEventHandlers = "SurvData", "SurvEvents", "SurvIntro", "SurvDayNight", "SurvWaves", "SurvMarineScene", "SurvAtriumScene", "SurvAftermath", "SurvNav", "SurvRiftDirector"
 }
 
 // Editor numbers for Ultimate Doom Builder (20000+ is ours).
@@ -219,7 +219,17 @@ DoomEdNums
 	20218 = SurvWillard               // the scientist in ATRIUM, in front of the specimen tanks (actors/npc/willard.zs)
 	20219 = SurvSunLamp              // the sun lamp: day light in its room, no night spawns there (actors/props/sunlamp.zs)
 	20220 = SurvVaultDoor            // ATRIUM's round vault doors on the east rooms' fronts (actors/props/vault.zs)
-	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, maps don't place monsters)
+	20159 = SurvVulture              // the vulture monster (actors/enemies/vulture.zs; waves bring it, only the rift's maps place monsters)
+	// our monsters that had no number (the rift's maps place monsters like an ordinary level: tools/build/build_rift.py)
+	20221 = SurvZombieShambler
+	20222 = SurvZombieLimper
+	20223 = SurvZombieStalker
+	20224 = SurvZombieBloater
+	20225 = SurvZombieCharger
+	20226 = SurvSpider
+	20227 = SurvRiftSpot             // where a rift run puts a specimen / opens the way out (rift.zs; arg0 kind)
+	20229 = SurvSpecimen             // a rift specimen (rift.zs; the run director puts them on SPECIMEN spots)
+	20228 = SurvRiftGate             // the big rift into the rift maps (ATRIUM's vault room) / back out (rift.zs; arg0 1 = home)
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;
@@ -332,6 +342,42 @@ Map ATRIUM "Research Atrium"
 	Sky1 = "SVSKYF"           // as in OFFICE: CANYON's sky over the 3D skybox's canyon
 	Music = "SVMUS01"
 	LightMode = 0             // sector light as it is, not darker with distance: the far side of the hall would go black
+	Next = "EndTitle"
+	NoIntermission
+}
+
+// The rift: the alternate facility behind ATRIUM's big portal, always midnight (rift.zs). RIFT01-04 are the pool a
+// run is picked from, each pieced together from room templates by tools/build/build_rift.py (rebuild after changing
+// tools/build/rift_rooms.txt). No music: the place is silent.
+Map RIFT01 "The Rift"
+{
+	LevelNum = 110
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFT02 "The Rift"
+{
+	LevelNum = 111
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFT03 "The Rift"
+{
+	LevelNum = 112
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFT04 "The Rift"
+{
+	LevelNum = 113
+	Cluster = 1
+	Sky1 = "SVSKYPN"
 	Next = "EndTitle"
 	NoIntermission
 }

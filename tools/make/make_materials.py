@@ -98,6 +98,14 @@ PROFILES = [
     ("SVSLIME", (0.0, 0.15, 1.2, 0.4, False, False)),    # wet
     ("SVROCK", (0.0, 0.95, 3.0, 1.6, False, False)),     # sandstone cliffs
     ("SVTILE", (0.0, 0.22, 2.5, 1.3, False, True)),      # glazed ceramic tiles (SVTILEW / SVTILEF)
+    # the rift (build_rift.py): decayed, filthy, nothing shines much
+    ("SVRFTIL", (0.0, 0.45, 2.5, 1.5, False, True)),     # grimy cracked tiles (walls / floor)
+    ("SVRFPLT", (0.6, 0.85, 3.0, 1.6, False, False)),    # rusted riveted plates
+    ("SVRFGRT", (0.6, 0.85, 3.0, 1.5, False, False)),    # rusted tread plate floor
+    ("SVRFCAR", (0.0, 1.0, 1.4, 0.9, False, False)),     # rotten carpet
+    ("SVRFLAF", (0.0, 0.7, 1.6, 1.1, False, False)),     # peeling lab vinyl
+    ("SVRFCEI1", (0.0, 0.95, 1.6, 1.3, False, False)),   # stained ceiling tiles
+    ("SVRF", (0.0, 0.92, 3.4, 1.6, False, False)),       # mouldy concrete, plaster, cladding, floors, ceilings
 ]
 DEFAULT = (0.0, 0.8, 2.5, 1.0, False, False)
 

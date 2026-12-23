@@ -6057,6 +6057,16 @@ Model SurvSkyRoofPart
 	FrameIndex SVSR G 0 0
 }
 
+Model SurvSpecimen
+{
+	Path "meshes/specimen_jar"
+	Model 0 "svsja.obj"
+	Skin 0 "svsja.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVSJ A 0 0
+}
+
 Model SurvSpecimenTank
 {
 	Path "meshes/specimen_tank"

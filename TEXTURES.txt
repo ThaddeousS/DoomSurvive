@@ -434,6 +434,97 @@ Texture "SVPKSHT", 320, 320
 	WorldPanning
 	Patch "textures/garage/svpksht.png", 0, 0
 }
+Texture "SVRFWAL1", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfwal1.png", 0, 0
+}
+Texture "SVRFWAL2", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfwal2.png", 0, 0
+}
+Texture "SVRFLAB", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrflab.png", 0, 0
+}
+Texture "SVRFTILW", 160, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrftilw.png", 0, 0
+}
+Texture "SVRFPLT", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfplt.png", 0, 0
+}
+Texture "SVRFCON", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfcon.png", 0, 0
+}
+Texture "SVRFFLR", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfflr.png", 0, 0
+}
+Texture "SVRFCAR", 480, 480
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfcar.png", 0, 0
+}
+Texture "SVRFLAF", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrflaf.png", 0, 0
+}
+Texture "SVRFTILF", 160, 160
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrftilf.png", 0, 0
+}
+Texture "SVRFGRT", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfgrt.png", 0, 0
+}
+Texture "SVRFCEI1", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfcei1.png", 0, 0
+}
+Texture "SVRFCEI2", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfcei2.png", 0, 0
+}
 Sprite "CLIPA0", 42, 32
 {
 	XScale 2.625

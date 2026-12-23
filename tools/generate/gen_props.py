@@ -134,6 +134,7 @@ PROPS = {
                   " crudely cut down, a dark worn wooden fore-end and pistol grip, a cracked receiver repaired by hand: bound with twisted steel wire and a"
                   " steel hose clamp, strips of black tape on the grip, scratched blued steel, nothing else beside it.",
                   {"edges": "jane_shotgun", "strength": 0.55, "seed": 1}),
+    "specimen_jar": (None, "One sealed cylindrical glass specimen jar standing upright, a heavy steel screw lid with a clamp, filled with murky yellow green preservative fluid, a dark grey twisted lump of organic tissue floating inside, a faded torn paper label, thick dust and grime on the glass."),
     "plastic_bottle": (None, "One empty clear plastic drinks bottle standing upright, slightly crumpled, white screw cap, no label, scuffed and dusty."),
     # BASEMENT01's parking garage
     # the garage's parked cars: only the kind of car and its finish come from references/cars/car1.jpg,

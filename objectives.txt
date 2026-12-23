@@ -26,3 +26,9 @@ text  The other half of the squad went up to the fifth floor to get into the sec
 objective fix_elevator_break
 title Deactivate the elevator emergency brake system
 text  The elevators are locked by their emergency brake. Find the brake unit in the mechanical room and get it working to release them.
+
+// The rift's run objective (rift.zs SurvRiftDirector): given anew at the start of every run (Reset), done once the players
+// carry the run's specimens; the way out opens then. {specimens} = "3 specimens", {got} = "1 of 3".
+objective rift_specimens
+title Collect {specimens} before escaping
+text  The rift is full of whatever the facility was studying. Find the specimens and the way out will open. Collected: {got}.

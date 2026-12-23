@@ -551,6 +551,149 @@ material texture SVPLATE
 	texture aomap "materials/steel_wall/svplate_ao.png"
 }
 
+material texture SVRFCAR
+{
+	normal "materials/rift/svrfcar_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfcar_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfcar_r.png"
+	texture aomap "materials/rift/svrfcar_ao.png"
+}
+
+material texture SVRFCEI1
+{
+	normal "materials/rift/svrfcei1_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfcei1_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfcei1_r.png"
+	texture aomap "materials/rift/svrfcei1_ao.png"
+}
+
+material texture SVRFCEI2
+{
+	normal "materials/rift/svrfcei2_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfcei2_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfcei2_r.png"
+	texture aomap "materials/rift/svrfcei2_ao.png"
+}
+
+material texture SVRFCON
+{
+	normal "materials/rift/svrfcon_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfcon_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfcon_r.png"
+	texture aomap "materials/rift/svrfcon_ao.png"
+}
+
+material texture SVRFFLR
+{
+	normal "materials/rift/svrfflr_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfflr_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfflr_r.png"
+	texture aomap "materials/rift/svrfflr_ao.png"
+}
+
+material texture SVRFGRT
+{
+	normal "materials/rift/svrfgrt_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfgrt_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfgrt_r.png"
+	texture aomap "materials/rift/svrfgrt_ao.png"
+}
+
+material texture SVRFLAB
+{
+	normal "materials/rift/svrflab_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrflab_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrflab_r.png"
+	texture aomap "materials/rift/svrflab_ao.png"
+}
+
+material texture SVRFLAF
+{
+	normal "materials/rift/svrflaf_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrflaf_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrflaf_r.png"
+	texture aomap "materials/rift/svrflaf_ao.png"
+}
+
+material texture SVRFPLT
+{
+	normal "materials/rift/svrfplt_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfplt_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfplt_r.png"
+	texture aomap "materials/rift/svrfplt_ao.png"
+}
+
+material texture SVRFTILF
+{
+	normal "materials/rift/svrftilf_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrftilf_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrftilf_r.png"
+	texture aomap "materials/rift/svrftilf_ao.png"
+}
+
+material texture SVRFTILW
+{
+	normal "materials/rift/svrftilw_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrftilw_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrftilw_r.png"
+	texture aomap "materials/rift/svrftilw_ao.png"
+}
+
+material texture SVRFWAL1
+{
+	normal "materials/rift/svrfwal1_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfwal1_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfwal1_r.png"
+	texture aomap "materials/rift/svrfwal1_ao.png"
+}
+
+material texture SVRFWAL2
+{
+	normal "materials/rift/svrfwal2_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfwal2_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfwal2_r.png"
+	texture aomap "materials/rift/svrfwal2_ao.png"
+}
+
 material texture SVROAD
 {
 	normal "materials/road/svroad_n.png"

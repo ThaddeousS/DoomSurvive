@@ -7211,6 +7211,17 @@ material texture "meshes/sink_kit/svsqa.png"
 	texture aomap "meshes/sink_kit/svsqa_ao.png"
 }
 
+material texture "meshes/specimen_jar/svsja.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/specimen_jar/svsja_n.png"
+	specular "meshes/specimen_jar/svsja_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/specimen_jar/svsja_r.png"
+	texture aomap "meshes/specimen_jar/svsja_ao.png"
+}
+
 material texture "meshes/specimen_tank/svaja.png"
 {
 	shader "shaders/surv/surface.fp"

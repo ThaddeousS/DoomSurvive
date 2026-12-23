@@ -20,6 +20,7 @@ CEILING_LIGHT, LOBBY_LIGHT = 20107, 20108
 DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS = 20109, 20110, 20111, 20112, 20113
 HANGING_SIGN, AMBIENCE = 20133, 20137
 WILLARD = 20218                                         # SurvWillard (actors/npc/willard.zs)
+RIFT_GATE, GATE_START = 20228, 2                       # SurvRiftGate (rift.zs) into the rift; player start 2 = back out of it
 VAULT_DOOR = 20220                                      # SurvVaultDoor (actors/props/vault.zs): the east ground-floor rooms' doors
 SUN_LAMP = 20219                                        # SurvSunLamp (actors/props/sunlamp.zs): on, its cable to a floor socket behind it
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
@@ -213,7 +214,14 @@ def storage(f, rng):
     f.put(60, 224, 0, MEDKIT)
 
 
-KINDS = {("w", 0): (wet_lab, server_room, bio_lab), ("e", 0): (imaging, robotics, wet_lab), ("n", 0): (offices, None, storage),
+def rift_gate(f, rng):
+    """The vault room with the big rift (SurvRiftGate) at its back, nothing else in it; coming back out of the rift, the
+    player stands in front of it facing the vault door, just past where the vault's leaf swings (unswept would take it out)."""
+    f.put(f.w / 2, 230, FRONT, RIFT_GATE)
+    f.put(f.w / 2, 150, FRONT, PLAYER, GATE_START)
+
+
+KINDS = {("w", 0): (wet_lab, server_room, bio_lab), ("e", 0): (imaging, rift_gate, wet_lab), ("n", 0): (offices, None, storage),
          ("w", 1): (wet_lab, offices), ("e", 1): (bio_lab, server_room), ("n", 1): (storage, meeting, wet_lab),
          ("w", 2): (robotics, wet_lab), ("e", 2): (offices, imaging), ("n", 2): (bio_lab, server_room, wet_lab),
          ("w", 3): (bio_lab,), ("e", 3): (wet_lab,), ("n", 3): (imaging, offices, storage)}
