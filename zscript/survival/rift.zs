@@ -135,6 +135,14 @@ class SurvRiftGate : SurvDeadFixture
 		if (look) look.idleLeft = -1;		// open for good, hands reaching
 	}
 
+	// Its portal goes with it: a new run's Clear() takes the last run's home gate away, and the portal left standing
+	// at the exit spot looked like a way out that did nothing.
+	override void OnDestroy()
+	{
+		if (look) look.Destroy();
+		Super.OnDestroy();
+	}
+
 	override void Tick()
 	{
 		Super.Tick();

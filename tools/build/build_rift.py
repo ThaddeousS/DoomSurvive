@@ -40,9 +40,10 @@ SPINE = 0.6                             # chance to grow from the newest room (a
 LOOP_CHANCE = 0.7                       # connectors meeting by chance: joined this often
 DOOR_CHANCE = 0.35                      # a doorway gets a swing door
 STEEL_CHANCE = 0.5                      #   steel rather than the restroom leaf
-LIT_SHARE = 0.3                         # rooms with a red lamp lit
+LIT_SHARE = 0.55                        # rooms with their red lamps lit
 FLICKER = 0.4                           #   of their lamps: shot up, flickering
-DARK, LIT = (32, 48), (72, 88)          # sector light levels (the night's red tint is put on by daynight.zs)
+DARK, LIT = (48, 64), (88, 112)         # sector light levels (the night's red tint is put on by daynight.zs)
+DARK_LAMP = 0.5                         # a dark room gets one of its lamps lit, flickering, this often
 TRIES = 400                             # layouts tried before giving up
 
 # type -> floor, second floor, ceiling, wall, column texture: the rift's own grimy set (gen_textures.py SVRF*, textures/rift/)
@@ -116,14 +117,19 @@ ITEM_CHANCE = 1.0                       # every spot: the run director re-rolls 
 SIDES = {"n": (0, 1), "s": (0, -1), "e": (1, 0), "w": (-1, 0)}
 OPPOSITE = {"n": "s", "s": "n", "e": "w", "w": "e"}
 FACING = {"e": 0, "n": 90, "w": 180, "s": 270}
-FIXED = set("#.,oDLmiSXPR ")
+FIXED = set("#.,^_oDLmiSXPR ")
+RAISED, SUNKEN = 16, -16                # floor of "^" / "_" cells: one step up / down
+PLAYER_HALF = 16                        # the walk-through check: a player's half width
+WALK_STEP = 8                           #   tested on points this far apart
+DOOR_CLEAR = 5                          # cells kept free of props inside every doorway (a swing door's leaf sweeps 64)
+DOOR_SIDE = 1                           #   and this many cells either side of it
 SOLID = set("#oD ")                     # for facing and fit checks inside a template (D: wall until joined)
 
 
 # --- templates ----------------------------------------------------------------
 class Template:
     def __init__(self, name):
-        self.name, self.type, self.weight, self.max, self.ceil = name, None, 1.0, None, 128
+        self.name, self.type, self.weight, self.max, self.ceils = name, None, 1.0, None, [128]
         self.keys, self.rows = {}, []
 
     def check(self):
@@ -168,7 +174,7 @@ def load_templates(path=TEMPLATES):
             elif word == "max":
                 t.max = int(rest[0])
             elif word == "ceiling":
-                t.ceil = int(rest[0])
+                t.ceils = [int(c) for c in rest[0].split("|")]
             elif word == "key":
                 ch, thing, opts = rest[0], rest[1], rest[2:]
                 assert thing in THINGS, "%s: unknown thing %s" % (t.name, thing)
@@ -219,25 +225,30 @@ class Variant:
         return (a + 90 * self.turns) % 360
 
     def find_connectors(self):
+        """Every run of D cells along an outside edge: (side, cells), side = where the outside is. Any outside edge
+        counts, so an L-shaped room can have one in its inner corner."""
+        by_line = {}
+        for p, ch in self.cells.items():
+            if ch != "D":
+                continue
+            out = [side for side, (dx, dy) in SIDES.items() if (p[0] + dx, p[1] + dy) not in self.cells]
+            assert len(out) == 1, "%s: connector cell %s faces %s outside sides" % (self.t.name, p, len(out) or "no")
+            side = out[0]
+            line = p[1] if side in "ns" else p[0]
+            along = p[0] if side in "ns" else p[1]
+            by_line.setdefault((side, line), []).append(along)
         out = []
-        for side in "nsew":
-            if side in "ns":
-                y = self.h - 1 if side == "n" else 0
-                line = [(x, y) for x in range(self.w)]
-            else:
-                x = self.w - 1 if side == "e" else 0
-                line = [(x, y) for y in range(self.h)]
-            run = []
-            for p in line + [None]:
-                if p is not None and self.cells.get(p) == "D":
-                    run.append(p)
-                    continue
-                if run:
-                    assert len(run) == CONNECTOR, "%s: a connector %d cells long" % (self.t.name, len(run))
-                    out.append((side, run))
-                run = []
-        interior = [p for p, ch in self.cells.items() if ch == "D" and not any(p in r for _, r in out)]
-        assert not interior, "%s: connector cells off the border at %s" % (self.t.name, interior[:2])
+        for (side, line), alongs in sorted(by_line.items(), key=lambda kv: ("nsew".index(kv[0][0]), kv[0][1])):
+            alongs.sort()
+            runs = [[alongs[0]]]
+            for a in alongs[1:]:
+                if a == runs[-1][-1] + 1:
+                    runs[-1].append(a)
+                else:
+                    runs.append([a])
+            for run in runs:
+                assert len(run) == CONNECTOR, "%s: a connector %d cells long" % (self.t.name, len(run))
+                out.append((side, [(a, line) if side in "ns" else (line, a) for a in run]))
         return out
 
 
@@ -452,14 +463,18 @@ def fits(b, cells, boxes):
     return not any(x0 < a1 and a0 < x1 and y0 < b1 and b0 < y1 for (a0, b0, a1, b1), _ in boxes)
 
 
-def room_things(room, rng, problems):
+def room_things(room, rng, problems, solids):
+    """The room's things; its props' boxes (not the monsters') go into `solids` for map_walk_check."""
     v, out, boxes = room.v, [], []
     lit = room.lit
+    lamps = sorted(p for p, ch in v.cells.items() if ch == "L")
+    dim = rng.choice(lamps) if lamps and not lit and rng.random() < DARK_LAMP else None   # a dark room's one lamp
 
     def mid(block):
         return ((room.ox + sum(x for x, _ in block) / len(block) + 0.5) * CELL,
                 (room.oy + sum(y for _, y in block) / len(block) + 0.5) * CELL)
 
+    clear = door_zones(room)
     for ch, key in v.t.keys.items():
         ednum, radius, half_w, args = THINGS[key["thing"]]
         for block in components(v, ch):
@@ -467,13 +482,17 @@ def room_things(room, rng, problems):
                 continue
             x, y = mid(block)
             angle = v.angle(key["facing"]) if key["facing"] is not None else away_from_wall(v, block, rng)
+            b = box(x, y, angle, radius or 8, half_w)
+            if any(b[0] < z[2] and z[0] < b[2] and b[1] < z[3] and z[1] < b[3] for z in clear):
+                continue                                    # in a doorway's way: left out
             out.append((x, y, angle, ednum, rng.choice(key["args"] or args)))
             if radius:
                 boxes.append((box(x, y, angle, radius, half_w), "%s %s" % (v.t.name, key["thing"])))
     for p, ch in v.cells.items():
         x, y = (room.ox + p[0] + 0.5) * CELL, (room.oy + p[1] + 0.5) * CELL
-        if ch == "L" and lit:
-            out.append((x, y, 0, CEILING_LIGHT, LAMP_EMERGENCY, None, LAMP_FLICKER if rng.random() < FLICKER else LAMP_STEADY))
+        if ch == "L" and (lit or p == dim):
+            out.append((x, y, 0, CEILING_LIGHT, LAMP_EMERGENCY, None,
+                        LAMP_FLICKER if p == dim or rng.random() < FLICKER else LAMP_STEADY))
         elif ch == "m":
             if rng.random() < MONSTER_CHANCE[0] + (MONSTER_CHANCE[1] - MONSTER_CHANCE[0]) * room.depth:
                 top = 1 + round(2 * room.depth)                     # tier 1 by the arrival .. tier 3 deepest
@@ -501,6 +520,9 @@ def room_things(room, rng, problems):
         out.append(((rx + 0.5) * CELL, (ry + 0.5) * CELL, a, PORTAL, 0))    # the rift they came through, standing open
     # nothing solid in a wall or in another
     cells = room.cells()
+    props = [b for b, what in boxes if not what.endswith("monster")]
+    solids += props
+    walk_check(room, props, out, problems)
     for k, ((x0, y0, x1, y1), what) in enumerate(boxes):
         for cx in range(math.floor(x0 / CELL), math.ceil(x1 / CELL)):
             for cy in range(math.floor(y0 / CELL), math.ceil(y1 / CELL)):
@@ -510,6 +532,178 @@ def room_things(room, rng, problems):
             if x0 < a1 and a0 < x1 and y0 < b1 and b0 < y1:
                 problems.add("%s overlaps %s" % (what, other))
     return out
+
+
+def door_zones(room):
+    """World rectangles (x0, y0, x1, y1) inside each joined doorway of the room that no prop may touch: the doorway's
+    width plus DOOR_SIDE cells either side, DOOR_CLEAR cells deep from the wall."""
+    out = []
+    for k, u in enumerate(room.used):
+        if u is None:
+            continue
+        side, run = room.connector(k)
+        dx, dy = SIDES[side]
+        xs, ys = [p[0] for p in run], [p[1] for p in run]
+        if side in "ns":
+            x0, x1 = min(xs) - DOOR_SIDE, max(xs) + 1 + DOOR_SIDE
+            y0, y1 = (ys[0] - DOOR_CLEAR, ys[0]) if dy > 0 else (ys[0] + 1, ys[0] + 1 + DOOR_CLEAR)
+        else:
+            y0, y1 = min(ys) - DOOR_SIDE, max(ys) + 1 + DOOR_SIDE
+            x0, x1 = (xs[0] - DOOR_CLEAR, xs[0]) if dx > 0 else (xs[0] + 1, xs[0] + 1 + DOOR_CLEAR)
+        out.append((x0 * CELL, y0 * CELL, x1 * CELL, y1 * CELL))
+    return out
+
+
+def check_doorways(templates, problems):
+    """No column anywhere in a connector's clear zone (door_zones' rectangle) and no wall straight in front of it, in
+    the template's own frame (turns and mirrors move them with the connector): a column there leaves a gap a player
+    only just fits through, and a swing door's leaf swings through it."""
+    for t in templates:
+        v = Variant(t, 0, False)
+        for side, run in v.connectors:
+            dx, dy = SIDES[side]
+            for depth in range(1, DOOR_CLEAR + 1):
+                for k in range(-DOOR_SIDE, CONNECTOR + DOOR_SIDE):
+                    x, y = run[0]
+                    p = (x - dx * depth + (k if side in "ns" else 0), y - dy * depth + (k if side in "ew" else 0))
+                    ch = v.cells.get(p, " ")
+                    if ch == "o" or (ch == "#" and 0 <= k < CONNECTOR):
+                        problems.add("%s: %s in front of its %s doorway at %s (column %d, row %d)" % (
+                            t.name, "a column" if ch == "o" else "a wall", side, run[0], p[0], len(t.rows) - 1 - p[1]))
+
+
+def floor_kind(cells, p):
+    """A floor cell's kind: ".", "," (second floor), "^" raised, "_" sunken. A thing or spot character takes the kind of
+    the nearest floor cell, so props and spots drawn on a raised or sunken area stand on it."""
+    seen, todo = {p}, [p]
+    while todo:
+        q = todo.pop(0)
+        ch = cells.get(q, " ")
+        if ch in ".,^_":
+            return ch
+        for dx, dy in SIDES.values():
+            n = (q[0] + dx, q[1] + dy)
+            if n not in seen and cells.get(n, " ") not in SOLID:
+                seen.add(n)
+                todo.append(n)
+    return "."
+
+
+def walk_check(room, boxes, things, problems):
+    """A player (PLAYER_HALF) can walk from a doorway to every other doorway and to every spot (specimens, the exit,
+    items, the arrival) past the props: points WALK_STEP apart, free where the player's box touches no wall and no prop."""
+    cells = room.cells()
+    doors = {p for k, u in enumerate(room.used) if u is not None for p in room.connector(k)[1]}
+    xs, ys = [p[0] for p in cells], [p[1] for p in cells]
+    x0, x1, y0, y1 = min(xs) * CELL, (max(xs) + 1) * CELL, min(ys) * CELL, (max(ys) + 1) * CELL
+    h = PLAYER_HALF
+
+    def free(px, py):
+        for cx in range(math.floor((px - h) / CELL), math.ceil((px + h) / CELL)):
+            for cy in range(math.floor((py - h) / CELL), math.ceil((py + h) / CELL)):
+                if (cx, cy) not in doors and cells.get((cx, cy), " ") in SOLID:
+                    return False
+        return not any(px - h < a1 and a0 < px + h and py - h < b1 and b0 < py + h for a0, b0, a1, b1 in boxes)
+
+    pts = {(px, py) for px in range(int(x0), int(x1) + 1, WALK_STEP) for py in range(int(y0), int(y1) + 1, WALK_STEP)
+           if free(px, py)}
+
+    def near(x, y, reach=24):
+        return [q for q in pts if abs(q[0] - x) <= reach and abs(q[1] - y) <= reach]
+
+    targets = []
+    for k, u in enumerate(room.used):
+        if u is not None:
+            run = room.connector(k)[1]
+            targets.append(("doorway %d" % k, sum(c[0] for c in run) / 4 * CELL + CELL / 2, sum(c[1] for c in run) / 4 * CELL + CELL / 2))
+    for x, y, _, typ, *_ in things:
+        if typ in (RIFT_SPOT, PLAYER) or typ in {e for e, _ in ITEMS}:
+            targets.append(("spot %d" % typ, x, y))
+    if len(targets) < 2:
+        return
+    start = near(*targets[0][1:], reach=12)
+    seen, todo = set(start), list(start)
+    while todo:
+        x, y = todo.pop()
+        for dx, dy in ((WALK_STEP, 0), (-WALK_STEP, 0), (0, WALK_STEP), (0, -WALK_STEP)):
+            q = (x + dx, y + dy)
+            if q in pts and q not in seen:
+                seen.add(q)
+                todo.append(q)
+    for what, x, y in targets[1:]:
+        if not any(q in seen for q in near(x, y, 12 if what.startswith("doorway") else 24)):
+            problems.add("%s: %s at (%d, %d) can't be walked to from %s" % (room.v.t.name, what, x, y, targets[0][0]))
+
+
+PLAYER_H = 56                           # a player's height: headroom the whole-map check needs
+STEP_UP = 24                            # the highest step a player walks up
+
+
+def map_walk_check(grid, sector, solid, solids, things, rooms, links, problems):
+    """The whole built map, walked from the player start: points WALK_STEP apart where a player's box touches no wall,
+    column or prop, has PLAYER_H of headroom and is reached by steps of at most STEP_UP. Every doorway, specimen spot,
+    the exit spot and every pickup spot must be reached (walk_check only looks inside one room at a time)."""
+    h = PLAYER_HALF
+    xs, ys = [p[0] for p in grid], [p[1] for p in grid]
+    info = {}
+
+    def at(px, py):
+        """(floor, ceiling) under a player's box at (px, py), or None if it touches anything solid."""
+        if (px, py) in info:
+            return info[(px, py)]
+        res, floor, ceil = None, -1e9, 1e9
+        ok = True
+        for cx in range(math.floor((px - h) / CELL), math.ceil((px + h) / CELL)):
+            for cy in range(math.floor((py - h) / CELL), math.ceil((py + h) / CELL)):
+                key = grid.get((cx, cy))
+                if key is None or solid(key):
+                    ok = False
+                    break
+                S = sector(key)
+                floor, ceil = max(floor, S["heightfloor"]), min(ceil, S["heightceiling"])
+            if not ok:
+                break
+        if ok and ceil - floor >= PLAYER_H and not any(px - h < a1 and a0 < px + h and py - h < b1 and b0 < py + h
+                                                       for a0, b0, a1, b1 in solids):
+            res = (floor, ceil)
+        info[(px, py)] = res
+        return res
+
+    def snap(v):
+        return int(round(v / WALK_STEP)) * WALK_STEP
+
+    (sx, sy), = [(t[0], t[1]) for t in things if t[3] == PLAYER and t[4] == 0]
+    start = [(snap(sx) + dx, snap(sy) + dy) for dx in range(-24, 25, WALK_STEP) for dy in range(-24, 25, WALK_STEP)
+             if at(snap(sx) + dx, snap(sy) + dy)]
+    seen, todo = set(start), list(start)
+    while todo:
+        x, y = todo.pop()
+        here = at(x, y)
+        for dx, dy in ((WALK_STEP, 0), (-WALK_STEP, 0), (0, WALK_STEP), (0, -WALK_STEP)):
+            q = (x + dx, y + dy)
+            if q in seen:
+                continue
+            there = at(*q)
+            if there and there[0] - here[0] <= STEP_UP and min(here[1], there[1]) - max(here[0], there[0]) >= PLAYER_H:
+                seen.add(q)
+                todo.append(q)
+
+    def reached(x, y, reach):
+        return any((snap(x) + dx, snap(y) + dy) in seen for dx in range(-reach, reach + 1, WALK_STEP)
+                   for dy in range(-reach, reach + 1, WALK_STEP))
+
+    for a, ka, b, kb, _ in links:
+        run = a.connector(ka)[1]
+        x = sum(c[0] for c in run) / len(run) * CELL + CELL / 2
+        y = sum(c[1] for c in run) / len(run) * CELL + CELL / 2
+        if not reached(x, y, 8):
+            problems.add("map: the doorway %s / %s at (%d, %d) can't be walked to" % (a.v.t.name, b.v.t.name, x, y))
+    items = {e for e, _ in ITEMS}
+    for x, y, _, typ, arg0, *_ in things:
+        if typ == RIFT_SPOT or typ in items:
+            what = "pickup spot" if typ in items else "exit spot" if arg0 == SPOT_EXIT else "specimen spot"
+            if not reached(x, y, 24):
+                problems.add("map: the %s at (%d, %d) can't be walked to" % (what, x, y))
 
 
 # --- geometry -------------------------------------------------------------------
@@ -526,12 +720,13 @@ def build(name, seed, n_rooms, show=False):
     for r in rooms:
         r.lit = r.v.t.type == "arrival" or rng.random() < LIT_SHARE
         r.light = rng.randint(*(LIT if r.lit else DARK))
+        r.ceil = rng.choice(r.v.t.ceils)
 
     # the cells: solid ("#" walls, "o" columns, keyed by room for their texture) or a sector (room, kind)
     grid = {}
     for r in rooms:
         for p, ch in r.cells().items():
-            grid[p] = ("#", r.index) if ch in "#D" else ("o", r.index) if ch == "o" else (r.index, "," if ch == "," else ".")
+            grid[p] = ("#", r.index) if ch in "#D" else ("o", r.index) if ch == "o" else (r.index, floor_kind(r.cells(), p))
     door_ids, next_id = {}, 1
     for link in links:
         a, ka, b, kb, door = link
@@ -552,8 +747,9 @@ def build(name, seed, n_rooms, show=False):
         ri, kind = key
         room = rooms[ri]
         floor, floor2, ceil_tex, wall, _ = theme(ri)
-        return {"heightfloor": 0, "heightceiling": DOOR_CEIL if kind == "d" else room.v.t.ceil,
-                "texturefloor": floor2 if kind == "," else floor, "textureceiling": ceil_tex, "lightlevel": room.light}
+        return {"heightfloor": RAISED if kind == "^" else SUNKEN if kind == "_" else 0,
+                "heightceiling": DOOR_CEIL if kind == "d" else room.ceil,
+                "texturefloor": floor2 if kind in ",^" else floor, "textureceiling": ceil_tex, "lightlevel": room.light}
 
     def reg(p):
         return grid.get(p, ("#", None))
@@ -634,6 +830,8 @@ def build(name, seed, n_rooms, show=False):
             def two_sided(S, O, side, own):
                 if O["heightceiling"] < S["heightceiling"]:
                     side["texturetop"] = theme(own)[3]
+                if O["heightfloor"] > S["heightfloor"]:
+                    side["texturebottom"] = theme(own)[4]           # a step's face: the column texture
                 return side
 
             sidedefs.append(two_sided(F, B, sd, front[0]))
@@ -656,8 +854,11 @@ def build(name, seed, n_rooms, show=False):
         x = (min(xs_) + max(xs_) + 1) / 2 * CELL + dx * CELL / 2
         y = (min(ys_) + max(ys_) + 1) / 2 * CELL + dy * CELL / 2
         things.append((x, y, FACING[OPPOSITE[side]], SWING_DOOR, lid, None, kind))   # faces room a: pushed from there
+    check_doorways(templates, problems)
+    solids = []
     for r in rooms:
-        things += room_things(r, rng, problems)
+        things += room_things(r, rng, problems, solids)
+    map_walk_check(grid, sector, solid, solids, things, rooms, links, problems)
     for p in sorted(problems):
         print("  check: " + p)
 

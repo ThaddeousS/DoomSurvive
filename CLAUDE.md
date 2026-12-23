@@ -1601,12 +1601,22 @@ like an ordinary FPS level's. Breakable / craftable prop rules are the same. One
 escaping".
 - Built so far: the maps. tools/build/build_rift.py builds the pool RIFT01-04 (SEEDS: one fixed seed each; `--seed N` tries
   another, `--rooms N`, `--show` prints the layout), each from the templates in tools/build/rift_rooms.txt (its format is at its
-  top: ASCII grids of 16-unit cells, `key` lines naming THINGS, connectors = 4-cell runs of D on the border; the generator turns
-  and mirrors them). Layout: the arrival room, rooms and corridors grown connector to connector (SPINE, CORRIDOR_AFTER_*) up to
+  top: ASCII grids of 16-unit cells, `key` lines naming THINGS, connectors = 4-cell runs of D on any outside edge; the generator turns
+  and mirrors them). Rooms come in any closed shape (L, T, stepped corners, partitions and free-standing walls inside: "#"), with
+  raised ("^", +16) and sunken ("_", -16) floor areas (things and spots drawn on one stand on it: floor_kind), `ceiling a|b` = one
+  height picked per room; 15 templates of roughly 300-600 units a side, props sparse. walk_check prints a "check:" line for any
+  doorway or spot a player (32 wide) can't walk to past the props: keep it silent too.
+  Doorways stay clear: door_zones = each joined doorway's width + DOOR_SIDE (1) cell either side, DOOR_CLEAR (5) cells deep
+  into the room (a swing door's leaf sweeps 64); a prop touching one is left out at build time, and no template draws one there
+  (in any turn or mirror); walk_check starts in the doorway itself. check_doorways: no column ("o") anywhere in a
+  connector's zone and no wall straight in front of it (a column there left a gap a player only just fit through, and a swing
+  door's leaf swings through it). map_walk_check walks the whole built map from player start 0 (walls, columns, every prop
+  box, steps up to 24, 56 of headroom) and names any doorway, specimen / exit / pickup spot it can't reach. Layout: the arrival room, rooms and corridors grown connector to connector (SPINE, CORRIDOR_AFTER_*) up to
   ROOMS rooms, the exit room off the deepest one, connectors meeting by chance joined (LOOP_CHANCE), dead-end corridors pruned;
   at least SPECIMEN_MIN specimen spots or it is made again. Rooms meet wall to wall: doorways 32 deep, 64 wide, 96 high; DOOR_CHANCE
   of them get a SurvSwingDoor (line id on the line between the rooms, STEEL_CHANCE steel). Each room is its own sectors (light DARK,
-  LIT_SHARE of the rooms LIT with red SurvCeilingLights at their L spots, FLICKER of those shot up; the night's red tint comes from
+  LIT_SHARE (0.55) of the rooms LIT with red SurvCeilingLights at all their L spots (big templates have one every 10-12 cells), FLICKER of those
+  shot up; a dark room gets one flickering lamp DARK_LAMP (half) of the time; the night's red tint comes from
   daynight.zs). Things from the grids: props by key (one per 4-connected block, in its middle, facing away from the nearest wall,
   the long side's on a corner), monsters at m spots by depth (MONSTER_CHANCE, tier 1 by the arrival .. 3 deepest; a smaller one if
   the picked one doesn't fit, else none), random pickups at i (ITEMS), SurvRiftSpots at S / X, player starts 0 and 1 at P facing
@@ -1635,6 +1645,8 @@ escaping".
   filled in by SurvObjectives.SetVar); progress = specimens the players carry minus what they carried as the run began
   (`baseline`), checked every CHECK_TICS; all found = the home SurvRiftGate opens at the EXIT spot (OpenExit), the objective is
   done. Back out of the rift, the run ends (`active` false). The specimens are kept; nothing uses them yet.
+- A gate's portal (`look`) is destroyed with it (OnDestroy): a new run's Clear() takes the last home gate away,
+  and its portal had stayed standing at the exit spot, a way out that did nothing.
 - The gate: ATRIUM's middle east vault room (build_atrium_things rift_gate, KINDS ("e", 0)[1]: nothing else in it) has the
   SurvRiftGate at its back and player start 2 in front of it, facing the vault door (just past the leaf's swing). The vault doors
   open only with the power on, so the rift is reached late. Through it: a map of the pool (never the same one twice running),
