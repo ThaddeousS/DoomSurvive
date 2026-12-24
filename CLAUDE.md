@@ -2132,3 +2132,26 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   (build tasks: Ctrl+Shift+B lists them; all run on freedoom2.wad, on Skill 1: `-skill 1`, the command
   line counts skills from 1; without it `+map` uses the skill cvar, Skill 1 by default), "Build + Run Standalone", "Build Release",
   "Check Doom asset references", "Clean References Folder" (tools/clean/clean_references.py --apply)
+
+## Local setup (Mac)
+The project is developed on two machines. On the Mac (`darwin`) this section replaces the `D:\` paths, the user ini path and
+the key names above; everything under "Local setup" stays true for the Windows machine.
+- OS: macOS, Apple Silicon. Login shell: bash (macOS's 3.2)
+- UZDoom 5.0.4: `/Applications/UZDoom.app` (executable `Contents/MacOS/uzdoom`; uzdoom.pk3 and the add-on packages in `Contents/Resources/`)
+- IWAD: `~/Freedoom/freedoom2.wad` (Freedoom 0.13.0, with its COPYING / CREDITS)
+- User config: `~/Library/Preferences/uzdoom.ini`. Our keys that clash with the engine's defaults (Tab, = / -, ] / [) are set there by
+  hand, in `[Doom.DoomSurvivalKeys.Bindings]`
+- The tools find the engine and IWAD through `UZDOOM` (executable), `UZDOOM_PK3` and `FREEDOOM_WAD`, exported in `~/.bash_profile`
+  and `~/.zshrc` (and set in tasks.json); without them they fall back to the `D:/` defaults
+- Python: `~/.local/bin/python3`, native arm64 3.13 installed with uv, with numpy + scipy. Add a package:
+  `uv pip install --python ~/.local/bin/python3 --break-system-packages <name>`. No PyAV or Pillow (gen_sfx.py, finish_music.py,
+  make_charger.py want ComfyUI's Python). flake8 and mypy are uv tools. Homebrew's python@3.11 is only there for awscli / pre-commit
+- Compile check: `"$UZDOOM" -iwad "$FREEDOOM_WAD" -file <mod> -norun -stdout`; exit code 57 is its normal end (1337 cut to a byte)
+- `.vscode/` is git-ignored, so each machine has its own tasks.json. The Mac's has the same tasks (Cmd+Shift+B) but no "Build Release"
+  (build_release.py is Windows-only: csc.exe, the Windows engine files); "Build + Run Standalone" runs "Make Standalone Files" and
+  "Build Package" first
+- `references/` is git-ignored too and is not on the Mac: tools that read art sources from it can't rebuild their output here.
+  These work without it: the map builders, make_standalone.py, build_ipk3.py, check_assets.py, make_materials.py,
+  `make_models.py --defs-only`
+- UZDoom 5.0.4 crashes seen here, in the engine's Mac code, not the mod: input in the first second of startup (segfault), and
+  quitting with Cmd+Q / the Dock (abort): quit from the game's menu
