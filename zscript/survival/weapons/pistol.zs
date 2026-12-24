@@ -4,6 +4,7 @@
 // parts, wire). Our own weapon (editor number 20095), not the engine's Pistol (nothing replaces
 // that; monsters never drop weapons, see monsters.zs). It fires from a MAG_SIZE-round magazine (SurvPistolChamber,
 // ammo 1) that the reload key (+reload, R) refills from your Bullets (Clip, ammo 2). Empty, the trigger dry-clicks.
+// R also cuts the shot's kick (or the dry click) short, once the shot is off: A_CheckReload.
 // Sprites (tools/make/make_pistol.py, rendered from its mesh, held in a right hand in a black glove redrawn in ComfyUI): SVPS A-B
 // held / firing, SVPG pickup, and for the reload SVPR A-H (A-E turning it on its side, F on its side, G the magazine out, H the
 // slide pulled back), SVPM the magazine dropping out (overlay MAG_LAYER), SVPH the other (left) hand (overlay HAND_LAYER): A its
@@ -14,7 +15,7 @@
 // PULL_* are canvas pixels (make_pistol.py prints them).
 class SurvPistol : SurvWeapon
 {
-	const MAG_SIZE = 6;
+	const MAG_SIZE = 15;
 	const HAND_LAYER = 2;			// the other hand: in front of the weapon
 	const HELD_LAYER = -2;			// the magazine in it: behind, so it goes into the grip
 	const MAG_LAYER = -3;
@@ -49,6 +50,7 @@ class SurvPistol : SurvWeapon
 	const LIFT = 44;				// the reload raises the pistol this far (screen units): the grip's bottom clears the hotbar
 
 	int reloadTic;
+	bool reloadWanted;				// R pressed since the trigger was pulled
 	Vector2 handFrom;
 	// the dropped magazine (overlay MAG_LAYER)
 	Vector2 magPos, magVel;
@@ -64,7 +66,7 @@ class SurvPistol : SurvWeapon
 		Weapon.WeaponScaleY 0.96;
 		Weapon.AmmoType1 "SurvPistolChamber";
 		Weapon.AmmoUse1 1;
-		Weapon.AmmoGive1 6;			// found loaded
+		Weapon.AmmoGive1 15;			// found loaded
 		Weapon.AmmoType2 "Clip";		// the reserve: reloads take from it
 		Weapon.AmmoUse2 0;
 		Weapon.AmmoGive2 0;
@@ -92,18 +94,31 @@ class SurvPistol : SurvWeapon
 		Loop;
 	Fire:
 		SVPS A 0 A_JumpIfNoAmmo("DryFire");
-		SVPS A 2;
-		SVPS B 3 Bright A_FireSurvPistol;
-		SVPS A 3 A_WeaponOffset(0, 40);			// settling back down from the kick
-		SVPS A 3 A_WeaponOffset(0, 34);
-		SVPS A 3 A_WeaponOffset(0, 32);
-		SVPS A 2 A_ReFire;
+		SVPS A 0 { invoker.reloadWanted = false; }
+		SVPS AA 1 A_CheckReload(false);			// R this early waits for the shot
+		SVPS B 1 Bright
+		{
+			A_FireSurvPistol();
+			A_CheckReload(false);
+		}
+		SVPS BB 1 Bright A_CheckReload;			// from here on R cuts the rest short
+		SVPS A 0 A_WeaponOffset(0, 40);			// settling back down from the kick
+		SVPS AAA 1 A_CheckReload;
+		SVPS A 0 A_WeaponOffset(0, 34);
+		SVPS AAA 1 A_CheckReload;
+		SVPS A 0 A_WeaponOffset(0, 32);
+		SVPS AAA 1 A_CheckReload;
+		SVPS A 1 A_ReFire;
+		SVPS A 1 A_CheckReload;
 		Goto Ready;
 	DryFire:
-		SVPS A 2 A_StartSound("surv/pistoldry", CHAN_WEAPON);
-		SVPS A 2 A_WeaponOffset(0, 34);			// the hammer snapping down nudges it
-		SVPS A 3 A_WeaponOffset(0, 32);
-		SVPS A 10;					// holding the trigger clicks about twice a second
+		SVPS A 0 { invoker.reloadWanted = false; }
+		SVPS A 0 A_StartSound("surv/pistoldry", CHAN_WEAPON);
+		SVPS AA 1 A_CheckReload;
+		SVPS A 0 A_WeaponOffset(0, 34);			// the hammer snapping down nudges it
+		SVPS AA 1 A_CheckReload;
+		SVPS A 0 A_WeaponOffset(0, 32);
+		SVPS AAAAAAAAAAAAA 1 A_CheckReload;		// holding the trigger clicks about twice a second
 		Goto Ready;
 	// Turn it on its side, the magazine drops out of the grip, the other hand pushes a full one
 	// into the grip's bottom and the slide snaps forward (all timed by A_ReloadTick), then it turns back up.
@@ -156,6 +171,18 @@ class SurvPistol : SurvWeapon
 		return (MAG_X - MAG_UP_X * d, MAG_Y - MAG_UP_Y * d);
 	}
 
+	// Every tic of the shot and the dry click: notes R being pressed, and with `cancel` cuts the animation short
+	// and starts the reload (nothing to reload: it plays on).
+	action state A_CheckReload(bool cancel = true)
+	{
+		if (!player) return null;
+		if (player.cmd.buttons & BT_RELOAD) invoker.reloadWanted = true;
+		if (!cancel || !invoker.reloadWanted || !invoker.CanReload()) return null;
+		invoker.reloadWanted = false;
+		player.refire = 0;
+		return ResolveState("Reload");
+	}
+
 	action void A_SetGunFrame(int frame)
 	{
 		let psp = player.FindPSprite(PSP_WEAPON);
@@ -165,7 +192,7 @@ class SurvPistol : SurvWeapon
 	// The magazine drops out of the grip and falls away.
 	action void A_DropMag()
 	{
-		A_StartSound("surv/magout", CHAN_WEAPON);
+		A_StartSound("surv/magout", CHAN_WEAPON, CHANF_OVERLAP);	// doesn't cut off the shot it may follow
 		A_Overlay(invoker.MAG_LAYER, "Magazine");
 		invoker.magPos = (0, 0);
 		Vector2 down = (-invoker.MAG_UP_X, -invoker.MAG_UP_Y);
@@ -324,10 +351,10 @@ class SurvPistolChamber : Ammo
 	{
 		Tag "Chamber";
 		Inventory.Amount 1;
-		Inventory.MaxAmount 6;			// SurvPistol.MAG_SIZE
-		Inventory.InterHubAmount 6;
+		Inventory.MaxAmount 15;			// SurvPistol.MAG_SIZE
+		Inventory.InterHubAmount 15;
 		Ammo.BackpackAmount 0;
-		Ammo.BackpackMaxAmount 6;
+		Ammo.BackpackMaxAmount 15;
 		+INVENTORY.UNDROPPABLE
 		+INVENTORY.UNTOSSABLE
 	}

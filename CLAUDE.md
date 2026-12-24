@@ -404,7 +404,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvPistol (ednum 20095, slot 2; its own DoomWeapon, not a replacement of the engine's
                         Pistol; found loaded): the seated marine's broken semi-automatic put back together by hand (wooden grip
                         panels, a wooden block under the barrel, wire), held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96; the engine
-                        scales toward the screen bottom). Fires from a MAG_SIZE 6-round magazine, ammo 1 = SurvPistolChamber (Ammo,
+                        scales toward the screen bottom). Fires from a MAG_SIZE 15-round magazine, ammo 1 = SurvPistolChamber (Ammo,
                         no icon: never in the grids, takes no block). Reload (+reload, R; A_WeaponReady(WRF_ALLOWRELOAD)): turned on
                         its side (SVPR B-E, F), the magazine drops out of the grip (A_DropMag: overlay MAG_LAYER SVPM A, tumbling B,
                         moved in DoEffect), the other hand (overlay HAND_LAYER 2, in front of the pistol: SVPH A, a fist wrapped
@@ -416,7 +416,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         come out of the grip. Every sprite of it is on one 128x128 canvas with the same offsets: MAG_*, GRASP_*
                         (the magazine's base in the fist), PINCH_*, RACK_*, PULL_* are canvas pixels, printed by tools/make/make_pistol.py.
                         AMMO_OPTIONAL: empty it stays in hand and the trigger dry-clicks (DryFire). The HUD shows
-                        loaded "/6", the Bullets above it and "R: RELOAD" when empty with bullets left.
+                        loaded "/15", the Bullets above it and "R: RELOAD" when empty with bullets left.
+                        R during the shot's kick or the dry click cuts it short and reloads (A_CheckReload every tic; pressed before
+                        the shot is off, it waits for it).
                         Sprites (SVPS A ready / B firing, an X-shaped flash centred on the muzzle (cross(): FLASH_* arms coloured from the old flame's colours, MUZZLE), behind the gun: the pistol and hand hide its middle; the Flash layer only lights the room: A_MuzzleLight,
                         a short dynamic light, not A_Light1; SVPR, SVPH, SVPM; SVPG pickup + icon) by tools/make/make_pistol.py: the
                         repaired pistol's mesh (gen_props.py repaired_pistol, drawn over broken_pistol's outlines) rendered into
