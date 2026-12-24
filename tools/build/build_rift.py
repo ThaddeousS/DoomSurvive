@@ -34,11 +34,13 @@ DOOR_CEIL = 96                          # doorways: a SurvSwingDoor leaf is 94 h
 CONNECTOR = 4                           # cells: every connector is 64 wide
 # the pool the run director picks from (MAPINFO LevelNum 110..): name -> seed, theme. The name carries the theme
 # (RIFT + LAB / BAS + a digit: rift.zs SurvRift.ThemeOf)
-MAPS = {"RIFTLAB1": (101, "lab"), "RIFTLAB2": (202, "lab"), "RIFTLAB3": (303, "lab"), "RIFTLAB4": (404, "lab"),
-        "RIFTBAS1": (511, "basement"), "RIFTBAS2": (622, "basement"), "RIFTBAS3": (733, "basement"),
-        "RIFTBAS4": (844, "basement"),
-        "RIFTOFF1": (1011, "office"), "RIFTOFF2": (1022, "office"), "RIFTOFF3": (1033, "office"),
-        "RIFTOFF4": (1044, "office")}
+# The seeds are picked so that a theme's four maps together use every one of its 16 room templates, none twice in a map:
+# after adding or changing a template, look for new ones (compare the rooms layout() places).
+MAPS = {"RIFTLAB1": (1151, "lab"), "RIFTLAB2": (1049, "lab"), "RIFTLAB3": (1126, "lab"), "RIFTLAB4": (1026, "lab"),
+        "RIFTBAS1": (1130, "basement"), "RIFTBAS2": (1035, "basement"), "RIFTBAS3": (1036, "basement"),
+        "RIFTBAS4": (1105, "basement"),
+        "RIFTOFF1": (1124, "office"), "RIFTOFF2": (1119, "office"), "RIFTOFF3": (1081, "office"),
+        "RIFTOFF4": (1139, "office")}
 ROOMS = 8                               # rooms in a map, not counting corridors, the arrival and the exit
 SPECIMEN_MIN = 4                        # spots: a map with fewer is made again
 CORRIDOR_AFTER_ROOM = 0.5              # chance that a room grows a corridor rather than another room

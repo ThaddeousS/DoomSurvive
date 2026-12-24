@@ -1600,19 +1600,24 @@ frozen at midnight; hunger, thirst and stamina work as everywhere. Monsters don'
 like an ordinary FPS level's. Breakable / craftable prop rules are the same. One objective: "Collect [1 or many] specimens before
 escaping". Later (2026-12-23): each run has one theme (lab or basement for now), picked at random as the player goes
 through, and its map is built only from that theme's templates, textures and props; and more light everywhere. Then an office
-theme, 8 room templates per theme, more varied geometry and some larger rooms.
+theme, 8 room templates per theme, more varied geometry and some larger rooms; then 16 per theme, varied in size and shape.
 - Themes: every map has one, in its name (RIFT + LAB / BAS / OFF + a digit; SurvRift.ThemeOf). SurvRiftState.PickMap picks a theme
   at random (each as likely), then one of its maps (not the last one). build_rift.py MAPS = name -> (seed, theme); each
   template has `theme lab|basement|office` (bare corridors and the arrival: all three); THEMES[theme][room type] = its textures, LAMPS[theme]
-  what hangs at L (lab SurvCeilingLight, basement SurvTubeLight, office SurvLobbyLight). Each theme has 8 room templates + its exit
-  room, one or two of them large (about 700-850 units a side, `max 1`). Lab rooms: benches (a microscope / centrifuge on some: key option
+  what hangs at L (lab SurvCeilingLight, basement SurvTubeLight, office SurvLobbyLight). Each theme has 16 room templates + its exit
+  room, two or three of them large (about 700-850 units a side, `max 1`). Lab rooms: benches (a microscope / centrifuge on some: key option
   `top`, the height TOP_AT per base prop: bench 34, desk 26; TOP_FACING = tops that face the base's way, the monitor), containment,
   server room, atrium, exam room, robotics lab, chemical store, lab wing (large, U-shaped), exit_vault (lab gear).
   Basement: parking deck, parking aisle (parked cars, ARG1 = their paint; pay stations, bollards), generator room (SurvPowerGenerators
   in a sunken bay, the electrical cabinet, wall pipes: ON_WALL puts a pipe's back on the wall), maintenance, pump room, storage,
   loading dock, underground lot (large), exit_garage (crates, barrels; SurvWorkLamps give extra light). Office: office suite (desks,
   some with a desk monitor), cubicle farm, break room, open plan (large), reception lobby (large: reception counter, lobby chairs,
-  coffee tables), executive suite, conference room, records room (filing cabinets, bookshelves), exit_office. Car, generator and electrical cabinet destroy
+  coffee tables), executive suite, conference room, records room (filing cabinets, bookshelves), exit_office.
+  The second eight of each theme are there for shape and size. Lab: specimen rotunda (octagon), sample closet (tiny), observation gallery
+  (long, two bays), clean cross, server loop (ring), isolation cells (a hall between eight cells), terrace lab (stepped side), lab hangar
+  (large T). Basement: boiler rotunda (octagon), tool closet (tiny), pipe gallery (long), substation (Z), ring garage (large ring), locker
+  hall (T), drain cross, crate maze (stepped, inner walls). Office: waiting octagon, copy nook (tiny L), portrait gallery (long, two bays),
+  training room (widening fan), mail room (T), planter ring, canteen (large L), call center (H). Car, generator and electrical cabinet destroy
   their blockers / lamps with them (OnDestroy), and KindOf counts SurvBarrel and SurvWallPipe as props, so the director refills them.
   A new theme: its maps in MAPS + MAPINFO (RIFT<THEME><n>, LevelNum after the last), THEMES / LAMPS entries, templates with its
   `theme`, waves.txt no_waves and build_navmesh.js NAV_MAPS.
@@ -1621,7 +1626,9 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms.
   top: ASCII grids of 16-unit cells, `key` lines naming THINGS, connectors = 4-cell runs of D on any outside edge; the generator turns
   and mirrors them). Rooms come in any closed shape (L, T, stepped corners, partitions and free-standing walls inside: "#"), with
   raised ("^", +16) and sunken ("_", -16) floor areas (things and spots drawn on one stand on it: floor_kind), `ceiling a|b` = one
-  height picked per room; 29 templates (8 rooms + 1 exit per theme, 5 shared corridors and the arrival) of roughly 300-850 units a side, props sparse. walk_check prints a "check:" line for any
+  height picked per room; 58 templates (16 rooms + 1 exit per theme, 6 corridors and the arrival) of roughly 160-850 units a side, props sparse.
+  A map holds ROOMS (8) rooms, so MAPS' seeds are picked to make a theme's four maps use all 16 templates between them, none twice in a map:
+  pick new seeds after adding a template or changing one's outline. Leave 3 clear cells (48) for monsters: their navmesh closes narrower gaps a player still fits. walk_check prints a "check:" line for any
   doorway or spot a player (32 wide) can't walk to past the props: keep it silent too.
   Doorways stay clear: door_zones = each joined doorway's width + DOOR_SIDE (1) cell either side, DOOR_CLEAR (5) cells deep
   into the room (a swing door's leaf sweeps 64); a prop touching one is left out at build time, and no template draws one there
