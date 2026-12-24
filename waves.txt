@@ -65,7 +65,7 @@ min_distance  256
 max_distance  768
 distance_step  32  96
 no_waves      CANYON          // the canyon outside the facility: safe, day and night
-no_waves      RIFT01 RIFT02 RIFT03 RIFT04   // the rift: its monsters are placed in the map (tools/build/build_rift.py)
+no_waves      RIFTLAB1 RIFTLAB2 RIFTLAB3 RIFTLAB4 RIFTBAS1 RIFTBAS2 RIFTBAS3 RIFTBAS4 RIFTOFF1 RIFTOFF2 RIFTOFF3 RIFTOFF4   // the rift: its monsters are placed in the map (tools/build/build_rift.py)
 
 tier_up    0.25
 tier_down  0.8

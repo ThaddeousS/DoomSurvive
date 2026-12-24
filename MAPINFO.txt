@@ -346,10 +346,11 @@ Map ATRIUM "Research Atrium"
 	NoIntermission
 }
 
-// The rift: the alternate facility behind ATRIUM's big portal, always midnight (rift.zs). RIFT01-04 are the pool a
-// run is picked from, each pieced together from room templates by tools/build/build_rift.py (rebuild after changing
+// The rift: the alternate facility behind ATRIUM's big portal, always midnight (rift.zs). These are the pool a run is
+// picked from (LevelNum 110..): each has one theme, in its name (RIFT + LAB / BAS / OFF + a digit), and a run picks a theme
+// first, then a map of it. Pieced together from room templates by tools/build/build_rift.py (rebuild after changing
 // tools/build/rift_rooms.txt). No music: the place is silent.
-Map RIFT01 "The Rift"
+Map RIFTLAB1 "The Rift: Laboratories"
 {
 	LevelNum = 110
 	Cluster = 1
@@ -357,7 +358,7 @@ Map RIFT01 "The Rift"
 	Next = "EndTitle"
 	NoIntermission
 }
-Map RIFT02 "The Rift"
+Map RIFTLAB2 "The Rift: Laboratories"
 {
 	LevelNum = 111
 	Cluster = 1
@@ -365,7 +366,7 @@ Map RIFT02 "The Rift"
 	Next = "EndTitle"
 	NoIntermission
 }
-Map RIFT03 "The Rift"
+Map RIFTLAB3 "The Rift: Laboratories"
 {
 	LevelNum = 112
 	Cluster = 1
@@ -373,9 +374,74 @@ Map RIFT03 "The Rift"
 	Next = "EndTitle"
 	NoIntermission
 }
-Map RIFT04 "The Rift"
+Map RIFTLAB4 "The Rift: Laboratories"
 {
 	LevelNum = 113
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTBAS1 "The Rift: Basement"
+{
+	LevelNum = 114
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTBAS2 "The Rift: Basement"
+{
+	LevelNum = 115
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTBAS3 "The Rift: Basement"
+{
+	LevelNum = 116
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTBAS4 "The Rift: Basement"
+{
+	LevelNum = 117
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+
+Map RIFTOFF1 "The Rift: Offices"
+{
+	LevelNum = 118
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTOFF2 "The Rift: Offices"
+{
+	LevelNum = 119
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTOFF3 "The Rift: Offices"
+{
+	LevelNum = 120
+	Cluster = 1
+	Sky1 = "SVSKYPN"
+	Next = "EndTitle"
+	NoIntermission
+}
+Map RIFTOFF4 "The Rift: Offices"
+{
+	LevelNum = 121
 	Cluster = 1
 	Sky1 = "SVSKYPN"
 	Next = "EndTitle"

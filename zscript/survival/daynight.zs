@@ -352,13 +352,16 @@ class SurvDayNight : EventHandler
 		return IndoorNight();
 	}
 
-	// 0 = day, 1 = night indoors (emergency lighting), in between over the twilight.
+	// 0 = day, 1 = night indoors (emergency lighting), in between over the twilight. The rift, always at midnight, stops at
+	// RIFT_NIGHT: red, but the rooms' own colours and their lamps' light still come through.
+	const RIFT_NIGHT = 0.55;
 	static clearscope double IndoorNight()
 	{
 		let dn = Get();
 		if (!dn || !dn.clock) return 0;
-		return 1 - dn.clock.Daylight();
+		return NightFor(1 - dn.clock.Daylight());
 	}
+	static clearscope double NightFor(double n) { return SurvRift.InRift() ? min(n, RIFT_NIGHT) : n; }
 
 	// A sun lamp went on or off (or its power did): the rooms are worked out again on the next ApplyLight.
 	static void SunChanged()
@@ -411,7 +414,7 @@ class SurvDayNight : EventHandler
 		}
 
 		// indoors: each sector's own colour -> dim red
-		double n = 1 - d;
+		double n = NightFor(1 - d);
 		bool power = SurvFacilityPower.MapPowered();
 		if (indoor && (abs(n - appliedNight) > 0.004 || power != appliedPower))
 		{

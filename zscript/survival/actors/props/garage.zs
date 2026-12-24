@@ -11,6 +11,7 @@ class SurvParkedCar : SurvContainer
 	static const int LENGTHS[] = { 160, 168, 176 };	// per arg0 (props_scans CAR_BODIES)
 	const COLOURS = 5;								// per arg1 (props_scans CAR_COLOURS)
 	const HALF_W = 33;
+	Array<Actor> blockers;
 	const CAR_H = 52;
 
 	Default
@@ -41,7 +42,15 @@ class SurvParkedCar : SurvContainer
 			if (!b) continue;
 			b.A_SetSize(HALF_W, CAR_H);
 			b.proxy = self;
+			blockers.Push(b);
 		}
+	}
+
+	// The rift's run director clears whole maps: the blockers go with the car.
+	override void OnDestroy()
+	{
+		for (int i = 0; i < blockers.Size(); i++) if (blockers[i]) blockers[i].Destroy();
+		Super.OnDestroy();
 	}
 
 	override void Tick()
@@ -240,6 +249,7 @@ class SurvPowerGenerator : SurvMachine
 	const REPAIR_SPARKING = "SurvWiring, SurvMetalCogs";		// burnt-out wiring, a stripped gear
 
 	int mode;			// STOPPED .. SPARKING, from arg0; RUNNING once repaired
+	Array<Actor> blockers;
 	int runLoopAt;
 	TextureID smoke;
 
@@ -296,6 +306,12 @@ class SurvPowerGenerator : SurvMachine
 		return Super.Used(user);
 	}
 
+	override void OnDestroy()		// the rift's run director clears whole maps: the blockers go with it
+	{
+		for (int i = 0; i < blockers.Size(); i++) if (blockers[i]) blockers[i].Destroy();
+		Super.OnDestroy();
+	}
+
 	override void PostBeginPlay()
 	{
 		Super.PostBeginPlay();
@@ -308,6 +324,7 @@ class SurvPowerGenerator : SurvMachine
 			{
 				b.A_SetSize(26, 58);
 				b.proxy = self;
+				blockers.Push(b);
 			}
 		}
 		if (mode == RUNNING) StartRunning();
@@ -451,6 +468,12 @@ class SurvElectricalBox : SurvProp
 			}
 		}
 		UpdateLamps();
+	}
+
+	override void OnDestroy()		// the rift's run director clears whole maps: the lamps go with it
+	{
+		for (int i = 0; i < lamps.Size(); i++) if (lamps[i]) lamps[i].Destroy();
+		Super.OnDestroy();
 	}
 
 	static void AddSorted(out Array<SurvPowerGenerator> gs, out Array<double> xs, SurvPowerGenerator g, double x)

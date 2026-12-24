@@ -1,15 +1,16 @@
-"""Build maps/RIFT01.wad .. RIFTnn.wad (UDMF): the rift, the alternate facility behind ATRIUM's big portal.
+"""Build maps/RIFTLAB1.wad, RIFTBAS1.wad, .. (UDMF): the rift, the alternate facility behind ATRIUM's big portal.
 
 Run:  python tools/build/build_rift.py [MAP ...] [--seed N] [--rooms N] [--show]
 
-Each map is pieced together from the room templates in tools/build/rift_rooms.txt (its format is at the top of that
-file): an arrival room, rooms and corridors grown from it connector to connector, an exit room at the far end. Rooms
+Every map has one theme (MAPS: lab or basement; the game reads it from the map's name, RIFT<THEME><n>, and a run picks
+a theme first, then one of its maps). It is pieced together only from the room templates of that theme in
+tools/build/rift_rooms.txt (its format is at the top of that file), with the theme's textures (THEMES) and lamps (LAMPS): an arrival room, rooms and corridors grown from it connector to connector, an exit room at the far end. Rooms
 meet wall to wall, so every doorway is 32 deep (both rooms' walls), 64 wide and 96 high; some get a swing door on the
 line between the two rooms. Connectors that come to lie face to face by chance join too (loops), dead-end corridors are
 taken out again, and connectors nothing meets stay wall.
 
-The place has stood abandoned for years and it is always midnight there: the rooms are dark (DARK light), only a few
-(LIT_SHARE) have a red emergency lamp lit, and the monsters are placed like an ordinary level's (no waves: waves.txt
+The place has stood abandoned for years and it is always midnight there: most rooms (LIT_SHARE) have their red
+emergency lamps lit, the others one flickering lamp, and the monsters are placed like an ordinary level's (no waves: waves.txt
 no_waves), more and stronger the further a room is from the arrival (its depth). What the run is about is left to
 the game: SurvRiftSpot markers (zscript/survival/rift.zs) say where specimens can lie and where the way out opens.
 
@@ -31,7 +32,13 @@ TEMPLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rift_rooms
 CELL = 16
 DOOR_CEIL = 96                          # doorways: a SurvSwingDoor leaf is 94 high
 CONNECTOR = 4                           # cells: every connector is 64 wide
-SEEDS = {"RIFT01": 101, "RIFT02": 202, "RIFT03": 303, "RIFT04": 404}   # the pool the run director picks from (MAPINFO)
+# the pool the run director picks from (MAPINFO LevelNum 110..): name -> seed, theme. The name carries the theme
+# (RIFT + LAB / BAS + a digit: rift.zs SurvRift.ThemeOf)
+MAPS = {"RIFTLAB1": (101, "lab"), "RIFTLAB2": (202, "lab"), "RIFTLAB3": (303, "lab"), "RIFTLAB4": (404, "lab"),
+        "RIFTBAS1": (511, "basement"), "RIFTBAS2": (622, "basement"), "RIFTBAS3": (733, "basement"),
+        "RIFTBAS4": (844, "basement"),
+        "RIFTOFF1": (1011, "office"), "RIFTOFF2": (1022, "office"), "RIFTOFF3": (1033, "office"),
+        "RIFTOFF4": (1044, "office")}
 ROOMS = 8                               # rooms in a map, not counting corridors, the arrival and the exit
 SPECIMEN_MIN = 4                        # spots: a map with fewer is made again
 CORRIDOR_AFTER_ROOM = 0.5              # chance that a room grows a corridor rather than another room
@@ -40,28 +47,46 @@ SPINE = 0.6                             # chance to grow from the newest room (a
 LOOP_CHANCE = 0.7                       # connectors meeting by chance: joined this often
 DOOR_CHANCE = 0.35                      # a doorway gets a swing door
 STEEL_CHANCE = 0.5                      #   steel rather than the restroom leaf
-LIT_SHARE = 0.55                        # rooms with their red lamps lit
-FLICKER = 0.4                           #   of their lamps: shot up, flickering
-DARK, LIT = (48, 64), (88, 112)         # sector light levels (the night's red tint is put on by daynight.zs)
-DARK_LAMP = 0.5                         # a dark room gets one of its lamps lit, flickering, this often
+LIT_SHARE = 0.85                        # rooms with their red lamps lit
+FLICKER = 0.25                          #   of their lamps: shot up, flickering
+DARK, LIT = (80, 96), (120, 144)        # sector light levels (the night's red tint is put on by daynight.zs)
+DARK_LAMP = 1.0                         # a dark room gets one of its lamps lit, flickering, this often
 TRIES = 400                             # layouts tried before giving up
 
-# type -> floor, second floor, ceiling, wall, column texture: the rift's own grimy set (gen_textures.py SVRF*, textures/rift/)
+# theme -> room type -> floor, second floor, ceiling, wall, column texture: the rift's own grimy set (gen_textures.py SVRF*,
+# textures/rift/); "default" for a type the theme doesn't list
 THEMES = {
-    "arrival":  ("SVRFFLR", "SVRFFLR", "SVRFCEI2", "SVRFWAL1", "SVRFCON"),
-    "exit":     ("SVRFFLR", "SVRFFLR", "SVRFCEI2", "SVRFWAL1", "SVRFCON"),
-    "corridor": ("SVRFFLR", "SVRFFLR", "SVRFCEI1", "SVRFWAL1", "SVRFCON"),
-    "hall":     ("SVRFFLR", "SVRFCAR", "SVRFCEI2", "SVRFCON", "SVRFCON"),
-    "office":   ("SVRFCAR", "SVRFFLR", "SVRFCEI1", "SVRFWAL2", "SVRFWAL2"),
-    "lab":      ("SVRFLAF", "SVRFLAF", "SVRFCEI1", "SVRFLAB", "SVRFPLT"),
-    "storage":  ("SVRFFLR", "SVRFFLR", "SVRFCEI2", "SVRFCON", "SVRFPLT"),
-    "kitchen":  ("SVRFTILF", "SVRFTILF", "SVRFCEI1", "SVRFTILW", "SVRFTILW"),
-    "server":   ("SVRFGRT", "SVRFGRT", "SVRFCEI2", "SVRFPLT", "SVRFPLT"),
+    "lab": {
+        "default":     ("SVRFLAF", "SVRFLAF", "SVRFLCE", "SVRFLAB", "SVRFPLT"),
+        "corridor":    ("SVRFLAF", "SVRFLAF", "SVRFLCE", "SVRFLAB", "SVRFLAB"),
+        "hall":        ("SVRFLAF", "SVRFTILF", "SVRFCEI2", "SVRFLAB", "SVRFPLT"),
+        "lab":         ("SVRFLAF", "SVRFTILF", "SVRFLCE", "SVRFLAB", "SVRFPLT"),
+        "containment": ("SVRFLAF", "SVRFGRT", "SVRFCEI2", "SVRFCLN", "SVRFPLT"),
+        "server":      ("SVRFGRT", "SVRFGRT", "SVRFCEI2", "SVRFPLT", "SVRFPLT"),
+        "office":      ("SVRFLAF", "SVRFLAF", "SVRFCEI1", "SVRFLAB", "SVRFLAB"),
+        "store":       ("SVRFTILF", "SVRFTILF", "SVRFLCE", "SVRFTILW", "SVRFPLT"),
+    },
+    "office": {
+        "default":     ("SVRFCAR", "SVRFFLR", "SVRFCEI1", "SVRFWAL2", "SVRFWAL2"),
+        "corridor":    ("SVRFCAR", "SVRFCAR", "SVRFCEI1", "SVRFWPP", "SVRFWAL2"),
+        "hall":        ("SVRFFLR", "SVRFCAR", "SVRFCEI2", "SVRFWPP", "SVRFWAL2"),
+        "executive":   ("SVRFCAR", "SVRFCAR", "SVRFCEI1", "SVRFWDP", "SVRFWDP"),
+        "records":     ("SVRFFLR", "SVRFFLR", "SVRFCEI1", "SVRFWAL1", "SVRFWAL1"),
+        "kitchen":     ("SVRFTILF", "SVRFTILF", "SVRFCEI1", "SVRFTILW", "SVRFTILW"),
+    },
+    "basement": {
+        "default":     ("SVRFPKF", "SVRFPKH", "SVRFCEI2", "SVRFPKW", "SVRFPKC"),
+        "corridor":    ("SVRFFLR", "SVRFPKH", "SVRFCEI2", "SVRFCON", "SVRFPKC"),
+        "plant":       ("SVRFGRT", "SVRFPKH", "SVRFCEI2", "SVRFPLT", "SVRFPKC"),
+        "storage":     ("SVRFFLR", "SVRFPKH", "SVRFCEI2", "SVRFCON", "SVRFPLT"),
+    },
 }
-PAINTED = {}                            # wall textures with a skirting at their bottom: their height (hung from the floor)
+PAINTED = {"SVRFPKW": 128, "SVRFCLN": 128}   # wall textures with a band at their bottom: their height (hung from the floor)
 
 # --- things -----------------------------------------------------------------
-PLAYER, PORTAL, CEILING_LIGHT, SWING_DOOR, RIFT_SPOT = 1, 20114, 20107, 20073, 20227
+PLAYER, PORTAL, CEILING_LIGHT, SWING_DOOR, RIFT_SPOT, TUBE_LIGHT = 1, 20114, 20107, 20073, 20227, 20136
+LOBBY_LIGHT = 20108
+LAMPS = {"lab": CEILING_LIGHT, "basement": TUBE_LIGHT, "office": LOBBY_LIGHT}  # what hangs at a theme's L spots (both SurvCeilingLights)
 SPOT_SPECIMEN, SPOT_EXIT = 0, 1         # SurvRiftSpot arg0
 LAMP_EMERGENCY, LAMP_STEADY, LAMP_FLICKER = 1, 0, 1
 DOOR_STEEL = 2
@@ -96,7 +121,32 @@ THINGS = {
     "mop_bucket":       (20093, 10, 0, [0]),
     "office_chair":     (20062, 10, 0, [0, 1]),
     "potted_plant":     (20065, 10, 0, [1, 2]),             # wilted or knocked over
+    "microscope":       (20183, 0, 0, [0]),                 # bench instruments: only as a bench's `top`
+    "centrifuge":       (20184, 0, 0, [0]),
+    "robot_arm":        (20192, 20, 0, [0]),
+    "scanner":          (20193, 42, 0, [0]),
+    "computer":         (20008, 14, 0, [0]),
+    "janitor_shelf":    (20092, 20, 0, [0]),
+    "whiteboard":       (20172, 10, 31, [0]),
+    "reception_counter": (20060, 15, 16, [0]),              # one 32-unit segment (a counter = a row of them)
+    "reception_drawers": (20061, 15, 16, [0]),
+    "lobby_chair":      (20063, 11, 0, [0, 0, 1]),
+    "coffee_table":     (20064, 20, 0, [0]),
+    "desk_monitor":     (20097, 0, 0, [0]),                 # only as a desk's `top`
+    # the basement's: a car is long along its facing (radius = half its length), its body arg0, its paint arg1 (ARG1)
+    "car":              (20131, 88, 33, [0, 1, 2]),
+    "pay_station":      (20132, 12, 0, [0]),
+    "bollard":          (20135, 5, 0, [0]),
+    "generator":        (20140, 50, 26, [0, 2, 3, 3]),      # long along its facing; stopped, smoking or sparking
+    "electrical_box":   (20141, 30, 0, [0]),
+    "barrel":           (20122, 10, 0, [0]),
+    "work_lamp":        (20123, 10, 0, [0]),
+    "wall_pipe":        (20023, 0, 0, [0]),                 # ON_WALL: its back on the wall
 }
+ARG1 = {"car": [0, 1, 2, 3, 4]}         # arg1 choices
+ON_WALL = {"wall_pipe": 1}              # things whose origin is their back: put this far off the wall behind them
+TOP_AT = {"lab_bench": 34, "desk": 26}  # a key's `top` thing stands on it at this height
+TOP_FACING = {"desk_monitor"}           # tops that face the way their host does (the rest: any way)
 # monsters: editor number, tier, weight, radius (MAPINFO DoomEdNums 20221+ for ours that had none)
 MONSTERS = [
     (20221, 1, 20, 16),     # SurvZombieShambler
@@ -130,10 +180,12 @@ SOLID = set("#oD ")                     # for facing and fit checks inside a tem
 class Template:
     def __init__(self, name):
         self.name, self.type, self.weight, self.max, self.ceils = name, None, 1.0, None, [128]
+        self.themes = []
         self.keys, self.rows = {}, []
 
     def check(self):
         assert self.type, "%s: no type" % self.name
+        assert self.themes, "%s: no theme" % self.name
         assert self.rows, "%s: no grid" % self.name
         w = max(len(r) for r in self.rows)
         self.rows = [r.ljust(w) for r in self.rows]
@@ -173,12 +225,15 @@ def load_templates(path=TEMPLATES):
                 t.weight = float(rest[0])
             elif word == "max":
                 t.max = int(rest[0])
+            elif word == "theme":
+                t.themes = rest[0].split("|")
+                assert all(th in THEMES for th in t.themes), "%s: unknown theme %s" % (t.name, rest[0])
             elif word == "ceiling":
                 t.ceils = [int(c) for c in rest[0].split("|")]
             elif word == "key":
                 ch, thing, opts = rest[0], rest[1], rest[2:]
                 assert thing in THINGS, "%s: unknown thing %s" % (t.name, thing)
-                key = {"thing": thing, "facing": None, "args": None, "chance": 1.0}
+                key = {"thing": thing, "facing": None, "args": None, "chance": 1.0, "top": None}
                 for k in range(0, len(opts), 2):
                     o, v = opts[k], opts[k + 1]
                     if o == "facing":
@@ -187,6 +242,9 @@ def load_templates(path=TEMPLATES):
                         key["args"] = [int(a) for a in v.split("|")]
                     elif o == "chance":
                         key["chance"] = float(v)
+                    elif o == "top":
+                        key["top"] = v.split("|")
+                        assert all(n == "none" or n in THINGS for n in key["top"]), "%s: unknown top %s" % (t.name, v)
                     else:
                         raise ValueError("%s: unknown key option %s" % (t.name, o))
                 t.keys[ch] = key
@@ -315,7 +373,7 @@ def layout(templates, rng, n_rooms):
                     return room
         return None
 
-    start = place(rng.choice(variants[by_type["arrival"][0].name]), 0, 0)
+    start = place(rng.choice(variants[rng.choice(by_type["arrival"]).name]), 0, 0)
     rooms_only = [t for t in templates if t.type not in ("arrival", "exit", "corridor")]
     corridors = by_type["corridor"]
     newest, made, tries = start, 0, 0
@@ -485,13 +543,26 @@ def room_things(room, rng, problems, solids):
             b = box(x, y, angle, radius or 8, half_w)
             if any(b[0] < z[2] and z[0] < b[2] and b[1] < z[3] and z[1] < b[3] for z in clear):
                 continue                                    # in a doorway's way: left out
-            out.append((x, y, angle, ednum, rng.choice(key["args"] or args)))
+            name = key["thing"]
+            if name in ON_WALL:                             # back on the wall behind it, not in its block's middle
+                depth = (max(p[0] for p in block) - min(p[0] for p in block) + 1 if angle % 180 == 0 else
+                         max(p[1] for p in block) - min(p[1] for p in block) + 1) * CELL
+                back = depth / 2 - ON_WALL[name]
+                x -= math.cos(math.radians(angle)) * back
+                y -= math.sin(math.radians(angle)) * back
+            out.append((x, y, angle, ednum, rng.choice(key["args"] or args), None,
+                        rng.choice(ARG1[name]) if name in ARG1 else 0))
+            if key["top"]:
+                top = rng.choice(key["top"])
+                if top != "none":
+                    out.append((x, y, angle if top in TOP_FACING else rng.randrange(0, 360, 15), THINGS[top][0],
+                                rng.choice(THINGS[top][3]), TOP_AT.get(name, 34)))
             if radius:
                 boxes.append((box(x, y, angle, radius, half_w), "%s %s" % (v.t.name, key["thing"])))
     for p, ch in v.cells.items():
         x, y = (room.ox + p[0] + 0.5) * CELL, (room.oy + p[1] + 0.5) * CELL
         if ch == "L" and (lit or p == dim):
-            out.append((x, y, 0, CEILING_LIGHT, LAMP_EMERGENCY, None,
+            out.append((x, y, 0, LAMPS[room.theme], LAMP_EMERGENCY, None,
                         LAMP_FLICKER if p == dim or rng.random() < FLICKER else LAMP_STEADY))
         elif ch == "m":
             if rng.random() < MONSTER_CHANCE[0] + (MONSTER_CHANCE[1] - MONSTER_CHANCE[0]) * room.depth:
@@ -707,8 +778,8 @@ def map_walk_check(grid, sector, solid, solids, things, rooms, links, problems):
 
 
 # --- geometry -------------------------------------------------------------------
-def build(name, seed, n_rooms, show=False):
-    templates = load_templates()
+def build(name, seed, map_theme, n_rooms, show=False):
+    templates = [t for t in load_templates() if map_theme in t.themes]
     rng = random.Random(seed)
     for attempt in range(TRIES):
         made = layout(templates, rng, n_rooms)
@@ -721,6 +792,7 @@ def build(name, seed, n_rooms, show=False):
         r.lit = r.v.t.type == "arrival" or rng.random() < LIT_SHARE
         r.light = rng.randint(*(LIT if r.lit else DARK))
         r.ceil = rng.choice(r.v.t.ceils)
+        r.theme = map_theme
 
     # the cells: solid ("#" walls, "o" columns, keyed by room for their texture) or a sector (room, kind)
     grid = {}
@@ -741,7 +813,8 @@ def build(name, seed, n_rooms, show=False):
         return isinstance(key[0], str)
 
     def theme(room_index):
-        return THEMES.get(rooms[room_index].v.t.type, THEMES["storage"])
+        looks = THEMES[rooms[room_index].theme]
+        return looks.get(rooms[room_index].v.t.type, looks["default"])
 
     def sector(key):
         ri, kind = key
@@ -877,7 +950,7 @@ def build(name, seed, n_rooms, show=False):
         out.append("")
 
     for x, y, ang, typ, arg0, *rest in things:
-        props = {"x": float(x), "y": float(y), "type": typ, "angle": int(round(ang)) % 360,
+        props = {"x": round(float(x), 3) + 0.0, "y": round(float(y), 3) + 0.0, "type": typ, "angle": int(round(ang)) % 360,
                  "skill1": True, "skill2": True, "skill3": True, "skill4": True, "skill5": True,
                  "single": True, "coop": True, "dm": True}
         if rest and rest[0]:
@@ -910,8 +983,8 @@ def build(name, seed, n_rooms, show=False):
     kinds = {}
     for r in rooms:
         kinds[r.v.t.type] = kinds.get(r.v.t.type, 0) + 1
-    print("wrote %s (seed %d): %d rooms (%s), %d doorways (%d doors), %d sectors, %d lines, %d things, %d monsters" % (
-        path, seed, len(rooms), ", ".join("%d %s" % (n, k) for k, n in sorted(kinds.items())), len(links),
+    print("wrote %s (%s, seed %d): %d rooms (%s), %d doorways (%d doors), %d sectors, %d lines, %d things, %d monsters" % (
+        path, map_theme, seed, len(rooms), ", ".join("%d %s" % (n, k) for k, n in sorted(kinds.items())), len(links),
         len(door_ids) // 2, len(sectors), len(linedefs), len(things),
         sum(t[3] in {m[0] for m in MONSTERS} for t in things)))
     if show:
@@ -928,9 +1001,9 @@ def main():
     args = sys.argv[1:]
     seed = int(args[args.index("--seed") + 1]) if "--seed" in args else None
     n_rooms = int(args[args.index("--rooms") + 1]) if "--rooms" in args else ROOMS
-    names = [a for a in args if a.upper() in SEEDS] or list(SEEDS)
+    names = [a.upper() for a in args if a.upper() in MAPS] or list(MAPS)
     for name in names:
-        build(name.upper(), seed if seed is not None else SEEDS[name.upper()], n_rooms, "--show" in args)
+        build(name, seed if seed is not None else MAPS[name][0], MAPS[name][1], n_rooms, "--show" in args)
 
 
 if __name__ == "__main__":

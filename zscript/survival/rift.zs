@@ -1,6 +1,7 @@
 // The rift: the alternate facility behind ATRIUM's big portal, abandoned for years and always at midnight.
-// Its maps (RIFT01.., the pool a run is picked from: LevelNum POOL_FIRST..) are pieced together from room templates by
-// tools/build/build_rift.py (tools/build/rift_rooms.txt). Monsters are placed in them like an ordinary level's
+// Its maps (the pool a run is picked from: LevelNum POOL_FIRST..) are pieced together from room templates by
+// tools/build/build_rift.py (tools/build/rift_rooms.txt). Every map has one theme, in its name: RIFT + the theme + a digit
+// (RIFTLAB1: the laboratories, RIFTBAS1: the basement garage); a run picks a theme at random, then one of its maps. Monsters are placed in them like an ordinary level's
 // (no waves: waves.txt no_waves).
 //
 // A run: the gate picks a map (SurvRiftState.PickMap, runs + 1). On its load the director (SurvRiftDirector) sees a new run
@@ -15,7 +16,7 @@
 
 class SurvRift
 {
-	const POOL_FIRST = 110;		// MAPINFO LevelNum of RIFT01; the pool is every map from here up to POOL_MAX
+	const POOL_FIRST = 110;		// MAPINFO LevelNum of the first rift map; the pool is every map from here up to POOL_MAX
 	const POOL_MAX = 30;
 	const HOME_LEVELNUM = 104;	// ATRIUM, where the gate is
 	const HOME_START = 2;		// its player start in front of the gate
@@ -23,6 +24,8 @@ class SurvRift
 
 	static clearscope bool IsRiftMap(String map) { return map.Left(4) ~== "RIFT"; }
 	static clearscope bool InRift() { return IsRiftMap(level.MapName); }
+	// A rift map's theme: its name between RIFT and the last character (RIFTLAB1 -> LAB).
+	static clearscope String ThemeOf(String map) { return map.Mid(4, max(map.Length() - 5, 0)).MakeUpper(); }
 
 	// Midnight, for a clock that really reads `real` seconds: the coming one from noon on, the one just gone before.
 	static clearscope double FrozenSeconds(double real)
@@ -77,17 +80,25 @@ class SurvRiftState : Thinker
 		return s;
 	}
 
-	// A rift map for the next run: any of the pool but the last one.
+	// A rift map for the next run: a theme at random (each as likely, however many maps it has), then one of its maps,
+	// not the last one if the theme has another.
 	String PickMap()
 	{
-		Array<String> pool;
+		Array<String> pool, themes, maps;
 		SurvRift.Pool(pool);
-		if (pool.Size() > 1)
-		{
-			for (int i = 0; i < pool.Size(); i++) if (pool[i] ~== lastMap) { pool.Delete(i); break; }
-		}
 		if (!pool.Size()) return "";
-		lastMap = pool[Random[SurvRift](0, pool.Size() - 1)];
+		for (int i = 0; i < pool.Size(); i++)
+		{
+			String th = SurvRift.ThemeOf(pool[i]);
+			if (themes.Find(th) == themes.Size()) themes.Push(th);
+		}
+		String theme = themes[Random[SurvRift](0, themes.Size() - 1)];
+		for (int i = 0; i < pool.Size(); i++) if (SurvRift.ThemeOf(pool[i]) == theme) maps.Push(pool[i]);
+		if (maps.Size() > 1)
+		{
+			for (int i = 0; i < maps.Size(); i++) if (maps[i] ~== lastMap) { maps.Delete(i); break; }
+		}
+		lastMap = maps[Random[SurvRift](0, maps.Size() - 1)];
 		runs++;
 		return lastMap;
 	}
@@ -278,7 +289,8 @@ class SurvRiftMap : Thinker
 		if (a.player) return -1;
 		if (a.bIsMonster) return K_MONSTER;
 		if (a is 'Inventory') return Inventory(a).owner ? -1 : K_ITEM;
-		if ((a is 'SurvProp' && !(a is 'SurvDeadFixture')) || a is 'SurvContainer') return K_PROP;
+		if ((a is 'SurvProp' && !(a is 'SurvDeadFixture')) || a is 'SurvContainer' || a is 'SurvBarrel' || a is 'SurvWallPipe')
+			return K_PROP;					// barrels blow up, pipes are salvaged: back each run
 		return -1;
 	}
 
@@ -332,7 +344,7 @@ class SurvRiftDirector : EventHandler
 		}
 		let m = SurvRiftMap.Get();
 		if (!m) m = SurvRiftMap.Record();
-		if (rs.runs == 0) rs.runs = 1;	// started on the map directly (+map RIFT01): a run of its own
+		if (rs.runs == 0) rs.runs = 1;	// started on the map directly (+map RIFTLAB1): a run of its own
 		if (m.filledRun == rs.runs && rs.active) return;
 		m.filledRun = rs.runs;
 		Clear(m);
@@ -459,7 +471,26 @@ class SurvRiftDirector : EventHandler
 		SurvObjectives.SetVar('rift_specimens', "specimens", Count(rs.need));
 		SurvObjectives.SetVar('rift_specimens', "got", String.Format("%d of %d", 0, rs.need));
 		SurvObjectives.Give(AnyPlayer(), 'rift_specimens');
-		Tell(String.Format("Find %s somewhere in here. The way out opens once you have them.", Count(rs.need)));
+		SpawnExit(m);
+		Tell(String.Format("Find %s somewhere in here, then get out.", Count(rs.need)));
+	}
+
+	// The home gate at the EXIT spot. FOR TESTING (until the objectives are developed further): it stands open from the run's
+	// start, so every rift map can be left at once; finishing the objective only completes it (OpenExit).
+	static void SpawnExit(SurvRiftMap m)
+	{
+		let it = ThinkerIterator.Create("SurvRiftSpot");
+		SurvRiftSpot spot;
+		while (spot = SurvRiftSpot(it.Next()))
+		{
+			if (spot.Kind() != SurvRiftSpot.EXIT) continue;
+			let gate = SurvRiftGate(Actor.Spawn("SurvRiftGate", spot.pos, NO_REPLACE));
+			if (!gate) return;
+			gate.angle = spot.angle;
+			gate.args[0] = SurvRiftGate.HOME;
+			m.spawned.Push(gate);
+			return;
+		}
 	}
 
 	override void WorldTick()
@@ -475,27 +506,18 @@ class SurvRiftDirector : EventHandler
 		else OpenExit(rs);
 	}
 
-	// The objective done: a home gate opens at the EXIT spot.
+	// The objective done (the home gate already stands open: SpawnExit; one is spawned if it went missing).
 	void OpenExit(SurvRiftState rs)
 	{
 		rs.exitOpen = true;
-		let it = ThinkerIterator.Create("SurvRiftSpot");
-		SurvRiftSpot spot;
-		while (spot = SurvRiftSpot(it.Next()))
-		{
-			if (spot.Kind() != SurvRiftSpot.EXIT) continue;
-			let gate = Actor.Spawn("SurvRiftGate", spot.pos, NO_REPLACE);
-			if (gate)
-			{
-				gate.angle = spot.angle;
-				gate.args[0] = SurvRiftGate.HOME;
-				let m = SurvRiftMap.Get();
-				if (m) m.spawned.Push(gate);
-			}
-			break;
-		}
+		bool home = false;
+		let it = ThinkerIterator.Create("SurvRiftGate");
+		SurvRiftGate g;
+		while (g = SurvRiftGate(it.Next())) if (g.GoesHome()) home = true;
+		let m = SurvRiftMap.Get();
+		if (!home && m) SpawnExit(m);
 		SurvObjectives.Complete(AnyPlayer(), 'rift_specimens');
-		Tell("You have them all. Somewhere a rift has opened: the way out.");
+		Tell("You have them all. Time to get out.");
 	}
 
 	static String Count(int n) { return n == 1 ? "1 specimen" : String.Format("%d specimens", n); }

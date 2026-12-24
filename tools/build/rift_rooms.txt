@@ -3,9 +3,11 @@
 # template a quarter turn at a time and mirror it, so draw each room once.
 #
 #   room <name>              starts a template
+#   theme <t>[|<t>...]       the map themes it belongs to (lab, basement, office): a map is pieced together only from its theme's
+#                            templates, so draw only that theme's props in it (bare corridors can serve both)
 #   type <type>              arrival (where the player comes out: exactly one per map), exit (the way back out: one per map),
 #                            corridor (pieces between rooms; dead-end corridors are pruned), or any room type
-#                            (office, lab, storage, ...: build_rift.py THEMES gives each its textures)
+#                            (lab, server, garage, plant, ...: build_rift.py THEMES gives each, per theme, its textures)
 #   weight <n>               how often it is picked against the others (default 1)
 #   max <n>                  at most n of it in one map (default no limit)
 #   ceiling <h>[|<h>...]     its ceiling height, one of these picked per room (default 128; doorways are 96)
@@ -27,8 +29,8 @@
 #      cell with the outside on exactly one side; every run exactly 4 long.
 #   The shape can be anything closed: L, T, stepped corners. Keep props sparse and aisles 3 cells (48) wide: build_rift.py
 #   checks that a player can walk from a doorway to every other doorway and every spot ("check:" lines).
-#   L  a lamp spot (a red emergency light hangs here in the rooms the generator lights; a dark room may get one
-#      flickering lamp). Big rooms want one every 10-12 cells or their corners stay black
+#   L  a lamp spot (a red emergency light hangs here, a tube light in the basement; most rooms have them all lit, the
+#      others one flickering). Put one every 8-10 cells or the corners stay black
 #   m  a monster spot (filled by depth: further from the arrival = more and stronger creatures)
 #   i  an item spot (a random pickup, or nothing)
 #   S  a specimen spot (the "collect specimens" objective puts them here)
@@ -36,6 +38,7 @@
 #   P  the player's arrival spot (arrival room), R the rift they came through (behind P)
 
 room arrival
+theme lab|basement|office
 type arrival
 ceiling 144|176
 grid
@@ -62,10 +65,40 @@ D..........................D
 end
 
 room exit_vault
+theme lab
+type exit
+ceiling 160|192
+key c chem_cabinet facing e
+key t gas_cylinders facing e
+grid
+   #######DDDD#######   
+   #................#   
+   #...L........L...#   
+####................####
+#.cc...................#
+#.cc...................#
+#.cc......^^^^^^.......#
+#.........^^^^^^.......#
+D.........^^X^^^.......D
+D.........^^^^^^.......D
+D.........^^^^^^.......D
+D......................D
+#......................#
+#..tt..............m...#
+#..tt.......L..........#
+#......................#
+####................####
+   #.......i........#   
+   #................#   
+   #######DDDD#######   
+end
+
+room exit_garage
+theme basement
 type exit
 ceiling 160|192
 key c crate
-key t trash_can
+key t barrel
 grid
    #######DDDD#######   
    #................#   
@@ -90,6 +123,7 @@ D......................D
 end
 
 room corridor_short
+theme lab|basement|office
 type corridor
 weight 3
 grid
@@ -109,6 +143,7 @@ grid
 end
 
 room corridor_bulges
+theme lab|basement|office
 type corridor
 weight 2
 grid
@@ -138,6 +173,7 @@ grid
 end
 
 room corridor_dogleg
+theme lab|basement|office
 type corridor
 weight 2
 grid
@@ -158,6 +194,7 @@ grid
 end
 
 room corridor_side
+theme lab|basement|office
 type corridor
 weight 3
 grid
@@ -179,6 +216,7 @@ grid
 end
 
 room corridor_corner
+theme lab|basement|office
 type corridor
 weight 2
 grid
@@ -196,6 +234,7 @@ grid
 end
 
 room corridor_columns
+theme lab|basement|office
 type corridor
 weight 1
 ceiling 144
@@ -219,9 +258,101 @@ grid
 ####DDDD####
 end
 
-room hall_pit
-type hall
+room lab_benches
+theme lab
+type lab
+weight 2
+ceiling 144|176
+key h fume_hood
+key g gas_cylinders
+key e chem_cabinet
+key a analyzer
+key l lab_bench facing s top microscope|centrifuge|none
+key x exam_table facing n
+grid
+##################################
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
+#^hhh^^^^hhh^^^^ggg^^^^eee^^^^^^^#
+#^hhh^^^^hhh^^^^ggg^^^^eee^^^^^^^#
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
+#.......L.................L......#
+#...llll......llll.........S.....D
+#...llll......llll...............D
+#.....................L..........D
+#..S.........................m...D
+#...llll......llll...............#
+#...llll......llll...............#
+#.......L........................#
+#.........i...........aaaa.......#
+#..xxxxx..............aaaa.......#
+#..xxxxx.....m...................#
+#.........................L......#
+#########DDDD#####################
+end
+
+room lab_containment
+theme lab
+type containment
 weight 1
+max 2
+ceiling 160|192
+key r server_rack
+key t specimen_tank
+key n lab_console facing s
+grid
+################################
+#..rr..rr..rr..nnnn....rr..rr..#
+#..rr..rr..rr..nnnn....rr..rr..#
+#..............................#
+D......L..............L........D
+D..............................D
+D..S........................S..D
+D..............................D
+#######..................#######
+      #..................#      
+      #..______________..#      
+      #.._ttt____ttt___..#      
+      #.._ttt__L_ttt___..#      
+      #.._ttt__S_ttt___..#      
+      #..______________..#      
+      #......m.....i.....#      
+      #..................#      
+      #........L.........#      
+      #..................#      
+      #..................#      
+      ######DDDD##########      
+end
+
+room server_room
+theme lab
+type server
+weight 1
+max 2
+ceiling 128|144
+key r server_rack
+key n lab_console facing n
+grid
+##########################
+#^^^^^^^^^^^^^^^^^^^^^^^^#
+#^rr^^^rr^^^rr^^^rr^^^^^^#
+#^rr^^^rr^^^rr^^^rr^^^^^^#
+#^^^^^^^^^^^^^^^^^^^^^^^^D
+#^^^L^^^^^^L^^^^^^^^^^^^^D
+#^^^^^^^^^^^^^^^^^^^^^^^^D
+#^rr^^^rr^^^rr^^^rr^^^^^^D
+#^rr^^^rr^^^rr^^^rr^^m^^^#
+#^^^^^^^^^^^^^^^^^^^^^^^^#
+#^^^^i^^^^^^^^^^^^^^L^^^^#
+#^^^^^^^^^^^^^^nnnn^^^^^^#
+#^^^^^L^^^^^^^^nnnn^^^^^^#
+#^^^^^^^^^^^^^^^^^^^^^^^^#
+########DDDD##############
+end
+
+room lab_atrium
+theme lab
+type hall
+weight 2
 max 1
 ceiling 176|208
 grid
@@ -250,7 +381,40 @@ D........__________________........D
 ################DDDD################
 end
 
-room hall_l
+room office_suite
+theme office
+type office
+weight 2
+key d desk facing s top desk_monitor|none
+key b bookshelf
+key f filing_cabinet
+key x computer
+grid
+##############################
+#........#.........#.........#
+#..dddd..#..dddd...#...bbb...#
+#..dddd..#..dddd...#...bbb...#
+#........#....L....#....L....#
+#...L....#....i....#....ff...#
+#........#.........#....ff...#
+####...#####...########...####
+#............................#
+D.........L..................D
+D............................D
+D.....m...............L......D
+D............................D
+#............................#
+####...#####...########...####
+#........#.........#.........#
+#..xx....#....m....#..dddd...#
+#..xx.L..#.........#..dddd...#
+#....i...#....S....#.....L...#
+#........#.L.......#.........#
+#############DDDD#############
+end
+
+room loading_dock
+theme basement
 type hall
 weight 1
 max 1
@@ -277,69 +441,344 @@ D..................###############
 #################DDDD#############
 end
 
-room office_open
-type office
+room storage
+theme basement
+type storage
 weight 2
-key f filing_cabinet
-key b bookshelf
-key e desk facing s
-key d desk facing s
-key x photocopier
-key p potted_plant
-grid
-##################################
-#.......................#........#
-#..ff...................#..bbb...#
-#..ff.......L...........#..bbb...#
-#.......................#....L...#
-#...eeee.......eeee.....#..dddd..#
-#...eeee.......eeee.....#..dddd..#
-#.......................#...i....#
-#..m....................#........#
-D.......L...............###...####
-D................................#
-D.....eeee......eeee......L......#
-D.....eeee......eeee.............#
-#................................#
-#.........i.................xx...#
-#..m........................xx...#
-#..pp.................L..........#
-#..pp............................#
-#############DDDD#################
-end
-
-room office_suite
-type office
-weight 2
-key d desk facing s
-key b bookshelf
-key f filing_cabinet
-key x photocopier
+ceiling 128|160
+key c crate
+key k locker
+key j janitor_cart
+key b mop_bucket
 grid
 ##############################
-#........#.........#.........#
-#..dddd..#..dddd...#...bbb...#
-#..dddd..#..dddd...#...bbb...#
-#........#....L....#....L....#
-#...L....#....i....#....ff...#
-#........#.........#....ff...#
-####...#####...########...####
+#kk.kk.kk.....#..ccc.....ccc.#
+#kk.kk.kk.....#..ccc.....ccc.#
+#.............#..ccc.....ccc.#
+#.............#...........L..#
+#.......L.....#..............D
+#.............#..............D
+#....m........#.......L......D
+#.........................S..D
 #............................#
-D.........L..................D
-D............................D
-D.....m...............L......D
-D............................D
+#..ccc..............L........#
+#..ccc........######.....i...#
+#..ccc........######.........#
 #............................#
-####...#####...########...####
-#........#.........#.........#
-#..xx....#....m....#..dddd...#
-#..xx.L..#.........#..dddd...#
-#....i...#....S....#.....L...#
-#........#.L.......#.........#
-#############DDDD#############
+#..jjj.......L...S......ccc..#
+#..jjj..bb..............ccc..#
+#..jjj..bb..............ccc..#
+#.......m.......i............#
+##################DDDD########
 end
 
-room office_cubicles
+room exam_room
+theme lab
+type lab
+weight 2
+ceiling 144|160
+key x exam_table facing e
+key q scanner
+key a analyzer facing s
+key e chem_cabinet facing s
+key k computer
+grid
+############DDDD############
+#..........................#
+#.eee.aaaa.........eee.....#
+#.eee.aaaa.........eee.....#
+#..........................#
+#.....L..........L......L..#
+#..........................#
+#..xx......................#
+#..xx..........qqqqqq......#
+#..xx....S.....qqqqqq......D
+#..xx..........qqqqqq......D
+#..xx..........qqqqqq......D
+#..............qqqqqq...i..D
+#......m.......qqqqqq......#
+#...........i..............#
+#..xx....L.................#
+#..xx..............L...kk..#
+#..xx..................kk..#
+#..xx............S.........#
+#..xx.........L............#
+#..........................#
+############################
+end
+
+room robotics_lab
+theme lab
+type lab
+weight 2
+max 2
+ceiling 160|192
+key r robot_arm
+key n lab_console facing w
+key a analyzer facing n
+key g gas_cylinders facing s
+grid
+######DDDD######################
+#..............................#
+#..........................ggg.#
+#.....................i....ggg.#
+#....L........L..........L.....#
+#..............................#
+#...........^^^^^^^^^^^^..nn...#
+#...........^^^^^^^^^^^^..nn...#
+#...........^^rrr^^rrr^^..nn...#
+D...........^^rrr^^rrr^^..nn...#
+D........m..^^rrr^^rrr^^.......#
+D...........^^^^^^L^^^^^....L..#
+D....L......^^^^^^S^^^^^.......#
+#...........^^rrr^^rrr^^..nn...#
+#...S.......^^rrr^^rrr^^..nn...#
+#...........^^rrr^^rrr^^..nn...#
+#.........................nn...#
+#.......L......................#
+#..aaaa...aaaa.i..L........L...#
+#..aaaa...aaaa...........m.....#
+#..............................#
+####################DDDD########
+end
+
+room chem_store
+theme lab
+type store
+weight 1
+max 2
+ceiling 128|144
+key e chem_cabinet
+key g gas_cylinders facing s
+key k locker
+grid
+####DDDD##################
+#............#...........#
+#............#.ggg.ggg...#
+#...L.....ee.#.ggg.ggg...#
+#.........ee.#...........#
+#.....L...ee.#...........#
+#............#...........#
+#...S........#.....L.....D
+#.i..........#...........D
+#........L...#...m.......D
+#.....................S..D
+#.eee.eee................#
+#.eee.eee..........L.....#
+#........................#
+#.kk.kk........eee..eee..#
+#.kk.kk...i....eee..eee..#
+#........................#
+##########################
+end
+
+room parking_deck
+theme basement
+type hall
+weight 1
+max 1
+ceiling 128|144
+key c car facing s chance 0.75
+key v car facing n chance 0.75
+key p pay_station
+grid
+##################DDDD##################
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc.L.........Lccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc.....i......ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#.ccccc.ccccc............ccccc.ccccc...#
+#......................................#
+D.....L.............pp.....m......L....D
+D......S......oo....pp..oo.............D
+D.........m...oo........oo......S......D
+D....L.............L.............L.....D
+#......................................#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv........i...vvvvv.vvvvv...#
+#.vvvvv.vvvvv.L.........Lvvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+#.vvvvv.vvvvv............vvvvv.vvvvv...#
+##################DDDD##################
+end
+
+room parking_aisle
+theme basement
+type garage
+weight 2
+ceiling 128
+key c car facing n chance 0.8
+key b bollard
+key p pay_station
+key k crate
+grid
+###############################DDDD#######
+#...ccccc.ccccc.ccccc.ccccc..............#
+#...ccccc.ccccc.ccccc.ccccc.........kkk..#
+#...ccccc.ccccc.ccccc.ccccc..S......kkk..#
+#...ccccc.ccccc.ccccc.ccccc.........kkk..#
+#...ccccc.ccccc.ccccc.ccccc..L...........#
+#...ccccc.ccccc.ccccc.ccccc..............#
+#...ccccc.ccccc.ccccc.ccccc..............#
+#...ccccc.ccccc.ccccc.ccccc.i............#
+#...ccccc.ccccc.ccccc.ccccc..........L...#
+#...ccccc.ccccc.ccccc.ccccc..............#
+#...ccccc.ccccc.ccccc.ccccc.........m....#
+#..b.....b.....b.....b.....b.............#
+D.....L...........L...........L..........D
+D........................................D
+D..................m..............pp.....D
+D.......i...L...........L.........pp.....D
+#........................................#
+##########################################
+end
+
+room generator_room
+theme basement
+type plant
+weight 2
+max 2
+ceiling 144|160
+key G generator facing s
+key e electrical_box facing w
+key p wall_pipe
+key w work_lamp
+key B barrel
+grid
+##############DDDD##############
+#.pppp................pppp.....#
+#...........................ww.#
+#....L............L.........ww.#
+#..S.......................L...#
+#.....___________________m.....#
+#.....__GGGG__GGGG__GGGG__.....#
+#.....__GGGG__GGGG__GGGG__.....#
+D.....__GGGG__GGGG__GGGG__.ee..#
+D.....__GGGG__GGGG__GGGG__.ee..#
+D.....__GGGG__GGGG__GGGG__.ee..#
+D.....__GGGG__GGGG__GGGG__.ee..#
+#.....__GGGG__GGGG__GGGG__.ee..#
+#.....____________________.....#
+#.ww.L_____L____S_________L....#
+#.ww..__________L______i__.....#
+#.........m................BB..#
+#..........................BB..#
+#.....pppp........pppp.........#
+################################
+end
+
+room maintenance
+theme basement
+type storage
+weight 2
+ceiling 128|144
+key h janitor_shelf facing s
+key j janitor_cart
+key u mop_bucket
+key B barrel
+key w work_lamp
+key p wall_pipe
+key k crate
+grid
+############################
+#.hhh..hhh.................#
+#.hhh..hhh........jjj..uu..#
+#.hhh..hhh..L.....jjj..uu..#
+#.................jjj......#
+#.....L....................#
+#.............#......L.....#
+#......m......#............#
+#..........ww.#.........S..#
+#.BB.......ww.#............#
+#.BB..........#............D
+#.............#...kkk......D
+#.BB.BB.L.....#...kkk......D
+#.BB.BB....i..#...kkk..L...D
+#.............#.....m......#
+#........S....#............#
+#.............#.pppp.pppp..#
+####DDDD####################
+end
+
+room pump_room
+theme basement
+type plant
+weight 1
+max 2
+ceiling 160|192
+key p wall_pipe
+key B barrel
+key w work_lamp
+grid
+#############DDDD#############
+#.pppppppp........pppppppp...#
+#.........................i..#
+#....L.......................#
+#..ww........L......m...BB...#
+#..ww...................BB...#
+#.....______________...L.....#
+#.....___________i__.........#
+#.....___oo____oo___....BB...#
+#.....___oo____oo___....BB...#
+#...L._______S______.........#
+#.....______________......BB.#
+#.....___oo____oo___......BB.#
+#.....___oo____oo___....L....#
+D.....______________.........#
+D.....................########
+D.......m............#
+D....................#
+#.....L...........ww.#
+#...S...........L.ww.#
+#....................#
+#....................#
+#..pppp.....pppp.....#
+######################
+end
+
+room exit_office
+theme office
+type exit
+ceiling 160|192
+key c bookshelf facing e
+key t water_cooler
+grid
+   #######DDDD#######   
+   #................#   
+   #...L........L...#   
+####................####
+#.cc...................#
+#.cc...................#
+#.cc......^^^^^^.......#
+#.........^^^^^^.......#
+D.........^^X^^^.......D
+D.........^^^^^^.......D
+D.........^^^^^^.......D
+D......................D
+#......................#
+#..tt..............m...#
+#..tt.......L..........#
+#......................#
+####................####
+   #.......i........#   
+   #................#   
+   #######DDDD#######   
+end
+
+room cubicle_farm
+theme office
 type office
 weight 2
 key b bookshelf
@@ -371,103 +810,10 @@ grid
 ###############DDDD#####        
 end
 
-room lab_benches
-type lab
-weight 2
-ceiling 144|176
-key h fume_hood
-key g gas_cylinders
-key e chem_cabinet
-key a analyzer
-key l lab_bench facing s
-key x exam_table facing n
-grid
-##################################
-#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
-#^hhh^^^^hhh^^^^ggg^^^^eee^^^^^^^#
-#^hhh^^^^hhh^^^^ggg^^^^eee^^^^^^^#
-#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^#
-#.......L.................L......#
-#...llll......llll.........S.....D
-#...llll......llll...............D
-#.....................L..........D
-#..S.........................m...D
-#...llll......llll...............#
-#...llll......llll...............#
-#.......L........................#
-#.........i...........aaaa.......#
-#..xxxxx..............aaaa.......#
-#..xxxxx.....m...................#
-#.........................L......#
-#########DDDD#####################
-end
-
-room lab_containment
-type lab
-weight 1
-max 2
-ceiling 160|192
-key r server_rack
-key t specimen_tank
-key n lab_console facing s
-grid
-################################
-#..rr..rr..rr..nnnn....rr..rr..#
-#..rr..rr..rr..nnnn....rr..rr..#
-#..............................#
-D......L..............L........D
-D..............................D
-D..S........................S..D
-D..............................D
-#######..................#######
-      #..................#      
-      #..______________..#      
-      #.._ttt____ttt___..#      
-      #.._ttt__L_ttt___..#      
-      #.._ttt__S_ttt___..#      
-      #..______________..#      
-      #......m.....i.....#      
-      #..................#      
-      #........L.........#      
-      #..................#      
-      #..................#      
-      ######DDDD##########      
-end
-
-room storage
-type storage
-weight 2
-ceiling 128|160
-key c crate
-key k locker
-key j janitor_cart
-key b mop_bucket
-grid
-##############################
-#kk.kk.kk.....#..ccc.....ccc.#
-#kk.kk.kk.....#..ccc.....ccc.#
-#.............#..ccc.....ccc.#
-#.............#...........L..#
-#.......L.....#..............D
-#.............#..............D
-#....m........#.......L......D
-#.........................S..D
-#............................#
-#..ccc..............L........#
-#..ccc........######.....i...#
-#..ccc........######.........#
-#............................#
-#..jjj.......L...S......ccc..#
-#..jjj..bb..............ccc..#
-#..jjj..bb..............ccc..#
-#.......m.......i............#
-##################DDDD########
-end
-
 room break_room
+theme office
 type kitchen
 weight 1
-max 2
 key n kitchen_counter
 key u kitchen_cupboard
 key f fridge
@@ -492,27 +838,337 @@ grid
 ####DDDD###########       
 end
 
-room server_room
-type server
+room open_plan
+theme office
+type office
 weight 1
-max 2
-ceiling 128|144
-key r server_rack
-key n lab_console facing n
+max 1
+ceiling 144|160
+key a desk facing s top desk_monitor|desk_monitor|none
+key b desk facing s top desk_monitor|none
+key c desk facing n top desk_monitor|none
+key f desk facing n top desk_monitor|desk_monitor|none
+key u cubicle_panel facing s
+key v cubicle_panel facing s
+key k task_chair chance 0.6
+key K task_chair chance 0.6
+key g desk facing s
+key h desk facing s
+key w whiteboard facing s
+key p potted_plant
+key q water_cooler
+key x photocopier
 grid
-##########################
-#^^^^^^^^^^^^^^^^^^^^^^^^#
-#^rr^^^rr^^^rr^^^rr^^^^^^#
-#^rr^^^rr^^^rr^^^rr^^^^^^#
-#^^^^^^^^^^^^^^^^^^^^^^^^D
-#^^^L^^^^^^L^^^^^^^^^^^^^D
-#^^^^^^^^^^^^^^^^^^^^^^^^D
-#^rr^^^rr^^^rr^^^rr^^^^^^D
-#^rr^^^rr^^^rr^^^rr^^m^^^#
-#^^^^^^^^^^^^^^^^^^^^^^^^#
-#^^^^i^^^^^^^^^^^^^^L^^^^#
-#^^^^^^^^^^^^^^nnnn^^^^^^#
-#^^^^^L^^^^^^^^nnnn^^^^^^#
-#^^^^^^^^^^^^^^^^^^^^^^^^#
-########DDDD##############
+##########DDDD######################DDDD##########
+#................................................#
+#.....pp........Lkk...i..L.kk.....L.......xx..pp.#
+#.....pp.........kk........kk.............xx..pp.#
+#...............aaaabbbb..aaaabbbb...............#
+#...............aaaabbbb..aaaabbbb...........i...#
+#...............uuuuvvvv..uuuuvvvv...............#
+#...............ccccffff..ccccffff...............#
+#...............ccccffff..ccccffff...............#
+#....................KK........KK.............qq.#
+#....................KK........KK.........m...qq.#
+#......L....oo..L........L........L........L.....#
+#..i........oo.......S..oo.......................#
+#.......................oo.....^^^wwww^^^........#
+#..............................^^^wwww^^^........#
+D..............................^^^^^^^^^^........D
+D...................m..........^gggghhhh^........D
+D..............................^gggghhhh^........D
+D..............................^^^^^^^^^^........D
+#...........oo............oo...^^^^^^^^^^........#
+#.......S...oo............oo...^^^^^^^^^^........#
+#......L........L........L........L.....S..L.....#
+#....kk........kk................................#
+#....kk........kk.....................############
+#...aaaabbbb..aaaabbbb...............#
+#...aaaabbbb..aaaabbbb...............#
+#...uuuuvvvv..uuuuvvvv...............#
+#...ccccffff..ccccffff...............#
+#...ccccffff..ccccffff........m......#
+#........KK........KK................#
+#......L.KK.....L..KK....L....i...L..#
+#.pp..............................pp.#
+#.pp..............................pp.#
+########################DDDD##########
+end
+
+room reception_lobby
+theme office
+type hall
+weight 1
+max 1
+ceiling 160|192
+key r reception_counter facing s
+key t reception_counter facing s
+key z reception_drawers facing s
+key y reception_drawers facing s
+key k office_chair chance 0.6
+key K office_chair chance 0.6
+key f filing_cabinet
+key F filing_cabinet
+key a lobby_chair facing s
+key b lobby_chair facing s
+key g lobby_chair facing n
+key h lobby_chair facing n
+key c coffee_table
+key p potted_plant
+key q water_cooler
+grid
+    ####DDDD######################DDDD####
+    #....................................#
+    #pp.......ff.............FF........pp#
+    #pp.......ff.............FF........pp#
+####..................S...................####
+#.................kk.....KK..................#
+#.....L........L..kk...L.KK....L........L....#
+#............................................#
+#...i........zzrrttrrttrrttrrttyy.......m....#
+#............zzrrttrrttrrttrrttyy............#
+#............................................#
+#............................................#
+#.......oo............m.............oo.......#
+#.......oo..........................oo....qq.#
+#.....L........L.......L.......L........L.qq.#
+#............................................#
+D..........________________________..........D
+D..........__aabbaabb____aabbaabb__..........D
+D..........__aabbaabb____aabbaabb__..........D
+D..........________________________..........D
+#..........________________________......i...#
+#..........____ccc_________ccc_____..........#
+#...S.L....____ccc_____L___ccc_L___.....L....#
+#..........____ccc______i__ccc_____..........#
+#..........________________________.....S....#
+#..........__gghhgghh____gghhgghh__..........#
+#..........__gghhgghh____gghhgghh__..........#
+#..........________________________..........#
+#.......oo..........................oo.......#
+#.......oo..........................oo.......#
+#.....L.......mL.......L.......Lm.......L....#
+#............................................#
+#.pp.............pp........pp.............pp.#
+#.pp.............pp........pp.............pp.#
+#............................................#
+#####################DDDD#####################
+end
+
+room executive_suite
+theme office
+type executive
+weight 2
+ceiling 128|144
+key d desk facing w top desk_monitor
+key k office_chair chance 0.8
+key b bookshelf facing s
+key e bookshelf facing s
+key c coffee_table
+key g lobby_chair facing e
+key j lobby_chair facing e
+key h lobby_chair facing w
+key l lobby_chair facing w
+key p potted_plant
+key f filing_cabinet
+key F filing_cabinet
+key w whiteboard facing n
+key x water_cooler
+grid
+##################################
+#...................#^bbb^eee^^^^#
+#.pp.............pp.#^bbb^eee^^^^#
+#.pp.............pp.#^^^^^^^^^^^^#
+#.....L.......L.....#^^^^L^^^^L^^#
+#...................#^^^^^^^^^^^^#
+#...................#^^^^^^dd^^^^#
+#....gg.....hh......#^^^kk^dd^^^^#
+#....gg.ccc.hh.......^^^kk^dd^^^^#
+D.......ccc..........^^^^^^dd^^^^#
+D....jj.ccc.ll.......^^^^^^^^^^^^#
+D....jj.....ll......#^^i^^^^^^S^^#
+D.....L.......L.....#^^^^L^^^^L^^#
+#...................#^^^^^^^^^^^^#
+#..i...........m....##############
+#................................#
+#.............................xx.#
+#........S...............m....xx.D
+#.....L.......L..........L....L..D
+#................................D
+#.............ff.FF.....wwww.....D
+#.............ff.FF.....wwww.....#
+#................................#
+########DDDD######################
+end
+
+room conference_room
+theme office
+type office
+weight 2
+ceiling 128|144
+key a desk facing n
+key b desk facing n
+key c desk facing s
+key f desk facing s
+key k office_chair chance 0.7
+key K office_chair chance 0.7
+key j office_chair chance 0.7
+key J office_chair chance 0.7
+key w whiteboard facing e
+key W whiteboard facing s
+key p potted_plant
+key q water_cooler
+grid
+######################DDDD####
+#.qq.....WWWW.............pp.#
+#.qq.....WWWW.............pp.#
+#.................i..........#
+#....L........L........L.....#
+#............................#
+#.ww....kk..KK..kk..KK.......#
+#.ww....kk..KK..kk..KK.......D
+#.ww...aaaabbbbaaaabbbb......D
+#.ww...aaaabbbbaaaabbbb......D
+#......ccccffffccccffff.S....D
+#....L.ccccffffccccffffL.....#
+#...m...jj..JJ..jj..JJ.......#
+#.......jj..JJ..jj..JJ.......#
+######.......................#
+      #......................#
+      #.......L.....i..L..pp.#
+      #...................pp.#
+      #......................#
+      #######DDDD#############
+end
+
+room records_room
+theme office
+type records
+weight 2
+ceiling 128|144
+key f filing_cabinet
+key g filing_cabinet
+key F filing_cabinet
+key G filing_cabinet
+key b bookshelf facing w
+key e bookshelf facing w
+key h bookshelf facing n
+key j bookshelf facing n
+key x photocopier
+grid
+####################DDDD########
+#..............................#
+#.xx.L.......L.......L.....L...#
+#.xx.........................bb#
+#......ffggffggffgg.......i..bb#
+#......ffggffggffgg..........bb#
+#............................ee#
+#....L.......L..m....L####.L.ee#
+#.....................####...ee#
+D......ffggffggffgg..........bb#
+D......ffggffggffgg..........bb#
+D............................bb#
+D....L.......L.......L.....L.ee#
+#...m........S...............ee#
+#.................^^^^^^^^^^^ee#
+#.................^^^^^^^^^^^^^#
+#.................^^hhh^^jjj^^^#
+#...FF.GG.........^^hhh^^jjj^^^#
+#...FF.GG.i..L....^^^L^^S^^L^^^#
+#.................^^^^^^^^^^^^^#
+#.................^^^^^^^^^^^^^#
+############DDDD################
+end
+
+room lab_wing
+theme lab
+type lab
+weight 1
+max 1
+ceiling 160|192
+key h fume_hood facing s
+key l lab_bench facing s top microscope|centrifuge|none
+key j lab_bench facing s top microscope|none
+key t specimen_tank
+key a analyzer facing n
+key n lab_console facing w
+key g gas_cylinders facing s
+key x exam_table facing n
+grid
+########################DDDD########################
+#..hhh..hhh..hhh.................hhh..hhh..hhh.ggg.#
+#..hhh..hhh..hhh.............i...hhh..hhh..hhh.ggg.#
+#..................................................#
+#.....L.......L.....m.L.......L.......L.......L....#
+#..................................................#
+#..................................................#
+#..................................................#
+D.........llll..jjjj...........llll..jjjj..........D
+D.........llll..jjjj.....oo....llll..jjjj..........D
+D........................oo........................D
+D.i................................................D
+#.....L.......L.......L..S....L.......L.......L....#
+#..................................................#
+#.........jjjj..llll...........jjjj..llll........i.#
+#..xxxxx..jjjj..llll.....oo....jjjj..llll..........#
+#..xxxxx.................oo........................#
+#.......................................m..........#
+#.....L.....m.L.......L.......L.......L.......L....#
+#.................################.................#
+#..____________..#                #................#
+#..__ttt__ttt__..#                #.aaaa........nn.#
+#..__ttt__ttt__..#                #.aaaa....S...nn.#
+#..__ttt__ttt__..#                #.............nn.#
+#..____________..#                #.............nn.#
+#..___L__S____L..#                #...L.......L....#
+#................#                #..m.............#
+#................#                #................#
+#................#                #................#
+#######DDDD#######                #######DDDD#######
+end
+
+room underground_lot
+theme basement
+type hall
+weight 1
+max 1
+ceiling 128|144
+key c car facing s chance 0.75
+key v car facing n chance 0.75
+key p pay_station
+key B barrel
+key b bollard
+grid
+#######################DDDD###################
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc..i#
+#..ccccc.cccccLccccc..L.......Lccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc...#
+#..ccccc.ccccc.ccccc......S....ccccc.ccccc...#
+#..ccccc.ccccc.ccccc...........ccccc.ccccc....######
+#..ccccc.ccccc.ccccc...........ccccc.ccccc.........#
+#..................................................#
+D........b.....b.....b........b...........b........D
+D.....L.......L.....m.L.......L.......L.......L....D
+D...........oo..........oo...pp.....oo.............D
+D...........oo..........oo...pp.....oo.............D
+#.......m.........................i...........BB...#
+#.i...L.......L.......L.......L.......L.m.....BBS..#
+#..................................................#
+#....vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+#....vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+#....vvvvv.vvvvv.vvvvv....S....vvvvv.vvvvv.vvvvv...#
+###..vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+   #.vvvvv.vvvvv.vvvvvL.......Lvvvvv.vvvvv.vvvvv...#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvvBB.#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvvBB.#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+   #.vvvvv.vvvvv.vvvvv.........vvvvv.vvvvv.vvvvv...#
+   ####################DDDD#########################
 end
