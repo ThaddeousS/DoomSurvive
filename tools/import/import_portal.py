@@ -1,4 +1,6 @@
-"""Monster portal sprites (SurvPortal, zscript/survival/actors/enemies/portal.zs).
+"""Superseded, don't run: tools/make/make_portal.py makes these sprites now (the red swirl); this overwrites them.
+
+Monster portal sprites (SurvPortal, zscript/survival/actors/enemies/portal.zs).
 
 Run from anywhere:  python tools/import/import_portal.py
 Pure standard library.

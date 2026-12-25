@@ -108,7 +108,7 @@ class SurvRiftState : Thinker
 // SCALE: about 1.8 times a creature's) kept open for good. arg0 0 = into the rift (ATRIUM's vault room): a run in one of
 // the pool's maps (SurvRiftState.PickMap) at its arrival; arg0 HOME = back to ATRIUM's player start HOME_START (a rift
 // map's EXIT spot gets one: SurvRiftSpot). Walking into it (within ENTER_RADIUS of its middle) or using it: the player
-// is held, the screen goes orange (ENTER_TICS) and the map changes.
+// is held, the screen goes red (ENTER_TICS) and the map changes.
 class SurvRiftGate : SurvDeadFixture
 {
 	const HOME = 1;
@@ -143,7 +143,7 @@ class SurvRiftGate : SurvDeadFixture
 		Super.PostBeginPlay();
 		SetZ(floorz);
 		look = SurvPortal.Make(SurvPortal.SURF_STAND, pos, angle, SCALE);
-		if (look) look.idleLeft = -1;		// open for good, hands reaching
+		if (look) look.idleLeft = -1;		// open for good
 	}
 
 	// Its portal goes with it: a new run's Clear() takes the last run's home gate away, and the portal left standing
@@ -182,7 +182,7 @@ class SurvRiftGate : SurvDeadFixture
 		return true;
 	}
 
-	// Someone goes through: everyone is held, an orange flash, then the map changes (it takes every player along).
+	// Someone goes through: everyone is held, a red flash, then the map changes (it takes every player along).
 	void Enter(Actor who)
 	{
 		entering = ENTER_TICS;
@@ -191,7 +191,7 @@ class SurvRiftGate : SurvDeadFixture
 		{
 			if (!playeringame[i] || !players[i].mo) continue;
 			players[i].cheats |= CF_TOTALLYFROZEN;
-			players[i].mo.A_SetBlend("ff6a1a", 0.9, ENTER_TICS + 10);
+			players[i].mo.A_SetBlend("d8180c", 0.9, ENTER_TICS + 10);
 		}
 	}
 

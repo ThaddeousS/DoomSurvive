@@ -52,8 +52,7 @@ DIRS = {
     "SVVF": "vault_door", "SVVD": "vault_door",            # ATRIUM's vault doors: frame, leaf
     "SVGZ": "atrium_glazing", "SVGX": "atrium_glazing",                                         # frames / beams / ribs, panes
     "SVPV": "portal",                                   # monster portal, upright (standing / on a wall)
-    "SVPF": "portal",                                   # monster portal on the floor (seen at floor level)
-    "SVPU": "portal",                                   # monster portal on the ceiling (SVPF flipped)
+    "SVPF": "portal",                                   # portal lying on the floor or ceiling (a flat disc)
     "SVDM": "dead_marine",                              # dead marines / searchable corpse (one facing, 9 frames)
     "SVDG": "dead_marine",                              # gibbed marine (hacked-apart corpse, tools/import/import_gibbed_marine.py)
     "SVDS": "dead_scientist",                           # dead scientists (import_dead_marine.py --scientist, 9 frames)

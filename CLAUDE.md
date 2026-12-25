@@ -782,18 +782,23 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         one it answers, the others to it (surv_npc_seen -> GroupNodeShown); Holds() (not Playing(), which closes grid screens)
                         keeps the clock, waves, hunger and the weapon still. Closed (surv_group_closed) the camera flies back; heard to its last
                         node (no `next`) it is done for good (SurvNPCMemo 'atrium_group' .moved), left early it plays again
-  actors/enemies/portal.zs SurvPortal (ednum 20114): the burning rift creatures come through (replaced TeleportFog).
+  actors/enemies/portal.zs SurvPortal (ednum 20114): the rift creatures come through (replaced TeleportFog), a turning red swirl like CANYON's sky portal.
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
-                        angle), 2 floor (SVPF, seen at floor level like the dead marines), 3 ceiling (SVPU = SVPF upside
-                        down). Frames A-I open from a point, J-Q thin shadowed hands reach out of the void; Tick plays
-                        opening (OPEN_TICS), idle ping-pong I -> Q -> I (IDLE_TICS), closing (I -> A), then it's gone.
-                        Orange A_AttachLight growing with it. Sounds surv/portalopen (svptlop: flame whoosh swelling,
+                        angle), 2 floor / 3 ceiling (SVPF, a round disc lying flat there: bFlatSprite, FLAT_WIDTH 72 across, FLAT_LIFT off it, so
+                        its perspective is the view's own).
+                        Always drawn behind the creatures at it (SortBehind, every tic): the engine draws see-through sprites by their
+                        origins' distance, so SVPF's origin lies FLAT_ORIGIN 256 px beside the disc's middle and of the three turns that look
+                        the same (the swirl repeats every 120 degrees) the one with it furthest from the viewer is taken, WorldOffset putting
+                        the picture back (SpriteOffset does nothing on flat sprites); an upright one is drawn STAND_BACK behind. Frames A-H open from a point, I-X one loop of the open swirl turning (I follows X). Tick plays
+                        opening (OPEN_TICS), turning (IDLE_TICS a frame), closing (I -> A, started only at I, so it doesn't jump), then
+                        it's gone. RenderStyle Translucent (a soft rim).
+                        Dark red A_AttachLight growing with it. Sounds surv/portalopen (svptlop: flame whoosh swelling,
                         rising drone, a burst as it opens) / surv/portalclose (svptlcl: sucked back in, implosion pop). Map-placed: opens and stays open. Bring(mo, surf, pos) holds
                         a creature (dormant, invisible, unshootable) and lets it out awake once open; Take(mo, ...)
                         freezes it and removes it (ClearCounters) once open. Both close at once after (idleLeft 0:
-                        no hands idle, the opening backwards) and the portal destroys itself.
+                        no idling, the opening backwards) and the portal destroys itself.
                         A creature with a Rise state (any class can have one) climbs out of a floor portal instead of appearing: PH_RISING
-                        keeps the portal open, BEHIND units behind it as the nearest player sees it, until it leaves that state (then
+                        keeps the portal open under it, until it leaves that state (then
                         Awaken) or dies; taken at dawn meanwhile, it sinks back (its Rise frames backwards). Wall portals: no climb. ScaleFor sizes
                         it to the creature (BASE_SCALE 0.27 = a 73-unit, human-sized upright rift)
   actors/hint.zs        First-steps hint: a fresh standalone game (SurvEvents.WorldLoaded: CANYON's first load, not a save /
@@ -998,7 +1003,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         changes: without the folder there, imports across folders show as unresolved). Only a shared module with no prefix stays in tools/ itself. Another script is named by
                         toolpaths.script(name), not a hand-built path (a subprocess, a runpy). localcode.py's FACTS tell the
                         local model the same.
-                        make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
+                        make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, build_rift.py (+ rift_rooms.txt, its room templates), make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
                         make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, make_willard.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
@@ -1256,7 +1261,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   spot may be up to PICKED_SLACK further), then anywhere in the ring min_distance..max_distance (256 /
   768); each first within VIEW_CONE (50 degrees) of where they look and in their sight (CheckSight),
   then anywhere in sight, then out of sight; only if none fits, anywhere in the map past min_distance
-  and tags them with `SurvNightSpawn`. Each comes through a SurvPortal (`ArriveByPortal`): floaters out of
+  and tags them with `SurvNightSpawn`. Floor and wall portals open only on level floor (`LevelAround`: no step, ledge or ramp within the
+  disc, up to the nearest wall; else the spot is refused); at dawn a creature on steps gets an upright one. Each comes through a SurvPortal (`ArriveByPortal`): floaters out of
   a ceiling no higher than CEILING_PORTAL_MAX, WALL_CHANCE of the rest out of a solid wall within WALL_REACH
   (`WallPortal`: moves the monster in front of it, facing out, if it fits and the room is tall enough for
   the rift), the rest out of the floor. They come out awake once the portal is open (`SurvWaves.Awaken`:
@@ -1722,11 +1728,13 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   no kill count, not solid or shootable, not raisable by Arch-viles (`bCorpse` cleared). No map places
   them any more (monsters, dead or alive, leave at dawn, so a body lying there by day would contradict
   that); the classes and ednums stay. The aftermath is dead marines, gore and decals.
-- Monster portal sprites (SVPV upright, SVPF floor, SVPU ceiling; sprites/portal/): tools/import/import_portal.py
-  crops them from PixelLab art in references/portal/pixellab/ (git-ignored),
-  head-on from ground level like the dead marines: create_image_pro keys (a point, the open rift, the open rift
-  with hands pasted into its void), animate_image between them (opening point -> open, open -> hands reaching).
-  grAb at the bottom centre (SVPU: the top).
+- Portal sprites (SVPV upright, SVPF the round disc for floors and ceilings, A-X each; sprites/portal/; the monsters' portals and
+  the rift's gates): tools/make/make_portal.py (numpy + scipy, ~30 s; `--sheet FILE` = contact sheet only; `--pictures` draws its two sources again,
+  Z-Image Turbo: references/portal/swirl/streaks.png and dust.png, git-ignored). Only the pictures' brightness is used, coloured by
+  make_sky_portal's RAMP; the swirl repeats every 120 degrees (threefold), so 16 frames loop; it turns so that the arms draw inward.
+  Real alpha; SVPF has no dark rim (it looked like the shadow of something floating). grAb at the bottom centre (SVPF: 256 px right of its middle, make_portal FLAT_ORIGIN = SurvPortal's: see SortBehind).
+  The look follows references/portal/sky_portal.jpg (a stock picture:
+  reference only, never a source). import_portal.py (the old fire and hands) is superseded: it would overwrite them.
 - Dead marines: SurvDeadMarine / SurvCorpse (SVDM sprites, sprites/dead_marine/): tools/import/import_dead_marine.py (numpy + scipy)
   builds them from references/marine/corpses/photo/<position>_<tone>.png (git-ignored): nine cut-outs made with Z-Image Turbo in
   the local ComfyUI in the seated marine's uniform, bareheaded (only the seated marine wears a beret), seen from ground level.
@@ -1910,7 +1918,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   2400): the skin and normal map still come from the dense scan, so only the outline is coarser. Measured in ATRIUM (2026-12-21):
   3.3M -> 1.25M triangles changed the frame time by nothing; its ~2000 props cost per actor drawn, not per triangle; props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
-- **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke, portals (the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove;
+- **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke (the portals: tools/make/make_portal.py; the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove;
   the shotgun, tools/make/make_shotgun.py: gen_props.py sawed_off's mesh (drawn over the outlines of Jane's gun, jane_shotgun) rendered into the
   pistol's own gloved hands, frame by frame (its ready fist, its reload's turn onto the side), the other hand a ComfyUI picture levelled to that glove), drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet

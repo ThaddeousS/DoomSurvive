@@ -1,4 +1,4 @@
-"""Redraws the flat sprites (held weapons, their pickups, portals, fire, smoke) in the look of the marines: each
+"""Redraws the flat sprites (held weapons, their pickups, fire, smoke; the portals: tools/make/make_portal.py) in the look of the marines: each
 old sprite is the plan for a new picture from the local ComfyUI (Z-Image Turbo), finished at the old canvas, frame letter and offsets, so
 no code changes.
 
@@ -169,103 +169,6 @@ def finished(lump, o):
     return C, A
 
 
-# The monster portals: two pictures each (the open rift; hands reaching out of blackness), everything else is made from them:
-# the opening (A-H) is the rift growing from a point, the idle frames (I-Q) let the flames lick and the hands come forward.
-PORTALS = {
-    "SVPV": ("A tall oval burning rift torn into the air, a ragged ring of roaring orange and yellow fire and embers with black smoke, inside the ring"
-             " nothing but pure black emptiness.",
-             "Seven thin grey rotten arms with long clawed fingers reaching forward out of pure black darkness toward the viewer, from all sides, only"
-             " their front ends lit by faint orange firelight."),
-    "SVPF": ("A ring of roaring orange and yellow flames burning round a black pit in the ground, seen from ground level straight from the side, very flat and"
-             " wide, inside the ring pure black.",
-             "Six thin grey rotten arms with long clawed fingers reaching straight up out of pure black darkness, side by side, lit by faint orange firelight"
-             " from below."),
-}
-
-
-def draw_portals(seed, names=()):
-    for spr, (rift, hands) in PORTALS.items():
-        for lump, text, o in ((spr + "I0", rift, {"denoise": 0.66, "alpha": "plan", "dark": True}), (spr + "hands", hands, None)):
-            if os.path.exists(where("gen", lump)) and not names:
-                continue
-            if o:
-                draw(lump, text, o, seed)
-            else:
-                open(where("gen", lump), "wb").write(comfy.picture(hands + DARK, seed=seed))
-            print(lump, flush=True)
-
-
-def build_portals():
-    for spr in PORTALS:
-        ground = spr == "SVPF"
-        a = plan(spr + "I0")
-        C, A = finished(spr + "I0", {"alpha": "plan", "outline": 0})
-        H, W = A.shape
-        lum = C.max(-1)
-        A = np.clip((lum - 14) / 50, 0, 1)                  # flames: as solid as they are bright
-        hole = ndimage.gaussian_filter(a[..., :3].max(-1), 2) < 70
-        hole &= a[..., 3] > 100
-        lab, n = ndimage.label(hole)
-        size = ndimage.sum(hole, lab, np.arange(1, n + 1))
-        hole = ndimage.binary_fill_holes(ndimage.binary_dilation(lab == 1 + size.argmax(), iterations=3))
-        reach = ndimage.binary_fill_holes(ndimage.binary_dilation(A > 0.4, iterations=2)) & (a[..., 3] > 100)
-        A = np.maximum(A, (hole | reach) * 1.0)
-        ys, xs = np.nonzero(hole)
-        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        px = np.array(read_png(where("gen", spr + "hands"))[2], np.uint8)[..., :3].astype(float)
-        hh, hw = y1 - y0 + 6, x1 - x0 + 6
-        side = max(hh, hw)
-        hand = resize(px, side, side)
-        oy, ox = (side - hh) // 2 if not ground else 0, (side - hw) // 2
-        hand = hand[oy:oy + hh, ox:ox + hw]
-        if ground:
-            hand = resize(px[int(px.shape[0] * 0.1):int(px.shape[0] * 0.9)], hw, hh + 8)[:hh]
-        deep = np.zeros((H, W, 3))
-        yy, xx = np.mgrid[0:hh, 0:hw]
-        yy, xx = yy + y0 - 3, xx + x0 - 3
-        ok = (yy >= 0) & (yy < H) & (xx >= 0) & (xx < W)
-        deep[yy[ok], xx[ok]] = np.clip(hand[ok] - 10, 0, 255) * (0.8, 0.72, 0.66)
-        soft = ndimage.gaussian_filter(ndimage.binary_erosion(hole, iterations=2).astype(float), 1.5)[..., None]
-        cy, cx = (H - 1, W / 2) if ground else ((y0 + y1) / 2, (x0 + x1) / 2)
-        gy, gx = np.mgrid[0:H, 0:W].astype(float)
-        frames = {}
-        for i, f in enumerate("IJKLMNOPQ"):                 # idle
-            t = i / 8
-            rng = np.random.default_rng(8)
-            g = rng.random((3, 24, 16, 16))
-            n = [ndimage.map_coordinates(g[k], [np.full(gy.shape, t * 7.9), gy / 7 + t * 9, gx / 7], order=1, mode="grid-wrap") - 0.5 for k in range(2)]
-            rim = np.clip(np.hypot((gy - cy) / (H / 2), (gx - cx) / (W / 2)), 0, 1)
-            sy, sx = gy + n[0] * 9 * rim, gx + n[1] * 5 * rim
-            c = np.stack([ndimage.map_coordinates(C[..., k], [sy, sx], order=1, mode="constant") for k in range(3)], -1)
-            al = ndimage.map_coordinates(A, [sy, sx], order=1, mode="constant")
-            z = 0.82 + 0.18 * t                             # the hands come nearer
-            hy, hx = (gy - cy) / z + cy + ((1 - t) * 10 if ground else 0), (gx - cx) / z + cx
-            h = np.stack([ndimage.map_coordinates(deep[..., k], [hy, hx], order=1, mode="constant") for k in range(3)], -1)
-            frames[f] = np.maximum(c, h * soft * t ** 0.7), np.maximum(al, soft[..., 0])
-        for i, f in enumerate("ABCDEFGH"):                  # opening: the rift grows out of a point, blazing
-            t = (0.05, 0.16, 0.3, 0.45, 0.6, 0.74, 0.87, 0.96)[i]
-            c0, a0 = frames["IJKLMLKJ"[i]][0] if i > 5 else frames["I"][0], frames["I"][1]
-            sy, sx = (gy - cy) / t + cy, (gx - cx) / (t if ground or i > 2 else t * 0.7) + cx
-            c = np.stack([ndimage.map_coordinates(c0[..., k], [sy, sx], order=1, mode="constant") for k in range(3)], -1)
-            frames[f] = np.clip(c * (1 + (1 - t) * 1.1) + (c.max(-1, keepdims=True) > 70) * (1 - t) * 50, 0, 255), ndimage.map_coordinates(a0, [sy, sx], order=1, mode="constant")
-        every = np.concatenate([c[al > 0.5] for c, al in frames.values()])
-        pal = np.unique(quantise(every, 64), axis=0)
-        from scipy.spatial import cKDTree
-        tree = cKDTree(pal)
-        for f, (c, al) in frames.items():
-            m = al > 0.5
-            if not m.any():
-                m[min(H - 1, int(cy)), int(cx)] = True
-            out = np.zeros((H, W, 4))
-            out[m, :3], out[m, 3] = pal[tree.query(c[m])[1]], 255
-            grab = offsets(where("plan", spr + f + "0")) or (W // 2, H)
-            q = [[tuple(p) for p in r] for r in np.round(out).astype(int).tolist()]
-            write_png(sprite_path(spr + f + "0"), q, alpha=True, grab=grab)
-            if ground:                                      # the ceiling's: upside down
-                plan("SVPU" + f + "0")
-                write_png(sprite_path("SVPU" + f + "0"), q[::-1], alpha=True, grab=offsets(where("plan", "SVPU" + f + "0")))
-
-
 def ammo():
     """The engine's ammo pickups (cut-outs by tools/generate/gen_props.py), bullet puff and blood. TEXTURES.txt gives their size."""
     from gen_textures import SPRITES, definitions
@@ -371,14 +274,6 @@ if __name__ == "__main__":
         seed = int(args[i + 1])
         del args[i:i + 2]
     what, names = args[0], args[1:]
-    if not names or "portal" in names:
-        for spr in PORTALS:
-            for f in "ABCDEFGHIJKLMNOPQ":
-                plan(spr + f + "0")
-        if what in ("draw", "all"):
-            draw_portals(seed, names)
-        if what in ("build", "all"):
-            build_portals()
     if what in ("build", "all") and (not names or "ammo" in names):
         ammo()
     for g, (lumps, text, o) in GROUPS.items():

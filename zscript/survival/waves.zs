@@ -292,8 +292,13 @@ class SurvWaves : EventHandler
 			return null;
 		}
 		mo.angle = FRandom[SurvWave](0, 360);
+		if (!ArriveByPortal(mo))	// held till the portal is open, then awakened
+		{
+			mo.ClearCounters();	// no level floor for its portal
+			mo.Destroy();
+			return null;
+		}
 		mo.GiveInventory("SurvNightSpawn", 1);
-		ArriveByPortal(mo);	// held till the portal is open, then awakened
 		return mo;
 	}
 
@@ -360,17 +365,47 @@ class SurvWaves : EventHandler
 	}
 
 	// A wave creature comes through a portal (SurvPortal.Bring): floaters out of a
-	// low enough ceiling, some out of a wall close by, the rest out of the floor.
-	static void ArriveByPortal(Actor mo)
+	// low enough ceiling, some out of a wall close by, the rest out of the floor. False: the floor
+	// there isn't level (steps, a ledge, a ramp), so no portal opens.
+	static bool ArriveByPortal(Actor mo)
 	{
 		if (mo.bFloat && mo.ceilingz - mo.floorz <= CEILING_PORTAL_MAX)
 		{
 			mo.SetZ(mo.ceilingz - mo.height - 2);
 			SurvPortal.Bring(mo, SurvPortal.SURF_CEILING, (mo.pos.xy, mo.ceilingz));
-			return;
+			return true;
 		}
-		if (FRandom[SurvWave](0, 1) < WALL_CHANCE && WallPortal(mo)) return;
+		if (FRandom[SurvWave](0, 1) < WALL_CHANCE && WallPortal(mo)) return true;
+		if (!FloorPortalFits(mo)) return false;
 		SurvPortal.Bring(mo, SurvPortal.SURF_FLOOR, (mo.pos.xy, mo.floorz));
+		return true;
+	}
+
+	const LEVEL_POINTS = 24;	// directions the floor round a portal is checked in
+	const STEP_OVER = 26;		// a wall lower than this is a step, not the end of the floor
+
+	static bool FloorPortalFits(Actor mo)
+	{
+		return LevelAround(mo, SurvPortal.ScaleFor(SurvPortal.SURF_FLOOR, mo) * SurvPortal.FLAT_W * 0.5);
+	}
+
+	// Whether the floor round mo is level out to radius, or to the walls nearer than that: no step, ledge or ramp.
+	static bool LevelAround(Actor mo, double radius)
+	{
+		for (int i = 0; i < LEVEL_POINTS; i++)
+		{
+			double ang = i * 360.0 / LEVEL_POINTS;
+			FLineTraceData tr;
+			double reach = radius;
+			if (mo.LineTrace(ang, radius, 0, TRF_THRUACTORS, mo.floorz - mo.pos.z + STEP_OVER, 0, 0, tr)) reach = max(tr.Distance - 1, 0);
+			for (int k = 1; k <= 3; k++)
+			{
+				Vector2 xy = mo.pos.xy + Actor.AngleToVector(ang, reach * k / 3);
+				double z = level.PointInSector(xy).NextLowestFloorAt(xy.x, xy.y, mo.floorz + STEP_OVER);
+				if (abs(z - mo.floorz) > 1) return false;
+			}
+		}
+		return true;
 	}
 
 	// Looks for a solid wall within WALL_REACH in a random direction with room in front
@@ -403,7 +438,7 @@ class SurvWaves : EventHandler
 
 		Vector3 old = mo.pos;
 		mo.SetOrigin((spot, floorZ), false);
-		if (!level.IsPointInLevel(mo.pos) || !mo.TestMobjLocation())
+		if (!level.IsPointInLevel(mo.pos) || !mo.TestMobjLocation() || !LevelAround(mo, SurvPortal.UPRIGHT_W * s * 0.5))
 		{
 			mo.SetOrigin(old, false);
 			return false;
@@ -415,7 +450,8 @@ class SurvWaves : EventHandler
 
 	// Dawn: a portal opens where the creature is now (under it, or above a floater) and
 	// takes it, living or dead. One still inside its arrival portal (dawn came while it
-	// was opening) never comes out: that portal takes it back instead.
+	// was opening) never comes out: that portal takes it back instead. On steps or a ledge, where a
+	// portal can't lie flat, an upright one opens behind it.
 	static void LeaveByPortal(Actor a)
 	{
 		let it = ThinkerIterator.Create("SurvPortal");
@@ -433,7 +469,7 @@ class SurvWaves : EventHandler
 			SurvPortal.Take(a, SurvPortal.SURF_CEILING, (a.pos.xy, a.ceilingz));
 			return;
 		}
-		SurvPortal.Take(a, SurvPortal.SURF_FLOOR, (a.pos.xy, a.floorz));
+		SurvPortal.Take(a, FloorPortalFits(a) ? SurvPortal.SURF_FLOOR : SurvPortal.SURF_STAND, (a.pos.xy, a.floorz));
 	}
 
 	// Whether any in-game player pawn is within dist of a candidate spawn point.

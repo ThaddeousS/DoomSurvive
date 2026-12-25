@@ -1,14 +1,17 @@
-// The burning rift the night creatures come through (replaces the old teleport fog).
+// The rift the night creatures come through, a turning red swirl like the sky portal over CANYON (world/skyportal.zs).
 // One actor, four ways it can sit (arg0 / surface):
 //   0 SURF_STAND    upright, standing on the floor, always facing the camera (SVPV)
 //   1 SURF_WALL     upright, flat on a wall (wall sprite, faces its angle, SVPV)
-//   2 SURF_FLOOR    lying on the floor, seen at floor level like the dead marines (SVPF)
-//   3 SURF_CEILING  on the ceiling (SVPU = SVPF upside down)
-// Frames (tools/import/import_portal.py): A-I opening from a point to open (I), J-Q thin shadowed
-// hands reaching out of the void. It opens, idles (I -> Q -> I, over and over), closes
-// (I -> A) and is gone. Tick picks the frame; the states only hold the sprites.
+//   2 SURF_FLOOR    a disc lying flat on the floor (+FLATSPRITE, SVPF), so its perspective is the view's own
+//   3 SURF_CEILING  the same under the ceiling
+// Frames (tools/make/make_portal.py): A-H opening from a point, I-X the open swirl turning, a loop without a
+// jump (I follows X). It opens, turns (I .. X, over and over), closes (I -> A, from I only, or the swirl would
+// jump) and is gone. Tick picks the frame; the states only hold the sprites.
 //
-// Placed in a map (ednum 20114): opens and stays open (hands reaching). The waves
+// Always drawn behind the creatures at it (SortBehind): the engine draws see-through sprites in the order of their
+// origins' distance, not of what is really in front.
+//
+// Placed in a map (ednum 20114): opens and stays open. The waves
 // (waves.zs) spawn it with Bring (a creature comes out once it's open) or Take (dawn:
 // the creature, living or dead, goes into it); either way it closes right after (the
 // opening played backwards) and removes itself.
@@ -20,14 +23,18 @@ class SurvPortal : Actor
 	enum ESurface { SURF_STAND, SURF_WALL, SURF_FLOOR, SURF_CEILING }
 
 	const OPEN_FRAME = 8;		// I: fully open
-	const LAST_FRAME = 16;		// Q: hands furthest out
+	const LOOP_FRAMES = 16;		// I-X: the swirl turning
 	const OPEN_TICS = 3;		// per opening / closing frame
-	const IDLE_TICS = 4;		// per hands frame
+	const IDLE_TICS = 2;		// per frame of the turning swirl
 	const BASE_SCALE = 0.27;	// upright: 225 px * 0.27 * 1.2 = 73 units, a human-sized doorway
-	const UPRIGHT_W = 160;		// sprite sizes in pixels (import_portal.py)
+	const UPRIGHT_W = 160;		// sprite sizes in pixels (make_portal.py)
 	const UPRIGHT_H = 225;
-	const FLAT_W = 188;
-	const BEHIND = 2.0;		// drawn this far behind a creature climbing out
+	const FLAT_W = 256;
+	const FLAT_WIDTH = 72.0;	// the floor / ceiling disc, map units across (its arms thin out toward the rim)
+	const FLAT_LIFT = 0.6;		// drawn this far off its floor / ceiling, or the two would flicker through each other
+	const FLAT_ORIGIN = 256;	// SVPF's origin lies this many pixels to the side of the disc's middle (SortBehind)
+	const ORIGIN_DIR = -90;	// the way from the middle to that origin, at angle 0
+	const STAND_BACK = 2.0;		// an upright one is drawn this far behind where it stands
 	const SINK_TICS = 2;		// per frame of one sinking back in
 	const LIGHT_RADIUS = 96;	// open, at BASE_SCALE
 
@@ -38,7 +45,6 @@ class SurvPortal : Actor
 	int t;			// tics in this phase
 	int idleLeft;		// tics to idle once open; -1 = forever
 	Actor cargo;		// the creature it brings or takes
-	Vector3 home;		// where it opened (it shifts a little under a climbing creature)
 	bool taking;		// true = cargo goes in (dawn), false = comes out
 
 	Default
@@ -46,7 +52,7 @@ class SurvPortal : Actor
 		Radius 8;
 		Height 8;
 		Scale 0.27;
-		RenderStyle "Normal";
+		RenderStyle "Translucent";	// its rim thins out
 		+NOBLOCKMAP
 		+NOGRAVITY
 		+NOINTERACTION
@@ -59,9 +65,8 @@ class SurvPortal : Actor
 	Spawn:
 		SVPV A -1 Bright;
 		Stop;
-	Sprites:	// never entered: loads the floor / ceiling sprites
+	Sprites:	// never entered: loads the floor / ceiling sprite
 		SVPF A -1 Bright;
-		SVPU A -1 Bright;
 		Stop;
 	}
 
@@ -71,14 +76,15 @@ class SurvPortal : Actor
 	// Scale to fit a creature: bigger ones get a bigger rift.
 	static double ScaleFor(int surf, Actor mo)
 	{
-		double s = BASE_SCALE;
+		bool lying = surf == SURF_FLOOR || surf == SURF_CEILING;
+		double s = lying ? FLAT_WIDTH / FLAT_W : BASE_SCALE;
 		if (!mo) return s;
 		if (surf == SURF_STAND || surf == SURF_WALL)
 		{
 			s = max(s, mo.height * 1.15 / (UPRIGHT_H * 1.2));
 			s = max(s, mo.radius * 2.4 / UPRIGHT_W);
 		}
-		else s = max(s, mo.radius * 2.6 / FLAT_W);
+		else s = max(FLAT_WIDTH, mo.radius * 3.4) / FLAT_W;
 		return s;
 	}
 
@@ -138,6 +144,7 @@ class SurvPortal : Actor
 	{
 		Super.PostBeginPlay();
 		if (fromCode) return;
+		if (args[0] == SURF_FLOOR || args[0] == SURF_CEILING) scale *= FLAT_WIDTH / FLAT_W / BASE_SCALE;
 		// Placed in a map: sit on its surface (wall: the map thing's height) and stay open.
 		idleLeft = -1;
 		Setup();
@@ -149,14 +156,40 @@ class SurvPortal : Actor
 	{
 		surface = clamp(args[0], SURF_STAND, SURF_CEILING);
 		bWallSprite = surface == SURF_WALL;
-		sprite = GetSpriteIndex(surface == SURF_FLOOR ? 'SVPF' : surface == SURF_CEILING ? 'SVPU' : 'SVPV');
+		bFlatSprite = surface == SURF_FLOOR || surface == SURF_CEILING;
+		sprite = GetSpriteIndex(bFlatSprite ? 'SVPF' : 'SVPV');
+		SortBehind();
 		frame = 0;
 		phase = PH_OPENING;
 		t = 0;
 	}
 
+	// Puts its origin further from the viewer than anything on or in front of it, without moving the picture, so that
+	// it is drawn first and a creature climbing out or walking over it isn't covered by it.
+	// Lying: SVPF's origin is FLAT_ORIGIN beside the disc's middle, more than the disc's width, and the swirl repeats
+	// every 120 degrees: of those three turns, which look the same, the one with the origin furthest back is taken
+	// (at least half of FLAT_ORIGIN back = the disc's radius), and the actor is drawn that much to the side.
+	// Only the drawing changes (WorldOffset, the angle of a round thing), so the local player's view may decide it.
+	void SortBehind()
+	{
+		let cam = players[consoleplayer].camera;
+		double view = cam ? cam.angle : 0;
+		if (bFlatSprite)
+		{
+			double a = 120 * floor(Actor.Normalize180(view - ORIGIN_DIR + 60) / 120);
+			if (absangle(a, angle) > 1)
+			{
+				angle = a;
+				ClearInterpolation();		// or it would be seen turning there
+			}
+			WorldOffset = (Actor.AngleToVector(a + ORIGIN_DIR, FLAT_ORIGIN * scale.x), surface == SURF_FLOOR ? FLAT_LIFT : -FLAT_LIFT);
+		}
+		else if (surface == SURF_STAND) WorldOffset = (Actor.AngleToVector(view, STAND_BACK), 0);
+	}
+
 	override void Tick()
 	{
+		SortBehind();
 		if (IsFrozen()) return;
 		Super.Tick();
 		if (bDestroyed) return;
@@ -177,8 +210,7 @@ class SurvPortal : Actor
 		}
 		else if (phase == PH_IDLE)
 		{
-			int k = (t / IDLE_TICS) % (2 * (LAST_FRAME - OPEN_FRAME));
-			f = k <= LAST_FRAME - OPEN_FRAME ? OPEN_FRAME + k : 2 * LAST_FRAME - OPEN_FRAME - k;
+			f = OPEN_FRAME + (t / IDLE_TICS) % LOOP_FRAMES;
 			if (idleLeft >= 0 && t >= idleLeft && f == OPEN_FRAME)
 			{
 				StartClosing();
@@ -187,8 +219,8 @@ class SurvPortal : Actor
 		}
 		else if (phase == PH_RISING)
 		{
-			f = OPEN_FRAME;
-			if (!Rising())
+			f = OPEN_FRAME + (t / IDLE_TICS) % LOOP_FRAMES;
+			if (!Rising() && f == OPEN_FRAME)	// done with it: closes once the swirl comes round
 			{
 				StartClosing();
 				t = 0;
@@ -243,9 +275,6 @@ class SurvPortal : Actor
 			cargo = null;
 			return false;
 		}
-		// behind it as the nearest player sees it, or the two would be drawn at the same depth
-		let prey = SurvWaves.ClosestPlayer(cargo);
-		if (prey) SetOrigin(home + (Actor.AngleToVector(prey.AngleTo(cargo), BEHIND), 0), true);
 		return true;
 	}
 
@@ -276,7 +305,6 @@ class SurvPortal : Actor
 			{
 				cargo.target = SurvWaves.ClosestPlayer(cargo);
 				cargo.SetState(rise);
-				home = pos;
 				phase = PH_RISING;
 				return;			// still its cargo, until it's out
 			}
@@ -300,6 +328,6 @@ class SurvPortal : Actor
 			: surface == SURF_CEILING ? (0, 0, -8)
 			: surface == SURF_WALL ? (12, 0, h)
 			: (0, 0, h);
-		A_AttachLight('SurvPortal', DynamicLight.PointLight, Color(255, 110, 30), r, r, DynamicLight.LF_ATTENUATE, ofs);
+		A_AttachLight('SurvPortal', DynamicLight.PointLight, Color(165, 22, 12), r, r, DynamicLight.LF_ATTENUATE, ofs);
 	}
 }
