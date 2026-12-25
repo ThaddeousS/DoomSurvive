@@ -896,7 +896,7 @@ class SurvivorPlayer : DoomPlayer
 			let table = SurvCraftingTableBase(t.HitActor);
 			let fixture = SurvDeadFixture(blocker ? blocker.proxy : t.HitActor);
 			let machine = SurvMachine(blocker ? blocker.proxy : t.HitActor);
-			let sdoor = SurvSwingDoor(t.HitActor);
+			let sdoor = SurvSwingDoor(blocker ? blocker.proxy : t.HitActor);
 			let npc = SurvNPC(t.HitActor);
 			let chair = SurvSeat(t.HitActor);
 			if (c) lookPrompt = c.GetPrompt();

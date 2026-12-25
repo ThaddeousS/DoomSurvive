@@ -26,6 +26,9 @@ SUN_LAMP = 20219                                        # SurvSunLamp (actors/pr
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 BENCH, MICROSCOPE, CENTRIFUGE, RACK, CONSOLE, FUME_HOOD, CYLINDERS, ANALYZER, CHEM_CABINET, EXAM_TABLE, ROBOT, SCANNER, TANK, GLAZING = range(20182, 20196)
+SWING_DOOR, KEY_READER = 20073, 20177                    # SurvSwingDoor (arg1 flags), SurvKeyReader (arg0 = its door's, arg1 0 = Jane's card)
+DOOR_LOCKED, DOOR_GLASS, DOOR_POSTS = 1, 8, 32
+KEY_DOOR_ID, READER_UP, READER_OUT = 10, 35, 7          # the first key door's number; a reader's foot over the floor; how far it stands off the wall (arg2)
 MONITOR_WALL, SECURITY_CONSOLE, COMPUTER_PC = 20230, 20231, COMPUTER   # the security floor (actors/props/security.zs)
 # the upper storeys' elevator doors, west to east (SurvElevatorDoor arg0: 2 pried apart, 3 off its track, 4 buckled and burnt): none works
 BROKEN_DOORS = {1: (3, 4, 2, 3), 2: (4, 3, 4, 2), 3: (2, 4, 3, 4)}
@@ -527,7 +530,8 @@ def check(A, things):
                 continue
             for d in r.doors:
                 fx, fy = (d, A.FRONT + 4) if r.side == "n" else (r.x1 - 4 if r.side == "w" else r.x0 + 4, d)
-                hx, hy = (32, 52) if r.side == "n" else (52, 32)
+                far = 68 if A.reader_side(r) else 52                         # a key door's leaf swings this far
+                hx, hy = (32, far) if r.side == "n" else (far, 32)
                 if abs(x - fx) < hx + bx and abs(y - fy) < hy + by:
                     why = "in a doorway"
         for px, py in ((0, 0), (-1, -1), (-1, 1), (1, -1), (1, 1)):
@@ -634,6 +638,30 @@ def vaults(A):
     return out
 
 
+def key_doors(A):
+    """The security offices' doors: locked glass ones, a key reader beside each. The door faces the gallery, in the middle of the
+    front wall; args 2-4 tell it its room (SurvSwingDoor.LockedIn; a room with two doors is shared out halfway)."""
+    out, n = [], KEY_DOOR_ID
+    for r in A.ROOMS:
+        side = A.reader_side(r)
+        if not side:
+            continue
+        z = A.at(r.k)
+        lo, hi = (r.x0, r.x1) if r.side == "n" else (r.y0, r.y1)
+        edges = [lo] + [(a + b) / 2 for a, b in zip(r.doors, r.doors[1:])] + [hi]
+        for d, a, b in zip(r.doors, edges, edges[1:]):
+            card = d + side * (A.KEYDOOR_W + A.READER_W) / 2
+            door, reader, ang = {"n": ((d, A.FRONT + 4), (card, A.FRONT - READER_OUT), 270), "w": ((r.x1 - 4, d), (r.x1 + READER_OUT, card), 0),
+                                 "e": ((r.x0 + 4, d), (r.x0 - READER_OUT, card), 180)}[r.side]
+            depth = A.NORTH - A.FRONT if r.side == "n" else r.x1 - r.x0
+            # the door's angle - 90: down x or y on the north and west rooms, up y on the east ones
+            sides = (b - d, d - a) if r.side == "e" else (d - a, b - d)
+            out.append((*door, ang, SWING_DOOR, n, z, DOOR_LOCKED | DOOR_GLASS | DOOR_POSTS, depth, *(int(q) for q in sides)))
+            out.append((*reader, ang, KEY_READER, n, z + READER_UP, 0, READER_OUT))
+            n += 1
+    return out
+
+
 def unswept(A, things):
     """Everything out of the vault leaves' way (bodies and pickups too: the leaf would sweep through them); lamps stay."""
     pins = []
@@ -663,7 +691,7 @@ GORE = {DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS, CORPSE, SCIENTIST,
 
 
 def build_things(A):
-    things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A) + vaults(A)
+    things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A) + vaults(A) + key_doors(A)
     things = [t for t in elevator_fronts(A, unswept(A, thinned(A, things))) if t[3] not in GORE]
     n = check(A, things)
     if n:

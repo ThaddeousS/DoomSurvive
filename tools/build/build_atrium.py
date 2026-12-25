@@ -85,6 +85,9 @@ PART_W = {0: (640, 1056), 1: (944,), 2: (1056,), 3: ()}
 PART_E = {0: (640, 1056), 1: (992,), 2: (1056,), 3: ()}
 PART_N = {0: (-LOBBY_HW, LOBBY_HW), 1: (-384, 384), 2: (-512, 512), 3: (-320, 320)}
 DOOR_W, DOOR_H, GLASS_H = 80, 120, 160
+# storey 2's rooms (the security offices) are locked: a glass SurvSwingDoor in each doorway, KEYDOOR_W x KEYDOOR_H (its leaf's
+# size) under a pane of glass, and beside it (on the right from outside) a stretch of wall READER_W wide for its SurvKeyReader
+KEYDOOR_W, KEYDOOR_H, READER_W = 64, 96, 24
 KERB = 20                               # solid foot of the glass fronts
 # the ground floor's east rooms have solid fronts, each with a round vault door (SurvVaultDoor) in the middle: its square opening,
 # VAULT_W wide and VAULT_H high (props_exact.py: the hole once shrunk, 46 either side, up to 106), the frame's round hole
@@ -237,6 +240,8 @@ def front(k, kind):
     z, top = at(k), at(k) + STOREY - SLAB
     if kind == "door":
         return adds(block(z + DOOR_H, top, FASCIA))
+    if kind == "keydoor":
+        return adds(block(z + KEYDOOR_H, z + KEYDOOR_H + 4, METAL), block(z + KEYDOOR_H + 4, z + GLASS_H, GLASS, alpha=70), block(z + GLASS_H, top, FASCIA))
     if kind == "wide":
         return adds(block(z + GLASS_H, top, FASCIA))
     if kind == "vault":
@@ -246,19 +251,23 @@ def front(k, kind):
     return adds(block(z, top, METAL if kind == "post" else WHITE))
 
 
-def runs(lo, hi, doors):
-    """The pieces of a glass front from lo to hi: (from, to, kind)."""
+def runs(lo, hi, doors, reader=0):
+    """The pieces of a glass front from lo to hi: (from, to, kind). reader: locked doorways, each one's key reader on its
+    upper (1) or lower (-1) side."""
+    half = (KEYDOOR_W if reader else DOOR_W) / 2
+    before, after = READER_W if reader < 0 else 0, READER_W if reader > 0 else 0
     out, x = [], lo
     for d in sorted(doors) + [None]:
-        end = hi if d is None else d - DOOR_W / 2
+        end = hi if d is None else d - half - before
         n = max(1, round((end - x) / 104))
         for i in range(n):
             a, b = x + (end - x) * i / n, x + (end - x) * (i + 1) / n
             out += [(a, a + 4, "post"), (a + 4, b if i < n - 1 else b - 4, "glass")]
         out.append((end - 4, end, "post"))
         if d is not None:
-            out.append((end, end + DOOR_W, "door"))
-            x = end + DOOR_W
+            out.append((d - half, d + half, "keydoor" if reader else "door"))
+            x = d + half + after
+            out += [(a, b, "wall") for a, b in ((end, d - half), (d + half, x)) if b > a]
     return out
 
 
@@ -267,6 +276,11 @@ CARPET_ROOMS = {("n", 0, 0), ("w", 1, 1), ("n", 1, 1), ("n", 3, 1)}       # offi
 SECURITY_LEVEL = 2                      # storey 2 (the elevator's floor 5): the security offices, carpeted all through
 CARPET_ROOMS |= {(side, SECURITY_LEVEL, i) for side, n in (("w", 2), ("e", 2), ("n", 3)) for i in range(n)}
 LOBBY = ("n", 0, 1)
+
+
+def reader_side(r):
+    """Which side of a room's doorways its key readers hang on (runs' reader): the right seen from outside; 0: not locked."""
+    return 0 if r.k != SECURITY_LEVEL else -1 if r.side == "e" else 1
 
 
 def _rooms():
@@ -445,7 +459,7 @@ def plan():
     # the rooms' fronts and partitions
     for r in ROOMS:
         if r.side == "n":
-            pieces = [(r.x0, -128, "wall"), (-128, 128, "wide"), (128, r.x1, "wall")] if r[:3] == LOBBY else runs(r.x0, r.x1, r.doors)
+            pieces = [(r.x0, -128, "wall"), (-128, 128, "wide"), (128, r.x1, "wall")] if r[:3] == LOBBY else runs(r.x0, r.x1, r.doors, reader_side(r))
             for a, b, kind in pieces:
                 shape(rect(a, b, FRONT, FRONT + WALL), front(r.k, kind))
             if r.i:
@@ -458,7 +472,7 @@ def plan():
             d = r.doors[0]
             pieces = [(r.y0, d - VAULT_W / 2, "wall"), (d - VAULT_W / 2, d + VAULT_W / 2, "vault"), (d + VAULT_W / 2, r.y1, "wall")]
         else:
-            pieces = runs(r.y0, r.y1, r.doors)
+            pieces = runs(r.y0, r.y1, r.doors, reader_side(r))
         for a, b, kind in pieces:
             shape(rect(*f, a, b), front(r.k, kind))
         if r.i:
@@ -781,7 +795,7 @@ def main():
                  "skill4": True, "skill5": True, "single": True, "coop": True, "dm": True}
         if rest and rest[0] is not None:
             props["height"] = float(rest[0] - (floor_at(x, y) if y > -100 else 0))
-        for key, v in zip(("arg0", "arg1", "arg2", "arg3"), (arg0, *rest[1:])):
+        for key, v in zip(("arg0", "arg1", "arg2", "arg3", "arg4"), (arg0, *rest[1:])):
             if v:
                 props[key] = v
         put("thing", props)

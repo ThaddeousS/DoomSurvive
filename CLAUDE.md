@@ -212,7 +212,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         2 STEEL (steel service-door leaf, SVSD B), 4 FENCE (a chain-link gate leaf, SVSD C, props_exact.gate_leaf:
                         "Open Gate"), 8 GLASS (a white framed glass leaf, SVSD D, props_exact.glass_leaf, plus a `pane` actor, SurvGlassPane,
                         turned with it; sounds surv/glassdoor / surv/glassdoorshut instead of the squeaks),
-                        16 BLOCKED (never opens: "Open Door (Blocked)", use says it's boarded up from the other side). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
+                        16 BLOCKED (never opens: "Open Door (Blocked)", use says it's boarded up from the other side).
+                        32 POSTS (no blocking line, which would block at every height: a row of invisible SurvTruckBlockers holds the doorway on its
+                        own storey; arg2-4 = the locked room behind it: depth, extent to its angle - 90 side and to the other: LockedIn, no wave
+                        creature comes in there while it is locked, SurvWaves.TrySpot). Wall-mounted props (signs, buttons, mirrors) are NOGRAVITY and get their height from
                         the map thing's UDMF `height`.
   actors/props/kitchen.zs LOBBY staff break room, all 3D models: SurvBreakTable 20074 (48x48; craftable with
                         SurvBreakTableKit 20158, recipe 2 Plastic Scrap + 2 Metal Tubing, `table`; player-placed
@@ -1209,7 +1212,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - `basement_generators`: completed by SurvFacilityPower.GeneratorRepaired once NEEDED (4, all the repairable ones) generators are repaired, "Generators repaired: n of 4" until then; DoorsPowered()
   (OFFICE's power) asks it. `fix_elevator_break` (sic): given by using any elevator
   door, call panel or floor buttons while the brake is engaged (SurvElevatorButtons.NoticeBrake), completed by repairing LOBBY's
-  brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's, ATRIUM's storey 2): nothing completes it or waits for it yet.
+  brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's, ATRIUM's storey 2): completed by the first of ATRIUM's key readers
+  to unlock its door (SurvKeyReader.Used); nothing waits for it yet.
 - One that comes back each time (the rift's run objective): `SurvObjectives.Reset(name)` takes it off both lists, so Give
   lists it anew. Titles / texts may hold {words}: `SetVar(name, word, value)` fills them in (`Filled`, used by the
   objectives screen and the log lines).
@@ -1572,7 +1576,10 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   cutscene has played, the elevator comes here too: it is the same one as on B1-2, floor 3 = the ground floor, player start 0 in its car.
   The storeys above (floors 4-6) have the same alcoves (one sector each up to SHAFT_TOP, a solid block between storeys) but no car: their
   doors are all broken (build_atrium_things BROKEN_DOORS) and their call panels smashed; elevator_fronts() keeps the floor in front of
-  them clear. Storey 2 (floor 5, SECURITY_LEVEL) is the security offices: every room carpeted, no lab gear; KINDS ("w"/"e"/"n", 2) =
+  them clear. Storey 2's rooms are all locked: each doorway (KEYDOOR_W x KEYDOOR_H, eight of them)
+  has a glass SurvSwingDoor (LOCKED | GLASS | POSTS, numbers 10-17) and a SurvKeyReader on its right (arg2 = it stands that far off the
+  wall, drawn back against it: the engine pushes an actor overlapping a 3D-floor wall under it) that takes Jane's SurvSecurityCard
+  (build_atrium front "keydoor", reader_side; build_atrium_things key_doors()). Storey 2 (floor 5, SECURITY_LEVEL) is the security offices: every room carpeted, no lab gear; KINDS ("w"/"e"/"n", 2) =
   security_office (desk rows with monitors, a CCTV bank of SurvMonitorWalls with SurvSecurityConsoles, filing, lockers), armory (lockers,
   supply boxes), interview, records (filing cabinet rows, bookshelves, copier) and control_room (the middle north room round the elevators:
   CCTV banks and consoles either side, desks by its doors); thinned() leaves those rooms whole (security_floor). A hall 2560 wide, 1280 high: the

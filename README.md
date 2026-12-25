@@ -70,7 +70,7 @@ netevent surv_settime <hour> Set the in-game time, e.g. 20 or 17.5.
 
 Objective names (from `objectives.txt`): `basement_generators` (turns the power on
 in `OFFICE`), `fix_elevator_break` (releases the elevator's emergency brake) and
-`security_office`.
+`security_office` (done by unlocking the first security office door in `ATRIUM`).
 
 `set_difficulty` changes wave scaling for subsequent waves on the current map
 only. It does not change UZDoom's MAPINFO damage or ammo factors.

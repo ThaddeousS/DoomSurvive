@@ -16,7 +16,7 @@ objective basement_generators
 title Turn on the other generators in the basement
 text  Half of the marine's squad went down to fix the power generators. Some are running again, but parts of the facility are still dark.
 
-// Nothing in the game completes or waits for it yet: there is no 5th floor.
+// Done when the first of the security offices' doors in ATRIUM is unlocked at its key reader (SurvKeyReader.Used). Nothing waits for it yet.
 objective security_office
 title Gain access to 5th floor security office
 text  The other half of the squad went up to the fifth floor to get into the security systems there.

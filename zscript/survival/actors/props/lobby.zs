@@ -838,10 +838,16 @@ class SurvSwingDoor : Actor
 	const FENCE = 4;		// a chain-link gate leaf (a fenced enclosure's gate: "Open Gate")
 	const GLASS = 8;		// a white framed glass leaf (OFFICE's glass walls), with a see-through pane of its own
 	const BLOCKED = 16;		// boarded up from its other side: never opens
+	const POSTS = 32;		// no blocking line (one blocks at every height: ATRIUM's storeys): a row of invisible posts holds the
+							// doorway shut on this storey only. arg0 is then only its key reader's number for it
+	const POST_R = 4;		// their radius: 64 / 8 of them across the doorway
+	// arg2 / arg3 / arg4: the room it closes off, behind it (away from its push side): how deep, how far to its angle - 90 side
+	// and to the other (0 = not given). No wave creature comes in there while it is locked (LockedIn)
 
 	Line doorLine;
 	Actor leaf;
 	Actor pane;					// GLASS: the leaf's glass, turned with it
+	Array<Actor> postList;			// POSTS: solid while shut
 	SurvKeyReader reader;		// the key reader holding it, if any (security.zs): scanning the card takes LOCKED off
 	double swing, targetSwing;	// leaf angle relative to shut: +90 = swung to the back
 	int clearTics;
@@ -869,7 +875,8 @@ class SurvSwingDoor : Actor
 		Super.PostBeginPlay();
 		let it = level.CreateLineIdIterator(args[0]);
 		int i = it.Next();
-		if (i >= 0) doorLine = level.lines[i];
+		if (args[1] & POSTS) SpawnPosts();
+		else if (i >= 0) doorLine = level.lines[i];
 		Vector2 hinge = pos.xy + HALF_W * (cos(angle - 90), sin(angle - 90));
 		leaf = Spawn("SurvSwingDoorLeaf", (hinge, pos.z), ALLOW_REPLACE);
 		if (leaf)
@@ -884,6 +891,44 @@ class SurvSwingDoor : Actor
 				if (pane) pane.SetStateLabel("Door");
 			}
 		}
+	}
+
+	void SpawnPosts()
+	{
+		for (double d = -32 + POST_R; d < 32; d += 2 * POST_R)
+		{
+			let b = SurvTruckBlocker(Spawn("SurvTruckBlocker", (pos.xy + AngleToVector(angle - 90, d), pos.z), ALLOW_REPLACE));
+			if (!b) continue;
+			b.A_SetSize(POST_R, height);
+			b.bShootable = false;		// as a blocking line: shots go through the doorway
+			b.proxy = self;				// use and the look prompt: the door's
+			postList.Push(b);
+		}
+	}
+
+	// The doorway itself: its line, or its posts.
+	void Block(bool on)
+	{
+		if (doorLine)
+		{
+			if (on) doorLine.flags |= Line.ML_BLOCKING;
+			else doorLine.flags &= ~Line.ML_BLOCKING;
+		}
+		for (int i = 0; i < postList.Size(); i++) if (postList[i]) postList[i].bSolid = on;
+	}
+
+	// Is p in a room behind a locked door (one that says how big its room is: args 2-4)?
+	static bool LockedIn(Vector3 p)
+	{
+		let it = ThinkerIterator.Create("SurvSwingDoor");
+		SurvSwingDoor d;
+		while (d = SurvSwingDoor(it.Next()))
+		{
+			if (!d.args[2] || !d.IsLocked() || abs(p.z - d.pos.z) > d.height) continue;
+			double back = -d.FrontDist(p.xy), side = d.SideDist(p.xy);
+			if (back > 0 && back < d.args[2] && side < d.args[3] && side > -d.args[4]) return true;
+		}
+		return false;
 	}
 
 	clearscope bool IsLocked() const { return args[1] & (LOCKED | BLOCKED); }
@@ -907,7 +952,7 @@ class SurvSwingDoor : Actor
 		else targetSwing = FrontDist(by.pos.xy) >= 0 ? 90 : -90;		// away from them
 		if (args[1] & GLASS) A_StartSound("surv/glassdoor", CHAN_BODY, volume: 0.8);
 		else A_StartSound("surv/creak", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// (cuts a closing squeal short)
-		if (doorLine) doorLine.flags &= ~Line.ML_BLOCKING;
+		Block(false);
 		clearTics = 0;
 	}
 
@@ -979,7 +1024,7 @@ class SurvSwingDoor : Actor
 		{
 			let a = it.thing;
 			if (a == self || a.health <= 0 || !(a.player || a.bIsMonster)) continue;
-			if ((a.pos.xy - pos.xy).Length() > NEAR) continue;
+			if ((a.pos.xy - pos.xy).Length() > NEAR || a.pos.z >= pos.z + height || a.pos.z + a.height <= pos.z) continue;	// (another storey)
 			someoneNear = true;
 			if (targetSwing == 0 && !IsLocked() && Pushing(a)) OpenFor(a);
 		}
@@ -996,7 +1041,7 @@ class SurvSwingDoor : Actor
 			swing += step;
 			if (swing == 0)
 			{
-				if (doorLine) doorLine.flags |= Line.ML_BLOCKING;
+				Block(true);
 				if (args[1] & GLASS) A_StartSound("surv/glassdoorshut", CHAN_BODY, volume: 0.7);
 				else A_StartSound("surv/doorshut", CHAN_BODY, volume: 0.6, pitch: HingePitch());	// cuts the squeak: it's in the frame
 			}

@@ -1,4 +1,4 @@
-// Doors held by a key reader (OFFICE's security room), and the facility power they need.
+// Doors held by a key reader (OFFICE's stairwell, ATRIUM's security offices), and the facility power they need.
 //
 // The door is a SurvSwingDoor with arg1 LOCKED; the SurvKeyReader on the wall beside it holds it: scanning the right key
 // card while the reader has power unlocks it for good. The power is the garage's power room: SurvFacilityPower counts
@@ -79,12 +79,14 @@ class SurvSecurityCard : SurvKeyCard
 	{
 		Tag "Security Key Card";
 		Inventory.PickupMessage "Picked up a security key card.";
-		SurvResource.Desc "A security officer's key card. Opens the security room on the office floor.";
+		SurvResource.Desc "A security officer's key card. Opens the stairwell on the office floor and the security offices upstairs.";
 	}
 }
 
 // A card reader on the wall (its back at its position, raised by the thing's height).
-// arg0 = the door's id (the SurvSwingDoor's arg0), arg1 = which card it takes (CardFor). Its light bar: dark without
+// arg0 = the door's id (the SurvSwingDoor's arg0), arg1 = which card it takes (CardFor), arg2 = how far in front of the wall
+// it stands (drawn back against it: on a wall that is a 3D floor, ATRIUM's, the engine pushes an actor whose box is in it down
+// under it). Its light bar: dark without
 // power, red while it holds the door, green once the card has been read.
 class SurvKeyReader : SurvDeadFixture
 {
@@ -137,6 +139,7 @@ class SurvKeyReader : SurvDeadFixture
 		SurvSwingDoor d;
 		while (d = SurvSwingDoor(it.Next())) if (d.args[0] == args[0]) door = d;
 		if (door) door.reader = self;
+		if (args[2]) WorldOffset = (-AngleToVector(angle, args[2]), 0);
 		CheckPower();
 	}
 
@@ -206,6 +209,8 @@ class SurvKeyReader : SurvDeadFixture
 		A_StartSound("surv/cardok", CHAN_BODY);
 		if (door) door.args[1] &= ~SurvSwingDoor.LOCKED;
 		p.Notify("\cdAccess granted.");
+		// Every reader in ATRIUM is on a security office's door: the first one opened is the way in (Complete does nothing again).
+		if (level.MapName ~== "ATRIUM") SurvObjectives.Complete(p, 'security_office');
 		return true;
 	}
 }
