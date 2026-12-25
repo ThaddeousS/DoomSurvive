@@ -1,4 +1,4 @@
-// One of the player's unit, still alive in BASEMENT01's power room, a pistol in his right hand (sprites:
+// Steve: one of the player's unit, still alive in BASEMENT01's power room, a pistol in his right hand (sprites:
 // tools/make/make_marine.py, 8 rotations). By day he stands at the electrical cabinet, looking at its red lamps and rubbing
 // his chin (raised O-P, rubbed Q-T); he drops the hand to face a player who comes near. At night he fights the creatures he
 // sees or can walk to (U aim, V-W the shot, X-Y reload), running to them along the navmesh (G-N), and walks back home once
@@ -7,7 +7,7 @@ class SurvMarine : SurvArmedNPC
 {
 	Default
 	{
-		Tag "Marine";
+		Tag "Steve";
 		SurvNPC.Dialogue "power_marine";
 		SurvArmedNPC.WalkSpeed 1.5;			// his steps over the walk's 32 tics (make_marine.py WALK_SPEED: the sprites' feet keep this pace)
 		SurvArmedNPC.RunSpeed 2.8;			// his run's steps over its 24 tics (make_marine.py RUN_SPEED)

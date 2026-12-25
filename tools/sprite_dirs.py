@@ -131,6 +131,7 @@ DIRS = {
     "SVUT": "computer_ghost",
     # ATRIUM's security floor (actors/props/security.zs): the CCTV monitor wall, the operator console and its ghost
     "SVQW": "monitor_wall", "SVQK": "security_console", "SVQH": "security_console_ghost",
+    "SVVT": "vault_terminal",                           # ... and the terminal that unlocks the vault doors (actors/props/vault.zs)
 }
 
 # item pickups: meshes (tools/make/make_models.py, icons in graphics/icons/); their sprite images are

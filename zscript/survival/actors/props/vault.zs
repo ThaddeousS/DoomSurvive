@@ -2,6 +2,8 @@
 // (a flat panel display in its middle). The thing stands on the wall's hall face, in the middle of the map's square
 // opening (tools/build/build_atrium.py VAULT_W x VAULT_H, a person's door), facing the hall; its model SVVF is the frame, the leaf is
 // SurvVaultLeaf (SVVD, its origin the hinge pin behind the wall: props_exact.py VAULT_HINGE), turned by it.
+// Locked until the terminal in the security offices (SurvVaultTerminal below) has been used, which is the objective 'vault_doors':
+// its display says ACCESS DENIED. Then every one in the map opens by itself (Unlock), and from then on:
 // Use opens it: the bolts go back (UNLOCK_TICS), the leaf swings into the room (SWING_SPEED); use again (or on the open leaf)
 // swings it shut, unless someone stands in the doorway. Without power (SurvFacilityPower.MapPowered) it stays as it is and its
 // display is dark. Collision: SurvTruckBlockers across the opening and the collar (shut), along the open leaf (open); they pass
@@ -28,6 +30,11 @@ class SurvVaultDoor : SurvDeadFixture
 	double swing, targetSwing;	// 0 shut, 90 open (into the room)
 	int unlockLeft;
 	bool powered, shutSounded;
+	bool unlocked;
+	int lastDeny;
+	const MIDDLE_Z = 60;		// the display's height (props_exact VAULT_MID)
+	const DENY_TICS = 35;		// the least time between two refusals
+	// args 1-3 = the room behind it: its depth, how far it reaches to its angle - 90 side and to the other (0 = not given)
 
 	Default
 	{
@@ -59,7 +66,7 @@ class SurvVaultDoor : SurvDeadFixture
 		if (leaf)
 		{
 			leaf.angle = angle;
-			leaf.Show(powered, false);
+			ShowLeaf();
 		}
 		for (double y = -OUTER; y <= OUTER + 0.5; y += STEP)
 		{
@@ -83,10 +90,47 @@ class SurvVaultDoor : SurvDeadFixture
 		list.Clear();
 	}
 
+	void ShowLeaf()
+	{
+		if (leaf) leaf.Show(powered, targetSwing != 0 || swing != 0, unlocked);
+	}
+
+	// Is this spot in a room whose vault door is locked? No wave creature comes in there: it couldn't get out.
+	static bool LockedIn(Vector3 p)
+	{
+		let it = ThinkerIterator.Create("SurvVaultDoor");
+		SurvVaultDoor d;
+		while (d = SurvVaultDoor(it.Next()))
+		{
+			if (d.unlocked || !d.args[1] || p.z > d.pos.z + d.height) continue;
+			Vector2 off = p.xy - d.pos.xy;
+			double back = -(off dot d.Dir(d.angle)), side = off dot d.Dir(d.angle - 90);
+			if (back > 0 && back < d.args[1] && side < d.args[2] && side > -d.args[3]) return true;
+		}
+		return false;
+	}
+
+	// The lock is off for good: the display goes to OPEN, the bolts go back and it swings open.
+	void Unlock()
+	{
+		if (unlocked) return;
+		unlocked = true;
+		if (targetSwing == 0) StartOpening();
+	}
+
+	void StartOpening()
+	{
+		targetSwing = 90;
+		unlockLeft = UNLOCK_TICS;
+		ShowLeaf();
+		A_StartSound("surv/vaultopen", CHAN_BODY, attenuation: 0.6);
+	}
+
 	bool IsShut() const { return targetSwing == 0 && swing == 0; }
 
 	override String GetPrompt() const
 	{
+		if (!unlocked && targetSwing == 0) return powered ? "Vault Door (Locked)" : "Vault Door (no power)";
 		return (targetSwing == 0 ? "Open " : "Close ") .. "Vault Door";
 	}
 
@@ -116,12 +160,17 @@ class SurvVaultDoor : SurvDeadFixture
 			return true;
 		}
 		if (unlockLeft > 0 || swing != targetSwing) return true;		// already moving
+		if (!unlocked && targetSwing == 0)
+		{
+			if (lastDeny && level.maptime < lastDeny + DENY_TICS) return true;
+			lastDeny = level.maptime;
+			A_StartSound("surv/carddeny", CHAN_BODY);
+			p.Notify("\cgAccess denied. The vault door is locked.");
+			return true;
+		}
 		if (targetSwing == 0)
 		{
-			targetSwing = 90;
-			unlockLeft = UNLOCK_TICS;
-			if (leaf) leaf.Show(powered, true);
-			A_StartSound("surv/vaultopen", CHAN_BODY, attenuation: 0.6);
+			StartOpening();
 			return true;
 		}
 		if (InTheWay())
@@ -138,10 +187,14 @@ class SurvVaultDoor : SurvDeadFixture
 	override void Tick()
 	{
 		Super.Tick();
-		if (level.maptime % POWER_CHECK == 0 && SurvFacilityPower.MapPowered() != powered)
+		if (level.maptime % POWER_CHECK == 0)
 		{
-			powered = !powered;
-			if (leaf) leaf.Show(powered, targetSwing != 0);
+			if (SurvFacilityPower.MapPowered() != powered)
+			{
+				powered = !powered;
+				ShowLeaf();
+			}
+			if (powered && !unlocked && SurvObjectives.IsDone('vault_doors')) Unlock();
 		}
 		if (unlockLeft > 0)
 		{
@@ -167,7 +220,7 @@ class SurvVaultDoor : SurvDeadFixture
 		}
 		else if (swing == 0)					// shut: across the opening again
 		{
-			if (leaf) leaf.Show(powered, false);
+			ShowLeaf();
 			for (double y = -OUTER + STEP; y < OUTER - 1; y += STEP)
 			{
 				let b = Blocker(ModelPoint(y, 0));
@@ -186,7 +239,7 @@ class SurvVaultDoor : SurvDeadFixture
 }
 
 // The vault door's leaf (model SVVD, its origin the hinge pin): A powered and shut (its display SEALED), B without power,
-// C powered and open (OPEN).
+// C powered and open (OPEN), D powered and locked (ACCESS DENIED, red).
 class SurvVaultLeaf : Actor
 {
 	Default
@@ -208,12 +261,100 @@ class SurvVaultLeaf : Actor
 	Open:
 		SVVD C -1;
 		Stop;
+	Locked:
+		SVVD D -1;
+		Stop;
 	}
 
-	void Show(bool powered, bool open)
+	void Show(bool powered, bool open, bool unlocked)
 	{
 		if (!powered) SetStateLabel('Off');
 		else if (open) SetStateLabel('Open');
+		else if (!unlocked) SetStateLabel('Locked');
 		else SetStateLabel('Spawn');
+	}
+}
+
+// The terminal that holds the vault doors' access code (ednum 20233), in ATRIUM's security offices (the control room, storey 2).
+// Its screen: red (LOCKED), green once used (OPEN), dark without power (SVVT A / C / B). Use: the screen goes green and
+// SurvVaultScene shows the vault doors opening. A fixture: not breakable, not craftable.
+class SurvVaultTerminal : SurvDeadFixture
+{
+	const POWER_CHECK = 17;
+
+	bool powered, granted;
+
+	Default
+	{
+		Tag "Security Terminal";
+		Radius 15;
+		Height 69;
+		RenderRadius 40;
+		SurvDeadFixture.Prompt "Use Security Terminal";
+	}
+	States
+	{
+	Spawn:
+		SVVT A -1;
+		Stop;
+	Off:
+		SVVT B -1;
+		Stop;
+	Open:
+		SVVT C -1;
+		Stop;
+	}
+
+	override String GetPrompt() const
+	{
+		if (!powered) return "Security Terminal (no power)";
+		return granted ? "Security Terminal (vault doors open)" : prompt;
+	}
+
+	void ShowScreen()
+	{
+		if (!powered) SetStateLabel("Off");
+		else if (granted) SetStateLabel("Open");
+		else SetStateLabel("Spawn");
+	}
+
+	void CheckState()
+	{
+		powered = SurvFacilityPower.MapPowered();
+		if (SurvObjectives.IsDone('vault_doors')) granted = true;
+		ShowScreen();
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		CheckState();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (!IsFrozen() && level.maptime % POWER_CHECK == 0) CheckState();
+	}
+
+	override bool Used(Actor user)
+	{
+		let p = SurvivorPlayer(user);
+		if (!p || p.health <= 0) return false;
+		if (!powered)
+		{
+			p.Notify("\cgThe terminal is dead: no power.");
+			return true;
+		}
+		if (granted)
+		{
+			p.Notify("The vault doors are open.");
+			return true;
+		}
+		granted = true;
+		ShowScreen();
+		A_StartSound("surv/cardok", CHAN_BODY);
+		SurvVaultScene.Start(p);
+		return true;
 	}
 }

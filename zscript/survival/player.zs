@@ -43,7 +43,7 @@ class SurvivorPlayer : DoomPlayer
 	SurvCraftingTableBase openTable;	// crafting table whose screen is open (placement.zs)
 	SurvHandCraft handCraft;	// what the C screen crafts with (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (actors/npc/npc.zs)
-	Name openDialogue;			// the conversation open with it when not its own: a group talk (SurvAtriumScene); 'None' = its own
+	Name openDialogue;			// the conversation open with it when not its own: a group talk (SurvGroupTalk); 'None' = its own
 	// The weapon's layers while it's out of view (HideWeapon), and what each showed.
 	Array<int> hiddenLayer;
 	Array<int> hiddenSprite;
@@ -761,7 +761,7 @@ class SurvivorPlayer : DoomPlayer
 		Super.Tick();
 		if (hiddenLayer.Size() && player && player.mo == self)
 		{
-			if (SurvMarineScene.Playing() || SurvAtriumScene.Holds()) HideWeapon();	// it fades in on the conversation
+			if (SurvMarineScene.Playing() || SurvGroupTalk.Holds()) HideWeapon();	// it fades in on the conversation
 			else if (level.maptime > hiddenTic) ShowWeapon();
 		}
 		// Voodoo dolls and dead players don't get hungry.

@@ -7,7 +7,7 @@
 // whoever is speaking, as if talking. Fade to black, and the player has control again where they were held.
 // From then on Jane and the marine live in ATRIUM: their homes are where the circle left them, and the ones in OFFICE and
 // BASEMENT01 are taken away whenever those maps load (SurvNPCMemo.moved). Their conversation state comes with them
-// (SurvNPCMemo, saved when OFFICE / BASEMENT01 is left).
+// (SurvNPCMemo, saved when OFFICE / BASEMENT01 is left), and each has a new conversation here (TalkAnew: jane_atrium, marine_atrium).
 //
 // Meanwhile SurvMarineScene.Playing() / Stopped() are true (they ask Playing() here): no HUD, keys eaten, messages held,
 // hunger, thirst, the clock and the waves stand still. The level is frozen (Freeze): monsters, portals, missiles; only the
@@ -87,22 +87,18 @@ class SurvAtriumScene : EventHandler
 	static clearscope bool Playing()
 	{
 		let h = Get();
-		return h && (h.phase != PH_NONE || h.group == GR_OUT || h.group == GR_BACK);
-	}
-
-	// A group talk is on (its screen too, which isn't a cutscene: Playing() would close it): the player is held and the
-	// clock, waves, hunger and thirst stand still (SurvMarineScene.Stopped, SurvivorPlayer.Tick).
-	static clearscope bool Holds()
-	{
-		let h = Get();
-		return h && h.group != GR_NONE;
+		return h && h.phase != PH_NONE;
 	}
 
 	override void WorldLoaded(WorldEvent e)
 	{
 		phase = PH_NONE;
 		let memo = SurvNPCMemo.Find('jane');
-		if (memo && memo.moved && level.MapName != "ATRIUM") RemoveMoved();
+		if (memo && memo.moved)
+		{
+			if (level.MapName != "ATRIUM") RemoveMoved();
+			else TalkAnew();				// (a save from before they had conversations of their own here)
+		}
 		if (e.IsSaveGame || e.IsReopen || level.MapName != "ATRIUM") return;
 		if (!surv_forceatrium && !FromOffice()) return;
 		if (memo && memo.moved) return;
@@ -149,7 +145,6 @@ class SurvAtriumScene : EventHandler
 	override void WorldTick()
 	{
 		if (fadeIn > 0) fadeIn--;
-		if (group != GR_NONE) GroupTick();
 		if (phase == PH_NONE) return;
 		pt++;
 		if (pt == 0 && phase == PH_ENTER) { Begin(); return; }
@@ -429,6 +424,25 @@ class SurvAtriumScene : EventHandler
 		if (marine) Settle(marine);
 		if (willard) willard.scripted = false;
 		SurvNPCMemo.Get('jane').moved = true;
+		TalkAnew();
+	}
+
+	// Jane and the marine have a conversation of their own in ATRIUM (dialogue.txt), begun afresh. The replies picked before
+	// stay picked (askedReplies, by their words), so what they already told isn't offered again.
+	static void TalkAnew()
+	{
+		let it = ThinkerIterator.Create("SurvArmedNPC");
+		SurvNPC n;
+		while (n = SurvNPC(it.Next()))
+		{
+			Name talk = n is "SurvJane" ? 'jane_atrium' : n is "SurvMarine" ? 'marine_atrium' : 'None';
+			if (talk == 'None' || n.dialogue == talk) continue;
+			n.dialogue = talk;
+			n.openNode = 'None';
+			n.timesTalked = 0;
+			n.reached.Clear();
+			n.seenNodes.Clear();
+		}
 	}
 
 	static void Settle(SurvArmedNPC n)
@@ -453,194 +467,9 @@ class SurvAtriumScene : EventHandler
 		if (a > 0) Screen.Dim(0, a * a * (3 - 2 * a), 0, 0, Screen.GetWidth(), Screen.GetHeight());
 	}
 
-	// --- the three's group talk ----------------------------------------------------------------------------------------
-	// After the arrival scene, the first time the player uses Jane, Willard or the marine in ATRIUM: the player is held, the
-	// camera flies from their eyes out to where all three are in view (from the player's side), and the talk screen opens on
-	// dialogue.txt's GroupTalk() (`by` names each line's speaker; `next` = Continue). It doesn't pause: whoever speaks turns to
-	// the one they answer, the others to the speaker. When it closes the camera flies back and the player is let go. Heard to
-	// its last line (a node with no `next`), it's done for good (SurvNPCMemo GroupTalk() .moved); left early, it comes again.
-
-	enum EGroup { GR_NONE, GR_OUT, GR_TALK, GR_BACK }
-	static clearscope Name GroupTalk() { return 'atrium_group'; }	// its dialogue.txt id
-	const GROUP_FLY = 45;			// the camera's flight out ...
-	const GROUP_BACK = 30;			// ... and back
-	const GROUP_DIST = 150;			// at least this far from their middle (more when they stand further apart) ...
-	const GROUP_Z = 62;				// ... this high
-	const GROUP_TURN = 5;			// degrees a tic, turning to the speaker
-
-	int group;
-	int gt;					// tics in this group phase
-	SurvNPC gWho[3];		// Jane, Willard, the marine
-	SurvivorPlayer gPlayer;
-	SurvNPC gUsed;
-	SurvNPC gSpeaker, gAddressed;
-	Vector3 gEye, gShot;
-	double gEyeAngle, gEyePitch, gShotAngle, gShotPitch;
-
-	// SurvNPC.Used: true when it started the group talk (or one is on), instead of the NPC's own conversation.
-	static bool StartGroupTalk(SurvNPC npc, SurvivorPlayer p)
-	{
-		let h = Get();
-		if (!h || level.MapName != "ATRIUM") return false;
-		if (!(npc is "SurvJane" || npc is "SurvWillard" || npc is "SurvMarine")) return false;
-		if (h.group != GR_NONE || h.phase != PH_NONE) return true;
-		let moved = SurvNPCMemo.Find('jane');
-		let heard = SurvNPCMemo.Find(GroupTalk());
-		if (!moved || !moved.moved || (heard && heard.moved)) return false;
-		h.gWho[0] = SurvNPC(ThinkerIterator.Create("SurvJane").Next());
-		h.gWho[1] = SurvNPC(ThinkerIterator.Create("SurvWillard").Next());
-		h.gWho[2] = SurvNPC(ThinkerIterator.Create("SurvMarine").Next());
-		for (int i = 0; i < 3; i++) if (!h.gWho[i] || h.gWho[i].dead) return false;
-		h.BeginGroup(npc, p);
-		return true;
-	}
-
-	void BeginGroup(SurvNPC npc, SurvivorPlayer p)
-	{
-		gPlayer = p;
-		gUsed = npc;
-		gSpeaker = gWho[0];
-		gAddressed = gWho[1];
-		Vector2 mid = (0, 0);
-		double z = 0;
-		for (int i = 0; i < 3; i++)
-		{
-			let n = gWho[i];
-			n.scripted = true;
-			n.ClearSpeech();
-			if (n is "SurvArmedNPC") SurvArmedNPC(n).doing = -1;
-			n.SetStateLabel("Spawn");
-			mid += n.pos.xy / 3;
-			z += n.pos.z / 3;
-		}
-		double spread = 0;
-		for (int i = 0; i < 3; i++) spread = max(spread, (gWho[i].pos.xy - mid).Length());
-		// out from their middle toward the player, so the shot is from where the player stands
-		Vector2 off = p.pos.xy - mid;
-		double dir = off.Length() > 1 ? atan2(off.y, off.x) : p.angle + 180;
-		double dist = max(GROUP_DIST, spread * 3);
-		gShot = (mid + Actor.AngleToVector(dir, dist), z + GROUP_Z);
-		gShotAngle = dir + 180;
-		gShotPitch = atan2(GROUP_Z - LOOK_Z, dist);
-
-		p.vel = (0, 0, 0);
-		p.player.vel = (0, 0);
-		p.player.cheats |= CF_TOTALLYFROZEN;
-		p.bNoDamage = true;
-		p.bInvisible = true;			// the camera leaves from inside their body
-		p.HideWeapon();
-		gEye = (p.pos.xy, p.pos.z + p.player.viewheight);
-		gEyeAngle = p.angle;
-		gEyePitch = p.pitch;
-		cam = Actor.Spawn("SurvSceneCamera", gEye);
-		cam.angle = gEyeAngle;
-		cam.pitch = gEyePitch;
-		p.player.camera = cam;
-		Freeze(true, gWho[0], gWho[1], gWho[2]);
-		group = GR_OUT;
-		gt = 0;
-	}
-
-	void GroupTick()
-	{
-		gt++;
-		if (!gPlayer || !cam) { EndGroup(); return; }
-		if (group == GR_OUT)
-		{
-			GroupFly(double(gt) / GROUP_FLY);
-			if (gt < GROUP_FLY) return;
-			group = GR_TALK;
-			gPlayer.openNPC = gUsed;
-			gPlayer.openDialogue = GroupTalk();
-			if (gPlayer.PlayerNumber() == consoleplayer) Menu.SetMenu('SurvTalkMenu');
-			return;
-		}
-		if (group == GR_TALK)
-		{
-			for (int i = 0; i < 3; i++)
-			{
-				let n = gWho[i];
-				if (!n) continue;
-				let look = n == gSpeaker ? gAddressed : gSpeaker;
-				if (look && look != n) n.TurnTo(n.AngleTo(look), GROUP_TURN);
-			}
-			return;
-		}
-		GroupFly(1 - double(gt) / GROUP_BACK);		// GR_BACK
-		if (gt >= GROUP_BACK) EndGroup();
-	}
-
-	// f: 0 = the player's eyes, 1 = the shot of the three
-	void GroupFly(double f)
-	{
-		f = clamp(f, 0., 1.);
-		f = f * f * (3 - 2 * f);
-		cam.SetOrigin(gEye + (gShot - gEye) * f, true);
-		cam.A_SetAngle(gEyeAngle + Actor.DeltaAngle(gEyeAngle, gShotAngle) * f, SPF_INTERPOLATE);
-		cam.A_SetPitch(gEyePitch + (gShotPitch - gEyePitch) * f, SPF_INTERPOLATE);
-	}
-
-	// netevent surv_npc_seen in a group talk: a line of it is on the screen.
-	static void GroupNodeShown(SurvivorPlayer p, Name key)
-	{
-		let h = Get();
-		let data = SurvData.Get();
-		let d = data ? data.FindDialogue(p.openDialogue) : null;
-		let node = d ? d.Find(key) : null;
-		if (!h || !node) return;
-		if (node.next == 'None') SurvNPCMemo.Get(p.openDialogue).moved = true;	// its last line: heard
-		for (int i = 0; i < 3; i++)
-		{
-			let n = h.gWho[i];
-			if (!n || !(n.GetTag() ~== node.speaker) || n == h.gSpeaker) continue;
-			h.gAddressed = h.gSpeaker;		// answering the one who spoke before
-			h.gSpeaker = n;
-		}
-	}
-
-	// netevent surv_group_closed: the camera flies back.
-	static void GroupClosed(SurvivorPlayer p)
-	{
-		p.openDialogue = 'None';
-		let h = Get();
-		if (!h || h.group != GR_TALK) return;
-		h.group = GR_BACK;
-		h.gt = 0;
-	}
-
-	void EndGroup()
-	{
-		group = GR_NONE;
-		Freeze(false, gWho[0], gWho[1], gWho[2]);
-		if (gPlayer)
-		{
-			gPlayer.player.camera = gPlayer;
-			gPlayer.player.cheats &= ~CF_TOTALLYFROZEN;
-			gPlayer.bNoDamage = false;
-			gPlayer.bInvisible = false;
-			gPlayer.openDialogue = 'None';
-		}
-		if (cam) cam.Destroy();
-		for (int i = 0; i < 3; i++)
-		{
-			let n = gWho[i];
-			if (!n) continue;
-			n.scripted = false;
-			let a = SurvArmedNPC(n);
-			if (a)
-			{
-				a.doing = -1;
-				a.Begin(SurvArmedNPC.DO_POSE);
-			}
-			else n.SetStateLabel("Spawn");
-			gWho[i] = null;
-		}
-		gPlayer = null;
-	}
-
 	override bool InputProcess(InputEvent e)
 	{
-		return (phase != PH_NONE || group == GR_OUT || group == GR_BACK) && SurvIntro.EatsKey(e);
+		return phase != PH_NONE && SurvIntro.EatsKey(e);
 	}
 }
 
@@ -651,7 +480,7 @@ class SurvAtriumScene : EventHandler
 class SurvNPCMemo : Thinker
 {
 	Name key;
-	bool moved;				// Jane's: the arrival scene has played. GroupTalk()'s: its talk has been heard to the end
+	bool moved;				// Jane's: the arrival scene has played. A group talk's (SurvGroupTalk, by its id): it has been heard to the end
 	int timesTalked;
 	Array<Name> reached;
 	Array<String> askedReplies;

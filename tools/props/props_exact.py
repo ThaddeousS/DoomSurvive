@@ -1383,9 +1383,9 @@ def vault_frame():
 def vault_door():
     """The leaf: a thick steel disc, a raised hub, eight locking bolt housings round it, a flat panel display in the middle,
     two heavy hinge arms to the pin behind the wall. A powered and shut (the display lit: SEALED, blue lamps), B without power,
-    C powered and open (OPEN, green). Its origin is the hinge pin (VAULT_HINGE)."""
+    C powered and open (OPEN, green), D powered and locked (ACCESS DENIED, red). Its origin is the hinge pin (VAULT_HINGE)."""
     out = {}
-    for f in "ABC":
+    for f in "ABCD":
         lit = f != "B"
         b = Build()
         b.tube((0, VAULT_CY, -7), (0, VAULT_CY, 11), VAULT_R, "steel_grey", sides=64, span=60)
@@ -1407,7 +1407,7 @@ def vault_door():
             b.tube((hx, y[0], hz), (hx, y[1], hz), 7, "steel_brushed", sides=12)
         s = b.shape(seed=62)
         rust(s, 9, 0.8)
-        blue, dark = ((70, 190, 255) if f == "A" else (80, 255, 150)), (20, 34, 44)
+        blue, dark = {"C": (80, 255, 150), "D": (255, 44, 30)}.get(f, (70, 190, 255)), (20, 34, 44)
         ring = on(s, "z+", lambda p: (np.abs(np.hypot(p[..., 0], p[..., 1] - VAULT_CY) - 43.5) < 1.6) & (p[..., 2] > 15.2) & (p[..., 2] < 15.5))
         paint(s, ring, blue if lit else dark, 1.0, glow=1.0 if lit else None)
         for k in range(8):                                                             # a lamp on each bolt housing
@@ -1416,7 +1416,15 @@ def vault_door():
             paint(s, lamp, blue if lit else dark, 1.0, glow=1.0 if lit else None)
         screen = lambda p: (p[..., 2] > 19.0) & (p[..., 2] < 19.1) & (np.abs(p[..., 0]) < 23.6) & (np.abs(p[..., 1] - VAULT_CY) < 15.6)
         m = on(s, "z+", screen)
-        if lit:
+        if f == "D":
+            p = s.point[m]
+            x, y = p[:, 0], p[:, 1] - VAULT_CY
+            paint(s, m, (62, 5, 4), 1.0, glow=0.7)
+            edge = np.maximum(np.abs(x) - 21.5, np.abs(y) - 13.5)
+            paint(s, m, (255, 70, 50), ((np.abs(edge) < 0.35) | (np.abs(y) < 0.25) & (np.abs(x) < 19)).astype(float), glow=1.0)
+            for text, up in (("ACCESS", 5.8), ("DENIED", -5.8)):
+                write_text(s, "z+", text, (0, VAULT_CY + up), 6.4, (255, 150, 126), 0.62, gap=1.2, worn=0, glow=1.0, limit=screen)
+        elif lit:
             p = s.point[m]
             x, y = p[:, 0], p[:, 1] - VAULT_CY
             paint(s, m, (10, 26, 40), 1.0, glow=0.55)                                  # the display's dark blue
@@ -1503,7 +1511,46 @@ def security_console():
     return out
 
 
+def vault_terminal():
+    """The terminal that locks ATRIUM's vault doors: a steel stand with a keyboard on its sloping desk and one big screen,
+    its front (+z) the side it is worked from. A the screen red (VAULT DOORS / LOCKED), B without power, C green (OPEN)."""
+    out = {}
+    for f, back, line, text in (("A", (84, 6, 5), (255, 60, 42), (255, 168, 146)), ("B", (8, 9, 11), None, None), ("C", (6, 66, 26), (70, 255, 130), (190, 255, 208))):
+        b = Build(density=5)
+        b.box((-15, 15), (0, 3), (-11, 11), "steel_black", span=40)                     # foot, column
+        b.box((-10, 10), (3, 32), (-9, 5), "steel_grey", span=40)
+        b.box((-7, 7), (8, 26), (5, 5.8), "cabinet_grey", span=30)                      # its service hatch
+        b.box((-20, 20), (32, 34.5), (-10, 13), "laminate_charcoal", span=50)           # the desk
+        b.box((-13, 9), (34.5, 35.4), (3, 10.5), (40, 42, 46))                          # keyboard
+        b.box((11.5, 17.5), (34.5, 35.3), (3.5, 10), (48, 50, 54))                      # a number pad
+        b.box((-5, 5), (34.5, 40), (-9, -5), "steel_black")                             # the screen's neck
+        b.box((-23, 23), (38, 69), (-9, -4.5), "steel_black", span=50)                  # the screen
+        b.quad((-21, 67, -4.4), (21, 67, -4.4), (-21, 40, -4.4), (12, 12, 14))
+        s = b.shape(colours=96, seed=81)
+        face = lambda p: (p[..., 2] > -4.45) & (p[..., 2] < -4.35) & (np.abs(p[..., 0]) < 21) & (np.abs(p[..., 1] - 53.5) < 13.5)
+        m = on(s, "z+", face)
+        paint(s, m, back, 1.0, glow=0.85 if line else None)
+        for lo, hi in ((-13, 9), (11.5, 17.5)):                                         # keys
+            keys = on(s, "y+", lambda p, lo=lo, hi=hi: (p[..., 1] > 35.2) & (p[..., 1] < 35.5) & (p[..., 0] > lo + 0.5) & (p[..., 0] < hi - 0.5) & (p[..., 2] > 3.6))
+            q = s.point[keys]
+            paint(s, keys, (96, 98, 104), (((q[:, 0] * 1.4) % 2 < 1.4) & ((q[:, 2] * 1.4) % 2 < 1.4)) * 0.7)
+        if line:
+            p = s.point[m]
+            x, y = p[:, 0], p[:, 1] - 53.5
+            ui = np.abs(np.maximum(np.abs(x) - 19.4, np.abs(y) - 11.9)) < 0.3
+            ui |= (np.abs(y - 5) < 0.25) & (np.abs(x) < 19.4)
+            ui |= (np.abs(np.abs(y + 1.9) - 5.2) < 0.25) & (np.abs(x) < 15)
+            for k in range(2):                                                          # a line or two of status text
+                ui |= (np.abs(y + 9 + k * 1.5) < 0.35) & (x > -17) & (x < (12, 5)[k]) & ((x * 2.1).astype(int) % 3 != 0)
+            paint(s, m, line, ui.astype(float), glow=1.0)
+            write_text(s, "z+", "VAULT DOORS", (0, 62), 3.4, text, 0.4, gap=0.8, worn=0, glow=1.0, limit=face)
+            write_text(s, "z+", "LOCKED" if f == "A" else "OPEN", (0, 51.6), 6.2, text, 0.62, gap=1.2, worn=0, glow=1.0, limit=face)
+        out[f] = s
+    return out
+
+
 EXACT = {
+    "vault_terminal": ("SVVT", vault_terminal, {}),
     "vault_frame": ("SVVF", vault_frame, {}), "vault_door": ("SVVD", vault_door, {}),
     "lab_bench": ("SVAL", lab_bench, {"A": "C", "B": "F"}), "specimen_tank": ("SVAJ", specimen_tank, {}), "tank_glass": ("SVAU", tank_glass, {}),
     "glazing": ("SVGZ", glazing, {}), "glaze_glass": ("SVGX", glaze_glass, {}),

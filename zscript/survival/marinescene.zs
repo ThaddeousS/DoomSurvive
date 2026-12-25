@@ -58,14 +58,14 @@ class SurvMarineScene : EventHandler
 	static clearscope bool Playing()
 	{
 		let h = Get();
-		return (h && (h.tic >= 0 || h.holding)) || SurvAtriumScene.Playing();	// ATRIUM's arrival scene counts too
+		return (h && (h.tic >= 0 || h.holding)) || SurvAtriumScene.Playing() || SurvVaultScene.Playing() || SurvGroupTalk.Playing();	// the other scenes count too
 	}
 
 	// The world stands still (the scene proper, not the hold before it): no waves, no clock.
 	static clearscope bool Stopped()
 	{
 		let h = Get();
-		return (h && h.tic >= 0) || SurvAtriumScene.Playing() || SurvAtriumScene.Holds();
+		return (h && h.tic >= 0) || SurvAtriumScene.Playing() || SurvVaultScene.Playing() || SurvGroupTalk.Holds();
 	}
 
 	// The clock and hunger / thirst stand still: in any cutscene or group talk (Stopped), in this scene's hold too (the wave
@@ -351,6 +351,23 @@ class SurvMarineScene : EventHandler
 
 class SurvSceneCamera : Actor
 {
+	// Holds a player for a scene whose camera leaves from (or cuts away from) their eyes: still, unharmed, unseen (the camera
+	// would be inside their body), the weapon down. Off: lets them go.
+	static void HoldPlayer(SurvivorPlayer p, bool on)
+	{
+		if (!p || !p.player) return;
+		if (on)
+		{
+			p.vel = (0, 0, 0);
+			p.player.vel = (0, 0);
+			p.player.cheats |= CF_TOTALLYFROZEN;
+			p.HideWeapon();
+		}
+		else p.player.cheats &= ~CF_TOTALLYFROZEN;
+		p.bNoDamage = on;
+		p.bInvisible = on;
+	}
+
 	Default
 	{
 		+NOINTERACTION

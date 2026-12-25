@@ -18,11 +18,13 @@ class SurvDialogueNode
 	String text;				// what the NPC says
 	Array<String> replies;
 	bool dies;					// its last words: the screen closes by itself and the NPC dies
-	String speaker;				// `by <name>`: who says it, in a group talk (SurvAtriumScene; the name over the text); empty = the NPC
+	String speaker;				// `by <name>`: who says it, in a group talk (SurvGroupTalk; the name over the text); empty = the NPC
 	Name next;					// `next <node>`: no replies, only "Continue" to that node (never remembered as a picked reply)
 	Array<Name> targets;		// the node each reply leads to ('end' = close)
 	Array<Name> items;			// `item <class> [n]`: given to the player the first time this node is shown ...
 	Array<int> itemCounts;		// ... this many of each
+	Name whenItem;				// `when item <class>`: a later conversation opens here while the player carries one
+	Name whenDone;				// `when done <objective>`: every conversation opens here once that objective is done
 	Array<Name> teaches;		// `teaches <output class>`: recipes the player learns when it is shown
 }
 
@@ -273,11 +275,20 @@ class SurvNPC : Actor
 	// Where a conversation opens: with the facility's power on (SurvFacilityPower.DoorsPowered) on node "power" if
 	// it has one ("power_again" once "power" has been shown, if there is one), otherwise "start", from the second
 	// time on "again" if there is one.
-	Name ChooseFirstNode()
+	// Before all of these: a node whose `when` holds (`when done` in any conversation, `when item` from the second on); the last
+	// such one in the file wins.
+	Name ChooseFirstNode(SurvivorPlayer p)
 	{
 		let data = SurvData.Get();
 		let d = data ? data.FindDialogue(dialogue) : null;
 		if (!d) return 'start';
+		for (int i = d.nodes.Size() - 1; i >= 0; i--)
+		{
+			let n = d.nodes[i];
+			if (n.whenDone != 'None' && SurvObjectives.IsDone(n.whenDone)) return n.key;
+			class<Inventory> cls = n.whenItem;
+			if (cls && timesTalked > 1 && p.CountInv(cls) > 0) return n.key;
+		}
 		if (d.Find('power') && SurvFacilityPower.DoorsPowered())
 		{
 			return reached.Find('power') < reached.Size() && d.Find('power_again') ? 'power_again' : 'power';
@@ -339,10 +350,9 @@ class SurvNPC : Actor
 	{
 		let p = SurvivorPlayer(user);
 		if (!p || p.health <= 0 || dead || lastWordsLeft > 0) return false;
-		if (SurvAtriumScene.StartGroupTalk(self, p)) return true;	// ATRIUM's three: their talk together comes first
 		p.openDialogue = 'None';
 		timesTalked++;
-		openNode = ChooseFirstNode();
+		openNode = ChooseFirstNode(p);
 		ClearSpeech();			// now: the talk screen pauses the game
 		p.openNPC = self;
 		p.HideWeapon();			// back once the talk screen closes

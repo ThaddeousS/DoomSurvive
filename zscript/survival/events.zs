@@ -329,7 +329,7 @@ class SurvEvents : EventHandler
 		}
 		else if (e.Name.Left(14) ~== "surv_npc_seen:")	// a node shown on the talk screen
 		{
-			if (p.openDialogue != 'None') SurvAtriumScene.GroupNodeShown(p, e.Name.Mid(14));	// a group talk: whose turn it is
+			if (p.openDialogue != 'None') SurvGroupTalk.NodeShown(p, e.Name.Mid(14));	// a group talk: whose turn it is
 			else if (p.openNPC) p.openNPC.Seen(e.Name.Mid(14));
 		}
 		else if (e.Name ~== "surv_npc_left")			// the talk screen closed before its `dies` node: last words anyway
@@ -338,7 +338,7 @@ class SurvEvents : EventHandler
 		}
 		else if (e.Name ~== "surv_group_closed")		// a group talk's screen closed
 		{
-			SurvAtriumScene.GroupClosed(p);
+			SurvGroupTalk.Closed(p);
 		}
 		else if (e.Name ~== "surv_npc_dies")			// the talk screen shows a `dies` node (dialogue.txt)
 		{

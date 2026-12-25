@@ -6937,6 +6937,46 @@ Model SurvVaultLeaf
 	FrameIndex SVVD C 0 0
 }
 
+Model SurvVaultLeaf
+{
+	Path "meshes/vault_door"
+	Model 0 "svvdd.obj"
+	Skin 0 "svvdd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVVD D 0 0
+}
+
+Model SurvVaultTerminal
+{
+	Path "meshes/vault_terminal"
+	Model 0 "svvta.obj"
+	Skin 0 "svvta.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVVT A 0 0
+}
+
+Model SurvVaultTerminal
+{
+	Path "meshes/vault_terminal"
+	Model 0 "svvtb.obj"
+	Skin 0 "svvtb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVVT B 0 0
+}
+
+Model SurvVaultTerminal
+{
+	Path "meshes/vault_terminal"
+	Model 0 "svvtc.obj"
+	Skin 0 "svvtc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVVT C 0 0
+}
+
 Model SurvVentCover
 {
 	Path "meshes/vent_cover"

@@ -280,6 +280,7 @@ class SurvWaves : EventHandler
 		Vector3 pos = (xy, floorZ);
 		if (!level.IsPointInLevel(pos)) return null;		// in the void between rooms
 		if (SurvSunLamp.Shields(pos)) return null;		// a sun lamp's room
+		if (SurvVaultDoor.LockedIn(pos)) return null;
 		if (SurvSwingDoor.LockedIn(pos)) return null;	// it couldn't get out
 		if (NearPlayer(pos, minDist)) return null;
 

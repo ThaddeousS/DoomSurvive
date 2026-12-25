@@ -94,6 +94,29 @@ object SurvSecurityConsole
 	frame SVQKD { light SURV_CCTV_DESK }
 }
 
+// The vault doors' terminal: its red / green screen
+pointlight SURV_VAULT_RED
+{
+	attenuate 1
+	color 0.9 0.1 0.07
+	size 80
+	offset 14 54 0
+}
+
+pointlight SURV_VAULT_GREEN
+{
+	attenuate 1
+	color 0.1 0.8 0.3
+	size 80
+	offset 14 54 0
+}
+
+object SurvVaultTerminal
+{
+	frame SVVTA { light SURV_VAULT_RED }
+	frame SVVTC { light SURV_VAULT_GREEN }
+}
+
 // A running microwave (LOBBY break room): warm light from its window.
 pointlight SURV_MICROWAVE
 {

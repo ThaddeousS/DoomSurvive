@@ -1,4 +1,4 @@
-// Conversations with NPCs, read at startup (SurvNPC, zscript/survival/actors/npc.zs).
+// Conversations with NPCs, read at startup (SurvNPC, zscript/survival/actors/npc/npc.zs).
 //
 //   npc  <id>             starts an NPC's conversation; the id is the actor's SurvNPC.Dialogue
 //   gives <objective>     an objective (objectives.txt) the player gets once the conversation is over
@@ -16,8 +16,23 @@
 //                           doesn't fit is given the next time); announced when the screen closes
 //   teaches <class>         the recipe for that output class is learned when the node is shown
 //   by <name>               in a group talk: who says this node (shown over the text: the NPC's Tag, e.g. Jane, Willard,
-//                           Marine; it turns to the one it answers, the others to it)
+//                           Steve; it turns to the one it answers, the others to it)
 //   next <node>             no replies: "Continue" goes to that node (never remembered as a picked reply)
+//   when item <class>       later conversations (from the second on) open on this node while the player carries one
+//   when done <objective>   every conversation opens on this node once that objective is done; it offers only its own replies.
+//                           `when` comes before the rules below; of several that hold, the last in the file wins
+//
+// A group talk (several NPCs talking to each other: SurvGroupTalk.Start, zscript/survival/grouptalk.zs) is an npc of its own,
+// each node one line. None is in the game now. An example:
+//   npc my_talk
+//   node start
+//   by Jane
+//   say What Jane says.
+//   next answer
+//   node answer
+//   by Willard
+//   say What Willard answers.
+//   ask end      End
 //
 // The first conversation opens on node "start", later ones on "again" if there is one. With the
 // facility's power on (the basement's generators), one opens on "power" if there is one, and once
@@ -106,11 +121,11 @@ ask happened What happened here?
 ask weapon   Where did you get the weapon?
 ask end      End
 
-// BASEMENT01's power room, at the electrical cabinet: what the generators power, and the blocked elevator shafts.
+// Steve, the marine in BASEMENT01's power room, at the electrical cabinet: what the generators power, and the blocked elevator shafts.
 npc power_marine
 
 node start
-say Hm? Oh. Didn't hear you come in. Good to see another one of us on their feet.
+say Hm? Oh. Didn't hear you come in. Good to see another one of us on their feet. I'm Steve.
 ask lights   What are you looking at?
 ask power    What is still running?
 ask squad    Where is everyone else?
@@ -145,56 +160,111 @@ node again
 say Still thinking. Fix those generators and I'll see to the shafts. Watch the door for me, will you?
 ask end      End
 
-// ATRIUM, in front of the specimen tanks on the hall's dais: a senior scientist, unhurt. Placeholder lines: nothing of the story
-// hangs on them yet.
-npc willard
+// ATRIUM, after the arrival scene: Jane, Steve (the marine) and Willard each have a conversation of their own there
+// (SurvAtriumScene.TalkAnew switches Jane and Steve over to these). The vault doors: objective 'vault_doors'.
+npc jane_atrium
 
 node start
-say Ah. You're not one of them, at least. I'm Willard. I ran the research in this hall, for what that's worth now.
-ask tanks    What was in these tanks?
-ask stay     Why are you still here?
+say Dr. Willard is alive. I still can't believe it. After the surge I was sure we had lost everyone on this floor.
+ask lamp     What is that lamp beside him?
+ask vaults   What are those big round doors?
+ask weapon   Where did you get the weapon?
 ask end      End
 
-node tanks
-say Specimens. Living tissue we grew in the fluid, cells that aged slower than anything we had ever seen. When the surge hit, the tanks were emptied. I don't know where the specimens went, and I would rather not guess.
-ask stay     Why are you still here?
+node lamp
+say The sun lamp. It gives people the benefits of sunlight without having to go outside. I was working on this very prototype before everything went wrong.
+say We never built it to keep those creatures away, but they won't come near its light.
+ask vaults   What are those big round doors?
+ask weapon   Where did you get the weapon?
 ask end      End
 
-node stay
-say Someone has to remember what we did here. If I leave these tanks, there is no one left who understands them.
-ask tanks    What was in these tanks?
+node vaults
+say The vault doors. They have power again, but they won't open. They're locked behind some kind of access, and nobody ever gave it to me. Dr. Willard may know more.
+ask lamp     What is that lamp beside him?
+ask weapon   Where did you get the weapon?
+ask end      End
+
+node weapon
+say I made it. Found a cracked gun in the basement, cut the barrels down and put it back together. Here, I'll show you how.
+teaches SurvShotgun
+ask lamp     What is that lamp beside him?
+ask vaults   What are those big round doors?
 ask end      End
 
 node again
-say I'll be here, with the tanks. Mind yourself out there.
+say All this time, and Dr. Willard was right here. Stay close to the sun lamp at night.
+ask lamp     What is that lamp beside him?
+ask vaults   What are those big round doors?
+ask weapon   Where did you get the weapon?
 ask end      End
 
-// ATRIUM's group talk (SurvAtriumScene): the first time after the arrival scene that the player uses Jane, Willard or the
-// marine there, the camera pans out over all three and this plays. Each node is one line, `by` its speaker. Heard to its
-// last line (the one without `next`) it is done; left early, it plays again next time.
-npc atrium_group
+node opened
+when done vault_doors
+say You got the vault doors open. Whatever is in there, be careful.
+ask lamp     What is that lamp beside him?
+ask weapon   Where did you get the weapon?
+ask end      End
+
+npc marine_atrium
 
 node start
-by Jane
-say Willard? I can't believe you're still alive.
-next lamp
+say See that sun lamp over there? I wish my squad had had one of those. It would have saved a lot of lives.
+ask squad    What happened to your squad?
+ask elevator How did you get up here?
+ask end      End
 
-node lamp
-by Willard
-say Neither can I, some nights. I owe it to this device here: the sun lamp. While it shines, the creatures keep out of this part of the room.
-next wish
+node squad
+say We went down to the basement to get the power back on. Every night more of those things came out of the floor and the walls. I'm what's left.
+ask elevator How did you get up here?
+ask end      End
 
-node wish
-by Marine
-say I wish my squad had one of those. Where did you get it?
-next built
+node elevator
+say With the generators running I could clear the shaft. The elevator comes up to this floor now. Past here it's still blocked.
+ask squad    What happened to your squad?
+ask end      End
 
-node built
-by Willard
-say We built it. My team, I mean. It was never meant as a weapon: it is a medical device, to give people the benefits of sunlight without needing to go outside.
-next portals
+node again
+say One lamp like that, and we could have held the basement.
+ask squad    What happened to your squad?
+ask elevator How did you get up here?
+ask end      End
 
-node portals
-by Willard
-say Then the other teams' time experiments broke open portals to... other realities. More than one. Since then, the portals have opened all over the facility every night. Except where this lamp shines. It seems to work against them.
+// A senior scientist, unhurt. Talked to again with Jane's key card in hand, he sends the player up to the terminal.
+npc willard
+gives vault_doors
+
+node start
+say You came up from below? Then there is hope yet. I'm Dr. Willard. I ran the research on this floor.
+ask time     What happened here?
+ask end      End
+
+node time
+say We were experimenting with time. Slowing it down, so that people might live longer. Then came the power surge. It took out most of the facility's power, and the portals have opened every night since.
+ask vaults   Can the portals be stopped?
+ask end      End
+
+node vaults
+say Perhaps. The solution to the portal problem could be behind these vault doors. But they are locked behind an access code, and the code is in one of the terminals in the security office, up on the fifth floor.
+ask card     Why haven't you gone up there?
+ask end      End
+
+node card
+say The security office is locked as well. I need a key card to get in, and I don't have one.
+ask end      End
+
+node again
+say The vault doors, that is where the answer could be. But without a key card for the security office, I can't get to the terminal.
+ask time     What happened here?
+ask end      End
+
+node have_card
+when item SurvSecurityCard
+say Wait. That is a security key card you have there! It will let you into the security offices. Go up to the fifth floor, find the terminal and unlock the vault doors.
+ask time     What happened here?
+ask end      End
+
+node opened
+when done vault_doors
+say The vault doors are open. If there is a way to stop the portals, it could be in there. Go and see.
+ask time     What happened here?
 ask end      End

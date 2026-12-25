@@ -22,6 +22,7 @@ HANGING_SIGN, AMBIENCE = 20133, 20137
 WILLARD = 20218                                         # SurvWillard (actors/npc/willard.zs)
 RIFT_GATE, GATE_START = 20228, 2                       # SurvRiftGate (rift.zs) into the rift; player start 2 = back out of it
 VAULT_DOOR = 20220                                      # SurvVaultDoor (actors/props/vault.zs): the east ground-floor rooms' doors
+VAULT_TERMINAL = 20233                                  # SurvVaultTerminal: opens them; in the security floor's control room
 SUN_LAMP = 20219                                        # SurvSunLamp (actors/props/sunlamp.zs): on, its cable to a floor socket behind it
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
@@ -43,7 +44,7 @@ SIZE = {LOCKER: (12, 12, 60), TRASH_CAN: (10, 10, 30), LOBBY_CHAIR: (12, 12, 36)
         STOOL: (9, 9, 32), SHELF: (18, 10, 64), SUPPLY_BOX: (16, 12, 24), OFFICE_DESK: (32, 16, 26), CABINET: (10, 10, 29), TASK_CHAIR: (10, 10, 36),
         PANEL: (32, 8, 48), COPIER: (15, 15, 50), COOLER: (9, 9, 64), WHITEBOARD: (31, 10, 72), BOOKSHELF: (20, 10, 78), BENCH: (32, 16, 34), RACK: (14, 14, 80),
         CONSOLE: (28, 15, 48), FUME_HOOD: (24, 15, 90), CYLINDERS: (17, 9, 56), ANALYZER: (26, 15, 50), CHEM_CABINET: (18, 9, 76), EXAM_TABLE: (36, 15, 28),
-        ROBOT: (20, 20, 98), SCANNER: (42, 42, 92), TANK: (18, 18, 96), SECURITY_CONSOLE: (32, 15, 50), COMPUTER: (14, 14, 48)}
+        ROBOT: (20, 20, 98), SCANNER: (42, 42, 92), TANK: (18, 18, 96), SECURITY_CONSOLE: (32, 15, 50), COMPUTER: (14, 14, 48), VAULT_TERMINAL: (15, 15, 69)}
 
 
 class Frame:
@@ -250,7 +251,8 @@ def security_office(f, rng):
 
 def control_room(f, rng):
     """The monitoring room, the elevators in its back wall (build_atrium ELEV: u 262..730 of it kept clear): CCTV walls and
-    consoles either side of them, a desk by each door."""
+    consoles either side of them, a desk by each door, and in the middle, seen from the gallery, the vault doors' terminal."""
+    f.put(f.w / 2, 170, FRONT, VAULT_TERMINAL)
     monitor_bank(f, 160)
     monitor_bank(f, f.w - 160)
     for u in (150, f.w - 150):
@@ -634,7 +636,9 @@ def vaults(A):
     out = []
     for r in A.ROOMS:
         if r[:3] in A.VAULT_ROOMS:
-            out.append((r.x0, r.doors[0], 180 if r.side == "e" else 0, VAULT_DOOR, 0))
+            d = r.doors[0]                               # args 1-3: the room behind it (SurvVaultDoor.LockedIn), as key_doors
+            sides = (r.y1 - d, d - r.y0) if r.side == "e" else (d - r.y0, r.y1 - d)
+            out.append((r.x0, d, 180 if r.side == "e" else 0, VAULT_DOOR, 0, None, r.x1 - r.x0, *(int(q) for q in sides)))
     return out
 
 

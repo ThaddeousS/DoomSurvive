@@ -16,7 +16,7 @@ objective basement_generators
 title Turn on the other generators in the basement
 text  Half of the marine's squad went down to fix the power generators. Some are running again, but parts of the facility are still dark.
 
-// Done when the first of the security offices' doors in ATRIUM is unlocked at its key reader (SurvKeyReader.Used). Nothing waits for it yet.
+// Done when the first of the security offices' doors in ATRIUM is unlocked at its key reader (SurvKeyReader.Used). The vault doors' terminal is in there.
 objective security_office
 title Gain access to 5th floor security office
 text  The other half of the squad went up to the fifth floor to get into the security systems there.
@@ -26,6 +26,12 @@ text  The other half of the squad went up to the fifth floor to get into the sec
 objective fix_elevator_break
 title Deactivate the elevator emergency brake system
 text  The elevators are locked by their emergency brake. Find the brake unit in the mechanical room and get it working to release them.
+
+// Given by Willard in ATRIUM (dialogue.txt); done when the terminal in the security offices is used (SurvVaultTerminal), which
+// opens every vault door (SurvVaultScene).
+objective vault_doors
+title Open the vault doors
+text  Dr. Willard believes the answer to the portals may be behind the vault doors. Their access code is in a terminal in the security office on the fifth floor.
 
 // The rift's run objective (rift.zs SurvRiftDirector): given anew at the start of every run (Reset), done once the players
 // carry the run's specimens; the way out opens then. {specimens} = "3 specimens", {got} = "1 of 3".

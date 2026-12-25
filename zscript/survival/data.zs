@@ -452,7 +452,7 @@ class SurvData : StaticEventHandler
 
 	// ---------------------------------------------------------------------
 	// dialogue.txt: npc <id> / gives <objective> / node <name> / say <text> / ask <node> <text> / item <class> [n] / teaches <class>
-	// / by <speaker> / next <node>
+	// / by <speaker> / next <node> / when item <class> | done <objective>
 	// ---------------------------------------------------------------------
 
 	clearscope SurvDialogue FindDialogue(Name key) const
@@ -505,6 +505,14 @@ class SurvData : StaticEventHandler
 			else if (word ~== "dies" && node) node.dies = true;
 			else if (word ~== "by" && node && rest.Length()) node.speaker = rest;
 			else if (word ~== "next" && node && rest.Length()) node.next = rest;
+			else if (word ~== "when" && node && rest.Length())
+			{
+				String kind, what;
+				[kind, what] = SplitWord(rest);
+				if (kind ~== "item" && what.Length()) node.whenItem = what;
+				else if (kind ~== "done" && what.Length()) node.whenDone = what;
+				else Console.Printf("\cgdialogue.txt line %d: when item <class> or when done <objective>", ln + 1);
+			}
 			else if (word ~== "item" && node && rest.Length())
 			{
 				String cls, count;
@@ -543,6 +551,10 @@ class SurvData : StaticEventHandler
 					class<Inventory> cls = node.items[k];
 					if (!cls) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no item class '%s'", d.key, node.key, node.items[k]);
 				}
+				class<Inventory> carried = node.whenItem;
+				if (node.whenItem != 'None' && !carried) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no item class '%s'", d.key, node.key, node.whenItem);
+				if (node.whenDone != 'None' && !FindObjective(node.whenDone))
+					Console.Printf("\cgdialogue.txt: npc '%s', node '%s': '%s' isn't in objectives.txt", d.key, node.key, node.whenDone);
 				for (int k = 0; k < node.teaches.Size(); k++)
 				{
 					bool found = false;

@@ -1755,7 +1755,8 @@ class SurvTalkMenu : SurvGridMenu
 	// (askedNow: the game is paused, so the NPC's own list only catches up once it closes) or an earlier one
 	// (SurvNPC.askedReplies). Replies that close the talk ('end', "End", or leading to the last words) always stay, last.
 	// The node a conversation opens on also offers the replies not yet asked of every node shown before (SurvNPC.seenNodes),
-	// so a choice left behind isn't lost; once all are asked, it is only its line and the way out.
+	// so a choice left behind isn't lost; once all are asked, it is only its line and the way out. (Not on a `when done` node:
+	// things have moved on, and it offers only its own.)
 	Array<String> replyText;
 	Array<Name> replyTarget;
 	Array<String> askedNow;
@@ -1775,13 +1776,13 @@ class SurvTalkMenu : SurvGridMenu
 	{
 		Super.Init(parent);
 		// pauses (the base screen's OnNoPause doesn't); a group talk doesn't, so they can turn to whoever speaks (the scene holds
-		// the player, the clock and the waves meanwhile: SurvAtriumScene)
+		// the player, the clock and the waves meanwhile: SurvGroupTalk)
 		menuactive = Group() ? Menu.OnNoPause : Menu.On;
 	}
 
 	override bool StillValid() { return node != null && Speaker() != null; }
 
-	// A group talk (dialogue.txt `by` lines, SurvAtriumScene): the conversation isn't the NPC's own.
+	// A group talk (dialogue.txt `by` lines, SurvGroupTalk): the conversation isn't the NPC's own.
 	Name GroupKey()
 	{
 		let p = SurvivorPlayer(players[consoleplayer].mo);
@@ -1849,7 +1850,7 @@ class SurvTalkMenu : SurvGridMenu
 			if (!Closes(node.replies[i], node.targets[i]) && !WasAsked(node.replies[i])) Offer(node.replies[i], node.targets[i]);
 		}
 		let npc = Speaker();
-		for (int s = 0; opening && npc && talk && s < npc.seenNodes.Size(); s++)
+		for (int s = 0; opening && npc && talk && node.whenDone == 'None' && s < npc.seenNodes.Size(); s++)
 		{
 			let old = talk.Find(npc.seenNodes[s]);
 			if (!old || old == node) continue;

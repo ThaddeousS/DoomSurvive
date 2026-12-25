@@ -566,7 +566,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
                         conversation named by SurvNPC.Dialogue from dialogue.txt (SurvData.dialogues: SurvDialogue /
                         SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
-                        saved) on "again" if it has one; with the power on (SurvFacilityPower.DoorsPowered) on "power" if it has one, then "power_again"
+                        saved) on "again" if it has one; with the power on (SurvFacilityPower.DoorsPowered) on "power" if it has one, then "power_again";
+                        a node marked `when item <class>` (from the second conversation on, while the player carries one) or `when done <objective>` (always; only its own replies) goes first
                         (SurvNPC.ChooseFirstNode, picked in Used: openNode). A node's `item <class> [n]` lines are given the first time it is shown (once:
                         `reached`, saved; no room = given next time) and its `teaches <class>` recipes learned (netevent surv_npc_node:<node> -> NodeShown;
                         announced when the screen closes, AnnounceLearned). A reply picked is never offered again (by its words, any node, any later
@@ -622,12 +623,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         anyway, as an NPC). MODE_RETURN: the night over (dawn takes them) or every creature dead: reloads if a barrel is spent,
                         walks home along the navmesh (WALK_SPEED, Walk G-N), the last bit straight (the mesh stops her radius short of things),
                         then MODE_HOME. SurvJaneFlash: SVJF A-B (additive, bright) with a bright orange attached light for 4 tics.
-  actors/npc/marine.zs  SurvMarine (20181, a SurvArmedNPC, "Marine", dialogue "power_marine": the running generators power only the garage and lobby, the shafts are blocked from floor 3 up and he could clear them once the generators run (nothing does that yet); no hint, gives nothing) and
+  actors/npc/marine.zs  SurvMarine (20181, a SurvArmedNPC, "Steve", dialogue "power_marine": the running generators power only the garage and lobby, the shafts are blocked from floor 3 up and he could clear them once the generators run (nothing does that yet); no hint, gives nothing) and
                         SurvPistolFlash (SVJF, smaller): a marine still alive in BASEMENT01's power room, at (1040, -1672) looking at the
                         electrical cabinet's red lamps, rubbing his chin with his left hand (SVNM O-P up, Q-T rubbing), the pistol in his
                         right; PoseAlone, NearbyOnly. At night: single shots (10 rounds, 10-16 each, SHOOT 640, surv/pistol), reload
                         surv/magout, magin, rack. The room's shut doors keep him in.
-  actors/npc/willard.zs SurvWillard (20218, a SurvWalkingNPC, "Willard", dialogue "willard": placeholder lines, no hint, gives nothing): a senior
+  actors/npc/willard.zs SurvWillard (20218, a SurvWalkingNPC, "Willard", dialogue "willard": gives the objective
+                        `vault_doors`; node have_card while the player carries Jane's card, node opened once the doors are open; no hint): a senior
                         scientist still alive in ATRIUM, unarmed and unhurt, in a clean white lab coat, on the floor in front of the specimen
                         tanks on the hall's dais (build_atrium_things ground(): DAIS's north edge + 42, facing them). Idle SVWI A-F, now and
                         then (WAIT_MIN..WAIT_MAX tics) he paces PACE (72) to one side along the tanks and back on the navmesh (walk G-N,
@@ -642,11 +644,16 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         either side of the wall, a bolted collar, clamps, the hinge's mounts and pin; drawn at a design size, then shrunk across by VAULT_K 0.58 round VAULT_MID 60 over the floor,
                         depths kept: vault_sized), the leaf a SurvVaultLeaf (SVVD, origin
                         = the hinge pin VAULT_HINGE behind the wall; A shut, display SEALED, blue lamps / B no power, dark / C open, OPEN in
-                        green). Use: the bolts go back (UNLOCK_TICS, surv/vaultopen), it swings 90 into the room (SWING_SPEED) and stays
+                        green / D locked, ACCESS DENIED, red). They start locked (`unlocked` false): with the power on D, "Vault Door (Locked)", use = "Access
+                        denied", and no creature comes out in the rooms behind (LockedIn: the thing's args 1-3 = the room's depth and extent either way,
+                        SurvWaves). The objective `vault_doors` done unlocks them all (Unlock: each opens by itself; also polled, so complete_objective does it).
+                        From then on: use: the bolts go back (UNLOCK_TICS, surv/vaultopen), it swings 90 into the room (SWING_SPEED) and stays
                         open; use again closes it (surv/vaultshut as it meets the frame) unless someone stands in its way (InTheWay). No power
                         (MapPowered): it stays as it is. Collision: SurvTruckBlockers (radius 12, proxy = the door, so use and prompt work on
                         them) across the opening and the collar while shut, along the open leaf while open. build_atrium_things vaults() /
                         unswept(): nothing stands where the leaf swings (VAULT_SWEEP from the pin)
+                        SurvVaultTerminal (20233, "Security Terminal", SVVT, props_exact.py vault_terminal: A red LOCKED / B no power / C green OPEN, GLDEFS
+                        lights): in the middle of ATRIUM's control room (storey 2, floor 5). Use with the power on = green (`granted`) and SurvVaultScene.
   actors/props/exit.zs  SurvExitSwitch: starts broken, repaired with a crafted SurvSwitchPart, then exits the level
   actors/props/door.zs  SurvBlastDoor (ednum 20009, model SVDO): an actor door that slides up when used.
                         SurvTravelDoor (ednum 20196, a SurvDeadFixture): a shut steel door at the back of a recess (drawn by a
@@ -769,19 +776,25 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         per dialogue id: conversation state saved on WorldUnloaded, restored on the spawned ones; Jane's `moved` = played).
                         SurvMarineScene.Playing() / Stopped() include it (HUD, keys, clock, waves, hunger stand still)
                         Pausing rule, every cutscene and talk: SurvMarineScene.Stopped() = waves stop (the marine scene proper, the ATRIUM
-                        scene, a group talk); TimeStopped() = the clock (daynight.zs) and hunger / thirst (SurvivorPlayer.Tick) stop (Stopped,
+                        scene, the vault scene, a group talk); TimeStopped() = the clock (daynight.zs) and hunger / thirst (SurvivorPlayer.Tick) stop (Stopped,
                         the marine scene's hold, the opening cutscene: SurvIntro.IntroPlaying); monsters / portals / missiles: level.setFrozen
-                        (the marine scene proper; the ATRIUM scene and group talk: SurvAtriumScene.Freeze, bNoTimeFreeze on the people and the
+                        (the marine scene proper; the ATRIUM scene and group talk: Freeze, bNoTimeFreeze on the people and the
                         elevator door it moves). A plain conversation (SurvTalkMenu) pauses the game. Only exception: the marine scene's hold
                         lets its first wave come and climb out (what the scene is about); CANYON's opening has no monsters or waves
-                        The group talk (same file): after it, the first use of Jane, Willard or the marine in ATRIUM (SurvNPC.Used ->
-                        StartGroupTalk) holds the player, flies the camera from their eyes out to frame all three (from the player's side),
-                        then opens SurvTalkMenu on dialogue.txt `atrium_group` (SurvivorPlayer.openDialogue: a conversation not the NPC's own;
-                        its netevents leave the NPC's own talk state alone). Nodes have `by <Tag>` (the speaker's name on the panel) and
-                        `next <node>` ("Continue", never remembered as asked). A group talk's screen doesn't pause: the speaker turns to the
-                        one it answers, the others to it (surv_npc_seen -> GroupNodeShown); Holds() (not Playing(), which closes grid screens)
-                        keeps the clock, waves, hunger and the weapon still. Closed (surv_group_closed) the camera flies back; heard to its last
-                        node (no `next`) it is done for good (SurvNPCMemo 'atrium_group' .moved), left early it plays again
+                        Once it is over (Finish; an older save: on load) Jane and Steve (the marine, SurvMarine) get ATRIUM conversations of their own: TalkAnew() switches their
+                        dialogue to `jane_atrium` / `marine_atrium` (as never talked to; the replies already asked stay asked)
+  grouptalk.zs          SurvGroupTalk (event handler): a conversation several NPCs have with the player. No map uses it now; kept for later ones.
+                        SurvGroupTalk.Start(id, npc, p) with a dialogue.txt entry of its own (a commented example is at its top): finds the NPCs its
+                        `by <Tag>` lines name (one missing = false, nothing happens), holds the player, flies the camera out to frame them all, opens
+                        SurvTalkMenu on it (SurvivorPlayer.openDialogue; the NPCs' own talk state is left alone). `by` = the speaker's name on the
+                        panel, `next <node>` = "Continue" (never remembered as asked). The screen doesn't pause: the speaker turns to the one it answers, the
+                        others to it (surv_npc_seen -> NodeShown); Holds() (not Playing(), which closes grid screens) keeps the clock, waves, hunger
+                        and the weapon still. Closed (surv_group_closed) the camera flies back; heard to its last node (no `next`) it is done for good
+                        (Heard(id): SurvNPCMemo's .moved), left early it can be started again
+  vaultscene.zs         SurvVaultScene (event handler): the vault doors open, started by SurvVaultTerminal. The camera (SurvSceneCamera) leaves the player's
+                        eyes LEAVE_AT tics after the screen turned green and flies along PATH (fixed points for ATRIUM: over the hall, round the column in
+                        front of the door) to DOOR_CAM in front of the middle vault door: ACCESS DENIED (surv/carddeny), then OpenAll (surv/cardok; completes
+                        `vault_doors`, every door opens), fade, back to the player. Move the doors, columns or stairs: check PATH in the game.
   actors/enemies/portal.zs SurvPortal (ednum 20114): the rift creatures come through (replaced TeleportFog), a turning red swirl like CANYON's sky portal.
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor / 3 ceiling (SVPF, a round disc lying flat there: bFlatSprite, FLAT_WIDTH 72 across, FLAT_LIFT off it, so
@@ -1218,7 +1231,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   (OFFICE's power) asks it. `fix_elevator_break` (sic): given by using any elevator
   door, call panel or floor buttons while the brake is engaged (SurvElevatorButtons.NoticeBrake), completed by repairing LOBBY's
   brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's, ATRIUM's storey 2): completed by the first of ATRIUM's key readers
-  to unlock its door (SurvKeyReader.Used); nothing waits for it yet.
+  to unlock its door (SurvKeyReader.Used); nothing waits for it yet. `vault_doors` ("Open the vault doors"): given by
+  Willard, completed by ATRIUM's security terminal (SurvVaultScene.OpenAll); the vault doors ask it.
 - One that comes back each time (the rift's run objective): `SurvObjectives.Reset(name)` takes it off both lists, so Give
   lists it anew. Titles / texts may hold {words}: `SetVar(name, word, value)` fills them in (`Filled`, used by the
   objectives screen and the log lines).
@@ -1588,7 +1602,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   (build_atrium front "keydoor", reader_side; build_atrium_things key_doors()). Storey 2 (floor 5, SECURITY_LEVEL) is the security offices: every room carpeted, no lab gear; KINDS ("w"/"e"/"n", 2) =
   security_office (desk rows with monitors, a CCTV bank of SurvMonitorWalls with SurvSecurityConsoles, filing, lockers), armory (lockers,
   supply boxes), interview, records (filing cabinet rows, bookshelves, copier) and control_room (the middle north room round the elevators:
-  CCTV banks and consoles either side, desks by its doors); thinned() leaves those rooms whole (security_floor). A hall 2560 wide, 1280 high: the
+  CCTV banks and consoles either side, desks by its doors, the SurvVaultTerminal in its middle); thinned() leaves those rooms whole (security_floor). A hall 2560 wide, 1280 high: the
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
   (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2). Rooms
@@ -1609,7 +1623,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   MAPINFO `LightMode = 0`: sector light doesn't darken with distance (the far side went black). Lamps are the frame time here (74 real lights
   doubled it; ~19 ms at worst now): only one fixture a room casts light, the others have arg3 -1 (see SurvCeilingLight arg3).
   Navmesh: the generator can't see 3D floors, so the builder writes tools/navmesh/ATRIUM.boxes.json, which build_navmesh.js takes in
-  place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first, 1200+ nodes).
+  place of the map's floors and walls (agent radius CURVED_RADIUS 24 there). All storeys must come out as one group (the first; the locked vault rooms and security rooms are groups of
+  their own: ~1165 nodes in 14 groups).
   On SurvFacilityPower's GRID_MAPS (dark until the basement's generators run). Waves 3 / 0 / 15 s; waves.zs StoreyAt picks the player's storey
   SAME_STOREY of the time, portals and aftermath.zs decals know storeys. Willard (SurvWillard) in front of the tanks, a SurvSunLamp (on) right behind him with its cable to a floor socket: the hall
   keeps its day light at night and no creature comes out in it near the dais. No bodies or gore anywhere (build_atrium_things GORE), and no blood on its walls (SurvAftermath.NoGore: gunfire only).
@@ -1703,7 +1718,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   and its portal had stayed standing at the exit spot, a way out that did nothing.
 - The gate: ATRIUM's middle east vault room (build_atrium_things rift_gate, KINDS ("e", 0)[1]: nothing else in it) has the
   SurvRiftGate at its back and player start 2 in front of it, facing the vault door (just past the leaf's swing). The vault doors
-  open only with the power on, so the rift is reached late. Through it: a map of the pool (never the same one twice running),
+  open only once the security terminal has unlocked them (objective `vault_doors`), so the rift is reached late. Through it: a map of the pool (never the same one twice running),
   at its arrival.
 - The clock: while a rift map is loaded SurvClock.TotalSeconds() reads midnight (SurvRift.FrozenSeconds: the coming midnight
   from noon on, the one just gone before) and SurvDayNight doesn't advance elapsedTics, so no time passes outside during a run;
@@ -1932,7 +1947,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
   SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
-  SurvJane 20180 (actors/npc/jane.zs), SurvVaultDoor 20220 (actors/props/vault.zs; props_exact.py vault_frame / vault_door), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
+  SurvJane 20180 (actors/npc/jane.zs), SurvVaultDoor 20220, SurvVaultTerminal 20233 (actors/props/vault.zs; props_exact.py vault_frame / vault_door / vault_terminal), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
   gen_textures.py options "skirting" (a baseboard painted along the bottom) and "pane" (a white frame round see-through glass, RGBA);

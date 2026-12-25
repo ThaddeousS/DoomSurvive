@@ -8354,6 +8354,18 @@ material texture "meshes/vault_door/svvdc.png"
 	brightmap "meshes/vault_door/svvdc_b.png"
 }
 
+material texture "meshes/vault_door/svvdd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/vault_door/svvdd_n.png"
+	specular "meshes/vault_door/svvdd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/vault_door/svvdd_r.png"
+	texture aomap "meshes/vault_door/svvdd_ao.png"
+	brightmap "meshes/vault_door/svvdd_b.png"
+}
+
 material texture "meshes/vault_door/svvfa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -8363,6 +8375,41 @@ material texture "meshes/vault_door/svvfa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/vault_door/svvfa_r.png"
 	texture aomap "meshes/vault_door/svvfa_ao.png"
+}
+
+material texture "meshes/vault_terminal/svvta.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/vault_terminal/svvta_n.png"
+	specular "meshes/vault_terminal/svvta_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/vault_terminal/svvta_r.png"
+	texture aomap "meshes/vault_terminal/svvta_ao.png"
+	brightmap "meshes/vault_terminal/svvta_b.png"
+}
+
+material texture "meshes/vault_terminal/svvtb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/vault_terminal/svvtb_n.png"
+	specular "meshes/vault_terminal/svvtb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/vault_terminal/svvtb_r.png"
+	texture aomap "meshes/vault_terminal/svvtb_ao.png"
+}
+
+material texture "meshes/vault_terminal/svvtc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/vault_terminal/svvtc_n.png"
+	specular "meshes/vault_terminal/svvtc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/vault_terminal/svvtc_r.png"
+	texture aomap "meshes/vault_terminal/svvtc_ao.png"
+	brightmap "meshes/vault_terminal/svvtc_b.png"
 }
 
 material texture "meshes/vent_cover/svvca.png"
