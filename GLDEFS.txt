@@ -64,6 +64,36 @@ object SurvLabConsole
 	frame SVACD { light SURV_CONSOLE }
 }
 
+// ATRIUM's security floor: the camera feeds' grey green glow
+pointlight SURV_CCTV_WALL
+{
+	attenuate 1
+	color 0.16 0.2 0.18
+	size 64
+	offset 20 22 0
+}
+
+pointlight SURV_CCTV_DESK
+{
+	attenuate 1
+	color 0.1 0.13 0.12
+	size 36
+	offset 6 44 0
+}
+
+object SurvMonitorWall
+{
+	frame SVQWA { light SURV_CCTV_WALL }
+}
+
+object SurvSecurityConsole
+{
+	frame SVQKA { light SURV_CCTV_DESK }
+	frame SVQKB { light SURV_CCTV_DESK }	// cracked copies
+	frame SVQKC { light SURV_CCTV_DESK }
+	frame SVQKD { light SURV_CCTV_DESK }
+}
+
 // A running microwave (LOBBY break room): warm light from its window.
 pointlight SURV_MICROWAVE
 {
@@ -139,6 +169,10 @@ object SurvElevatorButtons
 	frame SVEBB { light SURV_ELEVBUTTONS }
 	frame SVEBC { light SURV_ELEVBUTTONS }
 	frame SVEBD { light SURV_ELEVBUTTONS }
+	frame SVEBE { light SURV_ELEVBUTTONS }
+	frame SVEBF { light SURV_ELEVBUTTONS }
+	frame SVEBG { light SURV_ELEVBUTTONS }
+	frame SVEBH { light SURV_ELEVBUTTONS }
 }
 
 // --- Stand-in (Freedoom) lamps, monster attacks and effects -------------------

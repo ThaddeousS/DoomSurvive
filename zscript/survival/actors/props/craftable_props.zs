@@ -1516,3 +1516,33 @@ class SurvComputerGhost : SurvPlaceGhost
 		Stop;
 	}
 }
+
+class SurvSecurityConsoleKit : SurvCraftedPropKit
+{
+	Default
+	{
+		Tag "Security Console";
+		Inventory.Icon "SVQIICON";
+		Inventory.PickupMessage "Picked up a security console kit.";
+		SurvPlaceableItem.PlaceClass "SurvSecurityConsole";
+		SurvPlaceableItem.GhostClass "SurvSecurityConsoleGhost";
+		SurvPlaceableItem.Description "A guard's desk with three camera screens, keyboards and a joystick.";
+	}
+	States
+	{
+	Spawn:
+		SVQI A -1;
+		Stop;
+	}
+}
+
+class SurvSecurityConsoleGhost : SurvPlaceGhost
+{
+	States
+	{
+	Spawn:
+		SVQH A -1;
+		Stop;
+	}
+}
+

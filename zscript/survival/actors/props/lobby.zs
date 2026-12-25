@@ -347,7 +347,8 @@ class SurvDeadFixture : SurvProp
 
 // Elevator doors at the back of an alcove (back of the model at its position, flush
 // with the wall). Out of service: using one only gives a message. arg0: 0 shut, 1 a
-// notice taped on, 2 pried apart. arg1 = the working one: the id of the line between its
+// notice taped on, 2 pried apart, 3 one leaf torn off its track, 4 buckled and burnt (2-4: ATRIUM's upper storeys, where
+// nothing works any more). arg1 = the working one: the id of the line between its
 // alcove and the car behind it (blocking while shut). Using it slides its doors apart
 // (SVEL D-I, OPEN_TICS) and they stay open; the line is cleared and the car lights up
 // (CAR_LIGHT, the sector across the line, and its SurvCeilingLight: SwitchOnIn). Its
@@ -381,6 +382,12 @@ class SurvElevatorDoor : SurvDeadFixture
 	Pried:
 		SVEL C -1;
 		Stop;
+	OffTrack:
+		SVEL J -1;
+		Stop;
+	Burnt:
+		SVEL K -1;
+		Stop;
 	Opening:
 		SVEL DEFGH 7;
 	Open:
@@ -391,6 +398,8 @@ class SurvElevatorDoor : SurvDeadFixture
 	{
 		if (v == 1) return ResolveState("Notice");
 		if (v == 2) return ResolveState("Pried");
+		if (v == 3) return ResolveState("OffTrack");
+		if (v == 4) return ResolveState("Burnt");
 		return null;
 	}
 
@@ -438,6 +447,7 @@ class SurvElevatorDoor : SurvDeadFixture
 	{
 		if (openTic > 0) return "";
 		if (args[1]) return "Open Elevator";
+		if (args[0] >= 2) return "Call Elevator (Broken)";
 		return Super.GetPrompt();
 	}
 
@@ -482,6 +492,12 @@ class SurvElevatorDoor : SurvDeadFixture
 			p.Notify("Someone forced these open. Nothing but a dark, empty shaft.");
 			return true;
 		}
+		if (p && args[0] >= 3)
+		{
+			p.Notify(args[0] == 3 ? "One door has come off its track and wedged against the other. It won't move."
+				: "The doors are buckled and burnt. Something hit them hard from inside the shaft.");
+			return true;
+		}
 		if (p && args[0] == 1)
 		{
 			p.Notify("A note taped to the doors: \"OUT OF SERVICE. Use the stairs.\"");
@@ -493,7 +509,8 @@ class SurvElevatorDoor : SurvDeadFixture
 
 // Elevator call buttons on the wall (back at its position, raised by the thing's height).
 // Every one in a map calls the same car: it opens the working door (the SurvElevatorDoor with
-// arg1 set), wherever in the hall it is, just as using that door does.
+// arg1 set), wherever in the hall it is, just as using that door does. arg0 1 = smashed (ATRIUM's
+// upper storeys): it does nothing.
 class SurvElevatorPanel : SurvDeadFixture
 {
 	Default
@@ -511,11 +528,22 @@ class SurvElevatorPanel : SurvDeadFixture
 	Spawn:
 		SVEP A -1;
 		Stop;
+	Smashed:
+		SVEP B -1;
+		Stop;
 	}
+	override State VariantState(int v) { return v == 1 ? ResolveState("Smashed") : null; }
+
+	override String GetPrompt() const { return args[0] == 1 ? "Call Elevator (Broken)" : Super.GetPrompt(); }
 
 	override bool Used(Actor user)
 	{
 		let p = SurvivorPlayer(user);
+		if (p && args[0] == 1)
+		{
+			p.Notify("The call buttons are smashed, their wires hanging out. Nothing happens.");
+			return true;
+		}
 		SurvElevatorButtons.NoticeBrake(p);
 		let door = SurvElevatorDoor.Working();
 		if (!p || !door) return Super.Used(user);
@@ -564,7 +592,7 @@ class SurvElevatorButtons : SurvDeadFixture
 		SVEB A -1;		// the brake on: every button red
 		Stop;
 	Released:			// this floor amber, the others that answer white, the rest red
-		SVEB BCDE -1;	// on floor 1 / B1 / 2 / 3 (ShowLit)
+		SVEB BCDEFGH -1;	// on floor 1 / B1 / 2 / 3, then 1 / B1 / 2 again with 3 working (ShowLit)
 		Stop;
 	}
 
@@ -577,8 +605,14 @@ class SurvElevatorButtons : SurvDeadFixture
 	}
 	// floor: 0 = B1, 1..10, LEVEL_B2
 	static clearscope String FloorName(int floor) { return floor == 0 ? "B1" : floor == LEVEL_B2 ? "B2" : String.Format("%d", floor); }
-	// The floors the elevator goes to. 3 never answers: ATRIUM is reached by OFFICE's stairwell.
-	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2; }
+	// The floors the elevator goes to: B1, 1, 2, and 3 once the marine has cleared the shaft up to it. 4 and up never answer.
+	static clearscope bool Answers(int floor) { return floor >= 0 && floor <= 2 || floor == 3 && ShaftClear(); }
+	// Has ATRIUM's arrival cutscene played, in which the marine rides up to floor 3 (atriumscene.zs)?
+	static clearscope bool ShaftClear()
+	{
+		let memo = SurvNPCMemo.Find('jane');
+		return memo && memo.moved;
+	}
 	// Does this floor's button answer now?
 	clearscope bool Works(int floor) const { return !braked && floor != CurrentFloor() && Answers(floor); }
 
@@ -613,7 +647,9 @@ class SurvElevatorButtons : SurvDeadFixture
 	void ShowLit()
 	{
 		int floor = CurrentFloor();
-		frame = braked ? 0 : floor == 0 ? 2 : floor >= 2 ? floor + 1 : 1;
+		if (braked) frame = 0;
+		else if (floor == 3) frame = 4;
+		else frame = (floor == 0 ? 2 : floor == 2 ? 3 : 1) + (ShaftClear() ? 4 : 0);
 	}
 
 	override bool Used(Actor user)
@@ -650,7 +686,8 @@ class SurvElevatorButtons : SurvDeadFixture
 		p.Notify(String.Format("The doors close. The car lurches %s.", floor < CurrentFloor() ? "down" : "up"));
 		if (floor == 0) level.ChangeLevel("BASEMENT01", 0, CHANGELEVEL_NOINTERMISSION);
 		else if (floor == 1) level.ChangeLevel("LOBBY", LOBBY_CAR_START, CHANGELEVEL_NOINTERMISSION);
-		else level.ChangeLevel("OFFICE", 0, CHANGELEVEL_NOINTERMISSION);
+		else if (floor == 2) level.ChangeLevel("OFFICE", 0, CHANGELEVEL_NOINTERMISSION);
+		else level.ChangeLevel("ATRIUM", 0, CHANGELEVEL_NOINTERMISSION);
 	}
 }
 

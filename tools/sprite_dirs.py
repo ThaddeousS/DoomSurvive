@@ -130,6 +130,8 @@ DIRS = {
     "SVUO": "mop_bucket_ghost",
     "SVUR": "wet_floor_sign_ghost",
     "SVUT": "computer_ghost",
+    # ATRIUM's security floor (actors/props/security.zs): the CCTV monitor wall, the operator console and its ghost
+    "SVQW": "monitor_wall", "SVQK": "security_console", "SVQH": "security_console_ghost",
 }
 
 # item pickups: meshes (tools/make/make_models.py, icons in graphics/icons/); their sprite images are
@@ -180,6 +182,7 @@ ITEM_DIRS = {
     "SVUN": "mop_bucket_kit",
     "SVUP": "wet_floor_sign_kit",
     "SVUS": "computer_kit",
+    "SVQI": "security_console_kit",
 }
 
 MESHES = os.path.join(ROOT, "meshes")

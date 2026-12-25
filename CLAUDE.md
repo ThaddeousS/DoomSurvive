@@ -185,17 +185,19 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         line is cleared, the car sector's light set to CAR_LIGHT, its SurvCeilingLight switched on
                         (SwitchOnIn) and the door leaves the blockmap; stays open. A player standing in the shut car (just
                         arrived by elevator: the car is a player start) gets them opened after ARRIVAL_OPEN tics (Tick,
-                        PlayerInCar). The other doors only give a message), SurvElevatorPanel
-                        20068 (call buttons: every one in a map opens its one working door, SurvElevatorDoor.Working(), as using that door
-                        does; already open = only a chime and a message), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
-                        SurvElevatorMenu: B1, B2 (LEVEL_B2 100: always red and dead, brake or not), 1-10 in two columns, CurrentFloor() lit amber (LOBBY 1, BASEMENT01 B1, OFFICE 2, ATRIUM 3); `braked` (= the emergency
+                        PlayerInCar). The other doors only give a message. arg0 3 = one leaf off its track, 4 = buckled and burnt (SVEL J / K; with 2, ATRIUM's upper storeys:
+                        "Call Elevator (Broken)", a message)), SurvElevatorPanel
+                        20068 (call buttons: every one in a map opens its working door, as using that door
+                        does; already open = only a chime and a message; arg0 1 = smashed, SVEP B: does nothing), SurvElevatorButtons 20106 (floor buttons in the car, SVEB; use =
+                        SurvElevatorMenu: B1, B2 (LEVEL_B2 100: always red and dead, brake or not), 1-10 in two columns, its own floor lit amber (CurrentFloor(): LOBBY 1, BASEMENT01 B1, OFFICE 2, ATRIUM 3); `braked` (= the emergency
                         brake is on: BrakeEngaged() = the map has a SurvGenerator and !SurvGenerator.BrakeReleased(), checked every
                         BRAKE_CHECK tics; a map without a brake unit is never braked): every button red, the current floor's too, and
-                        refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D / E released on
-                        floor 1 / B1 / 2 / 3; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), 3-10 stay red ("dead");
+                        refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D / E released on floor 1 / B1 / 2 / 3, F / G / H on 1 / B1 / 2 with 3 working; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), and 3 once ShaftClear():
+                        ATRIUM's arrival cutscene has played (SurvNPCMemo 'jane' .moved); 4-10 always dead (red);
                         one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
-                        2 = OFFICE (start 0, its car); 3 is always disabled, on purpose: ATRIUM is reached by OFFICE's stairwell). No elevator floor ends the game any more.
+                        2 = OFFICE (start 0, its car), 3 = ATRIUM (start 0, its car). No elevator floor ends the game any more.
+                        The doors' display still shows "1" on every floor (props_exact elevator_door).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -248,7 +250,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         floor buttons wait for it). SurvMicrowave 20078 (breakable): takes one food that isn't +METAL and cooks CooksInto
                         in COOK_TICS (Cooking state SVMW B: lit window + display, GLDEFS light, surv/mwhum; then
                         surv/mwding). Models: SVMW A off / B running, cracked C-E / F-H
-  actors/props/garage.zs BASEMENT01's parking garage (after references/garage/entrance.jpg, its look only), models by make_props.py:
+  actors/props/garage.zs BASEMENT01's parking garage, models by make_props.py:
                         SurvParkedCar 20131 (SVCV, a SurvContainer, loot "car": arg0 the body, 0 two door coupe / 1 compact saloon /
                         2 long saloon; arg1 the paint, 0 white / 1 blue / 2 red / 3 gray / 4 black: frame A + arg0 * 5 + arg1, 15 frames
                         (props_scans car_frames: every body is modelled white (gen_props: the saloons, first drawn grey / black as
@@ -256,8 +258,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         once, and every paint, white too, is repaint(): paint_mask finds the white paint by colour (holes closed in the
                         atlas, the wheels found from where they touch the ground left out), the colour goes on with only a little even
                         shading (even_light), and the paint gets a flat normal map and one gloss, so the generated mesh's noise
-                        shows neither as blotches nor glints; build_basement01 picks each car's paint at random); clean, made-up designs, no badges (only the kind of car and its finish from references/cars/
-                        car1-3.jpg); not solid: three SurvTruckBlockers along its LENGTHS (160 / 168 / 176) proxy use / prompt to it;
+                        shows neither as blotches nor glints; build_basement01 picks each car's paint at random); clean, made-up designs, no badges; not solid: three SurvTruckBlockers along its LENGTHS (160 / 168 / 176) proxy use / prompt to it;
                         gen_props car_coupe / _sport / _luxury: the image model draws real cars from words alone, so each follows a body
                         shape of our own (gen_props CAR_SHAPES, option "shape": a depth guide) and is asked for a made-up car; seeds
                         picked for no emblem; props_scans scan(clean=True): debadge wipes the nose's and tail's centre line (badges, plates,
@@ -290,7 +291,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         room's height; solid; arg0 1 = frame B, also a galvanised conduit along the floor from each of the power room's six
                         generators into its sides: props_exact power_feeds, FEED_* = BASEMENT01's layout seen from the box (model +x = its
                         right seen from the front: west for this north-facing box); RenderRadius 288)
-  actors/props/office.zs OFFICE's furniture and windows (after references/office.webp, its look only), models by make_props.py, all
+  actors/props/office.zs OFFICE's furniture and windows, models by make_props.py, all
                         breakable, all craftable: the kit is the prop's ednum + 1 (kits + ghosts in craftable_props.zs; recipes: see Placing
                         props). SurvOfficeDesk 20160 (SVWK, a 64x32 bench desk, arg0 1 = papers left on it; a SurvDeskMonitor stands on it at
                         UDMF height 26 and takes the hit first), SurvFilingCabinet 20162 (SVFI, searchable, loot "filing"), SurvTaskChair 20164
@@ -312,8 +313,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         3 top band, 4 / 5 rib right / left; sizes GLAZE_* in props_exact.py = build_atrium's RUN / RISE / BANDS). Frame H = the look without
                         power (mixin SurvPoweredLook). SurvWideContainer = a searchable prop longer than it is deep
   actors/props/sunlamp.zs SurvSunLamp 20219 (SVSU A on / B off, a SurvDeadFixture, never damaged: not shootable, INVULNERABLE, NODAMAGE, no BREAKABLE flag; make_props.py sun_lamp: gen_props
-                        sun_lamp drawn over the outlines of references/sun_lamp.jpg (option "edges" takes a picture path; "blank" leaves
-                        its trailing cable out), one flat smooth silver metal (SUN_SILVER, flat normal map, low roughness), only the light ring round the hood's rim and the base's eight round windows glow orange (placed by position: SUN_RING, SUN_WINDOWS; the scan lost their colour), its power cable into a floor socket part of the same model:
+                        sun_lamp drawn from its prompt alone (the existing mesh came from an outline guide that's gone: a new concept won't match it), one flat smooth silver metal (SUN_SILVER, flat normal map, low roughness), only the light ring round the hood's rim and the base's eight round windows glow orange (placed by position: SUN_RING, SUN_WINDOWS; the scan lost their colour), its power cable into a floor socket part of the same model:
                         props_scans SUN_CABLE / SUN_PLUG): use switches it on / off (surv/sunlampswitch, hum surv/sunlamphum), arg0 1 =
                         starts off, arg1 = its reach (0 = DEFAULT_REACH 800). Shining (on and SurvFacilityPower.MapPowered()): a warm
                         dynamic light, and its room = the sectors reached from its own through two-sided lines that don't block, only
@@ -324,13 +324,20 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (SurvNightSpawn) there (Covers) is taken away through a portal as at dawn (SurvWaves.LeaveByPortal, tag removed):
                         one walking in, or all of them when it is switched on. ATRIUM has one on, behind Willard
   actors/props/security.zs Doors held by a key reader. SurvKeyReader 20177 (SVKR A no power / B red / C green, a SurvDeadFixture on the
-                        wall, after references/key_reader.webp, its look only; arg0 = the id of its SurvSwingDoor, which has arg1 LOCKED,
+                        wall; arg0 = the id of its SurvSwingDoor, which has arg1 LOCKED,
                         arg1 = which card, CardFor): use scans. No power = dead, no / wrong card = refused (surv/carddeny), the right card =
                         LOCKED comes off the door for good (surv/cardok), the card is kept. door.reader (SurvSwingDoor) gives the locked
                         door its message. Power: SurvFacilityPower (STAT_STATIC, kept through the hub): MapPowered(), see Day/night cycle; DoorsPowered() once the player has
                         repaired NEEDED (4: all that can be) of BASEMENT01's generators (SurvPowerGenerator.OnInserted -> GeneratorRepaired; the one that
                         runs from the start doesn't count). SurvKeyCard (abstract, a SurvResource) -> SurvSecurityCard 20178 (SVKU,
-                        "Security Key Card"). Another card: a subclass + an entry in CardFor's CARDS
+                        "Security Key Card"). Another card: a subclass + an entry in CardFor's CARDS.
+                        ATRIUM's security floor (its storey 2, floor 5): SurvMonitorWall 20230 (SVQW, props_exact.py monitor_wall: six CCTV
+                        screens on a rail, A on / B no power (mixin SurvPoweredLook), a wall fitting: not solid, not breakable, not craftable,
+                        hung at its UDMF height, GLDEFS SURV_CCTV_WALL) and SurvSecurityConsole 20231 (SVQK, props_exact.py security_console:
+                        an operators' desk, three feed screens on a riser, keyboards, a camera joystick, a phone; a SurvWideProp, HalfWidth
+                        32, breakable, A on / H off, cracks B-D / E-G; kit SurvSecurityConsoleKit 20232, SVQI / ghost SVQH, recipe 3 Electronic
+                        Scrap + 2 Plastic Scrap + 2 Metal Tubing + 1 Broken Glass `table`). The feeds are gen_textures SURFACES cctv_hall /
+                        _corridor / _garage / _stairs / _lobby / _lab (option "scene": a view of a place, not a flat sheet)
   actors/props/salvage.zs SurvWallPipe (ednum 20023): 64-unit pipe segment model along a wall (Radius 31,
                         not solid). Use = break it down for 2-3 scrap metal (refused if no room);
                         brackets and stubs stay (SVPP C). Valve vs plain variant picked from position.
@@ -488,7 +495,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         state: it runs up and bites, like the zombies); the spit it had is gone (its sprites stay, unused). Sprites: see "Spider sprites". Sounds are still Freedoom's imp/*
   actors/enemies/vulture.zs SurvVulture "Vulture" (`replaces ChaingunGuy`; waves.txt tier 3, weight 20; ednum 20159;
                         `spawn_enemy vulture`; Health 110, GibHealth 25, Radius 22, Height 56, Speed 9): a gaunt crimson bird creature with
-                        blue-violet wings and a gnarled staff (references/zombie/bird.jpg: its look only). Flies: +FLOAT +NOGRAVITY, FloatSpeed 0
+                        blue-violet wings and a gnarled staff. Flies: +FLOAT +NOGRAVITY, FloatSpeed 0
                         (the engine's float does nothing), Steer() every tic out of a dive holds it HOVER 56 over its target's feet (over the floor
                         with none) within the room, at most CLIMB a tic; DRAG damps its sideways speed (floaters get no air friction). bFloat:
                         waves bring it out of a ceiling portal in low rooms. FlyChase picks its own attacks (A_Chase(null, null): no engine melee
@@ -526,7 +533,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         bloater); a breakable prop / container takes it too (SurvBreakable.DamageMobj accepts a SurvAcidSpit inflictor).
                         One full spew is ~25 health on a player standing in it. A gob that hits no actor or wall and lands on a floor
                         (not a liquid one) leaves a SurvAcidPuddle there (Splash -> SurvAcidPuddle.Land): a flat glossy green model (SVAP A-D,
-                        random frame and angle; props_exact.py acid_puddle after references/zombie/acid.jpg, its look only: surface acid_green,
+                        random frame and angle; props_exact.py acid_puddle: surface acid_green,
                         gen_textures SURFACES option "vivid", smoothed by props3d Build.CALM (blur, contrast)), spreading out from small; a gob
                         landing on one or within JOIN of its edge grows it instead (Scale.x only, to MAX_SCALE) and restarts its LASTS 20 s, the
                         last FADE tics fading. A player on the floor inside it takes HURT_DAMAGE 2 every HURT_EVERY 18 tics (SurvAcidStep: an
@@ -547,7 +554,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         and death end it too (CancelCharge, no state change), each starting CHARGE_COOLDOWN 140. Close up, not
                         charging: BodySlam (half damage, a smaller shove). Climbs out of floor portals (SVIE A-J). Sprites: see
                         "Zombie sprites" (E), rendered by tools/make/make_zombies.py from the mesh tools/make/make_charger.py makes
-                        (`--concept`, ComfyUI's Python: comfy + PIL); sounds surv/charger* (gen_sfx.py seeds 5301-5307)
+                        (`--concept`, ComfyUI's Python: comfy + PIL; from its prompt and the pose map, no picture as a source); sounds surv/charger* (gen_sfx.py seeds 5301-5307)
   actors/enemies/monsters.zs No source drops ammo of any kind: no loot table gives it and no monster drops it (nor weapons); it is only
                         crafted (recipes.txt Clip / Shell). SurvWolfensteinSS replaces
                         the engine's just to empty the drop list (ChaingunGuy is replaced by SurvVulture) (DropItem "None"). Reaches map things and
@@ -626,7 +633,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         has no gun; recolour cleans the coat's grime specks; POINTS twice the others', or the coat's dark inner wall showed
                         through), references/npc/willard/ (git-ignored, concept seed 1)
   actors/props/vault.zs SurvVaultDoor (20220, a SurvDeadFixture, "Vault Door"): ATRIUM's round steel vault doors on the ground floor's three
-                        east rooms (after references/science_door.jpg, its look only, a flat panel display in place of its glowing centre).
+                        east rooms (a flat panel display in its middle).
                         The thing stands on the front wall's hall face in the middle of the map's square opening (build_atrium VAULT_W 96 x
                         VAULT_H 108: a person's door), facing the hall; its model SVVF is the frame (props_exact.py vault_frame: a plate with a round hole
                         either side of the wall, a bolted collar, clamps, the hinge's mounts and pin; drawn at a design size, then shrunk across by VAULT_K 0.58 round VAULT_MID 60 over the floor,
@@ -667,8 +674,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         (onto floors and walls facing them): keep lamps a radius clear of rooms they mustn't light.
                         Hooks for visible fixtures: Place() (where it hangs), LightDrop() (light below the actor),
                         LightChanged(on), virtual LightColor(). SurvLobbyLight (ednum 20108, a SurvCeilingLight):
-                        the LOBBY lobby fixture, a square LED flush mount (two nested glowing acrylic rings, 56 units,
-                        after references/lobby_light/overhead.jpg) hung MODEL_H under the ceiling, warm light where a
+                        the LOBBY lobby fixture, a square LED flush mount (two nested glowing acrylic rings, 56 units)
+                        hung MODEL_H under the ceiling, warm light where a
                         SurvCeilingLight would hang. Mesh SVLL (make_models.py lobby_light, the first model built
                         directly as OBJ geometry; colours sampled from PixelLab renders in references/lobby_light/pixellab/): A lit,
                         B off, C / D shot up (arg1 MODE_FLICKER: bullet holes, dead LEDs on one side, inner ring askew off two rods) lit / off;
@@ -901,19 +908,17 @@ textures/<object>/      wall / flat textures, in folders named after what they a
                         rubber floor, light-panel ceiling
                         SVDESERT (CANYON canyon floor, build_canyon SAND): 1024x1024 cracked desert earth, not from
                         make_textures: tools/import/import_desert_floor.py composes it from four PixelLab tiles
-                        (references/desert/pixellab/floor_*.png, git-ignored, made from references/desert/floor.jpg;
+                        (references/desert/pixellab/floor_*.png, git-ignored;
                         SOURCES picks the four that match): edge outlines stripped, cracks softened, colours matched,
                         each made seamless, then an 8x8 board of 128 cells (random variant, random mirroring) with
                         noise-warped borders, so the floor repeats only every 1024 units and shows no grid
                         SVCARPET (LOBBY lobby floor: regions L / P / F, the side hallways Y / J, elevator hall E + alcoves A, restroom hall R; restrooms and break room keep SVTILEF): 512x512 grey loop-pile carpet planks, not from
                         make_textures: tools/import/import_lobby_floor.py builds it from four PixelLab carpet tiles
-                        (references/lobby_floor/pixellab/carpet_0..3.png, git-ignored, made from
-                        references/lobby_floor/carpet.jpg): outlines stripped, speckle calmed (CONTRAST, blur along the
+                        (references/lobby_floor/pixellab/carpet_0..3.png, git-ignored): outlines stripped, speckle calmed (CONTRAST, blur along the
                         stripes), each design its own grey (TONES), laid as staggered 128x32 planks with dark joints
                         SVLOBBY (LOBBY walls: lobby, staff platform, elevator and restroom halls, break room; the restrooms keep SVTILEW): cast concrete, 2x2 formwork panels of 64 with
                         form-tie holes, not from make_textures: tools/import/import_lobby_wall.py builds it from PixelLab art
-                        (references/walls/pixellab/concrete_lobby_0.png, git-ignored, made from
-                        references/walls/concrete_lobby.jpg), fixing the edge seam, warming the colour and deepening the
+                        (references/walls/pixellab/concrete_lobby_0.png, git-ignored), fixing the edge seam, warming the colour and deepening the
                         seams between the panels (SEAM_PROFILE: dark 2-texel groove, shadowed lip, lit edge)
 materials/<object>/     material maps for every textures/ texture except the skies (skybox faces SVKD / SVKN / SVYD / SVYN, plain SVSKYP*), by tools/make/make_materials.py,
                         in the same folder names as textures/<object>/ (materials/lobby_wall/svlobby_n.png; the texture
@@ -1144,7 +1149,8 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   Chemicals + 1 Metal Tubing; a player's comes apart whole, no drained base). LOBBY's that had none, kits 20212-20216 (sprites SVUH-SVUR):
   Reception Drawers (3 Wood Scrap + 1 Wood Plank + 1 Metal Scrap), Kitchen Counter (3 Wood Scrap + 1 Wood Plank + 1 Plastic Scrap), Kitchen
   Cupboard (3 Wood Scrap + 1 Wood Plank + 1 Metal Scrap + 1 Plastic Scrap), Mop Bucket (2 Plastic Scrap + 1 Wood Scrap + 1 Fiber Scrap),
-  Wet Floor Sign (2 Plastic Scrap). BASEMENT01's Computer (SurvComputerKit 20217, SVUS / SVUT: 3 Electronic Scrap + 1 Plastic Scrap + 1
+  Wet Floor Sign (2 Plastic Scrap). ATRIUM's Security Console (SurvSecurityConsoleKit 20232: 3 Electronic Scrap + 2 Plastic Scrap + 2 Metal
+  Tubing + 1 Broken Glass). BASEMENT01's Computer (SurvComputerKit 20217, SVUS / SVUT: 3 Electronic Scrap + 1 Plastic Scrap + 1
   Broken Glass + 1 Wiring). Every breakable prop of every map (CANYON, LOBBY, BASEMENT01, OFFICE, ATRIUM) has a kit, except corpses and LOBBY's duct
   SurvVentCover (a fitting: it only works in its duct opening).
   From the user's list references/recipes.txt (name : recipe : type : description).
@@ -1203,7 +1209,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - `basement_generators`: completed by SurvFacilityPower.GeneratorRepaired once NEEDED (4, all the repairable ones) generators are repaired, "Generators repaired: n of 4" until then; DoorsPowered()
   (OFFICE's power) asks it. `fix_elevator_break` (sic): given by using any elevator
   door, call panel or floor buttons while the brake is engaged (SurvElevatorButtons.NoticeBrake), completed by repairing LOBBY's
-  brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's): nothing completes it or waits for it yet, there is no 5th floor.
+  brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's, ATRIUM's storey 2): nothing completes it or waits for it yet.
 - One that comes back each time (the rift's run objective): `SurvObjectives.Reset(name)` takes it off both lists, so Give
   lists it anew. Titles / texts may hold {words}: `SetVar(name, word, value)` fills them in (`Filled`, used by the
   objectives screen and the log lines).
@@ -1274,7 +1280,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   (7 PM) falling inside a map waits first_wave seconds (`ScheduleFirstWave`). Later waves follow wave_interval.
 - `no_waves <map> ...` in waves.txt turns waves off for those maps (CANYON: the canyon is safe).
 - HUD watch (`SurvStatusBar.DrawWatch`): always on, right of the health number under the food / water bars (the old T
-  clock is gone, key and cvar too): a round black watch face after references/watch/watch_face.png with a sun / moon,
+  clock is gone, key and cvar too): a round black watch face with a sun / moon,
   DAY n, the 12-hour time, AM / PM and the section (MORNING yellow / DAY gold / DUSK orange / NIGHT light blue; a sun in
   the morning and day, a moon at dusk and night). Its face, icons (graphics/watch/) and fonts (fonts/survwatch the
   thin green digits, fonts/survwatchsm the small lettering: only the characters it needs) are drawn by
@@ -1321,8 +1327,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   area. Sectors with UDMF `user_nospawn = 1` are skipped by night waves (control sectors, halls,
   the site and its lips).
 - The facility is one huge 3D model, `SurvFacility` (ednum 20116, world/facility.zs; tools/make/make_facility.py):
-  an original concrete research complex taking general cues from references/facility/lab.webp (a screenshot of
-  another game: take architecture ideas only, never recreate it). A hip-roofed main hall (x +-1300, front wall to
+  an original concrete research complex. A hip-roofed main hall (x +-1300, front wall to
   EAVE 1150, ridge RIDGE_Z 2850) whose front slope is glazed in bands, two concrete buttress ribs climbing it from
   a cantilevered entrance canopy with rounded corners (z 300-360, over the door; no ground supports, the model
   isn't solid), long low wings to x +-2750 with ribbon windows, a pipe run along the facade (PIPE_Z) and setback
@@ -1420,7 +1425,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   steeper than the 51-degree slope and would hide behind the real roof, 37 degrees up from the canyon; now ~59).
   It spawns its parts (night copy for the glazing) and a `SurvSkyPortal` above itself at model-space (0, arg0
   PORTAL_D 1270, arg1 PORTAL_Z 2900 over the eave = 1200 over the ridge) times its scale (~72 degrees up from the
-  eye), handing it its scale. The portal (after references/portal/sky_portal.jpg, its look only) spawns
+  eye), handing it its scale. The portal spawns
   `SurvSkyPortalLayer`s, sizes in roof model units x scale: flat sprites (+FLATSPRITE, +BRIGHT) lying in its plane,
   each turning (angle += turn per tic): SVVX A main swirl (radius 1300), B fine filaments (1180, faster), C
   throbbing core glow (additive), D the dark cloud ring (1750, translucent, a little below). Lightning: every
@@ -1486,7 +1491,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   -80 behind the hall's north wall; its doors open by themselves); floor 1 goes back up (LOBBY player start 2, in its car).
   The hall ("E", floor 8, SVPKORA orange walls, the plain garage concrete SVPKBASE underfoot like its alcoves and the landing, four elevators: notice / pried / shut) opens onto a raised landing ("P", 8
   high, yellow SurvRailings on its edge, blocking P/L lines; the gap LANDING_GAP leads onto the crosswalk "X"), two pay
-  stations, the after references/garage/entrance.jpg view south over the plaza. West of it the garage office ("O" behind a
+  stations, the view south over the plaza. West of it the garage office ("O" behind a
   SurvSwingDoor, line id 1, from the aisle; back office "M"), with WINDOWS onto the garage: two in its front wall
   (onto the aisle) and one in its west wall (onto the west deck), sill 40 / head 88, each the wall's two cells as "V" (garage side) /
   "U" (office side), every line blocking; the pane is the V/U line's mid texture (SVPKGLS dusty, SVPKGLC cracked round a bullet
@@ -1533,7 +1538,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   lamps are small (STAIR_LAMP radius 112, the SurvCeilingLight arg2: things take an 8th value = arg2). BASEMENT01 places no
   SurvAmbience (the garage hum is off).
 - OFFICE "Offices" (cluster 1, LevelNum 103; has a navmesh: rerun tools/navmesh/build_navmesh.js after build_office.py): floor 2 over the lobby (tools/build/build_office.py, the same region grid, in 8-unit cells; things as
-  there), after references/office.webp (its look only). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
+  there). LOBBY's elevator floor 2 brings the player up into the car (player start 0,
   ELEV_CAR_Y 1024, line id 7); B1 and 1 go back down. The car opens onto the elevator hall ("E", four elevators in its west wall, blue SVOFBLU
   walls), whose wide opening ("B", glass either side) leads south into the open plan ("L" polished concrete, "K" carpet):
   cubicles of SurvCubiclePanels on the west side (`cubicle_things`; no column in front of their middle walkway), long bench desks on the east (`bench_things`), columns, a
@@ -1563,11 +1568,17 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   inside of the facility's glazed slope as CANYON shows it. tools/build/build_atrium.py = the geometry, build_atrium_things.py = everything in
   it (its check() names solids standing in walls, in the air, in each other or in a doorway: keep it silent); `--plan FILE.png` (ComfyUI's
   Python) draws the four storeys. Reached by OFFICE's stairwell: its SurvTravelDoor brings the player to player start 1, in front of the door
-  back (a SurvTravelDoor in a 16-deep recess "stairdoor" in the west wall, STAIR_DOOR y 140..204). The elevator's floor 3 is always disabled;
-  player start 0 is in its car (a dev `+map ATRIUM` starts there). A hall 2560 wide, 1280 high: the
+  back (a SurvTravelDoor in a 16-deep recess "stairdoor" in the west wall, STAIR_DOOR y 140..204). Once its arrival
+  cutscene has played, the elevator comes here too: it is the same one as on B1-2, floor 3 = the ground floor, player start 0 in its car.
+  The storeys above (floors 4-6) have the same alcoves (one sector each up to SHAFT_TOP, a solid block between storeys) but no car: their
+  doors are all broken (build_atrium_things BROKEN_DOORS) and their call panels smashed; elevator_fronts() keeps the floor in front of
+  them clear. Storey 2 (floor 5, SECURITY_LEVEL) is the security offices: every room carpeted, no lab gear; KINDS ("w"/"e"/"n", 2) =
+  security_office (desk rows with monitors, a CCTV bank of SurvMonitorWalls with SurvSecurityConsoles, filing, lockers), armory (lockers,
+  supply boxes), interview, records (filing cabinet rows, bookshelves, copier) and control_room (the middle north room round the elevators:
+  CCTV banks and consoles either side, desks by its doors); thinned() leaves those rooms whole (security_floor). A hall 2560 wide, 1280 high: the
   whole south side is the slope (RUN / RISE, bands of glass, two ribs: SurvAtriumGlazing over a sloped sky ceiling), round it three storeys of
   galleries (LEVELS, STOREY 256, SLAB 32; EDGE = each one's curve) with white fascias and glass parapets, joined by three curved flights
-  (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2), after references/pyramid_inside.jpg (walkways and stairs only). Rooms
+  (CURVED) and a straight one (STRAIGHT) and a bridge (storey 2). Rooms
   (ROOMS: laboratories, offices) behind glass fronts on every storey, except the ground floor's three east rooms (VAULT_ROOMS): solid white
   fronts (and south end), each with a round SurvVaultDoor in the middle (a VAULT_W x VAULT_H opening; shut, they cut the rooms off the navmesh). Outside the rooms there is no furniture or equipment at all: bare()
   takes every PROPS thing out of ground() and galleries() (the hall's floor, the galleries / walkways round the stairs, the terraces), except
@@ -1705,7 +1716,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   them any more (monsters, dead or alive, leave at dawn, so a body lying there by day would contradict
   that); the classes and ednums stay. The aftermath is dead marines, gore and decals.
 - Monster portal sprites (SVPV upright, SVPF floor, SVPU ceiling; sprites/portal/): tools/import/import_portal.py
-  crops them from PixelLab art in references/portal/pixellab/ (git-ignored), after references/portal/portal.jpg,
+  crops them from PixelLab art in references/portal/pixellab/ (git-ignored),
   head-on from ground level like the dead marines: create_image_pro keys (a point, the open rift, the open rift
   with hands pasted into its void), animate_image between them (opening point -> open, open -> hands reaching).
   grAb at the bottom centre (SVPU: the top).
@@ -1731,7 +1742,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   and sharpening. SPRITES gives each one's source and width in map units. It draws the blood on the floor itself (pool():
   a thin ragged sliver along the floor line, Freedoom's blood colours). grAb at the bottom. SVBF A-C = scraps of meat and gut,
   SVBN A-B = brains, SVBP A-C = the sliver alone with a wet shine.
-- Dead scientists (sprites/dead_scientist/: SVDS A-I bodies, SVDJ A-C organ piles), after references/npc/scientist.jpg (its look only):
+- Dead scientists (sprites/dead_scientist/: SVDS A-I bodies, SVDJ A-C organ piles):
   a young male lab scientist in a white lab coat over a grey t-shirt, dark trousers, safety goggles. tools/generate/gen_scientists.py (ComfyUI
   Python; `[names] [--seed --denoise]`) draws each image-to-image (Z-Image Turbo, denoise 0.8) over the marines' nine photo sources
   (same poses: head / feet / side x fair / olive / dark) and the three gore piles (lab coat scraps and goggles in them), cut out with
@@ -1739,7 +1750,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   picture in SEEDS, picked from takes), into references/npc/scientist/corpses/ and gore/ (git-ignored). `import_dead_marine.py --scientist` (48 colours; skin
   SCIENTIST_SKIN: the sources are dimmer than the marines', so less saturation and more value than SKIN_SAT / SKIN_VAL) and
   `import_gibbed_marine.py --scientist` (only the piles, as SVDJ) finish them at the marines' pixel size: SCALES stay 0.380.
-  The woman scientist (after references/npc/female_scientist.jpg, its look only: lab coat over a blue knee-length dress, tights,
+  The woman scientist (lab coat over a blue knee-length dress, tights,
   low heels, latex gloves, stethoscope, hair tied back): `gen_scientists.py --female` draws her over the male scientist's finished
   pictures (same poses, tones and flat camera) into references/npc/scientist_female/corpses/, head first and side only (no
   feet-first women: that view looked up the dress; SEEDS_F picked from takes); `import_dead_marine.py --female` -> SVDF A-C head
@@ -1748,8 +1759,8 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
 - Seated marine (sprites/seated_marine/SVMY A-E, flash SVMQ A-B; SurvSeatedMarine in actors/npc/seated_marine.zs, Scale 0.38, Height 36): tools/import/import_seated_marine.py
   (numpy + scipy) from references/marine/seated/ (git-ignored): floor_rest.png (the marine of seated_a.png with his legs
   repainted as seen from floor level, so seat, hands and heels are all on the ground) and arm_lift / arm_up / arm_aim.png, the earlier picture with
-  only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI,
-  described after references/marine/marine.jpg. A at rest (pistol held on the floor), B lifted (arm_lift's forearm turned at the elbow), C coming
+  only the right arm repainted (used above the belt only; floor_rest's legs, polygon LEGS, go over them), made with Z-Image Turbo + its inpainting ControlNet in the local ComfyUI.
+  A at rest (pistol held on the floor), B lifted (arm_lift's forearm turned at the elbow), C coming
   up, D aimed, E dead (the head sunk and tilted). Outside the arm all frames take floor_rest.png's pixels; one canvas, one 32-colour palette, tone() shifts cloth
   to navy and the beret to rust, LEG_SQUASH flattens the legs a little. Two claw scratches and two bites (import_dead_marine's
   scratch / bite at the fixed spots WOUNDS, where neither the arm nor the head moves over them), the same in every frame. A seated figure must be drawn from floor level: the sprite stands
@@ -1769,8 +1780,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   across her waist (RELOAD_SPOT / _POINT), the right hand coming onto the breech (BREECH). A build prints MUZZLE forward / left / up
   for the shot's frame: copy them into SurvJane's Muzzle (up is already in map units: the sprite's height / 1.2). The flash: `--flash` (ComfyUI's Python) draws references/npc/jane/concept/
   flash.png (FLASH_PROMPT, FLASH_SEED 1: a round head-on burst, picked from takes); every build cuts SVJF from it (flash_frames:
-  brightness = alpha, FLASH_PX wide, grab at its middle). references/npc/battle_scientist.jpg is a guide to the
-  kind of clothes and the hand on hip pose only: never copy it.
+  brightness = alpha, FLASH_PX wide, grab at its middle).
   Walks and runs (Jane, the marine, Willard) are make_jane.gait(), made from where the feet are, not leg angles: over a cycle
   (8 frames, the left foot coming down at p 0) the actor goes stride(speed, tics, height) = its WalkSpeed / RunSpeed x the state's
   tics x 8, so a planted foot moves back under the hips at exactly the actor's speed (no sliding); it rolls onto its toes, lifts,
@@ -1792,11 +1802,10 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   plant(); `--sheet DIR --rise` = only those, quickly; they take the other sprites' palette). tools/make/make_zombies.py (numpy + scipy, ~3 min per zombie; `--sheet DIR` = contact sheets only)
   renders them from references/zombie/models/zombie_<a|b|c|d>.glb (git-ignored): Z-Image Turbo pictures of one original man in an A-pose
   (references/zombie/concept/) turned into meshes by TRELLIS.2 in the local ComfyUI. The bloater (d) is another, fat man (CONCEPT_D, drawn over
-  pose_fat.png, the pose map widened for his girth; references/zombie/fat.jpg was a guide to the general idea only) with his own skeleton:
+  pose_fat.png, the pose map widened for his girth) with his own skeleton:
   RIGS["d"] (joints, tips, radii, the arm / body dividing line ARM_LINE, LEG_TOP, the A-pose arm angle ARM_REST), put in place by use_rig().
   The script rigs the mesh (JOINTS), poses it (classes Shambler / Limper / Stalker / Bloater: change a gait, idle or attack there), draws it from eight sides at the marines' pixel size with their outline and
   one palette per zombie; the gibs are the body's own parts flying apart (gibbed()) over the marines' organ pile.
-  references/zombie/zombie.jpg (another studio's sculpt) is a guide to the general look only: never copy it.
 - Vulture sprites (sprites/vulture/): SVVU A-D hover (wing beats), E-H fly (leaning forward, faster beats), I-L cast (staff gathered,
   raised high, thrust forward, lowered), M-P dive (wings up, the stoop with wings folded along its body, the strike with talons and
   claws forward, the flare), Q pain, 8 rotations; SVVY A-G death (crumples, falls, lies on its back), H-O torn apart, one image;
@@ -1810,8 +1819,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   right hand, so the wrist (arm(hand=...)) counter-turns to keep it upright. Flying poses keep the talons LIFT over the sprite's
   bottom (= the actor's z); the dead lie on the floor (pose "floor"). BODY_H 62 map units talons to head, CANVAS 210 x 250 (the
   wings are wide). The orb: a Z-Image picture on black (ORB_SRC, ORB_PROMPT, seed ORB_SEED), turned / pulsed and burst into
-  sparks by orb_frames(), its brightness the alpha. references/zombie/bird.jpg (a painted miniature) is a guide to the colours and
-  general look only: never copy it.
+  sparks by orb_frames(), its brightness the alpha.
 - Hound sprites (sprites/hound/): SVHN A-D idle, E-L run, M-P bite, Q-T spit fire, U-X leap (crouch, launch, in the air, landing),
   Y pain, 8 rotations; SVHX A-G death (falls onto its side), H-O torn apart, one image. tools/make/make_hound.py (numpy + scipy, ~5 min;
   `--sheet DIR` = contact sheets only; `--concept` = the picture and mesh again, ComfyUI) from references/hell/models/hound.glb
@@ -1820,13 +1828,13 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   space (a mirror: the faces' winding is reversed, or the outside renders as the raw inside), a four-legged skeleton (JOINTS /
   TIPS / RADIUS in mesh space; legs: thigh / shin / hock, upper / fore / paw, per side) skins it, poses (idle, run, bite, spit,
   leap, pain, death) and make_zombies.render / finish / save / burst / heap draw it at the marines' pixel size. Shoulder SHOULDER
-  34 map units. references/hell/dog.jpg (another studio's painting) is a guide to the mood only: never copy it.
+  34 map units.
 - Spider sprites (sprites/spider/): SVQA A-F idle, G-N walk, O-S bite, T-W spit, X pain, 8 rotations; SVQX A-G death (onto its back),
   H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst (spit frames unused). tools/make/make_spider.py (numpy + scipy, ~10 min;
   `--sheet DIR` = contact sheets only) from references/spider/models/body.glb + leg.glb (git-ignored; pictures in concept/, made into
   meshes with comfy.model(figure=True) = a colour per vertex). Body: head, jaw, abdomen; the script grows TOOTH extra teeth and the eyes
   onto the face. Legs: one leg's thigh / shin / claw as rigid pieces, eight times, posed by where each claw stands (Pose, Pose.bones).
-  Drawn with make_zombies.render / finish / save / burst. references/spider/spider.jpg is a guide to the mood only: never copy it.
+  Drawn with make_zombies.render / finish / save / burst.
 - Lighting: light fixtures are dynamic lights, not sector effects. `light_things()` (LOBBY) / the corridor
   `ceilinglight` things (TEST_BED) place SurvCeilingLights (lights.zs): every lobby fixture (SurvLobbyLight), the elevator hall's red
   emergency lamps, the car (on once its doors open), both restrooms, the mechanical room. Sectors keep a dimmer base
@@ -2116,6 +2124,9 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   sprites in play.
 
 ## Testing notes
+- Frame rate: ComfyUI keeps its models in video memory after a job (~9 GB of the 12). The game's skins then don't fit, and ATRIUM drops
+  from 7-13 ms a frame to 40-66 ms a few seconds in (2026-12-24). Free it first: `curl -X POST localhost:8188/free -H "Content-Type:
+  application/json" -d '{"unload_models": true, "free_memory": true}'` (ComfyUI keeps running). Measure with `+vid_activeinbackground 1`.
 - Compile check without opening a game window:
   `uzdoom.exe -iwad D:\Freedoom\freedoom2.wad -file <mod> -norun -stdout` (script errors and warnings print to stdout).
 - Some fatal errors (e.g. lump conflicts) only show in UZDoom's error dialog, not on stdout.

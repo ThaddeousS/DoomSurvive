@@ -3,12 +3,13 @@
 Run:  python tools/build/build_atrium.py [--plan FILE.png]      (--plan needs Pillow: ComfyUI's Python)
 
 The way in is OFFICE's stairwell (behind its key reader's door): the door at its top (SurvTravelDoor) loads this map at
-player start 1, in front of a door in the hall's west wall (STAIR_DOOR) that loads OFFICE again. The elevator's floor 3 button is dead (player
-start 0 stands in its car all the same). One giant hall: its whole south side
+player start 1, in front of a door in the hall's west wall (STAIR_DOOR) that loads OFFICE again. Once the arrival cutscene has played,
+the elevator comes here too (floor 3, the ground floor: player start 0 stands in its car). The storeys above have elevator doors of
+their own, all broken. Storey 2 (floor 5) is the security offices. One giant hall: its whole south side
 is the glazed roof slope CANYON shows from outside (the same bands of glass and concrete and the two big ribs,
 SurvAtriumGlazing), leaning in over the hall from the ground to the ceiling 1280 up. Three storeys of galleries run round it
 (LEVELS), their edges sweeping curves with thick smooth white fascias and glass on top, joined by curved flights of stairs
-that hang in the hall and a bridge across it (after references/pyramid_inside.jpg: the walkways and stairs only). Off the
+that hang in the hall and a bridge across it. Off the
 galleries and the ground floor open laboratories and offices behind glass fronts; more stations stand in the open on the
 hall's floor. Outside the glass is OFFICE's 3D skybox of the canyon, seen from higher up. What stands in it all:
 build_atrium_things.py.
@@ -103,6 +104,10 @@ OFFICE_LEVELNUM, STAIR_START = 103, 1
 ELEV = {-240: 1, -112: 0, 16: 2, 144: 0}
 ELEV_CAR = -112
 ELEV_CAR_ID = 7
+# ... the alcoves are there on every storey (one sector each up to SHAFT_TOP, a solid block between one storey's, ELEV_H high,
+# and the next); the car is the ground floor's only: upstairs every door is broken (build_atrium_things BROKEN_DOORS)
+ELEV_H = 112
+SHAFT_TOP = STOREY * 3 + ELEV_H
 
 WHITE, FASCIA, CEIL, FLOOR, LAB, METAL, GLASS, CONCRETE, CARPET = ("SVATWAL", "SVATFAS", "SVATCEI", "SVATFLR", "SVATLAB", "SVATMET",
                                                                     "SVATGLS", "SVATCON", "SVOFCAR")
@@ -221,8 +226,8 @@ BASES = {
     "room": (0, ROOM_TOP, LAB, CEIL, 172, WHITE, WHITE, 8, 45, False),                    # ... and under a ceiling of their own
     "office": (0, ROOM_TOP, CARPET, CEIL, 172, WHITE, WHITE, 8, 45, False),
     "lobby": (0, ROOM_TOP, FLOOR, CEIL, 172, WHITE, WHITE, 8, 45, False),
-    "alcove": (0, 112, FLOOR, CEIL, 140, "SVTRIM", "SVTRIM", 0, 30, True),
-    "car": (0, 112, "SVELFLR", "SVELCEI", 144, "SVELCAR", "SVELCAR", 0, 0, True),
+    "alcove": (0, SHAFT_TOP, FLOOR, CEIL, 140, "SVTRIM", "SVTRIM", 0, 30, True),
+    "car": (0, ELEV_H, "SVELFLR", "SVELCEI", 144, "SVELCAR", "SVELCAR", 0, 0, True),
     "stairdoor": (0, 96, "SVPKBASE", CEIL, 140, "SVPKWHT", "SVPKWHT", 0, 20, True),     # the recess of the door to OFFICE's stairwell
 }
 
@@ -258,7 +263,9 @@ def runs(lo, hi, doors):
 
 
 Room = namedtuple("Room", "side k i x0 x1 y0 y1 doors")
-CARPET_ROOMS = {("n", 0, 0), ("w", 1, 1), ("n", 1, 1), ("e", 2, 0), ("n", 3, 1)}       # offices: carpet, not vinyl
+CARPET_ROOMS = {("n", 0, 0), ("w", 1, 1), ("n", 1, 1), ("n", 3, 1)}       # offices: carpet, not vinyl
+SECURITY_LEVEL = 2                      # storey 2 (the elevator's floor 5): the security offices, carpeted all through
+CARPET_ROOMS |= {(side, SECURITY_LEVEL, i) for side, n in (("w", 2), ("e", 2), ("n", 3)) for i in range(n)}
 LOBBY = ("n", 0, 1)
 
 
@@ -419,6 +426,9 @@ def plan():
     for x in ELEV:
         shape(rect(x, x + 64, NORTH, NORTH + 32), based("alcove"))
     shape(rect(ELEV_CAR, ELEV_CAR + 64, NORTH + 32, NORTH + 96), based("car"))
+    for k in LEVELS:                                       # the alcoves: solid from one storey's ceiling to the next one's floor
+        for x in ELEV:
+            shape(rect(x, x + 64, NORTH, NORTH + 32), adds(block(at(k - 1) + ELEV_H, at(k), WHITE, top=FLOOR, bottom=CEIL)))
     shape(rect(-HW - STAIR_DOOR_D, -HW, *STAIR_DOOR), based("stairdoor"))
     # the storeys: galleries, then the floors of the rooms over others (vinyl or carpet, less light under them)
     for k in LEVELS:
@@ -712,7 +722,7 @@ def main():
             sidedefs.append(face(F, B, sd))
             ld.update(twosided=True, sideback=len(sidedefs))
             sidedefs.append(face(B, F, {"sector": sector[left], "offsetx": int(round(run_on(b, a)))}))
-            if {right[0], left[0]} == {"alcove", "car"}:     # the arrival car's doors: block while shut
+            if {right[0], left[0]} == {"alcove", "car"}:     # the car's doors: block while shut
                 ld.update(id=ELEV_CAR_ID, blocking=True)
         linedefs.append(ld)
 

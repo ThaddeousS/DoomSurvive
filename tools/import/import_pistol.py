@@ -1,8 +1,7 @@
 """Turn the pistol's source art (references/pistol/) into game sprites.
 
 Run from anywhere:  python tools/import/import_pistol.py
-Pure standard library. The sources were generated with PixelLab from
-references/hand_made_pistol_with_a_plain.png:
+Pure standard library. The sources were generated with PixelLab:
   hand_ready.png  128x128  first-person view, gun pointing into the screen: the
                            first PixelLab version (v1_hand_ready.png) with scrap
                            details painted on by tools/scrapify.py

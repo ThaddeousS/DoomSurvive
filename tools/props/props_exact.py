@@ -145,13 +145,77 @@ def elevator_door():
             for k, (y, r) in enumerate(((58, 6), (47, 8), (36, 5), (70, 3), (28, 3))):
                 blot(s, (gap + 3, y, 2), r, (92, 10, 8), 0.85, k, "z+")
         return holes(s, 4, "z+", (-26, 26), (20, 80), 3 + notice)
-    out = {"A": make(0.25), "B": make(0.25, notice=True), "C": make(5.5, pried=True), "I": make(28, lit=True)}
+    out = {"A": make(0.25), "B": make(0.25, notice=True), "C": make(5.5, pried=True), "I": make(28, lit=True),
+           "J": broken_elevator_door(burnt=False), "K": broken_elevator_door(burnt=True)}
     for f, g in zip("DEFGH", (4, 10, 16, 21, 25.5)):
         out[f] = make(g, lit=True)
     return out
 
 
+def broken_elevator_door(burnt):
+    """ATRIUM's upper storeys: doors that will never open again, the shaft black behind them, the display smashed. Either one
+    leaf off its track, its foot swung over the other one's, or (burnt) both buckled outward and scorched from inside the shaft."""
+    b = Build()
+    b.seed = 17 + burnt
+    for x in ((-32, -28), (28, 32)):
+        b.box(x, (0, 112), (0, 4), "steel_brushed", span=70, gain=0.8)
+    b.box((-28, 28), (96, 112), (0, 4), "steel_brushed", span=70, gain=0.8)
+    b.box((-28, 28), (0, 1), (0, 4), "steel_rust")
+    b.quad((-28, 96, 0.2), (28, 96, 0.2), (-28, 1, 0.2), (6, 6, 7))
+
+    def leaf(x0, x1, z, part, swing=0.0, bulge=0.0, torn=0.0):
+        """swing: degrees about its outer top corner, the foot toward the middle; bulge: out of the frame, most by the
+        middle edge; torn: how far that edge is bent back from the middle."""
+        s = 1 if x0 >= 0 else -1                           # the right leaf / the left one
+        a = math.radians(swing) * s
+
+        def at(u, v):
+            x, y = x0 + (x1 - x0) * u, 96 - 95 * v
+            inner = u if s < 0 else 1 - u                  # 1 at the middle edge
+            hit = np.exp(-((v - 0.52) / 0.2) ** 2)
+            x = x + s * torn * inner ** 2 * hit * (1 + 0.35 * np.sin(v * 19 + s))
+            out = z + bulge * inner * hit + 0.5 * bulge / 5 * np.sin(v * 23 + u * 7)
+            px, py = x - 28 * s, y - 96
+            return np.stack([28 * s + px * math.cos(a) + py * math.sin(a), 96 - px * math.sin(a) + py * math.cos(a), out], -1)
+        b.patch(at, x1 - x0, 95, "elevator_leaf", nu=8 if bulge else 1, nv=20 if bulge else 1, part=part, gain=0.62 if burnt else 0.88)
+        if swing:                                          # the swung leaf's thickness, along its middle edge and its outer one
+            for u, f in ((0.0, 1), (1.0, -1)):
+                top, foot = [at(np.array(u), np.array(v)) for v in (0.0, 1.0)]
+                back = np.array((0, 0, -1.4))
+                p, q, r = (top + back, top, foot + back) if f > 0 else (top, top + back, foot)
+                b.quad(p, q, r, "steel_black")
+    if burnt:
+        leaf(-28, -0.4, 1.4, (0, 0, 1, 1), bulge=6.5, torn=12)
+        leaf(0.4, 28, 1.4, (0, 0, 1, 1), bulge=4.5, torn=8)
+    else:
+        leaf(-28, -0.2, 1.2, (0, 0, 1, 1))
+        leaf(0.2, 28, 3.0, (0, 0, 1, 1), swing=6.5)
+    b.box((-7, 7), (99.5, 109), (3.6, 4.5), "steel_black", front="glass_dark")
+    for k, (x, y) in enumerate(((-3, 101), (2, 103), (5, 100))):       # wires hanging out of the display
+        b.tube((x, y, 4.3), (x + 1.5 - k, y - 9 - 2 * k, 5.2), 0.3, ((120, 30, 26), (34, 34, 36), (150, 128, 40))[k], sides=5)
+    s = b.shape()
+    m = on(s, "z+", lambda p: (p[..., 2] > 4.3) & (np.abs(p[..., 0]) < 7) & (p[..., 1] > 99))
+    p = s.point[m]                                         # its glass starred
+    rays = [(1, 104, 1 + 9 * math.cos(q), 104 + 9 * math.sin(q)) for q in (0.3, 1.2, 2.2, 3.0, 3.9, 4.8, 5.6)]
+    paint(s, m, (170, 178, 180), np.clip((0.3 - far(p[:, :2], rays)) * 5, 0, 0.9))
+    paint(s, m, (4, 4, 5), np.clip((1.8 - np.linalg.norm(p[:, :2] - (1, 104), axis=1)) * 2, 0, 1))
+    rust(s, 23 + burnt, 0.66)
+    if burnt:
+        for k, (x, y, r) in enumerate(((0, 48, 21), (-7, 70, 12), (6, 26, 11), (0, 97, 13))):
+            blot(s, (x, y, 3), r, (13, 11, 10), 0.85, 40 + k, "z+")
+    else:
+        m = on(s, "z+", lambda p: (p[..., 2] < 3.5) & (p[..., 1] < 96))
+        p = s.point[m]                                     # bright scrapes where the loose leaf dragged over the other
+        rng = np.random.default_rng(5)
+        cuts = [(x, y, x + rng.uniform(5, 12), y + rng.uniform(-3, 1)) for x, y in zip(rng.uniform(-22, 8, 9), rng.uniform(8, 60, 9))]
+        paint(s, m, (196, 196, 190), np.clip((0.35 - far(p[:, :2], cuts)) * 5, 0, 0.8))
+        blot(s, (4, 40, 3), 9, (18, 16, 14), 0.7, 9, "z+")
+        blot(s, (-14, 76, 1), 11, (18, 16, 14), 0.6, 10, "z+")
+    return holes(s, 9, "z+", (-26, 26), (14, 90), 31 + burnt)
+
+
 def elevator_panel():
+    """The call buttons: A whole, B smashed (ATRIUM's upper storeys): the plate prised off at the top, one button gone, wires out."""
     b = Build()
     b.box((-5, 5), (0, 18), (0, 1.6), "steel_brushed", span=30)
     for y in (5.2, 12.8):
@@ -162,16 +226,32 @@ def elevator_panel():
         m = on(s, "z+", lambda p: p[..., 2] > 2.2)
         p = s.point[m]
         paint(s, m, (20, 21, 22), np.clip((0.9 - far(np.stack([p[:, 0], (p[:, 1] - y) * flip + 0.7], -1) * 2.6, ARROW)) * 3, 0, 1))
-    return {"A": s}
+    b = Build()
+    b.box((-5, 5), (0, 18), (0, 0.5), "steel_black")       # the open box in the wall
+    z = lambda y: 0.8 + 0.16 * y                           # the plate, leaning out from its foot
+    b.quad((-4.2, 17.4, z(17.4)), (5.6, 16.6, z(16.6)), (-5, 0, z(0)), "steel_brushed", span=30, gain=0.7)
+    b.quad((5.6, 16.6, z(16.6) - 0.3), (-4.2, 17.4, z(17.4) - 0.3), (4.8, -0.8, z(0) - 0.3), "steel_black")
+    b.box((-2.2, 1.6), (3.4, 7.2), (1.2, 2.2), "steel_black")
+    for k, (x, c) in enumerate(((-2.4, (150, 34, 28)), (-0.6, (38, 38, 40)), (1.4, (168, 142, 40)), (3.0, (40, 76, 140)))):
+        b.tube((x, 14 - k % 2, 2.6), (x * 1.3, 9.5 - 1.3 * k, 4.6), 0.28, c, sides=5)
+        b.tube((x * 1.3, 9.5 - 1.3 * k, 4.6), (x * 1.5 + 0.8, 6.5 - 1.5 * k, 4.0), 0.28, c, sides=5)
+    w = b.shape(seed=6)
+    m = on(w, "z+", lambda p: np.abs(p[..., 2] - z(p[..., 1])) < 0.25)
+    d = np.linalg.norm(w.point[m][:, :2] - (0, 12.6), axis=1)     # the hole where the upper button was
+    paint(w, m, (6, 6, 7), np.clip((2.7 - d) * 3, 0, 1))
+    blot(w, (0, 12, 2.6), 6.5, (14, 12, 11), 0.9, 3, "z+")
+    return {"A": s, "B": w}
 
 
 def elevator_buttons():
     """The car's floor buttons: A the emergency brake on (all red), B / C / D / E released, on floor 1 / B1 / 2 / 3 (that one amber,
-    the others that work white, the rest dead: red; B2 always red, 3 too but on floor 3 itself). The display at the top shows the floor; A is LOBBY's, the brake's map."""
-    return {f: elevator_buttons_lit(here, braked) for f, here, braked in (("A", "1", True), ("B", "1", False), ("C", "B1", False), ("D", "2", False), ("E", "3", False))}
+    the others that work white, the rest dead: red; B2 and 4-10 always red), F / G / H floor 1 / B1 / 2 again with 3 working too. The display at the top shows the floor; A is LOBBY's, the brake's map."""
+    return {f: elevator_buttons_lit(here, braked, third) for f, here, braked, third in (
+        ("A", "1", True, False), ("B", "1", False, False), ("C", "B1", False, False), ("D", "2", False, False),
+        ("E", "3", False, True), ("F", "1", False, True), ("G", "B1", False, True), ("H", "2", False, True))}
 
 
-def elevator_buttons_lit(here, braked):
+def elevator_buttons_lit(here, braked, third):
     b = Build(density=5)                                   # small lettering, seen from close by
     b.box((-7, 7), (0, 40), (0, 1.5), "steel_brushed", span=40)
     b.box((-4.6, 4.6), (31.5, 37.5), (1.4, 2.0), "steel_black", front="glass_dark")
@@ -182,7 +262,8 @@ def elevator_buttons_lit(here, braked):
     s = b.shape()
     write_text(s, "z+", here, (0, 34.5), 3.8, (255, 170, 50), 0.5, worn=0, glow=1, limit=lambda p: (p[..., 2] > 1.9) & (p[..., 1] > 31))
     for name, x, y in floors:
-        c = (220, 40, 30) if braked or name not in ("B1", "1", "2", here) else (255, 176, 60) if name == here else (235, 235, 225)
+        works = ("B1", "1", "2") + (("3",) if third else ())
+        c = (220, 40, 30) if braked or name not in works else (255, 176, 60) if name == here else (235, 235, 225)
         box = lambda p, x=x, y=y: (p[..., 2] > 1.9) & (np.abs(p[..., 0] - x) < 2) & (np.abs(p[..., 1] - y) < 2)
         m = on(s, "z+", box)
         p = s.point[m]
@@ -460,7 +541,7 @@ def lobby_light():
     return out
 
 
-# ---------------------------------------------------------------- BASEMENT01's parking garage (after references/garage/entrance.jpg)
+# ---------------------------------------------------------------- BASEMENT01's parking garage
 
 HANGING_SIGNS = (("A", "ELEVATORS ^"), ("B", "< PARKING"), ("C", "PARKING >"), ("D", "EXIT ^"), ("E", "OFFICE"), ("F", "LEVEL B1"), ("G", "STAIRS v"), ("H", "STAIRS ^"), ("I", "POWER"),
                  ("J", "LABS ^"), ("K", "LEVEL 3"))
@@ -504,7 +585,7 @@ def railing():
     return {"A": s}
 
 
-# ---------------------------------------------------------------- OFFICE (after references/office.webp: its look only)
+# ---------------------------------------------------------------- OFFICE
 
 DESK_TOP = 26               # a SurvDeskMonitor stands on it at UDMF height 26
 
@@ -956,8 +1037,8 @@ PUDDLE_H = 0.45       # its height: a flat top, the rim rounding down to the flo
 
 
 def acid_puddle():
-    """A puddle of the bloater's acid (SurvAcidPuddle), after the look of references/zombie/acid.jpg (a stock picture: its
-    look only): smooth vivid green with soft darker patches (Build.CALM), an outline of rounded lobes. One patch of acid_green
+    """A puddle of the bloater's acid (SurvAcidPuddle):
+    smooth vivid green with soft darker patches (Build.CALM), an outline of rounded lobes. One patch of acid_green
     pushed onto the outline, flat on top with a rounded rim, glowing faintly (the acid shows in the dark). A-D: four outlines."""
     out = {}
     for k, f in enumerate("ABCD"):
@@ -982,7 +1063,7 @@ def acid_puddle():
 
 def key_reader():
     """A wall key card reader, its back at z 0: a charcoal body in a silver shell, a light bar in its sloping top, a card and
-    waves printed low on it (after references/key_reader.webp, its look only; no maker's badge). A dead, B red, C green."""
+    waves printed low on it (no maker's badge). A dead, B red, C green."""
     out = {}
     for f, colour, glow in (("A", (46, 20, 20), 0), ("B", (255, 44, 34), 1), ("C", (50, 255, 90), 1)):
         b = Build(density=6)
@@ -1196,8 +1277,8 @@ def glaze_glass():
     return out
 
 
-# ATRIUM's vault doors (SurvVaultDoor, actors/props/vault.zs; after references/science_door.jpg, its look only, a flat panel
-# display in place of its glowing centre). The frame is on the wall's hall face (z 0 = the face, the wall 8 deep behind it),
+# ATRIUM's vault doors (SurvVaultDoor, actors/props/vault.zs; a flat panel
+# display in its middle). The frame is on the wall's hall face (z 0 = the face, the wall 8 deep behind it),
 # its round hole over the map's square opening (VAULT_HOLE_R either side of the middle, floor to VAULT_CY + VAULT_HOLE_R:
 # build_atrium.py VAULT_W / VAULT_H); the leaf turns about its hinge pin (VAULT_HINGE: x, z) behind the wall, its model's origin.
 # The builders draw it at a design size (VAULT_CY ...); vault_sized() shrinks it across (x, y) by VAULT_K to a person's door, its
@@ -1355,6 +1436,73 @@ def vault_door():
     return out
 
 
+# ---------------------------------------------------------------- ATRIUM's security floor
+CCTV = ("cctv_hall", "cctv_corridor", "cctv_garage", "cctv_stairs", "cctv_lobby", "cctv_lab")
+CCTV_TINT = (0.84, 1.0, 0.94)           # the feeds' faint green
+
+
+def cctv_screen(b, x, y, z, w, h, feed, lit):
+    """A camera feed (or a dead screen) on the plane z, facing +z, centred on (x, y)."""
+    b.box((x - w / 2, x + w / 2), (y - h / 2, y + h / 2), (z - 0.1, z), "steel_black", skip="tbulr",
+          front=(feed, {"glow": 0.8, "tint": CCTV_TINT}) if lit else "glass_dark")
+
+
+def monitor_wall():
+    """The CCTV wall: six screens in two rows on a black rail, its back on the wall at z 0, its foot at y 0. A the feeds
+    on, B without power. A wall fitting: not breakable, not craftable."""
+    out = {}
+    for f in "AB":
+        b = Build(density=5)
+        b.box((-50, 50), (3, 43), (0, 1.4), "steel_black", span=50)                    # the rail
+        for row, y in enumerate((11.5, 34)):
+            for col, x in enumerate((-32.5, 0, 32.5)):
+                b.box((x - 15.8, x + 15.8), (y - 11, y + 11), (1.4, 4.2), "steel_black", span=40)
+                cctv_screen(b, x, y + 0.4, 4.3, 29.4, 19.8, CCTV[row * 3 + col], f == "A")
+        s = b.shape(colours=96, seed=71)
+        for x in (-32.5, 0, 32.5):                                                     # the power lamps under the screens
+            for y in (1.1, 23.6):
+                lamp = on(s, "z+", lambda p, x=x, y=y: (np.hypot(p[..., 0] - x - 13, p[..., 1] - y) < 0.5) & (p[..., 2] > 4.1))
+                paint(s, lamp, (90, 255, 120) if f == "A" else (30, 34, 30), 1.0, glow=1.0 if f == "A" else None)
+        out[f] = s
+    return out
+
+
+def security_console():
+    """The operators' desk: a long charcoal top on grey steel, three feed screens on a riser at the back, two keyboards,
+    a camera joystick and a phone. Its front (+z) is the side it is worked from. A on, H without power."""
+    out = {}
+    for f in "AH":
+        lit = f == "A"
+        b = Build()
+        top = 29
+        b.box((-32, 32), (top, top + 1.5), (-15, 15), "laminate_charcoal", span=64)
+        for x in (-32, 30):                                                            # the end panels
+            b.box((x, x + 2), (0, top), (-14, 14), "steel_grey", span=40)
+        b.box((-30, 30), (6, top), (-14, -12.6), "steel_grey", span=60)                # modesty panel
+        b.box((15, 30), (1, top), (-12.6, 10), "cabinet_grey", span=40)                # a drawer pedestal
+        for y in (4, 12, 20):
+            b.box((16, 29), (y, y + 7), (10, 10.6), "cabinet_grey", span=30, gain=1.1)
+            b.box((20.5, 24.5), (y + 5, y + 6), (10.6, 11.4), "steel_brushed")
+        b.box((-31, 31), (top + 1.5, top + 4.5), (-15, -9), "steel_black", span=60)    # the riser
+        for k, x in enumerate((-20.5, 0, 20.5)):
+            b.box((x - 2, x + 2), (top + 4.5, top + 8), (-13, -11), "steel_black")
+            b.box((x - 10, x + 10), (top + 7, top + 21), (-13.5, -10.5), "steel_black", span=30)
+            cctv_screen(b, x, top + 14.2, -10.4, 18.6, 12.4, CCTV[(k * 2 + 1) % len(CCTV)], lit)
+        for x in (-14, 6):                                                             # keyboards
+            b.box((x - 8, x + 8), (top + 1.5, top + 2.3), (1, 6.5), (40, 42, 46))
+        b.box((18, 27), (top + 1.5, top + 3), (-2, 6), (34, 36, 40))                   # the camera joystick
+        b.tube((22.5, top + 3, 2), (22.5, top + 8, 2.6), 0.7, (30, 30, 32), sides=8)
+        b.tube((22.5, top + 8, 2.6), (22.5, top + 9.6, 2.6), 1.3, (170, 30, 26), sides=8)
+        b.box((-30, -23), (top + 1.5, top + 3.5), (-7, 0), (44, 46, 50))               # a desk phone
+        b.box((-29.5, -23.5), (top + 3.5, top + 4.6), (-6.5, -5), (36, 38, 40))
+        s = b.shape(colours=96, seed=72)
+        keys = on(s, "y+", lambda p: (p[..., 1] > top + 2.2) & (p[..., 2] > 1.4) & (p[..., 2] < 6.1) & (np.abs(np.abs(p[..., 0] + 4) - 10) < 7.6))
+        q = s.point[keys]
+        paint(s, keys, (90, 92, 98), (((q[:, 0] * 1.6).astype(int) % 2 == 0) & ((q[:, 2] * 1.6).astype(int) % 2 == 0)) * 0.7)
+        out[f] = s
+    return out
+
+
 EXACT = {
     "vault_frame": ("SVVF", vault_frame, {}), "vault_door": ("SVVD", vault_door, {}),
     "lab_bench": ("SVAL", lab_bench, {"A": "C", "B": "F"}), "specimen_tank": ("SVAJ", specimen_tank, {}), "tank_glass": ("SVAU", tank_glass, {}),
@@ -1372,5 +1520,6 @@ EXACT = {
     "whiteboard": ("SVWB", whiteboard, {"A": "B"}), "office_window": ("SVOW", office_window, {}), "office_glass": ("SVOX", office_glass, {}),
     "door_planks": ("SVYP", door_planks, {}), "key_reader": ("SVKR", key_reader, {}), "key_card": ("SVKU", key_card, {}),
     "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
+    "monitor_wall": ("SVQW", monitor_wall, {}), "security_console": ("SVQK", security_console, {"A": "B", "H": "E"}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

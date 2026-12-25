@@ -6,9 +6,8 @@ Run from anywhere:  python tools/make/make_zombies.py [a b c d e]     (numpy + s
 Sources (git-ignored): references/zombie/models/zombie_<letter>.glb, textured meshes (a colour per
 vertex, ~400k triangles) made in the local ComfyUI: Z-Image Turbo drew the man in an A-pose (the pictures:
 references/zombie/concept/ zombie_a.png, zombie_b.png, zombie_c.png, all from one pose map, pose.png, and seed, so the three have the same build; an original
-character, with only the general look of references/zombie/zombie.jpg), TRELLIS.2 turned each picture into a mesh.
-The charger (e) has its own broad rig and wind-up / run poses; tools/make/make_charger.py regenerates its source mesh
-from references/zombie/charger.jpg.
+character), TRELLIS.2 turned each picture into a mesh.
+The charger (e) has its own broad rig and wind-up / run poses; tools/make/make_charger.py regenerates its source mesh.
 
 This script puts a skeleton in each mesh (the standard JOINTS or a custom RIGS entry), poses it (the animations
 below), and draws each pose from eight directions, level with the floor like the marines, at their pixel

@@ -3,8 +3,7 @@ carpet tiles.
 
 Run from anywhere:  python tools/import/import_lobby_floor.py
 Pure standard library. Sources: references/lobby_floor/pixellab/carpet_0..3.png
-(git-ignored, local only), made with PixelLab create_image_pro from
-references/lobby_floor/carpet.jpg: an office floor of grey loop-pile carpet planks laid
+(git-ignored, local only), made with PixelLab create_image_pro: an office floor of grey loop-pile carpet planks laid
 in staggered rows, each plank its own grey and stripe pattern.
 
   1. PixelLab's dark edge outline is stripped (import_desert_floor.strip_outline);

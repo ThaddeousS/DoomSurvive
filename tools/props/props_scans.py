@@ -659,7 +659,7 @@ def bush():
     return {k.upper(): scan("bush_" + k, *b) for k, b in box.items()}
 
 
-# the sun lamp (actors/props/sunlamp.zs; gen_props sun_lamp, after references/sun_lamp.jpg): its power cable runs out of its
+# the sun lamp (actors/props/sunlamp.zs; gen_props sun_lamp): its power cable runs out of its
 # back over the floor into a socket on the floor (SUN_PLUG, model space), part of the same model
 SUN_PLUG = (-30.0, -44.0)           # (x, z) of the floor socket
 SUN_SILVER = (186, 189, 194)        # the lamp's one metal colour

@@ -4,7 +4,7 @@ Run:  python tools/build/build_office.py [--show]
 
 The elevator's floor 2 button brings the player up here (player start 0, in the car; its doors open by themselves). The
 car opens onto an elevator hall with four elevators in its west wall, glass either side of its wide opening. South of it one big open plan
-office (after references/office.webp: its look only): cubicles on the west side, long bench desks on the east side, a
+office: cubicles on the west side, long bench desks on the east side, a
 lounge by the windows. Either side of the hall, along the north wall, rooms behind glass walls with glass doors: two
 offices, a meeting room and a corner office. In the hall's north wall, glass double doors nobody can open: planks
 board them up from the other side (SurvDoorPlanks). Behind the key reader's door in the open plan's west wall, a stairwell

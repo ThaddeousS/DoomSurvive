@@ -1,4 +1,4 @@
-"""The HUD's watch (zscript/survival/hud/hud.zs DrawWatch), in the look of references/watch/watch_face.png:
+"""The HUD's watch (zscript/survival/hud/hud.zs DrawWatch):
 a round black face, big thin green digits, small pale lettering.
 
 Run:  python tools/make/make_watch.py

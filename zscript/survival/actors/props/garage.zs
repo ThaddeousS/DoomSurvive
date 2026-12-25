@@ -1,4 +1,4 @@
-// BASEMENT01's parking garage (after references/garage/entrance.jpg: its look only): parked cars,
+// BASEMENT01's parking garage: parked cars,
 // the pay station, hanging direction signs, railings, bollards, fluorescent tube fixtures, the
 // ventilation hum and the jammed exit shutter. 3D models in meshes/ (tools/make/make_props.py).
 

@@ -137,8 +137,7 @@ PROPS = {
     "specimen_jar": (None, "One sealed cylindrical glass specimen jar standing upright, a heavy steel screw lid with a clamp, filled with murky yellow green preservative fluid, a dark grey twisted lump of organic tissue floating inside, a faded torn paper label, thick dust and grime on the glass."),
     "plastic_bottle": (None, "One empty clear plastic drinks bottle standing upright, slightly crumpled, white screw cap, no label, scuffed and dusty."),
     # BASEMENT01's parking garage
-    # the garage's parked cars: only the kind of car and its finish come from references/cars/car1.jpg,
-    # references/cars/car2.jpg and references/cars/car3.jpg. The image model draws real
+    # the garage's parked cars. The image model draws real
     # cars from words alone, so each follows a body shape of our own (CAR_SHAPES) and is called a made up car for a video game;
     # seeds picked for no badge or emblem anywhere. Every car is modelled white (the paints are repainted from it,
     # props_scans car_frames): a car first drawn in another colour (_ref, not modelled) is drawn again in white over its
@@ -154,7 +153,7 @@ PROPS = {
     "car_luxury": (None, "A generic unbranded made up modern 2020s long four door executive saloon car designed for a video game, a sleek smooth gently curved body, flush door handles, a wide low grille of thin horizontal silver bars, slim LED headlights joined by a thin light strip across the nose, a thin silver trim line around the side windows, large multi spoke silver wheels, glossy pure white paint, dark tinted windows, plain bare bonnet, no bonnet ornament, no spoiler." + CAR_LOOK,
              {"faces": 6000, "look": None, "strength": 0.7, "edges": "car_luxury_ref", "seed": 51}),
     "pay_station": (None, "A freestanding parking garage pay machine: a tall grey steel cabinet on a plinth with a slanted front panel, a small dark screen, a coin slot, a card slot, a few square buttons, a small receipt slot, a yellow top cap, no text, scratched and dusty.", {"faces": 4000}),
-    # OFFICE (after references/office.webp: its look only); the desk, cubicle panel and whiteboard are props_exact's
+    # OFFICE; the desk, cubicle panel and whiteboard are props_exact's
     "filing_cabinet": (None, "A low white powder coated steel office drawer pedestal, three closed drawers with slim recessed handles, a small lock at the top right, flat top, light scuffs.", {"faces": 2500, "seed": 2}),
     "task_chair": (None, "A modern black office swivel chair with a curved black mesh backrest, slim black armrests, a thin black seat cushion, a steel column and a five armed black base on castor wheels.", {"faces": 4500, "seed": 2}),
     "photocopier": (None, "A large floor standing office photocopier printer, light grey and white plastic body, dark control panel with a small black screen, a closed scanner lid on top, a paper output slot in the middle, three paper trays below, no logos, no text, dusty.", {"faces": 4000, "seed": 2}),
@@ -174,14 +173,13 @@ PROPS = {
     "scanner": (None, "One big white medical ring scanner machine seen from its front, a thick upright white doughnut shaped ring with a round opening through its middle, a thin glowing blue light line round the opening, standing on a solid white base, a narrow padded patient bed on a pedestal reaching out of the opening toward the front, no text, no logos.", {"faces": 5500, "look": False, "seed": 1}),
     "specimen": (None, "One strange alien larva specimen hanging upright, a pale grey green segmented grub like body curled at its tail, eight thin folded spider legs held against its belly, long trailing tendrils, a blunt eyeless head with a ring of small teeth, wet translucent wrinkled skin, an original monster design.", {"faces": 4000, "look": False, "seed": 3}),
     "cooked_protein_bar": (None, "A single toasted protein bar made from compressed grains and seeds, browned lightly on the surface, cut cleanly across both ends, no wrapper, no plate, no text, small compact rectangular bar, realistic food prop for a survival video game.", {"faces": 1800, "look": False}),
-    # the sun lamp (actors/props/sunlamp.zs), drawn over the outlines of references/sun_lamp.jpg
-    # flat smooth metal: only the hood's glowing rim ring and the base's round windows are kept of the reference's details
+    # the sun lamp (actors/props/sunlamp.zs): flat smooth metal, a glowing rim ring round the hood and round windows in the base
     "sun_lamp": (None, "One tall freestanding sun lamp machine as tall as a man, made of flat smooth polished plain silver metal with clean"
                  " even surfaces: a wide smooth conical metal hood with a thin mast on top, one thin continuous glowing warm orange light ring"
                  " running round the hood's lower rim, a narrow plain steel neck, a smooth round plain silver metal sphere base with a few"
                  " round glowing warm orange circular windows set in it, standing on four short plain steel legs, no studs, no rivets, no bolts,"
                  " no bulbs, no spikes, no panels, no texture, nothing on the floor around it, no cable, no text.", {"faces": 5000, "look": False,
-                 "edges": "references/sun_lamp.jpg", "blank": ((0.67, 0.83, 1, 1), (0, 0.9, 1, 1)), "strength": 0.35, "seed": 4}),
+                 "seed": 4}),
     "wood_scrap": ("svwsa", "A small heap of broken splintered pale wood pieces with jagged ends and a bent nail."),
 }
 CARD = (" Photograph of the single plant alone, seen straight from the side at ground level, whole plant in frame, plain flat mid grey"
@@ -236,13 +234,9 @@ def depth_picture(tris, size=1024, fill=0.80, yaw=YAW):
 
 def edge_guide(name, source):
     """The outlines of another prop's concept picture (white on black): the control that redraws the same design.
-    A source with a file ending is a picture of the repository's own (references/...), read with PIL."""
+    """
     from scipy import ndimage
-    if "." in source:
-        from PIL import Image
-        a = np.array(Image.open(os.path.join(ROOT, source)).convert("RGB").resize((1024, 1024)), float)
-    else:
-        a = np.array(read_png(where("concept", source + ".png"))[2], float)[..., :3]
+    a = np.array(read_png(where("concept", source + ".png"))[2], float)[..., :3]
     lum = ndimage.gaussian_filter(a @ (0.3, 0.59, 0.11), 1.2)
     mag = np.hypot(ndimage.sobel(lum, 0), ndimage.sobel(lum, 1))
     edge = ndimage.binary_opening(mag > np.percentile(mag, 88), np.ones((2, 2)))

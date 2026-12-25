@@ -840,7 +840,7 @@ def shader_maps(normal):
 # =================================================================================
 
 # --- Lobby ceiling light (SurvLobbyLight, LOBBY) --------------------------------------
-# A square LED flush mount after references/lobby_light/overhead.jpg: two nested square
+# A square LED flush mount: two nested square
 # rings of white powder-coated aluminium, the smaller hanging below the bigger on four
 # rods, their edges glowing warm white acrylic, a mounting plate against the ceiling.
 # 56 units across, 8 high; the pivot is its bottom (the actor hangs it under the ceiling).

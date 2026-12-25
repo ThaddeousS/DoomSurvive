@@ -7,8 +7,7 @@ Run from anywhere:  python tools/make/make_vulture.py                  (numpy + 
 
 Source (git-ignored): references/vulture/models/vulture.glb, a mesh with a colour per vertex made in the local ComfyUI
 (tools/comfy.py): Z-Image Turbo drew references/vulture/concept/v_<CONCEPT_SEED>.png from CONCEPT, BiRefNet cut it out
-onto a black square (vulture_in.png), TRELLIS.2 made the mesh (figure=True). An original creature: references/zombie/bird.jpg
-(a painted miniature) is a guide to its colours and general look only, never copied.
+onto a black square (vulture_in.png), TRELLIS.2 made the mesh (figure=True). An original creature.
 
 The mesh faces the viewer (+z in its space), wings spread to both sides, the staff upright in its right hand (mesh -x).
 It is rigged (JOINTS, in the mesh's space after FIT), skinned (each vertex follows its nearest bones), posed and drawn

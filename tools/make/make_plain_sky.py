@@ -1,7 +1,7 @@
 """Write CANYON's plain sky: textures/sky/svskypd.png (day) and svskypn.png (night).
 
 Run from anywhere:  python tools/make/make_plain_sky.py
-Pure standard library. A hazy grey sky after references/facility/facility.jpeg: a
+Pure standard library. A hazy grey sky: a
 vertical gradient (row 0 = the top of the sky, the last row = the horizon), faint
 streaks of high haze by day, sparse stars by night. Tiles left to right.
 SurvDayNight swaps SVSKYPD -> SVSKYPN after dusk. The skybox (SVSKYD / SVSKYN,

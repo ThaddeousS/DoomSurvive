@@ -8,7 +8,7 @@ Each is drawn by Z-Image Turbo (local ComfyUI, tools/comfy.py) over the matching
 organ piles (references/marine/gore/pile_<a-c>.png) for the gibbed ones. Then cut out with BiRefNet.
 Writes references/npc/scientist/corpses/<position>_<tone>.png and references/npc/scientist/gore/pile_<a-c>.png
 (git-ignored), which tools/import/import_dead_marine.py --scientist and tools/import/import_gibbed_marine.py --scientist turn into
-sprites. The look follows references/npc/scientist.jpg (a stock photo: its look only): a young man in a white lab coat
+sprites. A young man in a white lab coat
 over a grey t-shirt, clear safety goggles, short dark hair.
 Names: head_fair ... side_dark, pile_a ... pile_c; none = all.
 """
@@ -43,7 +43,7 @@ POSES = {"head": "his head toward the camera, his arms spread out to the sides, 
          "feet": "his feet toward the camera, the soles of his shoes facing the camera, his arms spread out to the sides, "
                  "his head away from the camera",
          "side": "seen from his side, lying flat, his head on the left, his feet on the right"}
-# --female: a woman scientist (references/npc/female_scientist.jpg, a stock photo: its look only), drawn over the male
+# --female: a woman scientist, drawn over the male
 # scientist's finished pictures (so the same poses, tones and flat camera), into references/npc/scientist_female/corpses/
 OUT_F = os.path.join(ROOT, "references", "npc", "scientist_female")
 BODY_F = ("Realistic photograph of a dead woman laboratory scientist in her forties lying motionless on her back on the floor, {pose}. "

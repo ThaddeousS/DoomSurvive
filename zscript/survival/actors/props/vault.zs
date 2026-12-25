@@ -1,5 +1,5 @@
-// ATRIUM's vault doors (ednum 20220): a round steel door in a frame on a room's front wall (after references/science_door.jpg,
-// its look only; a flat panel display in its middle). The thing stands on the wall's hall face, in the middle of the map's square
+// ATRIUM's vault doors (ednum 20220): a round steel door in a frame on a room's front wall
+// (a flat panel display in its middle). The thing stands on the wall's hall face, in the middle of the map's square
 // opening (tools/build/build_atrium.py VAULT_W x VAULT_H, a person's door), facing the hall; its model SVVF is the frame, the leaf is
 // SurvVaultLeaf (SVVD, its origin the hinge pin behind the wall: props_exact.py VAULT_HINGE), turned by it.
 // Use opens it: the bolts go back (UNLOCK_TICS), the leaf swings into the room (SWING_SPEED); use again (or on the open leaf)

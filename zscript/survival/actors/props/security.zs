@@ -83,7 +83,7 @@ class SurvSecurityCard : SurvKeyCard
 	}
 }
 
-// A card reader on the wall (its back at its position, raised by the thing's height): after references/key_reader.webp.
+// A card reader on the wall (its back at its position, raised by the thing's height).
 // arg0 = the door's id (the SurvSwingDoor's arg0), arg1 = which card it takes (CardFor). Its light bar: dark without
 // power, red while it holds the door, green once the card has been read.
 class SurvKeyReader : SurvDeadFixture
@@ -207,5 +207,88 @@ class SurvKeyReader : SurvDeadFixture
 		if (door) door.args[1] &= ~SurvSwingDoor.LOCKED;
 		p.Notify("\cdAccess granted.");
 		return true;
+	}
+}
+
+// --- ATRIUM's security floor (floor 5, its storey 2): the guards' offices watching the facility ------------------------
+
+// The CCTV wall: six screens in two rows (tools/props/props_exact.py monitor_wall), its back on the wall, hung at the map
+// thing's UDMF height. A wall fitting: not solid, not breakable, nothing to use. Dark without power (SVQW B).
+class SurvMonitorWall : SurvProp
+{
+	mixin SurvPoweredLook;
+
+	Default
+	{
+		Tag "Camera Monitors";
+		Radius 8;
+		Height 44;
+		-SOLID
+		+NOGRAVITY
+		RenderRadius 56;
+	}
+	States
+	{
+	Spawn:
+		SVQW A -1;
+		Stop;
+	Off:
+		SVQW B -1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		CheckPower();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (!IsFrozen() && level.maptime % POWER_CHECK == 0) CheckPower();
+	}
+}
+
+// The operators' console: a long desk with three feed screens on a riser, keyboards, a camera joystick, a phone. Its front
+// is the side it is worked from. Breakable, craftable (SurvSecurityConsoleKit); dark without power (SVQK H, cracked E-G).
+class SurvSecurityConsole : SurvWideProp
+{
+	mixin SurvPoweredLook;
+
+	Default
+	{
+		+SURVPROP.BREAKABLE
+		Health 110;
+		SurvProp.Drops "SurvElectronicScrap 2-4, SurvPlasticScrap 1-2, SurvScrapMetal 1-2, SurvBrokenGlass 1";
+		SurvProp.DebrisColor "70 72 76";
+		SurvProp.CrackFrames "AH";
+		SurvProp.CrackStart "B";
+		SurvWideProp.HalfWidth 32;
+		Tag "Security Console";
+		Radius 15;
+		Height 50;
+		RenderRadius 40;
+	}
+	States
+	{
+	Spawn:
+		SVQK A -1;
+		Stop;
+	Off:
+		SVQK H -1;
+		Stop;
+	}
+
+	override void PostBeginPlay()
+	{
+		Super.PostBeginPlay();
+		CheckPower();
+	}
+
+	override void Tick()
+	{
+		Super.Tick();
+		if (!IsFrozen() && level.maptime % POWER_CHECK == 0) CheckPower();
 	}
 }

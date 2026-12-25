@@ -3,8 +3,7 @@ PixelLab desert-earth tiles.
 
 Run from anywhere:  python tools/import/import_desert_floor.py
 Pure standard library. Sources: references/desert/pixellab/floor_*.png (git-ignored, local
-only), made with PixelLab create_image_pro from references/desert/floor.jpg (cracked dry
-clay); SOURCES are the four picked for a matching plate size and light (the others came
+only), made with PixelLab create_image_pro (cracked dry clay); SOURCES are the four picked for a matching plate size and light (the others came
 out too coarse, too fine or too dark).
 
 A single 128 tile would repeat every 128 units across a 3000-unit canyon, so:

@@ -1,6 +1,6 @@
 """Build CANYON's facility: one huge 3D model (SurvFacility) standing on the flat site
 behind the canyon's north edge. An original concrete research complex taking its cues
-from references/facility/lab.webp (general architecture only): a hip-roofed main hall
+from common research-campus architecture: a hip-roofed main hall
 whose front slope is glazed in bands, two buttress ribs climbing it from a cantilevered
 entrance canopy, long low wings with ribbon windows and a pipe run, setback plant blocks,
 taller outer blocks with tanks and smoke stacks behind the cliffs, a back block.
@@ -456,7 +456,7 @@ def hvac(m, rng, x0, x1, d0, d1, z, n):
 # ======================================================================================
 # the facility
 # ======================================================================================
-# An original concrete research complex taking its cues from references/facility/lab.webp:
+# An original concrete research complex:
 # a big hip-roofed main hall whose front roof slope is glazed in bands, two concrete
 # buttress ribs climbing that slope from the entrance canopy; long low wings either side
 # with ribbon windows and a pipe run along the facade; setback plant blocks on the wings;

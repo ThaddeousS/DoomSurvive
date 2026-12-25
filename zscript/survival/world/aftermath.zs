@@ -264,7 +264,7 @@ class SurvDeadScientist : SurvDeadMarine
 	}
 }
 
-// A dead woman scientist (references/npc/female_scientist.jpg, its look only: lab coat over a blue dress, stethoscope,
+// A dead woman scientist (lab coat over a blue dress, stethoscope,
 // gloves): tools/generate/gen_scientists.py --female over the male scientist's pictures, import_dead_marine.py --female.
 // Only two positions: SVDF A-C head toward the camera, D-F on her side, each fair / olive / dark;
 // arg0 = variant 0-5 = position * 3 + tone. Drawing only; SurvFemaleScientistCorpse is the searchable one.

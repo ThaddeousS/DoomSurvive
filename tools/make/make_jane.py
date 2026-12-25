@@ -8,9 +8,7 @@ Run from anywhere:  python tools/make/make_jane.py                  (numpy + sci
 
 Sources (git-ignored): references/npc/jane/models/jane.glb and gun.glb, meshes with a colour per vertex made in the local
 ComfyUI (tools/comfy.py): Z-Image Turbo drew her in an A-pose (concept/jane_<CONCEPT_SEED>.png, over the zombies' pose
-map) and the shotgun from the side (concept/gun_<GUN_SEED>.png), TRELLIS.2 made the meshes. An original character:
-references/npc/battle_scientist.jpg (another artist's painting) is a guide to the kind of clothes and the hand on hip pose
-only, never copied.
+map) and the shotgun from the side (concept/gun_<GUN_SEED>.png), TRELLIS.2 made the meshes. An original character.
 
 She is rigged with make_zombies' thin skeleton, the gun fixed to her left hand, and drawn with its render / finish / save:
 the marines' pixel size, light and outline, one palette. Armed (a figure with a gun in one hand), draw() and mesh() are

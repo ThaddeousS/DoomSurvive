@@ -1,4 +1,4 @@
-// The sun lamp (ednum 20219, model SVSU: make_props.py sun_lamp, after references/sun_lamp.jpg; its power cable runs into a
+// The sun lamp (ednum 20219, model SVSU: make_props.py sun_lamp; its power cable runs into a
 // floor socket, part of the same model): a man-sized machine that fills the room it stands in with simulated sunlight.
 // While it is on (and the map has power, SurvFacilityPower.MapPowered):
 //  - its room keeps its daytime lighting whatever the hour: SurvDayNight.ApplyLight gives the room's sectors their own

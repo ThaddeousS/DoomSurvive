@@ -5,8 +5,8 @@ Pure standard library.
 
 Source: references/portal/pixellab/ (git-ignored; animation keys: upright_point.png,
 upright_open_0.png, upright_handskey.png (upright_hands_0.png pasted into the void),
-flat_point.png, flat_open_1.png, flat_handskey.png, flat_hands_0.png), PixelLab art after
-references/portal/portal.jpg, seen head-on from ground level like the dead marines:
+flat_point.png, flat_open_1.png, flat_handskey.png, flat_hands_0.png), PixelLab art,
+seen head-on from ground level like the dead marines:
   upright_opening_0..8   a burning rift opening from a point (0) to a human-sized
                          portal (8), upright (standing on the floor / on a wall)
   upright_reach_1..8     the open portal with thin shadowed hands reaching out of the

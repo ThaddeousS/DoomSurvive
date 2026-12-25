@@ -1,5 +1,5 @@
-"""CANYON's sky portal: a swirling red rift in the storm clouds above the facility, after
-references/portal/sky_portal.jpg (only its look: a bright core, red-orange spiral arms with
+"""CANYON's sky portal: a swirling red rift in the storm clouds above the facility
+(a bright core, red-orange spiral arms with
 streaks and sparks, dark red fading out to black).
 
 It lives in CANYON's 3D skybox room (build_canyon.py sky_room(): a SkyViewpoint far outside the

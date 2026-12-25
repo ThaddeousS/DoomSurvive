@@ -10,7 +10,7 @@ import math
 import random
 
 PLAYER = 1
-LOCKER, COMPUTER, CORPSE, SCRAP, CHEMICALS, FOOD, CLEAN_WATER, BANDAGE, MEDKIT, WIRING, TRASH_CAN = 20002, 20005, 20003, 20010, 20012, 20014, 20015, 20016, 20017, 20019, 20022
+LOCKER, COMPUTER, CORPSE, SCRAP, CHEMICALS, FOOD, CLEAN_WATER, BANDAGE, MEDKIT, WIRING, TRASH_CAN = 20002, 20008, 20003, 20010, 20012, 20014, 20015, 20016, 20017, 20019, 20022
 LOBBY_CHAIR, COFFEE_TABLE, PLANT, SIGN, COUNTER = 20063, 20064, 20065, 20066, 20060
 ELEV_DOOR, ELEV_PANEL, ELEV_BUTTONS = 20067, 20068, 20106
 TRAVEL_DOOR = 20196                                     # a door to another map: arg1 its LevelNum, arg2 the player start there
@@ -26,7 +26,11 @@ SUN_LAMP = 20219                                        # SurvSunLamp (actors/pr
 BOTTLE, SCIENTIST, GIBBED_SCIENTIST, SCIENTIST_CORPSE, FEMALE_SCIENTIST, FEMALE_SCIENTIST_CORPSE = 20142, 20144, 20145, 20146, 20147, 20148
 OFFICE_DESK, CABINET, TASK_CHAIR, PANEL, COPIER, COOLER, WHITEBOARD, BOOKSHELF = range(20160, 20176, 2)
 BENCH, MICROSCOPE, CENTRIFUGE, RACK, CONSOLE, FUME_HOOD, CYLINDERS, ANALYZER, CHEM_CABINET, EXAM_TABLE, ROBOT, SCANNER, TANK, GLAZING = range(20182, 20196)
+MONITOR_WALL, SECURITY_CONSOLE, COMPUTER_PC = 20230, 20231, COMPUTER   # the security floor (actors/props/security.zs)
+# the upper storeys' elevator doors, west to east (SurvElevatorDoor arg0: 2 pried apart, 3 off its track, 4 buckled and burnt): none works
+BROKEN_DOORS = {1: (3, 4, 2, 3), 2: (4, 3, 4, 2), 3: (2, 4, 3, 4)}
 BENCH_H, DESK_H = 34, 26
+MONITOR_UP = 58                                         # a CCTV wall's foot over its floor
 SIGN_LABS, SIGN_LEVEL3 = 9, 10
 AIR, LAB_HUM = 1, 2
 ROOM_D = 304                                            # a room's depth behind its front
@@ -36,7 +40,7 @@ SIZE = {LOCKER: (12, 12, 60), TRASH_CAN: (10, 10, 30), LOBBY_CHAIR: (12, 12, 36)
         STOOL: (9, 9, 32), SHELF: (18, 10, 64), SUPPLY_BOX: (16, 12, 24), OFFICE_DESK: (32, 16, 26), CABINET: (10, 10, 29), TASK_CHAIR: (10, 10, 36),
         PANEL: (32, 8, 48), COPIER: (15, 15, 50), COOLER: (9, 9, 64), WHITEBOARD: (31, 10, 72), BOOKSHELF: (20, 10, 78), BENCH: (32, 16, 34), RACK: (14, 14, 80),
         CONSOLE: (28, 15, 48), FUME_HOOD: (24, 15, 90), CYLINDERS: (17, 9, 56), ANALYZER: (26, 15, 50), CHEM_CABINET: (18, 9, 76), EXAM_TABLE: (36, 15, 28),
-        ROBOT: (20, 20, 98), SCANNER: (42, 42, 92), TANK: (18, 18, 96)}
+        ROBOT: (20, 20, 98), SCANNER: (42, 42, 92), TANK: (18, 18, 96), SECURITY_CONSOLE: (32, 15, 50), COMPUTER: (14, 14, 48)}
 
 
 class Frame:
@@ -214,6 +218,78 @@ def storage(f, rng):
     f.put(60, 224, 0, MEDKIT)
 
 
+# --- storey 2 (the elevator's floor 5): the security offices. Nothing of the labs' up here: desks, computers, screens, filing,
+# lockers, and the camera monitors watching the facility
+def monitor_bank(f, u, n=2, up=MONITOR_UP):
+    """n CCTV walls side by side on the back wall, centred on u (each 100 wide), a console in front of each, its chair."""
+    for i in range(n):
+        x = u + (i - (n - 1) / 2) * 100
+        f.put(x, 311, FRONT, MONITOR_WALL, 0, up)
+        f.put(x, 222, FRONT, SECURITY_CONSOLE)
+        f.put(x + 4, 186, BACK, TASK_CHAIR)
+
+
+def desk_row(f, rng, v, lo, hi):
+    """Bench desks along u at v, each with a monitor on it (computer screens) and a chair, worked from the back side."""
+    for u in along(lo, hi, 64, 30):
+        f.put(u, v, BACK, OFFICE_DESK, int(rng.random() < 0.5))
+        f.put(u + rng.choice((-12, 12)), v - 6, FRONT, MONITOR, 0, DESK_H)
+        f.put(u + rng.randint(-6, 6), v + 34, FRONT + rng.randint(-30, 30), TASK_CHAIR)
+
+
+def security_office(f, rng):
+    monitor_bank(f, f.w / 2, 1 if f.w < 500 else 2)
+    desk_row(f, rng, 96, 70, f.w - 70)
+    side_row(f, (CABINET, CABINET, COMPUTER_PC, CABINET), False, 150, 280)
+    side_row(f, (CABINET, LOCKER, LOCKER, COOLER), True, 150, 280)
+    f.put(30, 40, 0, PLANT, int(rng.random() < 0.3))
+
+
+def control_room(f, rng):
+    """The monitoring room, the elevators in its back wall (build_atrium ELEV: u 262..730 of it kept clear): CCTV walls and
+    consoles either side of them, a desk by each door."""
+    monitor_bank(f, 160)
+    monitor_bank(f, f.w - 160)
+    for u in (150, f.w - 150):
+        f.put(u, 70, BACK, OFFICE_DESK, 1)
+        f.put(u - 14, 64, FRONT, MONITOR, 0, DESK_H)
+        f.put(u + 16, 64, FRONT, MONITOR, 0, DESK_H)
+        f.put(u, 104, FRONT, TASK_CHAIR)
+    f.put(24, 140, RIGHT, COOLER)
+
+
+def armory(f, rng):
+    """The guards' locker room and store."""
+    back_row(f, (LOCKER, LOCKER, LOCKER, SHELF), rng)
+    side_row(f, (LOCKER, LOCKER, LOCKER), True, 100, 280)
+    for u in along(90, f.w - 90, 32, 70):
+        f.put(u, 150, rng.choice((0, 90, 180)), SUPPLY_BOX)
+    f.put(60, 70, RIGHT, OFFICE_DESK, 0)
+    f.put(60, 70, RIGHT, MONITOR, 0, DESK_H)
+    f.put(96, 66, LEFT, TASK_CHAIR)
+
+
+def interview(f, rng):
+    """An interview room and its observation desk."""
+    mid = f.w / 2
+    f.put(mid, 190, FRONT, OFFICE_DESK, 0)
+    f.put(mid, 224, FRONT, TASK_CHAIR)
+    f.put(mid, 156, BACK, TASK_CHAIR)
+    monitor_bank(f, 120, 1)
+    side_row(f, (CABINET, CABINET), True, 120, 240)
+    f.put(f.w - 40, 60, 0, COOLER)
+
+
+def records(f, rng):
+    """Case files: rows of filing cabinets, shelves, a desk with its computer, the copier."""
+    for v in (150, 200):
+        for u in along(100, f.w - 100, 20, 4):
+            f.put(u, v, FRONT if v == 150 else BACK, CABINET)
+    back_row(f, (BOOKSHELF, BOOKSHELF, CABINET), rng)
+    desk_row(f, rng, 70, 60, 200)
+    f.put(f.w - 26, 80, LEFT, COPIER)
+
+
 def rift_gate(f, rng):
     """The vault room with the big rift (SurvRiftGate) at its back, nothing else in it; coming back out of the rift, the
     player stands in front of it facing the vault door, just past where the vault's leaf swings (unswept would take it out)."""
@@ -223,7 +299,7 @@ def rift_gate(f, rng):
 
 KINDS = {("w", 0): (wet_lab, server_room, bio_lab), ("e", 0): (imaging, rift_gate, wet_lab), ("n", 0): (offices, None, storage),
          ("w", 1): (wet_lab, offices), ("e", 1): (bio_lab, server_room), ("n", 1): (storage, meeting, wet_lab),
-         ("w", 2): (robotics, wet_lab), ("e", 2): (offices, imaging), ("n", 2): (bio_lab, server_room, wet_lab),
+         ("w", 2): (security_office, armory), ("e", 2): (security_office, interview), ("n", 2): (records, control_room, security_office),
          ("w", 3): (bio_lab,), ("e", 3): (wet_lab,), ("n", 3): (imaging, offices, storage)}
 
 
@@ -276,10 +352,13 @@ def elevators(A):
     t = [(A.ELEV_CAR + 32, N + 64, 270, PLAYER, 0)]
     t.append((-A.HW + 32, sum(A.STAIR_DOOR) / 2, 0, PLAYER, A.STAIR_START))     # come up OFFICE's stairs: by the door, facing in
     t.append((-A.HW - A.STAIR_DOOR_D + 1, sum(A.STAIR_DOOR) / 2, 0, TRAVEL_DOOR, 0, None, A.OFFICE_LEVELNUM, A.STAIR_START))
-    for ax, look in A.ELEV.items():
-        t.append((ax + 32, N + 31, 270, ELEV_DOOR, look, None, A.ELEV_CAR_ID if ax == A.ELEV_CAR else 0))
-    for px in (-144, 112):
-        t.append((px, N - 1, 270, ELEV_PANEL, 0, 40))
+    for k in (0, *A.LEVELS):                             # the elevators' doors on every storey; upstairs they are all broken
+        z = A.at(k)
+        for i, (ax, look) in enumerate(A.ELEV.items()):
+            car = not k and ax == A.ELEV_CAR
+            t.append((ax + 32, N + 31, 270, ELEV_DOOR, BROKEN_DOORS[k][i] if k else look, z or None, A.ELEV_CAR_ID if car else 0))
+        for px in (-144, 112):
+            t.append((px, N - 1, 270, ELEV_PANEL, int(k > 0), z + 40))
     t += [(A.ELEV_CAR + 63, N + 48, 180, ELEV_BUTTONS, 0, 36), (A.ELEV_CAR + 32, N + 64, 0, CEILING_LIGHT, 2)]
     t += [(x, y, 0, LOBBY_LIGHT, 0, 120, 1 if (x, y) == (130, 1700) else 0, 200, LOBBY_LAMP) for x in (-130, 130) for y in (1550, 1700)]
     t += [(s * 238, 1520 + 25 * i, 0 if s < 0 else 180, LOBBY_CHAIR, 0) for s in (-1, 1) for i in range(4)]
@@ -485,6 +564,24 @@ KEEP_SHARE, THIN_SEED = 0.4, 31
 ON_TOP = 48                     # how near a support's middle something on top of it stands
 
 
+def elevator_fronts(A, things):
+    """Upstairs the elevators open on the middle north rooms: nothing solid (nor bodies or pickups) in front of their alcoves."""
+    x0, x1 = min(A.ELEV) - 16, max(A.ELEV) + 64 + 16
+    keep = {ELEV_DOOR, ELEV_PANEL, ELEV_BUTTONS, CEILING_LIGHT, LOBBY_LIGHT, PLAYER}
+
+    def blocks(t):
+        z = t[5] if len(t) > 5 and t[5] is not None else 0
+        return t[3] not in keep and z >= A.at(1) - 1 and x0 < t[0] < x1 and A.NORTH - 72 < t[1] < A.NORTH
+    return [t for t in things if not blocks(t)]
+
+
+def security_floor(A, t):
+    """In one of storey 2's rooms (the security offices, furnished whole: not thinned)."""
+    z = t[5] if len(t) > 5 and t[5] is not None else 0
+    in_room = t[1] >= A.FRONT or abs(t[0]) >= A.SIDE
+    return in_room and A.at(A.SECURITY_LEVEL) - 1 <= z < A.at(A.SECURITY_LEVEL + 1) - 40
+
+
 def thinned(A, things):
     def storey_floor(t):
         z = t[5] if len(t) > 5 and t[5] is not None else 0
@@ -499,12 +596,12 @@ def thinned(A, things):
     rng = random.Random(THIN_SEED)
     drop = set()
     for typ in sorted(THINNED):
-        mine = [i for i, t in enumerate(things) if t[3] == typ and t[1] > -100 and not on_dais(t)]
+        mine = [i for i, t in enumerate(things) if t[3] == typ and t[1] > -100 and not on_dais(t) and not security_floor(A, t)]
         rng.shuffle(mine)
         drop.update(mine[round(len(mine) * KEEP_SHARE):])
     supports = [(i, t) for i, t in enumerate(things) if t[3] in SUPPORTS]
     for i, t in enumerate(things):                       # what stood on a support that went
-        if i in drop or not raised(t) or t[3] in (GLAZING, LOBBY_LIGHT, CEILING_LIGHT, SIGN, HANGING_SIGN, ELEV_BUTTONS, ELEV_PANEL):
+        if i in drop or not raised(t) or t[3] in (GLAZING, LOBBY_LIGHT, CEILING_LIGHT, SIGN, HANGING_SIGN, ELEV_BUTTONS, ELEV_PANEL, ELEV_DOOR, MONITOR_WALL):
             continue
         under = [j for j, s in supports if storey_floor(s) == storey_floor(t) and math.hypot(s[0] - t[0], s[1] - t[1]) < ON_TOP]
         if under and all(j in drop for j in under):
@@ -567,7 +664,7 @@ GORE = {DEAD_MARINE, GIBBED_MARINE, GIBS, BLOOD_POOL, BRAINS, CORPSE, SCIENTIST,
 
 def build_things(A):
     things = glazing(A) + elevators(A) + bare(A, ground(A)) + gallery_lamps(A) + bare(A, galleries(A)) + room_things(A) + sky(A) + vaults(A)
-    things = [t for t in unswept(A, thinned(A, things)) if t[3] not in GORE]
+    things = [t for t in elevator_fronts(A, unswept(A, thinned(A, things))) if t[3] not in GORE]
     n = check(A, things)
     if n:
         print("%d things stand wrong" % n)

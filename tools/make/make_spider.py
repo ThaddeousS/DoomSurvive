@@ -5,7 +5,7 @@ Run from anywhere:  python tools/make/make_spider.py                 (numpy + sc
 
 Sources (git-ignored): references/spider/models/body.glb and leg.glb, meshes with a colour per vertex made in the
 local ComfyUI (tools/comfy.py: picture, cutout, model(figure=True)) from references/spider/concept/body_in.png and
-references/spider/concept/leg_in.png (cut out of mix_2_70.png and leg_1.png there): our own creature, with only the general mood of references/spider/spider.jpg.
+references/spider/concept/leg_in.png (cut out of mix_2_70.png and leg_1.png there): our own creature.
 
 The body has three bones: the head end, its lower jaw and the abdomen, which hangs twisted on the waist. TOOTH more
 teeth are grown out of the face here, and eight eyes. The eight legs are one leg's three rigid pieces (thigh, shin,

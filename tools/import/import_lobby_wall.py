@@ -2,8 +2,7 @@
 
 Run from anywhere:  python tools/import/import_lobby_wall.py
 Pure standard library. Source: references/walls/pixellab/concrete_lobby_0.png
-(git-ignored, local only), made with PixelLab create_image_pro from
-references/walls/concrete_lobby.jpg (a cast-in-place concrete gallery wall): a
+(git-ignored, local only), made with PixelLab create_image_pro (a cast-in-place concrete gallery wall): a
 128x128 tile of 2x2 formwork panels, 64 units each, four form-tie holes per panel.
 So a 192-high wall shows exactly three panel rows.
 

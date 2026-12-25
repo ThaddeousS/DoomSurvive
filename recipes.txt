@@ -88,6 +88,7 @@ known  SurvCleanWater       = SurvDirtyWater 1, SurvChemicals 1
        SurvChemCabinetKit       = SurvBrokenGlass 3, SurvScrapMetal 2, SurvMetalTubing 1 table
        SurvExamTableKit         = SurvMetalTubing 2, SurvScrapMetal 2, SurvCloth 2 table
        SurvSpecimenTankKit      = SurvBrokenGlass 4, SurvScrapMetal 2, SurvChemicals 1, SurvMetalTubing 1 table
+       SurvSecurityConsoleKit   = SurvElectronicScrap 3, SurvPlasticScrap 2, SurvMetalTubing 2, SurvBrokenGlass 1 table
 
 // LOBBY's breakable props that had no kit
        SurvReceptionDrawersKit  = SurvWoodScrap 3, SurvWoodPlank 1, SurvScrapMetal 1 table

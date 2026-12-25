@@ -1,4 +1,4 @@
-# sveli: built by tools/make_props.py; map units, x right, y up (base 0), z front
+# sveli: built by tools/make/make_props.py; map units, x right, y up (base 0), z front
 o sveli
 v -32.000 0.000 0.000
 v -32.000 0.000 0.000

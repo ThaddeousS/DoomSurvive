@@ -1914,6 +1914,42 @@ material texture "meshes/elevator_buttons/svebe.png"
 	brightmap "meshes/elevator_buttons/svebe_b.png"
 }
 
+material texture "meshes/elevator_buttons/svebf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebf_n.png"
+	specular "meshes/elevator_buttons/svebf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebf_r.png"
+	texture aomap "meshes/elevator_buttons/svebf_ao.png"
+	brightmap "meshes/elevator_buttons/svebf_b.png"
+}
+
+material texture "meshes/elevator_buttons/svebg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebg_n.png"
+	specular "meshes/elevator_buttons/svebg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebg_r.png"
+	texture aomap "meshes/elevator_buttons/svebg_ao.png"
+	brightmap "meshes/elevator_buttons/svebg_b.png"
+}
+
+material texture "meshes/elevator_buttons/svebh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_buttons/svebh_n.png"
+	specular "meshes/elevator_buttons/svebh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_buttons/svebh_r.png"
+	texture aomap "meshes/elevator_buttons/svebh_ao.png"
+	brightmap "meshes/elevator_buttons/svebh_b.png"
+}
+
 material texture "meshes/elevator_door/svela.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -2019,6 +2055,28 @@ material texture "meshes/elevator_door/sveli.png"
 	brightmap "meshes/elevator_door/sveli_b.png"
 }
 
+material texture "meshes/elevator_door/svelj.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelj_n.png"
+	specular "meshes/elevator_door/svelj_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelj_r.png"
+	texture aomap "meshes/elevator_door/svelj_ao.png"
+}
+
+material texture "meshes/elevator_door/svelk.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelk_n.png"
+	specular "meshes/elevator_door/svelk_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelk_r.png"
+	texture aomap "meshes/elevator_door/svelk_ao.png"
+}
+
 material texture "meshes/elevator_panel/svepa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -2028,6 +2086,17 @@ material texture "meshes/elevator_panel/svepa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/elevator_panel/svepa_r.png"
 	texture aomap "meshes/elevator_panel/svepa_ao.png"
+}
+
+material texture "meshes/elevator_panel/svepb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_panel/svepb_n.png"
+	specular "meshes/elevator_panel/svepb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_panel/svepb_r.png"
+	texture aomap "meshes/elevator_panel/svepb_ao.png"
 }
 
 material texture "meshes/exam_table/svaxa.png"
@@ -5654,6 +5723,29 @@ material texture "meshes/mirror/svmrc.png"
 	texture aomap "meshes/mirror/svmrc_ao.png"
 }
 
+material texture "meshes/monitor_wall/svqwa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/monitor_wall/svqwa_n.png"
+	specular "meshes/monitor_wall/svqwa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/monitor_wall/svqwa_r.png"
+	texture aomap "meshes/monitor_wall/svqwa_ao.png"
+	brightmap "meshes/monitor_wall/svqwa_b.png"
+}
+
+material texture "meshes/monitor_wall/svqwb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/monitor_wall/svqwb_n.png"
+	specular "meshes/monitor_wall/svqwb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/monitor_wall/svqwb_r.png"
+	texture aomap "meshes/monitor_wall/svqwb_ao.png"
+}
+
 material texture "meshes/mop_bucket/svmpa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -6846,6 +6938,134 @@ material texture "meshes/search_hint/svhaa.png"
 	texture roughmap "meshes/search_hint/svhaa_r.png"
 	texture aomap "meshes/search_hint/svhaa_ao.png"
 	brightmap "meshes/search_hint/svhaa_b.png"
+}
+
+material texture "meshes/security_console/svqka.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqka_n.png"
+	specular "meshes/security_console/svqka_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqka_r.png"
+	texture aomap "meshes/security_console/svqka_ao.png"
+	brightmap "meshes/security_console/svqka_b.png"
+}
+
+material texture "meshes/security_console/svqkb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkb_n.png"
+	specular "meshes/security_console/svqkb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkb_r.png"
+	texture aomap "meshes/security_console/svqkb_ao.png"
+	brightmap "meshes/security_console/svqkb_b.png"
+}
+
+material texture "meshes/security_console/svqkc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkc_n.png"
+	specular "meshes/security_console/svqkc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkc_r.png"
+	texture aomap "meshes/security_console/svqkc_ao.png"
+	brightmap "meshes/security_console/svqkc_b.png"
+}
+
+material texture "meshes/security_console/svqkd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkd_n.png"
+	specular "meshes/security_console/svqkd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkd_r.png"
+	texture aomap "meshes/security_console/svqkd_ao.png"
+	brightmap "meshes/security_console/svqkd_b.png"
+}
+
+material texture "meshes/security_console/svqke.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqke_n.png"
+	specular "meshes/security_console/svqke_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqke_r.png"
+	texture aomap "meshes/security_console/svqke_ao.png"
+}
+
+material texture "meshes/security_console/svqkf.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkf_n.png"
+	specular "meshes/security_console/svqkf_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkf_r.png"
+	texture aomap "meshes/security_console/svqkf_ao.png"
+}
+
+material texture "meshes/security_console/svqkg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkg_n.png"
+	specular "meshes/security_console/svqkg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkg_r.png"
+	texture aomap "meshes/security_console/svqkg_ao.png"
+}
+
+material texture "meshes/security_console/svqkh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console/svqkh_n.png"
+	specular "meshes/security_console/svqkh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console/svqkh_r.png"
+	texture aomap "meshes/security_console/svqkh_ao.png"
+}
+
+material texture "meshes/security_console_ghost/svqha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console_ghost/svqha_n.png"
+	specular "meshes/security_console_ghost/svqha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console_ghost/svqha_r.png"
+	texture aomap "meshes/security_console_ghost/svqha_ao.png"
+	brightmap "meshes/security_console_ghost/svqha_b.png"
+}
+
+material texture "meshes/security_console_ghost/svqhb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console_ghost/svqhb_n.png"
+	specular "meshes/security_console_ghost/svqhb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console_ghost/svqhb_r.png"
+	texture aomap "meshes/security_console_ghost/svqhb_ao.png"
+	brightmap "meshes/security_console_ghost/svqhb_b.png"
+}
+
+material texture "meshes/security_console_kit/svqia.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/security_console_kit/svqia_n.png"
+	specular "meshes/security_console_kit/svqia_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/security_console_kit/svqia_r.png"
+	texture aomap "meshes/security_console_kit/svqia_ao.png"
+	brightmap "meshes/security_console_kit/svqia_b.png"
 }
 
 material texture "meshes/security_desk_ghost/svdqa.png"

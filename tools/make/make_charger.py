@@ -10,11 +10,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/: the shared modules
 import toolpaths  # noqa: E402  (tools/make and tools/build on the path too)
 import comfy
-from PIL import Image, ImageOps
+from PIL import Image
 
 from sprite_dirs import ROOT
 
-REFERENCE = os.path.join(ROOT, "references", "zombie", "charger.jpg")
 CONCEPT_DIR = os.path.join(ROOT, "references", "zombie", "concept")
 MODEL_PATH = os.path.join(ROOT, "references", "zombie", "models", "zombie_e.glb")
 POSE = os.path.join(CONCEPT_DIR, "pose_fat.png")
@@ -27,8 +26,8 @@ PROMPT = (
     "Full body front view 3D character render of an original muscular adult male zombie in a perfectly symmetrical, "
     "stationary A-pose. Stand upright, face forward, head centered, both arms evenly extended diagonally outward and "
     "down, elbows slightly bent, both hands visible, legs straight and apart, both feet flat on the floor. Do not run, "
-    "do not lean, do not lift either leg. Use the supplied charging-zombie reference only for its pale grey-green skin, "
-    "bruised purple-red mottling, muscular build, bare chest, damaged flesh and dark torn trousers; make the anatomy "
+    "do not lean, do not lift either leg. Pale grey-green skin with "
+    "bruised purple-red mottling, a muscular build, bare chest, damaged flesh and dark torn trousers; make the anatomy "
     "balanced and symmetric, with two clearly separate, equally sized muscular shoulders, arms, thighs and calves. "
     "A heavy brow, sunken cloudy eyes and an open snarling mouth. Wears shredded dark charcoal utility trousers and "
     "damaged boots, no armor, no weapons. Original survival-horror character, realistic but restrained, rough surface "
@@ -38,21 +37,12 @@ PROMPT = (
 
 
 def concept():
-    if not os.path.isfile(REFERENCE):
-        raise FileNotFoundError("missing charging zombie reference: " + REFERENCE)
     os.makedirs(CONCEPT_DIR, exist_ok=True)
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
 
-    reference = Image.open(REFERENCE).convert("RGB")
-    reference = ImageOps.contain(reference, (900, 1120), Image.Resampling.LANCZOS)
-    source = Image.new("RGB", (1024, 1280), (112, 112, 112))
-    source.paste(reference, ((1024 - reference.width) // 2, (1280 - reference.height) // 2))
-    source_path = os.path.join(CONCEPT_DIR, "charger_source.png")
-    source.save(source_path)
-
     comfy.free()
     open(CONCEPT_PATH, "wb").write(comfy.picture(
-        PROMPT, 1024, 1280, seed=SEED, control=POSE, strength=1.0, source=source_path, denoise=0.97
+        PROMPT, 1024, 1280, seed=SEED, control=POSE, strength=1.0
     ))
     cutout = Image.open(io.BytesIO(comfy.cutout(CONCEPT_PATH))).convert("RGBA")
     cutout = cutout.crop(cutout.getbbox())

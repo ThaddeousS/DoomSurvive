@@ -1,8 +1,7 @@
 """Turn the wrench's source art (references/wrench/) into game sprites.
 
 Run from anywhere:  python tools/import/import_wrench.py
-Pure standard library. Generated with PixelLab from references/wrench/wrench_reference.webp,
-the gloved hand matching the pistol's (references/pistol/v1_hand_ready.png as style).
+Pure standard library. Generated with PixelLab, the gloved hand matching the pistol's (references/pistol/v1_hand_ready.png as style).
 The wrench is held by a floating glove like the pistol's reload hand: the forearm is cut off
 square ARM_LEN px past the cuff (float_hand). Three poses; SurvWrench animates the swing by
 moving, turning and scaling them (A_ChopTick):

@@ -6,8 +6,7 @@ The lobby elevator's B1 button brings the player down here (player start 0, in t
 themselves: a working elevator's doors open for a player standing in its shut car). The car opens onto an elevator hall with four elevators, its walls painted
 orange; the hall opens south onto a raised landing (8 high, yellow railings along its edge, a crosswalk in front)
 that looks over the garage's entrance plaza: a drive aisle running east and west, painted stalls, a painted orange
-walkway, hanging direction signs, fluorescent tube fixtures, orange columns. The look follows
-references/garage/entrance.jpg (its architecture only: no names or signage from it). West of the landing the
+walkway, hanging direction signs, fluorescent tube fixtures, orange columns. West of the landing the
 garage office (a swing door from the aisle, desks, lockers, a back office). South, straight ahead, the vehicle exit:
 a ramp up to a roller shutter jammed shut. The aisle runs on both ways into a parking deck, west and east: stall
 rows either side of the lane, abandoned cars (searchable), columns. The battle reached down here too: dead

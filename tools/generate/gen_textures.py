@@ -78,7 +78,7 @@ TEXTURES = {
     "SVROCKW3": ((1024, 512), "A wide cliff face of weathered brown desert sandstone broken into big angular blocks by deep vertical and diagonal cracks, small ledges of rubble, rough broken rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 13, "ends": "SVROCKW"}),
     "SVROCKW4": ((1024, 512), "A wide cliff face of weathered brown desert sandstone with long dark desert varnish streaks running down it, fine horizontal layered strata, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 14, "ends": "SVROCKW"}),
     "SVROCKW5": ((1024, 512), "A wide cliff face of weathered brown desert sandstone with jutting ledges of harder rock layers and crumbling softer bands between them, scattered pits, rough rock.", {"level": 0.85, "bright": 0.95, "scale": 2, "seed": 15, "ends": "SVROCKW"}),
-    # BASEMENT01's parking garage (after references/garage/entrance.jpg: its look only)
+    # BASEMENT01's parking garage
     "SVPKWHT": ((128, 128), "A wall of smooth painted concrete, off white paint, faint horizontal formwork board lines, scuffs and grey dirt near the bottom, a few chips." + OLD, {"level": 0.75}),
     "SVPKORA": ((64, 128), "A wall of smooth concrete painted bright safety orange, even colour, scuffs, chips showing grey concrete, dirt near the bottom.", {"level": 0.8}),
     # the garage floors: one plain concrete base (also the landing and the exit ramp), the others are it with paint on
@@ -96,7 +96,7 @@ TEXTURES = {
     # along noise-warped borders (tiled()): it repeats only every 384 x 256 units
     "SVPKCEI": ((384, 256), "A smooth dark grey poured concrete ceiling slab seen from straight below, evenly cast, one even dark charcoal grey colour all over, very fine uniform grain, a few faint tiny air pockets, clean and new, no stains, no cracks, no formwork lines, no joints, no markings, no text, no lights, no pipes.",
                 {"tiles": (3, 2), "seeds": (41, 45, 47, 51, 55, 57), "despeck": 16, "calm": 0.85, "tone": 78, "level": 0.6, "blend": 20, "contrast": 6}),
-    # OFFICE (after references/office.webp: its look only). Walls are 160 high = the room; "skirting": a painted board along the bottom
+    # OFFICE. Walls are 160 high = the room; "skirting": a painted board along the bottom
     "SVOFWAL": ((128, 160), "A wall of smooth plaster painted plain matt white, one even colour, very faint roller texture, a few light scuffs, no joints, no skirting board, no floor.", {"level": 0.95, "calm": 0.8, "tone": 205, "seed": 21, "skirting": (200, 202, 204)}),
     "SVOFBLU": ((128, 160), "A wall of smooth plaster painted plain matt dusty grey blue, one even colour, very faint roller texture, a few light scuffs, no joints, no skirting board, no floor.", {"level": 0.95, "calm": 0.8, "tone": 112, "seed": 22, "skirting": (200, 202, 204)}),
     "SVOFCEI": ((128, 128), "White mineral fibre ceiling board seen from straight below, one even off white colour, very fine tiny pinholes, clean, no joints, no grid, no lamps.", {"level": 1.0, "calm": 0.8, "tone": 200, "seed": 23, "grid": 64}),
@@ -105,7 +105,7 @@ TEXTURES = {
     "SVOFGLS": ((64, 128), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 25, "pane": (2, 4, 6, 0.2)}),
     "SVOFGLC": ((64, 128), "A tall pane of window glass seen straight on, smooth pale blue grey, two bullet holes in it, each with a white spiderweb of long thin cracks running out across the whole pane, no frame.", {"level": 0.9, "seed": 26, "pane": (2, 4, 6, 0.2)}),
     "SVOFGLT": ((64, 32), "A pane of clean clear window glass seen straight on, smooth pale blue grey, soft faint diagonal reflections, no frame, no cracks.", {"level": 0.9, "seed": 27, "pane": (2, 4, 3, 0.2)}),
-    # ATRIUM (its galleries after references/pyramid_inside.jpg: smooth white bands). The storeys are 256 high and so is the wall
+    # ATRIUM (its galleries: smooth white bands). The storeys are 256 high and so is the wall
     "SVATWAL": ((128, 256), "A wall of large smooth satin white composite cladding, one even colour, extremely fine texture, no joints, no skirting board, no floor, no marks.", {"level": 1.0, "calm": 0.6, "tone": 206, "life": 0.3, "seed": 71, "grid": 128, "skirting": (120, 124, 130)}),
     "SVATFAS": ((128, 128), "Smooth seamless matt white mineral composite surface, one even colour, extremely fine texture, a few very faint scuffs, no joints, no marks.", {"level": 1.0, "calm": 0.6, "tone": 214, "seed": 72}),
     "SVATCEI": ((128, 128), "Smooth matt white painted metal ceiling panel seen from straight below, one even off white colour, extremely fine tiny perforations, clean, no joints, no lamps.", {"level": 1.0, "calm": 0.7, "tone": 188, "life": 0.4, "seed": 79, "grid": 64}),
@@ -208,6 +208,13 @@ SURFACES = {
     "concrete_pale": ((64, 64), "Plain smooth light grey cast concrete, one even colour, fine grain, a few tiny air holes, no joints, no cracks, clean."),
     "epoxy_white": ((64, 32), "Plain matt white laboratory worktop board, flat, one even colour, faint small scratches and dust, no edges."),
     "drawer_inside": ((14, 18), "The inside of an open steel desk drawer seen from straight above, a few crumpled papers, a pencil, dust."),
+    # ATRIUM's security floor: the camera feeds on its monitors (option scene: a view, not a flat surface)
+    "cctv_hall": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, a huge empty multi storey research atrium with curved white galleries and a glass roof, night, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
+    "cctv_corridor": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, an empty white laboratory corridor with glass walls and doors, dim lights, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
+    "cctv_garage": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, an empty underground parking garage with concrete columns and a few parked cars, dim, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
+    "cctv_stairs": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, an empty concrete stairwell with steel handrails, one light on, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
+    "cctv_lobby": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, an empty office building reception lobby with a front desk and lounge chairs, dark, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
+    "cctv_lab": ((64, 48), "Grainy black and white security camera footage still, seen from a camera high up in a ceiling corner looking down, wide angle, low contrast, scan lines, an empty laboratory with work benches and tall cylindrical glass tanks, dim, no people, no text, no timestamp, no letters, no numbers.", {"scene": True}),
 }
 
 
@@ -518,6 +525,8 @@ def surface(name, seed):
     o = SURFACES[name][2] if len(SURFACES[name]) > 2 else {}
     w, h = canvas(size, 0)
     tail = FLAT.replace("Seamless texture photograph", "Photograph")
+    if o.get("scene"):                                     # a picture of a place (a camera feed), not a flat sheet
+        tail = " Realistic, sharp."
     if o.get("vivid"):                                     # a bright colour of its own (acid), not muted
         tail = tail.replace(" muted natural colours.", " vivid saturated colours.")
     open(where("surface", name), "wb").write(comfy.picture(text + tail, width=w, height=h, seed=seed))

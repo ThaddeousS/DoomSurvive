@@ -7,7 +7,7 @@ Run from anywhere:  python tools/make/make_hound.py                  (numpy + sc
 Source (git-ignored): references/hell/models/hound.glb, a mesh with a colour per vertex made in the local ComfyUI
 (tools/comfy.py): Z-Image Turbo drew references/hell/concept/b_4.png from CONCEPT (seed CONCEPT_SEED, 1280 x 1024),
 BiRefNet cut it out onto a black square (hound_in.png), TRELLIS.2 made the mesh (figure=True, dense 400000). An original
-creature: references/hell/dog.jpg (another studio's painting) is a guide to the general mood only, never copied.
+creature.
 
 The mesh stands side on, head toward +x, tail toward -x, y up, its left side toward -z, about 1 long. This script turns it
 to the renderer's space (x its left, y up, z forward), puts a four-legged skeleton in it (JOINTS, in the mesh's space),

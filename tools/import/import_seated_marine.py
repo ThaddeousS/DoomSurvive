@@ -2,7 +2,7 @@
 SVMQ<A-B>0.png (numpy + scipy).
 
 Sources: references/marine/seated/ (git-ignored), 1152x896 cut-outs made with Z-Image Turbo in the
-local ComfyUI after references/marine/marine.jpg: floor_rest.png (the marine of seated_a.png, the
+local ComfyUI: floor_rest.png (the marine of seated_a.png, the
 pistol in his hand on the floor, his legs repainted as seen from floor level, so that his seat, hands
 and heels are all on the ground) and, from before that repaint, the same picture with only his right
 arm (left in the image) changed: arm_lift (the pistol just off the floor), arm_up, arm_aim (aimed at

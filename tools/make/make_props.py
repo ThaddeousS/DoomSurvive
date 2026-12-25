@@ -75,6 +75,7 @@ PLACEABLES = {
     "mop_bucket": ("SVUN", "SVUO", 11),
     "wet_floor_sign": ("SVUP", "SVUR", 7),
     "computer": ("SVUS", "SVUT", 15),
+    "security_console": ("SVQI", "SVQH", 15),
 }
 
 

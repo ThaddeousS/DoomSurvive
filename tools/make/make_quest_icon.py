@@ -1,4 +1,4 @@
-"""The HUD's quest icon (zscript/survival/hud/hud.zs DrawQuestIcon), after references/quest_icon.png: a scroll with a
+"""The HUD's quest icon (zscript/survival/hud/hud.zs DrawQuestIcon): a scroll with a
 heading box, lines of writing and a curled foot, in the yellow of the HUD's messages instead of black.
 
 Run:  python tools/make/make_quest_icon.py

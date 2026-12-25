@@ -646,7 +646,8 @@ class SurvAtriumScene : EventHandler
 
 // An NPC's conversation state kept outside its map (STAT_STATIC: saved, kept through the hub), by its dialogue id: for one
 // that moves to another map (SurvAtriumScene: Jane and the marine), so it remembers what was said and given.
-// `moved` (on Jane's): the scene has played and they live in ATRIUM.
+// `moved` (on Jane's): the scene has played and they live in ATRIUM; the elevator goes to floor 3 from then on
+// (SurvElevatorButtons.ShaftClear).
 class SurvNPCMemo : Thinker
 {
 	Name key;
@@ -656,7 +657,7 @@ class SurvNPCMemo : Thinker
 	Array<String> askedReplies;
 	Array<Name> seenNodes;
 
-	static SurvNPCMemo Find(Name key)
+	static clearscope SurvNPCMemo Find(Name key)
 	{
 		let it = ThinkerIterator.Create("SurvNPCMemo", STAT_STATIC);
 		SurvNPCMemo m;

@@ -1593,6 +1593,36 @@ Model SurvElevatorButtons
 	FrameIndex SVEB E 0 0
 }
 
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebf.obj"
+	Skin 0 "svebf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB F 0 0
+}
+
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebg.obj"
+	Skin 0 "svebg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB G 0 0
+}
+
+Model SurvElevatorButtons
+{
+	Path "meshes/elevator_buttons"
+	Model 0 "svebh.obj"
+	Skin 0 "svebh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEB H 0 0
+}
+
 Model SurvElevatorDoor
 {
 	Path "meshes/elevator_door"
@@ -1683,6 +1713,26 @@ Model SurvElevatorDoor
 	FrameIndex SVEL I 0 0
 }
 
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelj.obj"
+	Skin 0 "svelj.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL J 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelk.obj"
+	Skin 0 "svelk.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL K 0 0
+}
+
 Model SurvElevatorPanel
 {
 	Path "meshes/elevator_panel"
@@ -1691,6 +1741,16 @@ Model SurvElevatorPanel
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVEP A 0 0
+}
+
+Model SurvElevatorPanel
+{
+	Path "meshes/elevator_panel"
+	Model 0 "svepb.obj"
+	Skin 0 "svepb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEP B 0 0
 }
 
 Model SurvExamTable
@@ -4407,6 +4467,26 @@ Model SurvMirror
 	FrameIndex SVMR C 0 0
 }
 
+Model SurvMonitorWall
+{
+	Path "meshes/monitor_wall"
+	Model 0 "svqwa.obj"
+	Skin 0 "svqwa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQW A 0 0
+}
+
+Model SurvMonitorWall
+{
+	Path "meshes/monitor_wall"
+	Model 0 "svqwb.obj"
+	Skin 0 "svqwb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQW B 0 0
+}
+
 Model SurvMopBucket
 {
 	Path "meshes/mop_bucket"
@@ -5615,6 +5695,116 @@ Model SurvSecurityCard
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVKU A 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqka.obj"
+	Skin 0 "svqka.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK A 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkb.obj"
+	Skin 0 "svqkb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK B 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkc.obj"
+	Skin 0 "svqkc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK C 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkd.obj"
+	Skin 0 "svqkd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK D 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqke.obj"
+	Skin 0 "svqke.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK E 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkf.obj"
+	Skin 0 "svqkf.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK F 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkg.obj"
+	Skin 0 "svqkg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK G 0 0
+}
+
+Model SurvSecurityConsole
+{
+	Path "meshes/security_console"
+	Model 0 "svqkh.obj"
+	Skin 0 "svqkh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQK H 0 0
+}
+
+Model SurvSecurityConsoleGhost
+{
+	Path "meshes/security_console_ghost"
+	Model 0 "svqha.obj"
+	Skin 0 "svqha.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQH A 0 0
+}
+
+Model SurvSecurityConsoleGhost
+{
+	Path "meshes/security_console_ghost"
+	Model 0 "svqhb.obj"
+	Skin 0 "svqhb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQH B 0 0
+}
+
+Model SurvSecurityConsoleKit
+{
+	Path "meshes/security_console_kit"
+	Model 0 "svqia.obj"
+	Skin 0 "svqia.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVQI A 0 0
 }
 
 Model SurvSecurityDeskGhost
