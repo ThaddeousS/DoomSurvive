@@ -1,7 +1,7 @@
 // The rift: the alternate facility behind ATRIUM's big portal, abandoned for years and always at midnight.
 // Its maps (the pool a run is picked from: LevelNum POOL_FIRST..) are pieced together from room templates by
 // tools/build/build_rift.py (tools/build/rift_rooms.txt). Every map has one theme, in its name: RIFT + the theme + a digit
-// (RIFTLAB1: the laboratories, RIFTBAS1: the basement garage); a run picks a theme at random, then one of its maps. Monsters are placed in them like an ordinary level's
+// (RIFTLAB1: the laboratories, RIFTBAS1: the basement garage, RIFTOFF1: the offices, RIFTSEC1: the security offices); a run picks a theme at random, then one of its maps. Monsters are placed in them like an ordinary level's
 // (no waves: waves.txt no_waves).
 //
 // A run: the gate picks a map (SurvRiftState.PickMap, runs + 1). On its load the director (SurvRiftDirector) sees a new run

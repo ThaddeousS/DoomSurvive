@@ -24,7 +24,7 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const GEN = path.join(__dirname, 'generator');
-const NAV_MAPS = ['LOBBY', 'BASEMENT01', 'OFFICE', 'ATRIUM', 'RIFTLAB1', 'RIFTLAB2', 'RIFTLAB3', 'RIFTLAB4', 'RIFTBAS1', 'RIFTBAS2', 'RIFTBAS3', 'RIFTBAS4', 'RIFTOFF1', 'RIFTOFF2', 'RIFTOFF3', 'RIFTOFF4'];
+const NAV_MAPS = ['LOBBY', 'BASEMENT01', 'OFFICE', 'ATRIUM', 'RIFTLAB1', 'RIFTLAB2', 'RIFTLAB3', 'RIFTLAB4', 'RIFTBAS1', 'RIFTBAS2', 'RIFTBAS3', 'RIFTBAS4', 'RIFTOFF1', 'RIFTOFF2', 'RIFTOFF3', 'RIFTOFF4', 'RIFTSEC1', 'RIFTSEC2', 'RIFTSEC3', 'RIFTSEC4'];
 const UZDOOM = process.env.UZDOOM || 'D:/UZDoom/uzdoom.exe';
 const IWAD = process.env.FREEDOOM_WAD || 'D:/Freedoom/freedoom2.wad';
 const PROBE_TIMEOUT = 120000;   // ms

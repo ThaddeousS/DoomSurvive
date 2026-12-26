@@ -105,6 +105,10 @@ PROFILES = [
     ("SVRFCAR", (0.0, 1.0, 1.4, 0.9, False, False)),     # rotten carpet
     ("SVRFLAF", (0.0, 0.7, 1.6, 1.1, False, False)),     # peeling lab vinyl
     ("SVRFCEI1", (0.0, 0.95, 1.6, 1.3, False, False)),   # stained ceiling tiles
+    ("SVRFARM", (0.5, 0.8, 2.6, 1.6, False, False)),     # chipped steel plates
+    ("SVRFSCC", (0.4, 0.85, 1.8, 1.4, False, False)),    # perforated metal ceiling
+    ("SVRFSCF", (0.0, 0.8, 2.2, 1.3, False, False)),     # studded rubber floor
+    ("SVRFFOM", (0.0, 1.0, 2.0, 1.4, False, False)),     # padded fabric panels
     ("SVRF", (0.0, 0.92, 3.4, 1.6, False, False)),       # mouldy concrete, plaster, cladding, floors, ceilings
 ]
 DEFAULT = (0.0, 0.8, 2.5, 1.0, False, False)

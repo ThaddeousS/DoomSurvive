@@ -3,7 +3,7 @@
 # template a quarter turn at a time and mirror it, so draw each room once.
 #
 #   room <name>              starts a template
-#   theme <t>[|<t>...]       the map themes it belongs to (lab, basement, office): a map is pieced together only from its theme's
+#   theme <t>[|<t>...]       the map themes it belongs to (lab, basement, office, security): a map is pieced together only from its theme's
 #                            templates, so draw only that theme's props in it (bare corridors can serve both)
 #   type <type>              arrival (where the player comes out: exactly one per map), exit (the way back out: one per map),
 #                            corridor (pieces between rooms; dead-end corridors are pruned), or any room type
@@ -38,7 +38,7 @@
 #   P  the player's arrival spot (arrival room), R the rift they came through (behind P)
 
 room arrival
-theme lab|basement|office
+theme lab|basement|office|security
 type arrival
 ceiling 144|176
 grid
@@ -123,7 +123,7 @@ D......................D
 end
 
 room corridor_short
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 3
 grid
@@ -143,7 +143,7 @@ grid
 end
 
 room corridor_bulges
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 2
 grid
@@ -173,7 +173,7 @@ grid
 end
 
 room corridor_dogleg
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 2
 grid
@@ -194,7 +194,7 @@ grid
 end
 
 room corridor_side
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 3
 grid
@@ -216,7 +216,7 @@ grid
 end
 
 room corridor_corner
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 2
 grid
@@ -234,7 +234,7 @@ grid
 end
 
 room corridor_columns
-theme lab|basement|office
+theme lab|basement|office|security
 type corridor
 weight 1
 ceiling 144
@@ -2142,4 +2142,763 @@ D.............,,,,,,,m,,,,,.......m.....D
 #...........S.#           #ff.........S.#
 #.............#           #ff...........#
 #####DDDD######           #####DDDD######
+end
+
+# --- the security theme (guards' offices, cells, armories) ---
+
+room exit_security
+theme security
+type exit
+ceiling 160|192
+key a monitor_wall facing s
+key b security_console facing s
+key c locker facing e
+key d locker facing e
+key e supply_box
+grid
+###########DDDD###########
+#.aaaaaa.................#
+#........................#
+#..bbbb..................#
+#..bbbb..................#
+#..................L.....#
+#........................#
+#....L...^^^^^^^^........#
+#........^^^^^^^^........#
+D........^^^^^^^^........D
+D........^^^^X^^^........D
+D........^^^^^^^^........D
+D........^^^^^^^^........D
+#........^^^^^^^^........#
+#..................m.....#
+#........................#
+#dd..L.............L.....#
+#dd......................#
+#cc...i...............ee.#
+#cc...................ee.#
+#........................#
+###########DDDD###########
+end
+
+room control_room
+theme security
+type control
+weight 2
+ceiling 144|160
+key a monitor_wall facing s
+key b security_console facing s
+key c task_chair facing n chance 0.6
+key d server_rack facing s
+key e server_rack facing e
+key f filing_cabinet facing n
+key g filing_cabinet facing n
+key h water_cooler
+grid
+################################
+#dd...aaaaaa.aaaaaa.aaaaaa.....#
+#dd............................#
+#ee....bbbb...bbbb...bbbb......#
+#ee....bbbb...bbbb...bbbb......#
+#.......cc.....cc.....cc.......D
+#.......cc.....cc.....cc.......D
+#..............................D
+#....L.........L...............D
+#......^^^^^^^^^^^^^^^^^^......#
+#hh....^^bbbb^^^^^^bbbb^^......#
+#hh....^^bbbb^^^^^^bbbb^^......#
+#......^^^cc^^^^^^^^cc^^^..L...#
+#......^^^cc^^^S^^^^cc^^^......#
+#......^^^^^^^^^^^^^^^^^^......#
+D.........................m....#
+D..............................#
+D..........m...................#
+D.....L...............L........#
+#..........................ffgg#
+#...i......................ffgg#
+#..............................#
+##############DDDD##############
+end
+
+room armory
+theme security
+type armory
+weight 2
+ceiling 128|144
+key a locker facing s
+key b locker facing s
+key c locker facing n
+key d locker facing n
+key e supply_box
+key f desk facing n
+key g crate
+key h crate
+grid
+################################
+#aabbaabbaabbaabb...aabbaabb...#
+#aabbaabbaabbaabb...aabbaabb...#
+#..............................#
+#..L.......................L...#
+#...................ee.ee......#
+#....ccddccddcc.....ee.ee......#
+#....ccddccddcc..L.............D
+#....aabbaabbaa.....ee.ee......D
+#....aabbaabbaa.....ee.ee......D
+#..............................D
+#..i.............m.............#
+#...........................i..#
+#..............................#
+#.....ffff.....................#
+#.....ffff......##DDDD##########
+#...............#
+#...............#
+#.......L....ee.#
+#............ee.#
+D.....m.........#
+D............ee.#
+D............ee.#
+D...............#
+#...L....hhhggg.#
+#.S......hhhggg.#
+#........hhhggg.#
+#################
+end
+
+room holding_cells
+theme security
+type cells
+weight 2
+max 1
+ceiling 112|128
+key a exam_table facing s
+key b toilet facing w
+key c toilet facing s
+key d desk facing n top desk_monitor|desk_monitor|none
+key e filing_cabinet facing n
+grid
+####################################
+#aaaaa,#aaaaa,#cc,,,,#aaaaa,#aaaaa,#
+#aaaaa,#aaaaa,#cc,,,,#aaaaa,#aaaaa,#
+#,,,,,,#,,,,,,#,,,,,,#,,,,,,#,,,,,,#
+#,,,,bb#,,,,bb#,,S,,,#,,,,bb#,,,,bb#
+#,,,Lbb#,,,,bb#,,,L,,#,,,,bb#,,,,bb#
+#,,,,,,#,,S,,,#,,,,,,#,,i,,,#,,,L,,#
+#,,,,,,#,,,,,,#,,,,,,#,,,,,,#,,,,,,#
+#,,,,,,#,,,,,,#,,,,,,#,,,,,,#,,,,,,#
+##....###....###....###....###....##
+#..................................#
+#..................................#
+D..................................#
+D..................................D
+D.......L...m......L....m.....L....D
+D..................................D
+#..................................D
+#........................dddd......#
+#....i...................dddd....ee#
+#................................ee#
+################DDDD################
+end
+
+room interview_suite
+theme security
+type interview
+weight 2
+max 1
+ceiling 112|128
+key a desk facing s
+key b office_chair facing s
+key c office_chair facing n chance 0.6
+key d security_console facing s
+key e filing_cabinet facing e
+key f filing_cabinet facing e
+key g task_chair facing n chance 0.6
+key h lobby_chair facing n
+key j lobby_chair facing n
+key k water_cooler
+grid
+#################################
+#,,,,,,,,,,#..dddd...#,,,,,,,,,,#
+#,S,,bb,,,,#..dddd...#,,,,bb,,i,#
+#,,,,bb,,,,#.........#,,,,bb,,,,#
+#,,,aaaa,,,#...gg....#,,,aaaa,,,#
+#,,,aaaa,,,#ee.gg....#,,,aaaa,,,#
+#,,,,,,,,,,#ee.......#,,,,,,,,,,#
+#,,,,cc,,,,#ff....L..#,,,,cc,,,,#
+#,L,,cc,,,,#ff.......#,,,,cc,,L,#
+#,,,,,,,,,,#.........#,,,,,,,,,,#
+#,,,,,,,,,,#.........#,,,,,,,,,,#
+####....#######....######....####
+#...............................#
+D...............................D
+D.......L.......m.......L...m...D
+D...............................D
+D...............................D
+#......kk..........hhjjhhjj.....#
+#......kk..........hhjjhhjj.....#
+##############DDDD###############
+end
+
+room briefing_room
+theme security
+type office
+weight 2
+max 1
+ceiling 144|160
+key a whiteboard facing s
+key b monitor_wall facing s
+key c desk facing s
+key d desk facing n
+key e task_chair facing n chance 0.6
+key f bookshelf facing n
+key g filing_cabinet facing e
+key h trash_can
+grid
+     ##########################
+     #...^^aaaa^bbbbbb^^^^^...#
+     #...^^aaaa^^^^^^^^^^^^...#
+     #...^^^^^^^^^^^^^^^^S^...#
+     #...^^^^^^^^^^^^cccc^^...#
+     #...^^^^^^^^^^^^cccc^^...#
+     #.hh.....................#
+  ####.hh.....L............i..####
+  #...................m..........#
+  #..L.........................L.#
+  #...dddd......dddd......dddd...#
+  #...dddd......dddd......dddd...#
+  #....ee........ee........ee....#
+  #....ee........ee........ee....#
+  #.........L..........L.........#
+###...dddd......dddd......dddd...###
+#.....dddd......dddd......dddd.....#
+#......ee........ee........ee......#
+D......ee........ee........ee......D
+D..................................D
+D..................................D
+D............m.....................D
+#.......L...............m..L.......#
+#gg...........................fff..#
+#gg.i.........................fff..#
+#..................................#
+################DDDD################
+end
+
+room guard_lockers
+theme security
+type armory
+weight 2
+max 1
+ceiling 128|144
+key a locker facing s
+key b locker facing s
+key c locker facing n
+key d locker facing n
+key e locker facing e
+key f locker facing e
+key g locker facing w
+key h locker facing w
+key j trash_can
+key k supply_box
+grid
+##################################
+#.......aabbaabbaabbaabbaa.......#
+#.......aabbaabbaabbaabbaa.......#
+#................................#
+#....L......................L....#
+D................................D
+D........ccddcc....ccddcc........D
+D........ccddcc..L.ccddcc........D
+D........aabbaa....aabbaa........D
+#........aabbaa....aabbaa..m.....#
+#................................#
+#................................#
+#...i.L..........m.........L.S...#
+#jj............................kk#
+#jj............................kk#
+##########..............##########
+         #ee..........gg#
+         #ee..........gg#
+         #ff..........hh#
+         #ff.....L....hh#
+         #ee..........gg#
+         #ee..........gg#
+         #..............#
+         #...i..........#
+         #..............#
+         #..............#
+         ######DDDD######
+end
+
+room checkpoint
+theme security
+type hall
+weight 2
+max 2
+ceiling 128|144
+key a reception_counter facing n
+key b reception_counter facing n
+key c computer facing n
+key d locker facing w
+key e locker facing e
+key f monitor_wall facing s
+key g bollard
+key h lobby_chair facing n
+key j lobby_chair facing n
+key k trash_can
+grid
+#############################DDDD#######
+#.............ffffff...................#
+#...........g..............g........i..#
+#......................................#
+#.....L................................#
+D...................L.m..........L.....D
+D......................................D
+D...........g.aabbaabbaabb.g......m....D
+D.............aabbaabbaabb.............D
+#......................................#
+#..i...kk.......................hhjjhh.#
+#......kk.......................hhjjhh.#
+#############....cc..L.....#############
+            #ee..cc....S.dd#
+            #ee..........dd#
+            ################
+end
+
+room evidence_store
+theme security
+type records
+weight 2
+ceiling 128|144
+key a bookshelf facing n
+key b bookshelf facing s
+key c bookshelf facing n
+key d bookshelf facing s
+key e crate
+key f crate
+key g desk facing s top desk_monitor|desk_monitor|none
+key h task_chair facing n chance 0.6
+key j filing_cabinet facing s
+key k filing_cabinet facing s
+key l barrel
+key n supply_box
+grid
+##############################
+#.............gggg..jjkkjjkk.#
+#.............gggg..jjkkjjkk.#
+D..............hh............#
+D.....L........hh............#
+D.......................L....#
+D........................m...#
+#.....aaacccaaa...aaaccc.....#
+#.....aaacccaaa...aaaccc.....#
+#.....bbbdddbbb...bbbddd...ll#
+#nn...bbbdddbbb...bbbddd...ll#
+#nn..........................#
+#...L..i........L............#
+#.........................L..#
+#.....aaacccaaa...aaaccc.....#
+#.S...aaacccaaa...aaaccc.....#
+#.....bbbdddbbb...bbbddd.....#
+#.....bbbdddbbb...bbbddd.....#
+#............................D
+#eee............m............D
+#eee......L.........L........D
+#eee.........................D
+#fffeee......i...............#
+#fffeee......................#
+#fffeee......................#
+####################DDDD######
+end
+
+room guard_post
+theme security
+type control
+weight 2
+max 2
+ceiling 112|128
+key a monitor_wall facing s
+key b security_console facing s
+key c locker facing s
+grid
+##############
+#.aaaaaa...cc#
+#..........cc#
+#..bbbb......#
+#..bbbb......D
+#............D
+#............D
+#.....L....i.D
+#............#
+#.......######
+#.......#
+#.....S.#
+#.......#
+#.......#
+##DDDD###
+end
+
+room case_files
+theme security
+type records
+weight 2
+max 1
+ceiling 112|128
+key a filing_cabinet facing n
+key b filing_cabinet facing n
+key c filing_cabinet facing s
+key d filing_cabinet facing s
+key e bookshelf facing s
+key f desk facing s top desk_monitor|desk_monitor|none
+key g task_chair facing n chance 0.6
+key h photocopier facing s
+key j bookshelf facing n
+key k bookshelf facing n
+key l filing_cabinet facing e
+key n filing_cabinet facing e
+grid
+######DDDD##########
+#...........eee..cc#
+#...........eee..cc#
+#..................#
+#..................#
+#ll.............L..#
+#ll................########
+#nn....aabbaabb...........#
+#nn....aabbaabb......ffff.#
+#....................ffff.#
+#......ccddccdd.......gg..#
+#...L..ccddccdd.......gg..########
+#..............................hh#
+#......................L.......hh#
+#......m.........................#
+D..........aabbaabb..m.......L...#
+D..........aabbaabb..............D
+D..........ccddccdd..............D
+D..........ccddccdd..............D
+#.......L.............L..........D
+#.............................S..#
+#.i.............i.......jjjkkk...#
+#.......................jjjkkk...#
+##################################
+end
+
+room command_center
+theme security
+type control
+weight 1
+max 1
+ceiling 192|224
+key a monitor_wall facing s
+key b security_console facing s
+key c task_chair facing n chance 0.6
+key d monitor_wall facing n
+key e security_console facing n
+key f task_chair facing s chance 0.6
+key g break_table
+key h server_rack facing e
+key j server_rack facing e
+key k server_rack facing w
+key l server_rack facing w
+grid
+          ############DDDD############
+         ##.aaaaaa............aaaaaa.##
+        ##............................##
+       ##....bbbb..............bbbb....##
+      ##.....bbbb..............bbbb.....##
+     ##.......cc................cc.......##
+    ##........cc................cc........##
+   ##......................................##
+  ##...........L........m.......L...........##
+ ##..........................................##
+##............................................##
+#................______________..........S.....#
+#hh......oo.....________________.....oo........#
+#hh......oo....__________________....oo........#
+#jj...........___bbbb______bbbb___.............#
+#jj..........____bbbb______bbbb____............#
+#hh........i._____cc________cc_____............#
+#hh...L......_____cc____S___cc_____......L.....#
+#............______________________............#
+D............__________ggg_________............D
+D............_____L____ggg___L_____............D
+D......m.....__________ggg_________.....m......D
+D............______________________............D
+#............_____ff________ff_____............#
+#............_____ff________ff_____......L.....#
+#............____eeee______eeee____..........kk#
+#.............___eeee___m__eeee___..i........kk#
+#.....L........_______________m__............ll#
+#........oo.....________________.....oo......ll#
+#........oo......______________......oo......kk#
+#.....S......................................kk#
+##............................................##
+ ##.....................m....................##
+  ##...........L................L...........##
+   ##......................................##
+    ##........ff................ff........##
+     ##.......ff................ff.......##
+      ##.....eeee.i............eeee.....##
+       ##....eeee..............eeee....##
+        ##............................##
+         ##.dddddd............dddddd.##
+          ############DDDD############
+end
+
+room ready_room
+theme security
+type quarters
+weight 2
+max 1
+ceiling 128|144
+key a exam_table facing s
+key b exam_table facing n
+key c break_table
+key d kitchen_chair arg 0|1
+key e locker facing s
+key f locker facing s
+key g water_cooler
+key h trash_can
+grid
+         #######DDDD#######
+         #eeff........eeff#
+         #eeff........eeff#
+         #................#
+         #................#
+         #................#
+         #.......L........#
+         #...........m....#
+##########................##########
+#.aaaaa......................aaaaa.#
+#.aaaaa.......d..............aaaaa.#
+#............ccc...................#
+#...........dcccd...............i..#
+#............ccc...................#
+D.............d....................D
+D.....L..........L...........L.....D
+D..................................D
+D.......m............d.............D
+#...................ccc............#
+#..................dcccd...........#
+#........S..........ccc............#
+#.bbbbb..............d.......bbbbb.#
+#.bbbbb......m...............bbbbb.#
+##########................##########
+         #................#
+         #.......L......S.#
+         #..i.............#
+         #................#
+         #................#
+         #gg............hh#
+         #gg............hh#
+         #######DDDD#######
+end
+
+room security_servers
+theme security
+type server
+weight 2
+max 1
+ceiling 128|160
+key a server_rack facing w
+key b server_rack facing w
+key c server_rack facing e
+key d server_rack facing e
+key e server_rack facing n
+key f server_rack facing n
+key g server_rack facing s
+key h server_rack facing s
+key j electrical_box facing n
+key k security_console facing n
+key l computer facing e
+grid
+######################
+#....................#
+#........L.......i...#
+#....................#
+D.....aacc.aacc......#
+D.....aacc.aacc......#
+D.....bbdd.bbdd......#
+D.....bbdd.bbdd..L...#
+#.....aacc.aacc......#
+#..L..aacc.aacc......#
+#.....bbdd.bbdd......#
+#.....bbdd.bbdd..m...#
+#ll..................#
+#ll.S................#
+#....................###DDDD######
+#############....................#
+            #....................#
+            #..................S.#
+            #...L................#
+            #....................#
+            #............L.......#
+            #...eeffee...........D
+            #...eeffee....m......D
+            #...gghhgg...........D
+            #...gghhgg...........D
+            #...........jjjj.....#
+            #.........L.jjjj..i..#
+            #.kkkk......jjjj.....#
+            #.kkkk......jjjj.....#
+            ######################
+end
+
+room patrol_ring
+theme security
+type hall
+weight 2
+max 1
+ceiling 128|144
+key a monitor_wall facing s
+key b security_console facing s
+key c monitor_wall facing n
+key d security_console facing n
+key e desk facing s top desk_monitor|desk_monitor|none
+key f task_chair facing n chance 0.6
+key g locker facing e
+key h locker facing e
+key j supply_box
+key k filing_cabinet facing s
+key l filing_cabinet facing s
+grid
+################DDDD##################
+#.kkll...............................#
+#.kkll......................eeee.....#
+#...........................eeee.....#
+#...................L........ff......#
+#.....L...S..m...............ff......#
+#....................................#
+#.......oo.......dddd.......oo..L....#
+#.......oo.......dddd.......oo.......#
+#....................................#
+#...............cccccc...............#
+#...........##############...........#
+#...........##############...........#
+D...........##############...........D
+D...........##############...........D
+D...........##############...........D
+D.....L.....##############.....L.....D
+#...........##############...........#
+#...........##############...........#
+#........m..##############...........#
+#...........##############.....m.....#
+#..i............aaaaaa............i..#
+#....................................#
+#.......oo.......bbbb.......oo.......#
+#.......oo.......bbbb.......oo.......#
+#gg.............................L....#
+#gg...L..............................#
+#hh................L....m.S..........#
+#hh............................jj.jj.#
+#gg............................jj.jj.#
+#gg..................................#
+################DDDD##################
+end
+
+room cell_block
+theme security
+type cells
+weight 1
+max 1
+ceiling 176|208
+key a exam_table facing s
+key b toilet facing s
+key c exam_table facing n
+key d toilet facing n
+key e security_console facing s
+key f desk facing n
+key g locker facing n
+key h locker facing n
+grid
+#####################DDDD#####################
+#aaaaa,bb#aaaaa,bb#........#aaaaa,bb#aaaaa,bb#
+#aaaaa,bb#aaaaa,bb#........#aaaaa,bb#aaaaa,bb#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,m,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,S,,,,,#
+#,,i,L,,,#,,S,L,,,#........#,,,,L,,,#,,,,L,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+###....#####....#####....#####....#####....###
+#............................................#
+#............................................#
+#.....................L......................#
+#.....L......m...^^^^^^^^^^^^....m.....L.....#
+#................^eeee^^eeee^................#
+D................^eeee^^eeee^................D
+D........oo......^^^^^^^^^^^^......oo........D
+D........oo......^^^^^^i^^^^^......oo........D
+D................^ffff^^^gghh................D
+#................^ffff^^^gghh................#
+#.....m......L...^^^^^^^^^^^^...L.......m....#
+#............................................#
+#............................................#
+#.....................L......................#
+###....#####....#####....#####....#####....###
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,S,L,,,#,,,,L,,,#........#,,,,L,,,#,,,,L,,,#
+#,,,,,,,,#,,,,m,,,#........#,,,,,,S,#,i,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#,,,,,,,,#,,,,,,,,#........#,,,,,,,,#,,,,,,,,#
+#ccccc,dd#ccccc,dd#........#ccccc,dd#ccccc,dd#
+#ccccc,dd#ccccc,dd#........#ccccc,dd#ccccc,dd#
+#####################DDDD#####################
+end
+
+room screening_hall
+theme security
+type hall
+weight 1
+max 1
+ceiling 160|192
+key a desk facing e
+key b bollard
+key c reception_counter facing n
+key d reception_counter facing n
+key e monitor_wall facing n
+key f security_console facing n
+key g lobby_chair facing n
+key h lobby_chair facing n
+key j crate
+key k trash_can
+key l locker facing e
+key n locker facing e
+key p water_cooler
+key q monitor_wall facing s
+grid
+########DDDD########################DDDD##########
+#.................qqqqqq...pp....................#
+#..........................pp....................#
+#...i.........................................i..#
+#................................................#
+#.....................L........L.................#
+#.....L.....oo...b.......b.......b......oo...L...#
+#...........oo..........................oo.......#
+#................aa......aa...S..aa.........m....#
+#................aa......aa......aa..............#
+D................aa......aa......aa..............D
+D................aa..m...aa...m..aa...m..........D
+D................................................D
+D................aa......aa......aa..............D
+#................aa......aa......aa..............#
+#................aa......aa......aa..............#
+#.....L..........aa..L...aa...L..aa.........L....#
+#................................................#
+#...........oo...b.......b.......b......oo.......#
+#...........oo..........................oo....S..#
+#.....m.......................jjj.jjj............#
+#kk...........................jjj.jjj.....gghhgg.#
+#kk...........................jjj.jjj.....gghhgg.#
+#............................#####################
+#.................ccddccddcc.#
+#.................ccddccddcc.#
+#............................#
+#ll.....L...m................#
+#ll..............L...........#
+#nn..................ffff....#
+#nn..................ffff..S.#
+#....i.......................#
+#...................eeeeee...#
+############DDDD##############
 end

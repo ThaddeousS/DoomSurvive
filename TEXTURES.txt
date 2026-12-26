@@ -574,6 +574,48 @@ Texture "SVRFWDP", 320, 320
 	WorldPanning
 	Patch "textures/rift/svrfwdp.png", 0, 0
 }
+Texture "SVRFSCW", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfscw.png", 0, 0
+}
+Texture "SVRFARM", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfarm.png", 0, 0
+}
+Texture "SVRFCEL", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfcel.png", 0, 0
+}
+Texture "SVRFFOM", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrffom.png", 0, 0
+}
+Texture "SVRFSCF", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfscf.png", 0, 0
+}
+Texture "SVRFSCC", 320, 320
+{
+	XScale 2.5
+	YScale 2.5
+	WorldPanning
+	Patch "textures/rift/svrfscc.png", 0, 0
+}
 Texture "SVRFCEI2", 320, 320
 {
 	XScale 2.5

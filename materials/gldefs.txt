@@ -551,6 +551,17 @@ material texture SVPLATE
 	texture aomap "materials/steel_wall/svplate_ao.png"
 }
 
+material texture SVRFARM
+{
+	normal "materials/rift/svrfarm_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfarm_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfarm_r.png"
+	texture aomap "materials/rift/svrfarm_ao.png"
+}
+
 material texture SVRFCAR
 {
 	normal "materials/rift/svrfcar_n.png"
@@ -584,6 +595,17 @@ material texture SVRFCEI2
 	texture aomap "materials/rift/svrfcei2_ao.png"
 }
 
+material texture SVRFCEL
+{
+	normal "materials/rift/svrfcel_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfcel_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfcel_r.png"
+	texture aomap "materials/rift/svrfcel_ao.png"
+}
+
 material texture SVRFCLN
 {
 	normal "materials/rift/svrfcln_n.png"
@@ -615,6 +637,17 @@ material texture SVRFFLR
 	specularlevel 0.5
 	texture roughmap "materials/rift/svrfflr_r.png"
 	texture aomap "materials/rift/svrfflr_ao.png"
+}
+
+material texture SVRFFOM
+{
+	normal "materials/rift/svrffom_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrffom_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrffom_r.png"
+	texture aomap "materials/rift/svrffom_ao.png"
 }
 
 material texture SVRFGRT
@@ -714,6 +747,39 @@ material texture SVRFPLT
 	specularlevel 0.5
 	texture roughmap "materials/rift/svrfplt_r.png"
 	texture aomap "materials/rift/svrfplt_ao.png"
+}
+
+material texture SVRFSCC
+{
+	normal "materials/rift/svrfscc_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfscc_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfscc_r.png"
+	texture aomap "materials/rift/svrfscc_ao.png"
+}
+
+material texture SVRFSCF
+{
+	normal "materials/rift/svrfscf_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfscf_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfscf_r.png"
+	texture aomap "materials/rift/svrfscf_ao.png"
+}
+
+material texture SVRFSCW
+{
+	normal "materials/rift/svrfscw_n.png"
+	shader "shaders/surv/surface.fp"
+	specular "materials/rift/svrfscw_s.png"
+	glossiness 10
+	specularlevel 0.5
+	texture roughmap "materials/rift/svrfscw_r.png"
+	texture aomap "materials/rift/svrfscw_ao.png"
 }
 
 material texture SVRFTILF

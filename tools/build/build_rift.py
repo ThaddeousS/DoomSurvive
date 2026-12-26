@@ -2,7 +2,7 @@
 
 Run:  python tools/build/build_rift.py [MAP ...] [--seed N] [--rooms N] [--show]
 
-Every map has one theme (MAPS: lab or basement; the game reads it from the map's name, RIFT<THEME><n>, and a run picks
+Every map has one theme (MAPS: lab, basement, office or security; the game reads it from the map's name, RIFT<THEME><n>, and a run picks
 a theme first, then one of its maps). It is pieced together only from the room templates of that theme in
 tools/build/rift_rooms.txt (its format is at the top of that file), with the theme's textures (THEMES) and lamps (LAMPS): an arrival room, rooms and corridors grown from it connector to connector, an exit room at the far end. Rooms
 meet wall to wall, so every doorway is 32 deep (both rooms' walls), 64 wide and 96 high; some get a swing door on the
@@ -33,14 +33,16 @@ CELL = 16
 DOOR_CEIL = 96                          # doorways: a SurvSwingDoor leaf is 94 high
 CONNECTOR = 4                           # cells: every connector is 64 wide
 # the pool the run director picks from (MAPINFO LevelNum 110..): name -> seed, theme. The name carries the theme
-# (RIFT + LAB / BAS + a digit: rift.zs SurvRift.ThemeOf)
+# (RIFT + LAB / BAS / OFF / SEC + a digit: rift.zs SurvRift.ThemeOf)
 # The seeds are picked so that a theme's four maps together use every one of its 16 room templates, none twice in a map:
 # after adding or changing a template, look for new ones (compare the rooms layout() places).
 MAPS = {"RIFTLAB1": (1151, "lab"), "RIFTLAB2": (1049, "lab"), "RIFTLAB3": (1126, "lab"), "RIFTLAB4": (1026, "lab"),
         "RIFTBAS1": (1130, "basement"), "RIFTBAS2": (1035, "basement"), "RIFTBAS3": (1036, "basement"),
         "RIFTBAS4": (1105, "basement"),
         "RIFTOFF1": (1124, "office"), "RIFTOFF2": (1119, "office"), "RIFTOFF3": (1081, "office"),
-        "RIFTOFF4": (1139, "office")}
+        "RIFTOFF4": (1139, "office"),
+        "RIFTSEC1": (1250, "security"), "RIFTSEC2": (1361, "security"), "RIFTSEC3": (1378, "security"),
+        "RIFTSEC4": (1618, "security")}
 ROOMS = 8                               # rooms in a map, not counting corridors, the arrival and the exit
 SPECIMEN_MIN = 4                        # spots: a map with fewer is made again
 CORRIDOR_AFTER_ROOM = 0.5              # chance that a room grows a corridor rather than another room
@@ -76,6 +78,18 @@ THEMES = {
         "records":     ("SVRFFLR", "SVRFFLR", "SVRFCEI1", "SVRFWAL1", "SVRFWAL1"),
         "kitchen":     ("SVRFTILF", "SVRFTILF", "SVRFCEI1", "SVRFTILW", "SVRFTILW"),
     },
+    "security": {
+        "default":     ("SVRFSCF", "SVRFFLR", "SVRFSCC", "SVRFSCW", "SVRFARM"),
+        "corridor":    ("SVRFSCF", "SVRFSCF", "SVRFSCC", "SVRFSCW", "SVRFARM"),
+        "control":     ("SVRFCAR", "SVRFSCF", "SVRFSCC", "SVRFSCW", "SVRFARM"),
+        "office":      ("SVRFCAR", "SVRFSCF", "SVRFCEI1", "SVRFSCW", "SVRFARM"),
+        "armory":      ("SVRFGRT", "SVRFSCF", "SVRFCEI2", "SVRFARM", "SVRFPLT"),
+        "server":      ("SVRFGRT", "SVRFGRT", "SVRFSCC", "SVRFARM", "SVRFPLT"),
+        "cells":       ("SVRFSCF", "SVRFFLR", "SVRFCEI2", "SVRFCEL", "SVRFCON"),
+        "interview":   ("SVRFSCF", "SVRFCAR", "SVRFSCC", "SVRFFOM", "SVRFFOM"),
+        "records":     ("SVRFFLR", "SVRFFLR", "SVRFCEI1", "SVRFWAL1", "SVRFWAL1"),
+        "quarters":    ("SVRFTILF", "SVRFTILF", "SVRFCEI1", "SVRFCEL", "SVRFCEL"),
+    },
     "basement": {
         "default":     ("SVRFPKF", "SVRFPKH", "SVRFCEI2", "SVRFPKW", "SVRFPKC"),
         "corridor":    ("SVRFFLR", "SVRFPKH", "SVRFCEI2", "SVRFCON", "SVRFPKC"),
@@ -83,12 +97,13 @@ THEMES = {
         "storage":     ("SVRFFLR", "SVRFPKH", "SVRFCEI2", "SVRFCON", "SVRFPLT"),
     },
 }
-PAINTED = {"SVRFPKW": 128, "SVRFCLN": 128}   # wall textures with a band at their bottom: their height (hung from the floor)
+PAINTED = {"SVRFPKW": 128, "SVRFCLN": 128, "SVRFSCW": 128}   # wall textures with a band at their bottom: their height (hung from the floor)
 
 # --- things -----------------------------------------------------------------
 PLAYER, PORTAL, CEILING_LIGHT, SWING_DOOR, RIFT_SPOT, TUBE_LIGHT = 1, 20114, 20107, 20073, 20227, 20136
 LOBBY_LIGHT = 20108
-LAMPS = {"lab": CEILING_LIGHT, "basement": TUBE_LIGHT, "office": LOBBY_LIGHT}  # what hangs at a theme's L spots (both SurvCeilingLights)
+LAMPS = {"lab": CEILING_LIGHT, "basement": TUBE_LIGHT, "office": LOBBY_LIGHT,
+         "security": TUBE_LIGHT}  # what hangs at a theme's L spots (all SurvCeilingLights)
 SPOT_SPECIMEN, SPOT_EXIT = 0, 1         # SurvRiftSpot arg0
 LAMP_EMERGENCY, LAMP_STEADY, LAMP_FLICKER = 1, 0, 1
 DOOR_STEEL = 2
@@ -135,6 +150,10 @@ THINGS = {
     "lobby_chair":      (20063, 11, 0, [0, 0, 1]),
     "coffee_table":     (20064, 20, 0, [0]),
     "desk_monitor":     (20097, 0, 0, [0]),                 # only as a desk's `top`
+    "security_console": (20231, 15, 32, [0]),
+    "monitor_wall":     (20230, 0, 50, [0]),                # ON_WALL, HANGS_AT: the CCTV screens, 6 cells along a wall
+    "supply_box":       (20081, 16, 0, [0]),
+    "toilet":           (20070, 10, 0, [0]),
     # the basement's: a car is long along its facing (radius = half its length), its body arg0, its paint arg1 (ARG1)
     "car":              (20131, 88, 33, [0, 1, 2]),
     "pay_station":      (20132, 12, 0, [0]),
@@ -146,7 +165,8 @@ THINGS = {
     "wall_pipe":        (20023, 0, 0, [0]),                 # ON_WALL: its back on the wall
 }
 ARG1 = {"car": [0, 1, 2, 3, 4]}         # arg1 choices
-ON_WALL = {"wall_pipe": 1}              # things whose origin is their back: put this far off the wall behind them
+ON_WALL = {"wall_pipe": 1, "monitor_wall": 1}             # things whose origin is their back: put this far off the wall behind them
+HANGS_AT = {"monitor_wall": 56}         # things fixed this high over the floor
 TOP_AT = {"lab_bench": 34, "desk": 26}  # a key's `top` thing stands on it at this height
 TOP_FACING = {"desk_monitor"}           # tops that face the way their host does (the rest: any way)
 # monsters: editor number, tier, weight, radius (MAPINFO DoomEdNums 20221+ for ours that had none)
@@ -552,7 +572,7 @@ def room_things(room, rng, problems, solids):
                 back = depth / 2 - ON_WALL[name]
                 x -= math.cos(math.radians(angle)) * back
                 y -= math.sin(math.radians(angle)) * back
-            out.append((x, y, angle, ednum, rng.choice(key["args"] or args), None,
+            out.append((x, y, angle, ednum, rng.choice(key["args"] or args), HANGS_AT.get(name),
                         rng.choice(ARG1[name]) if name in ARG1 else 0))
             if key["top"]:
                 top = rng.choice(key["top"])
