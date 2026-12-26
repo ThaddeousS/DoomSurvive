@@ -121,8 +121,8 @@ PROPS = {
     "glass_bottle": (None, "One empty clear pale green glass bottle standing upright, round body, long neck, no cap, no label, dusty and smudged, a small chip on its lip."),
     # the seated marine's pistol, drawn whole: props_scans broken_pistol cuts it into three pieces
     "broken_pistol": (None, "One worn black semi-automatic military handgun alone, lying flat on its side, nothing else beside it, scratched black steel, soot and scorch marks on the slide, a chipped grip.", {"seed": 2}),
-    # the player's pistol: the marine's broken one put back together by hand (its outlines: option "edges"); the held sprites
-    # are rendered from this mesh (tools/make/make_pistol.py)
+    # the player's pistol: the marine's broken one put back together by hand (its outlines: option "edges"); unused now:
+    # tools/make/make_pistol.py draws the held sprites and the pickup from pictures of its own
     "repaired_pistol": (None, "One home made repaired black semi-automatic handgun lying on its side, crudely fixed by hand: rough carved pale wooden grip panels held on with screws,"
                         " a wooden block lashed under the barrel, the slide bound back together with twisted steel wire and a hose clamp, strips of black tape, scratched black steel,"
                         " nothing else beside it.", {"edges": "broken_pistol", "strength": 0.55, "seed": 3}),

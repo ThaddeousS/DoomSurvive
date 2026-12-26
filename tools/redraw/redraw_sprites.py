@@ -47,7 +47,7 @@ GROUPS = {
     "wrench_pickup": (["SVWPA0"], "A big adjustable spanner with a chipped red painted handle and scratched steel jaws, lying on its side.", {"denoise": 0.65, "colours": 24}),
     "nailboard_pickup": (["SVNPA0"], "A rough wooden plank club with long rusty nails driven through its end, lying on its side.", {"denoise": 0.62, "colours": 24}),
     # the held weapons are no longer drawn here: the wrench (SVWN) and nail board (SVNB) by tools/redraw/redraw_weapons.py (black glove),
-    # the pistol (SVPS, SVPR, SVPH, SVPM, SVPG) by tools/make/make_pistol.py from its mesh
+    # the pistol (SVPS, SVPR, SVPH, SVPM, SVPG) by tools/make/make_pistol.py
     "fire": (["SVFLA0"], "One single tall flame tongue, orange and yellow, burning upward, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
     "smoke": (["SVSMA0"], "One soft round puff of light grey smoke, billowing, wispy edges.", {"denoise": 0.75, "alpha": "light", "outline": 0, "dark": True}),
 }

@@ -1,5 +1,5 @@
 """The held melee weapons' sprites (wrench SVWN A-C, nail board SVNB A-C) drawn again in the local ComfyUI (Z-Image Turbo), held in a
-right hand in a black leather glove. Also the helpers make_pistol.py uses for the pistol's hands (blacken, match_colours).
+right hand in a black leather glove.
 
   python tools/redraw/redraw_weapons.py draw [lumps]    references/sprites/weapons/<lump>.png (the pictures; --seed N)
   python tools/redraw/redraw_weapons.py build [lumps]   sprites/<object>/<lump>.png from them

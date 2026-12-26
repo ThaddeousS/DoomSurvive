@@ -651,11 +651,11 @@ Sprite "SVNPA0", 105, 45
 	Offset 52, 45
 	Patch "sprites/nailboard/SVNPA0.png", 0, 0
 }
-Sprite "SVPGA0", 105, 47
+Sprite "SVPGA0", 105, 73
 {
 	XScale 2.625
-	YScale 2.61111
-	Offset 52, 47
+	YScale 2.60714
+	Offset 52, 73
 	Patch "sprites/pistol/SVPGA0.png", 0, 0
 }
 Sprite "SVOIA0", 138, 29
