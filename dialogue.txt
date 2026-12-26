@@ -55,7 +55,8 @@ ask squad    Where is the rest of your squad?
 ask happened What happened here?
 
 // Whichever of the two is asked first leads only to the other one; the "2" nodes say the
-// same, once both have been asked, and lead to his last words.
+// same, once both have been asked, and lead on to his farewell and last words. He gives the player
+// his pistol and two clips when the conversation closes, however it ended (seated_marine.zs TalkOver).
 node squad
 say Half of them went to the basement to try and fix the power generators down there, seems like some are working now. and the other half went to the fifth floor to try and get into the security systems on that floor.
 ask happened2 What happened here?
@@ -66,14 +67,22 @@ ask squad2   Where is the rest of your squad?
 
 node squad2
 say Half of them went to the basement to try and fix the power generators down there, seems like some are working now. and the other half went to the fifth floor to try and get into the security systems on that floor.
-ask dying    End
+next farewell
 
 node happened2
 say Whoa, you must have hit your head pretty hard eh? We were called in to stop some sort of invasion and assist the crew here already.
-ask dying    End
+next farewell
+
+node farewell
+say Listen... I'm done for. I won't be getting up again. Take my pistol and my last two clips, you'll need them more than I will.
+next elevators
+
+node elevators
+say Find my squadmates. They're still in here somewhere. You could try the elevators, if they're still working.
+next dying
 
 node dying
-say Night time....monsters....elevator.....ahhh
+say And the monsters... they only come at night... when it gets dark, they... ahhh...
 dies
 
 // OFFICE, at the whiteboard. Before the basement's generators are running she has the stairwell's key card

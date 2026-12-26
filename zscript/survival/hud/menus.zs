@@ -1446,6 +1446,13 @@ class SurvCraftMenu : SurvTableMenu
 	override String ToggleCommand() { return "surv_crafting"; }
 	override String Title() { return "CRAFTING"; }
 	override bool Browses(SurvRecipe r) { return true; }
+
+	override void Rebuild()
+	{
+		Super.Rebuild();
+		let p = SurvivorPlayer(players[consoleplayer].mo);
+		if (p && p.recipeNews) EventHandler.SendNetworkEvent("surv_recipes_seen");	// every known recipe is listed here
+	}
 }
 
 // ---------------------------------------------------------------------------

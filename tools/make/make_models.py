@@ -918,7 +918,7 @@ def lobby_lights():
 # --- First-search hint (hint.zs) --------------------------------------------------
 # A yellow arrow pointing down, bouncing and turning over CANYON's first supply box, all
 # lit so it reads at night: an extruded arrow, tip at z 0. The labels above it ("SEARCH"
-# SVHTA0, "PICK UP" SVHTB0, "BREAK" SVHTC0) are sprites put together from our big font's glyphs, recoloured yellow.
+# SVHTA0, "PICK UP" SVHTB0, "BREAK" SVHTC0, "CRAFT" SVHTD0) are sprites put together from our big font's glyphs, recoloured yellow.
 HA_FACE = (255, 214, 48)
 HA_EDGE = (226, 150, 22)
 HA_HALF = 3.5            # half thickness
@@ -952,6 +952,7 @@ def search_labels():
     search_label("SEARCH", "A")
     search_label("PICK UP", "B")
     search_label("BREAK", "C")
+    search_label("CRAFT", "D")
 
 
 def search_label(text, frame):

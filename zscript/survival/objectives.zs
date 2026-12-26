@@ -95,7 +95,7 @@ class SurvObjectives : Thinker
 		return text;
 	}
 
-	// No HUD message for objectives: the quest icon flashes (SurvStatusBar.DrawQuestIcon) until the objectives
+	// No HUD message for objectives: the quest icon flashes (SurvStatusBar.DrawNews) until the objectives
 	// screen has been opened. The console log gets a line.
 	void Changed(String logLine)
 	{

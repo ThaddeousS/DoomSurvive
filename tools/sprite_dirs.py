@@ -77,7 +77,7 @@ DIRS = {
     "SVBP": "dead_marine",                              # pool of blood (tools/import/import_gibbed_marine.py)
     "SVBN": "dead_marine",                              # pool of brains (tools/import/import_gibbed_marine.py)
     "SVMN": "desk_monitor", "SVLC": "lobby_chair", "SVCF": "coffee_table", "SVPL": "potted_plant", "SVRS": "sign",
-    "SVEL": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
+    "SVEL": "elevator_door", "SVEF": "elevator_door", "SVEP": "elevator_panel", "SVEB": "elevator_buttons", "SVST": "toilet_stall",
     "SVTO": "toilet", "SVSK": "sink", "SVMR": "mirror", "SVSD": "swing_door",
     # LOBBY break room
     "SVBT": "break_table", "SVKC": "kitchen_chair", "SVKN": "kitchen_counter",

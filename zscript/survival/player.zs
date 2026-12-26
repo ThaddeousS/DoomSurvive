@@ -36,6 +36,7 @@ class SurvivorPlayer : DoomPlayer
 	String lookPrompt;	// what the crosshair is on, shown by the HUD
 	SurvAcidPuddle lookPuddle;	// the acid puddle the view ends on (UpdateLookPrompt): use fills a bottle there
 	Array<Name> knownRecipes;	// SurvRecipe.key of every recipe this survivor can craft
+	bool recipeNews;			// a recipe learned since the player last had the crafting screen (C) open: the HUD's gear icon flashes
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
 	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
@@ -111,6 +112,7 @@ class SurvivorPlayer : DoomPlayer
 		{
 			if (data.recipes[i].startKnown) LearnRecipe(data.recipes[i]);
 		}
+		recipeNews = false;		// those aren't news
 	}
 
 	clearscope bool KnowsRecipe(SurvRecipe r) const
@@ -120,7 +122,10 @@ class SurvivorPlayer : DoomPlayer
 
 	void LearnRecipe(SurvRecipe r)
 	{
-		if (r && !KnowsRecipe(r)) knownRecipes.Push(r.key);
+		if (!r || KnowsRecipe(r)) return;
+		knownRecipes.Push(r.key);
+		recipeNews = true;
+		LearnAmmoFor(r.output);		// a weapon's: its ammo's too
 	}
 
 	// Learned at a machine or crafting table: "Learned recipe: X" shows like a pickup
@@ -128,13 +133,14 @@ class SurvivorPlayer : DoomPlayer
 	void LearnAtScreen(SurvRecipe r)
 	{
 		if (!r || KnowsRecipe(r)) return;
-		LearnRecipe(r);
 		learnedPending.Push("Learned recipe: " .. r.OutputName());
 		learnedNew.Push(r.output);
+		LearnRecipe(r);			// last: a weapon's ammo recipe is announced after it
 	}
 
-	// Crafting a weapon teaches the recipes for its ammo (AmmoType1 / AmmoType2: the pistol's
-	// Clip; SurvPistolChamber has no recipe), announced with the others when the screen closes.
+	// Getting a weapon (SurvWeapon.AttachToOwner, crafting) or its recipe (LearnRecipe) teaches the recipes for its ammo
+	// (AmmoType1 / AmmoType2: the pistol's Clip, the shotgun's Shell; the chambers have no recipe). Announced with the
+	// others when the screen closes, or at once with none open (Tick).
 	void LearnAmmoFor(class<Inventory> output)
 	{
 		class<Weapon> wcls = (class<Weapon>)(output);
@@ -756,6 +762,13 @@ class SurvivorPlayer : DoomPlayer
 		hiddenFrame.Clear();
 	}
 
+	// Nothing an NPC causes hurts a player: its shots, or the blast of something it shot (the shooter is the blast's source).
+	override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod, int flags, double angle)
+	{
+		if (source is "SurvNPC" || inflictor is "SurvNPC") return 0;
+		return Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
+	}
+
 	override void Tick()
 	{
 		Super.Tick();
@@ -775,6 +788,7 @@ class SurvivorPlayer : DoomPlayer
 			staminaInitialized = true;
 		}
 		if (!startApplied) ApplyStart();
+		if (learnedPending.Size() && !openTable && !openMachine) AnnounceLearned();	// learned without a screen that announces it
 		if (SurvMarineScene.Playing() || SurvMarineScene.TimeStopped()) return;	// a cutscene or group talk: no hunger or thirst
 		ClearEmptyHotbarSlots();
 		let att = Attachment();

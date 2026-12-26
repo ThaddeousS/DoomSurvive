@@ -60,6 +60,8 @@ class SurvCraftingTableBase : Actor
 {
 	mixin SurvBreakable;
 
+	int timesUsed;			// how often a player has opened it (SurvTableHint)
+
 	override void Tick()
 	{
 		Super.Tick();
@@ -83,6 +85,7 @@ class SurvCraftingTableBase : Actor
 	{
 		let p = SurvivorPlayer(user);
 		if (!p) return false;
+		timesUsed++;
 		LearnOwnKit(p);
 		p.openTable = self;
 		Discover(p);

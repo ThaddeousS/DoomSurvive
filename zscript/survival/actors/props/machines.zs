@@ -183,6 +183,8 @@ class SurvGenerator : SurvMachine
 
 	bool running;
 	int runLoopAt;
+	bool tableHinted;		// the hint over the crafting table has been shown (SurvTableHint) ...
+	SurvCraftingTable hintTable;	// ... over this one
 
 	Default
 	{
@@ -219,6 +221,19 @@ class SurvGenerator : SurvMachine
 	override String GetPrompt() const { return running ? "Emergency Brake (released)" : prompt; }
 	override double ReachRadius() const { return LENGTH / 2; }
 
+	// The first look at it points out the table where its parts can be made.
+	override bool Used(Actor user)
+	{
+		if (!Super.Used(user)) return false;
+		if (!tableHinted && !running)
+		{
+			hintTable = SurvTableHint.Nearest(self);
+			SurvTableHint.Show(hintTable, false);
+		}
+		tableHinted = true;
+		return true;
+	}
+
 	override String Status() const
 	{
 		if (running) return "\cdRunning. The elevator brake is released.";
@@ -254,8 +269,8 @@ class SurvGenerator : SurvMachine
 		A_StartSound("surv/genstart", CHAN_6, 0, 1.0, ATTN_STATIC);
 		runLoopAt = level.maptime + RUN_DELAY;
 		A_RemoveLight('SurvSpark');
-		p.Notify("The brake unit grinds, then hums. Somewhere in the shaft, the elevator brake releases with a heavy clunk.");
-		SurvObjectives.Complete(p, 'fix_elevator_break');
+		SurvObjectives.Complete(p, 'fix_elevator_break');	// its flashing icon is the only message
+		SurvTableHint.Show(hintTable, true);		// the table has done its work here: take it along
 	}
 
 	override void Tick()

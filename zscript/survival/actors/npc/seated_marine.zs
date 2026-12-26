@@ -3,16 +3,15 @@
 // to the player he raises his pistol (SVMY A-D) when they come near, and lowers it once
 // they've talked (the talk screen pauses the game, so it stays up through the first talk)
 // or gone away again. He only ever fires in the cutscene of LOBBY's first night
-// (marinescene.zs: RaiseGun, Shoot); after the last shot the pistol bursts in his hand
-// (BreakGun: SVMY F-G, a SurvGunBurst, the empty hand lowered H-J) and from then on he has
-// none (gunBroken: SVMY K, dead L); the scene leaves its wreck beside him (SurvBrokenPistol).
+// (marinescene.zs: RaiseGun, Shoot, LowerGun). When his conversation closes, however it ended, he gives
+// the player his pistol and two clips (TalkOver -> GiveGun) and has none from then on (gunGiven: SVMY K, dead L).
 class SurvSeatedMarine : SurvNPC
 {
 	const RAISE_RANGE = 288;
 	const LOWER_RANGE = 448;
 
 	bool aiming;
-	bool gunBroken;			// his pistol burst in the cutscene: no gun in his hand any more
+	bool gunGiven;			// the player has his pistol: no gun in his hand any more
 
 	Default
 	{
@@ -36,21 +35,15 @@ class SurvSeatedMarine : SurvNPC
 		SVMY C 6;
 		SVMY B 6;
 		Goto Spawn;
-	Dying:					// the gun hand falls, the head sinks on his chest
-		SVMY C 3;
-		SVMY B 3;
-		SVMY A 12;
-		SVMY E -1;
-		Stop;
-	Burst:					// the pistol bursts in his aimed hand; he looks at the empty hand, lowers it
-		SVMY F 3;
-		SVMY G 3;
-		SVMY H 22;
+	HandOver:				// the hand that held out the pistol, empty, sinks back to the floor
 		SVMY I 6;
 		SVMY J 6;
 	Bare:
 		SVMY K -1;
 		Stop;
+	Dying:					// the hand falls, the head sinks on his chest
+		SVMY I 3;
+		SVMY J 3;
 	DyingBare:
 		SVMY K 12;
 		SVMY L -1;
@@ -62,14 +55,14 @@ class SurvSeatedMarine : SurvNPC
 	{
 		aiming = false;
 		A_StartSound("surv/marinedeath", CHAN_VOICE);
-		if (gunBroken) SetStateLabel("DyingBare");
+		if (CurState == FindState("Bare")) SetStateLabel("DyingBare");
 		else SetStateLabel("Dying");
 	}
 
 	override void Tick()
 	{
 		Super.Tick();
-		if (dead || dying || gunBroken || isFrozen() || SurvMarineScene.Playing() || level.maptime % CHECK_TICS != 0) return;
+		if (dead || dying || gunGiven || isFrozen() || SurvMarineScene.Playing() || level.maptime % CHECK_TICS != 0) return;
 		bool want = timesTalked == 0 && SeesPlayer(aiming ? LOWER_RANGE : RAISE_RANGE);
 		if (want == aiming) return;
 		aiming = want;
@@ -84,6 +77,13 @@ class SurvSeatedMarine : SurvNPC
 		SetStateLabel("Raise");
 	}
 
+	void LowerGun()
+	{
+		if (!aiming) return;
+		aiming = false;
+		SetStateLabel("Lower");
+	}
+
 	// One shot (his gun is up): the bang and a yellow flash at the muzzle. Hurts nothing itself.
 	void Shoot()
 	{
@@ -91,78 +91,42 @@ class SurvSeatedMarine : SurvNPC
 		Spawn("SurvMarineFlash", pos + (AngleToVector(angle, 2), 0));	// just in front of him
 	}
 
-	// After the last shot: the pistol bursts in his hand (sparks, a crack), and he has none from then on.
-	void BreakGun()
+	override void TalkOver(SurvivorPlayer p)
 	{
-		if (gunBroken) return;
-		gunBroken = true;
+		Super.TalkOver(p);
+		GiveGun(p);
+	}
+
+	// His pistol, loaded, and SPARE_ROUNDS go to the player: into the inventory, or what has no room there onto the floor by his hand.
+	void GiveGun(SurvivorPlayer p)
+	{
+		if (gunGiven) return;
+		gunGiven = true;
 		aiming = false;
-		A_StartSound("surv/toolbreak", CHAN_WEAPON, CHANF_OVERLAP);
-		Spawn("SurvGunBurst", pos + (AngleToVector(angle, 3), 0));
-		SetStateLabel("Burst");
-	}
-
-	// Where his broken pistol lies once the cutscene is over: on the floor by his gun hand
-	// (his right, the viewer's left), a little in front of him.
-	Vector2 GunSpot() const
-	{
-		return pos.xy + AngleToVector(angle - 90, GUN_SIDE) + AngleToVector(angle, GUN_FRONT);
-	}
-	const GUN_SIDE = 26.0;
-	const GUN_FRONT = 12.0;
-}
-
-// The seated marine's pistol bursting in his hand: sparks drawn like his muzzle flash (an image his size,
-// its grab point on the pistol: tools/import/import_seated_marine.py SVMZ) and an orange light.
-class SurvGunBurst : SurvMarineFlash
-{
-	States
-	{
-	Spawn:
-		SVMZ A 2 Bright NoDelay A_AttachLight('SurvGunBurst', DynamicLight.PointLight, Color(255, 150, 40), 160, 160, DynamicLight.LF_ATTENUATE, (24, 0, 30));
-		SVMZ B 3 Bright;
-		SVMZ C 3 Bright A_RemoveLight('SurvGunBurst');
-		Stop;
-	}
-}
-
-// The seated marine's pistol, burst in his hand in LOBBY's cutscene (marinescene.zs puts it by him once the
-// night is over). Lying on the floor, not solid, not breakable; looking at it and using it teaches the
-// recipe for the scrap-built pistol (SurvPistol): working out how his was put together.
-class SurvBrokenPistol : SurvDeadFixture
-{
-	Default
-	{
-		Tag "Broken Pistol";
-		Radius 8;
-		Height 8;
-		-SOLID
-		SurvDeadFixture.Prompt "Examine Broken Pistol";
-	}
-	States
-	{
-	Spawn:
-		SVBZ A -1;
-		Stop;
-	}
-
-	override bool Used(Actor user)
-	{
-		let p = SurvivorPlayer(user);
-		if (!p) return false;
-		let data = SurvData.Get();
-		bool learned = false;
-		for (int i = 0; data && i < data.recipes.Size(); i++)
+		if (!dead) SetStateLabel("HandOver");
+		int had = p.CountInv("SurvPistol");
+		p.GiveInventory("SurvPistol", 1);
+		if (p.CountInv("SurvPistol") > had)
 		{
-			let r = data.recipes[i];
-			if (r.key != 'SurvPistol' || p.KnowsRecipe(r)) continue;
-			p.LearnRecipe(r);
-			if (!learned) Inventory.PrintPickupMessage(p.CheckLocalView(), "Learned recipe: " .. r.OutputName());
-			learned = true;
+			p.learnedPending.Push(GetTag() .. " gave you his " .. GetDefaultByType("SurvPistol").GetTag() .. ".");
 		}
-		if (!learned) p.Notify("Burst apart. Beyond repair, but you know how one is put together.");
-		return true;
+		else Spawn("SurvPistol", HandSpot(GUN_FRONT));
+		let spare = Inventory(Spawn("Clip", HandSpot(GUN_FRONT + 10)));
+		spare.Amount = SPARE_ROUNDS;
+		spare.bIgnoreSkill = true;		// exactly this many: the skill's AmmoFactor doesn't count
+		String what = String.Format("%d x %s", SPARE_ROUNDS, spare.GetTag());
+		if (spare.CallTryPickup(p)) p.learnedPending.Push(GetTag() .. " gave you " .. what .. ".");
 	}
+
+	// On the floor by his gun hand.
+	Vector3 HandSpot(double front) const
+	{
+		Vector2 at = pos.xy + AngleToVector(angle - 90, GUN_SIDE) + AngleToVector(angle, front);
+		return (at, level.PointInSector(at).floorplane.ZatPoint(at));
+	}
+	const SPARE_ROUNDS = SurvPistol.MAG_SIZE;	// the second clip; the first is in the pistol: 30 rounds in all
+	const GUN_SIDE = 26.0;		// to his right (the viewer's left) ...
+	const GUN_FRONT = 12.0;		// ... and a little in front of him
 }
 
 // The flash of the seated marine's pistol: an image the size of his own, its grab point set so

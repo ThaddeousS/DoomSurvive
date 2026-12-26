@@ -528,17 +528,6 @@ material texture "meshes/broken_glass/svgla.png"
 	texture aomap "meshes/broken_glass/svgla_ao.png"
 }
 
-material texture "meshes/broken_pistol/svbza.png"
-{
-	shader "shaders/surv/surface.fp"
-	normal "meshes/broken_pistol/svbza_n.png"
-	specular "meshes/broken_pistol/svbza_s.png"
-	glossiness 12
-	specularlevel 0.6
-	texture roughmap "meshes/broken_pistol/svbza_r.png"
-	texture aomap "meshes/broken_pistol/svbza_ao.png"
-}
-
 material texture "meshes/bush/svbua.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -1950,6 +1939,150 @@ material texture "meshes/elevator_buttons/svebh.png"
 	brightmap "meshes/elevator_buttons/svebh_b.png"
 }
 
+material texture "meshes/elevator_door/svefa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefa_n.png"
+	specular "meshes/elevator_door/svefa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefa_r.png"
+	texture aomap "meshes/elevator_door/svefa_ao.png"
+	brightmap "meshes/elevator_door/svefa_b.png"
+}
+
+material texture "meshes/elevator_door/svefb.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefb_n.png"
+	specular "meshes/elevator_door/svefb_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefb_r.png"
+	texture aomap "meshes/elevator_door/svefb_ao.png"
+	brightmap "meshes/elevator_door/svefb_b.png"
+}
+
+material texture "meshes/elevator_door/svefc.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefc_n.png"
+	specular "meshes/elevator_door/svefc_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefc_r.png"
+	texture aomap "meshes/elevator_door/svefc_ao.png"
+	brightmap "meshes/elevator_door/svefc_b.png"
+}
+
+material texture "meshes/elevator_door/svefd.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefd_n.png"
+	specular "meshes/elevator_door/svefd_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefd_r.png"
+	texture aomap "meshes/elevator_door/svefd_ao.png"
+	brightmap "meshes/elevator_door/svefd_b.png"
+}
+
+material texture "meshes/elevator_door/svefe.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefe_n.png"
+	specular "meshes/elevator_door/svefe_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefe_r.png"
+	texture aomap "meshes/elevator_door/svefe_ao.png"
+	brightmap "meshes/elevator_door/svefe_b.png"
+}
+
+material texture "meshes/elevator_door/sveff.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/sveff_n.png"
+	specular "meshes/elevator_door/sveff_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/sveff_r.png"
+	texture aomap "meshes/elevator_door/sveff_ao.png"
+	brightmap "meshes/elevator_door/sveff_b.png"
+}
+
+material texture "meshes/elevator_door/svefg.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefg_n.png"
+	specular "meshes/elevator_door/svefg_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefg_r.png"
+	texture aomap "meshes/elevator_door/svefg_ao.png"
+	brightmap "meshes/elevator_door/svefg_b.png"
+}
+
+material texture "meshes/elevator_door/svefh.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefh_n.png"
+	specular "meshes/elevator_door/svefh_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefh_r.png"
+	texture aomap "meshes/elevator_door/svefh_ao.png"
+	brightmap "meshes/elevator_door/svefh_b.png"
+}
+
+material texture "meshes/elevator_door/svefi.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefi_n.png"
+	specular "meshes/elevator_door/svefi_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefi_r.png"
+	texture aomap "meshes/elevator_door/svefi_ao.png"
+	brightmap "meshes/elevator_door/svefi_b.png"
+}
+
+material texture "meshes/elevator_door/svefj.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefj_n.png"
+	specular "meshes/elevator_door/svefj_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefj_r.png"
+	texture aomap "meshes/elevator_door/svefj_ao.png"
+	brightmap "meshes/elevator_door/svefj_b.png"
+}
+
+material texture "meshes/elevator_door/svefk.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefk_n.png"
+	specular "meshes/elevator_door/svefk_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefk_r.png"
+	texture aomap "meshes/elevator_door/svefk_ao.png"
+	brightmap "meshes/elevator_door/svefk_b.png"
+}
+
+material texture "meshes/elevator_door/svefl.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svefl_n.png"
+	specular "meshes/elevator_door/svefl_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svefl_r.png"
+	texture aomap "meshes/elevator_door/svefl_ao.png"
+	brightmap "meshes/elevator_door/svefl_b.png"
+}
+
 material texture "meshes/elevator_door/svela.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -2075,6 +2208,78 @@ material texture "meshes/elevator_door/svelk.png"
 	specularlevel 0.6
 	texture roughmap "meshes/elevator_door/svelk_r.png"
 	texture aomap "meshes/elevator_door/svelk_ao.png"
+}
+
+material texture "meshes/elevator_door/svell.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svell_n.png"
+	specular "meshes/elevator_door/svell_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svell_r.png"
+	texture aomap "meshes/elevator_door/svell_ao.png"
+	brightmap "meshes/elevator_door/svell_b.png"
+}
+
+material texture "meshes/elevator_door/svelm.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelm_n.png"
+	specular "meshes/elevator_door/svelm_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelm_r.png"
+	texture aomap "meshes/elevator_door/svelm_ao.png"
+	brightmap "meshes/elevator_door/svelm_b.png"
+}
+
+material texture "meshes/elevator_door/sveln.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/sveln_n.png"
+	specular "meshes/elevator_door/sveln_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/sveln_r.png"
+	texture aomap "meshes/elevator_door/sveln_ao.png"
+	brightmap "meshes/elevator_door/sveln_b.png"
+}
+
+material texture "meshes/elevator_door/svelo.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelo_n.png"
+	specular "meshes/elevator_door/svelo_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelo_r.png"
+	texture aomap "meshes/elevator_door/svelo_ao.png"
+	brightmap "meshes/elevator_door/svelo_b.png"
+}
+
+material texture "meshes/elevator_door/svelp.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelp_n.png"
+	specular "meshes/elevator_door/svelp_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelp_r.png"
+	texture aomap "meshes/elevator_door/svelp_ao.png"
+	brightmap "meshes/elevator_door/svelp_b.png"
+}
+
+material texture "meshes/elevator_door/svelq.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/elevator_door/svelq_n.png"
+	specular "meshes/elevator_door/svelq_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/elevator_door/svelq_r.png"
+	texture aomap "meshes/elevator_door/svelq_ao.png"
+	brightmap "meshes/elevator_door/svelq_b.png"
 }
 
 material texture "meshes/elevator_panel/svepa.png"

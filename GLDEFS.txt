@@ -170,6 +170,24 @@ object SurvElevatorDoor
 	frame SVELG { light SURV_ELEVDISPLAY }
 	frame SVELH { light SURV_ELEVDISPLAY }
 	frame SVELI { light SURV_ELEVDISPLAY }
+	frame SVELL { light SURV_ELEVDISPLAY }
+	frame SVELM { light SURV_ELEVDISPLAY }
+	frame SVELN { light SURV_ELEVDISPLAY }
+	frame SVELO { light SURV_ELEVDISPLAY }
+	frame SVELP { light SURV_ELEVDISPLAY }
+	frame SVELQ { light SURV_ELEVDISPLAY }
+	frame SVEFA { light SURV_ELEVDISPLAY }
+	frame SVEFB { light SURV_ELEVDISPLAY }
+	frame SVEFC { light SURV_ELEVDISPLAY }
+	frame SVEFD { light SURV_ELEVDISPLAY }
+	frame SVEFE { light SURV_ELEVDISPLAY }
+	frame SVEFF { light SURV_ELEVDISPLAY }
+	frame SVEFG { light SURV_ELEVDISPLAY }
+	frame SVEFH { light SURV_ELEVDISPLAY }
+	frame SVEFI { light SURV_ELEVDISPLAY }
+	frame SVEFJ { light SURV_ELEVDISPLAY }
+	frame SVEFK { light SURV_ELEVDISPLAY }
+	frame SVEFL { light SURV_ELEVDISPLAY }
 }
 // The car's floor buttons (lit display and buttons).
 pointlight SURV_ELEVBUTTONS

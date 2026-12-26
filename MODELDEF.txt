@@ -463,16 +463,6 @@ Model SurvBrokenGlass
 	FrameIndex SVGL A 0 0
 }
 
-Model SurvBrokenPistol
-{
-	Path "meshes/broken_pistol"
-	Model 0 "svbza.obj"
-	Skin 0 "svbza.png"
-	Scale 1 1 1.2
-	AngleOffset 90
-	FrameIndex SVBZ A 0 0
-}
-
 Model SurvBush
 {
 	Path "meshes/bush"
@@ -1626,6 +1616,126 @@ Model SurvElevatorButtons
 Model SurvElevatorDoor
 {
 	Path "meshes/elevator_door"
+	Model 0 "svefa.obj"
+	Skin 0 "svefa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF A 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefb.obj"
+	Skin 0 "svefb.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF B 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefc.obj"
+	Skin 0 "svefc.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF C 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefd.obj"
+	Skin 0 "svefd.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF D 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefe.obj"
+	Skin 0 "svefe.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF E 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "sveff.obj"
+	Skin 0 "sveff.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF F 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefg.obj"
+	Skin 0 "svefg.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF G 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefh.obj"
+	Skin 0 "svefh.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF H 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefi.obj"
+	Skin 0 "svefi.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF I 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefj.obj"
+	Skin 0 "svefj.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF J 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefk.obj"
+	Skin 0 "svefk.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF K 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svefl.obj"
+	Skin 0 "svefl.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEF L 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
 	Model 0 "svela.obj"
 	Skin 0 "svela.png"
 	Scale 1 1 1.2
@@ -1731,6 +1841,66 @@ Model SurvElevatorDoor
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVEL K 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svell.obj"
+	Skin 0 "svell.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL L 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelm.obj"
+	Skin 0 "svelm.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL M 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "sveln.obj"
+	Skin 0 "sveln.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL N 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelo.obj"
+	Skin 0 "svelo.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL O 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelp.obj"
+	Skin 0 "svelp.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL P 0 0
+}
+
+Model SurvElevatorDoor
+{
+	Path "meshes/elevator_door"
+	Model 0 "svelq.obj"
+	Skin 0 "svelq.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEL Q 0 0
 }
 
 Model SurvElevatorPanel
@@ -6425,6 +6595,16 @@ Model SurvSwitchPart
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVSP A 0 0
+}
+
+Model SurvTableHint
+{
+	Path "meshes/search_hint"
+	Model 0 "svhaa.obj"
+	Skin 0 "svhaa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVHA A 0 0
 }
 
 Model SurvTankGlass

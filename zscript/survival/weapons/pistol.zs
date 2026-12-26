@@ -1,7 +1,7 @@
 // The pistol (SurvWeapon) and the rounds in its magazine.
 
-// The pistol: the seated marine's broken semi-automatic put back together by hand (wooden grip and
-// parts, wire). Our own weapon (editor number 20095), not the engine's Pistol (nothing replaces
+// The pistol: the seated marine's semi-automatic, given to the player at the end of his conversation
+// (seated_marine.zs GiveGun); more can be crafted. Our own weapon (editor number 20095), not the engine's Pistol (nothing replaces
 // that; monsters never drop weapons, see monsters.zs). It fires from a MAG_SIZE-round magazine (SurvPistolChamber,
 // ammo 1) that the reload key (+reload, R) refills from your Bullets (Clip, ammo 2). Empty, the trigger dry-clicks.
 // R also cuts the shot's kick (or the dry click) short, once the shot is off: A_CheckReload.
@@ -66,8 +66,8 @@ class SurvPistol : SurvWeapon
 		Weapon.AmmoUse2 0;
 		Weapon.AmmoGive2 0;
 		+WEAPON.AMMO_OPTIONAL			// stays in hand when empty: the trigger just clicks (DryFire)
-		Inventory.PickupMessage "You picked up a hand-made pistol.";
-		Obituary "%o was shot by %k's hand-made pistol.";
+		Inventory.PickupMessage "You picked up a pistol.";
+		Obituary "%o was shot by %k's pistol.";
 	}
 
 	// Room in the magazine and a round to put in it.

@@ -131,6 +131,12 @@ class SurvNPC : Actor
 		SurvNPC.HintRange 320;
 	}
 
+	// Players and NPCs walk through each other: neither can block the other's way. To everything else it is solid.
+	override bool CanCollideWith(Actor other, bool passive)
+	{
+		return !(other is "PlayerPawn") && Super.CanCollideWith(other, passive);
+	}
+
 	// Says a short line: yellow text over its head for a moment.
 	void Say(String text)
 	{
@@ -261,7 +267,13 @@ class SurvNPC : Actor
 		lastWordsLeft = SAY_TICS;
 	}
 
-	// The conversation is over, however it ended (netevent surv_npc_talked): the player knows what to do now.
+	// The conversation is over, however it ended (netevent surv_npc_talked). What it adds to p.learnedPending is announced next.
+	virtual void TalkOver(SurvivorPlayer p)
+	{
+		GiveObjectives(p);
+	}
+
+	// The player knows what to do now.
 	void GiveObjectives(SurvivorPlayer p)
 	{
 		let data = SurvData.Get();
@@ -640,11 +652,22 @@ class SurvArmedNPC : SurvWalkingNPC
 		// LineAttack starts a non-player's shot 8 over its middle; offsetside goes to its right
 		double zofs = muzzleUp - height * 0.5 - 8;
 		FTranslatedLineTarget hit;
+		// Its shots go through players, to what is behind them: a trace only finds shootable actors. (SurvivorPlayer.DamageMobj
+		// refuses whatever else an NPC causes, such as a drum it blew up.)
+		int wasShootable;		// a bit per player (a local bool array loses its values)
+		for (int i = 0; i < MAXPLAYERS; i++)
+		{
+			if (!playeringame[i] || !players[i].mo) continue;
+			if (players[i].mo.bShootable) wasShootable |= 1 << i;
+			players[i].mo.bShootable = false;
+		}
 		for (int i = 0; i < pellets; i++)
 		{
 			LineAttack(angle + frandom[npcfight](-spread, spread), shootRange * 2, pitch + frandom[npcfight](-spreadUp, spreadUp),
 				random[npcfight](pelletLow, pelletHigh), 'Hitscan', "BulletPuff", 0, hit, zofs, muzzleForward, -muzzleLeft);
 		}
+		for (int i = 0; i < MAXPLAYERS; i++)
+			if ((wasShootable & (1 << i)) && players[i].mo) players[i].mo.bShootable = true;
 	}
 
 	// Back to its spot along the mesh, then it turns to what it was looking at.

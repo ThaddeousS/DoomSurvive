@@ -107,49 +107,60 @@ def gate_leaf():
     return s
 
 
+def elevator_leaves(gap, notice=False, pried=False, lit=""):         # lit: the floor its display shows
+    b = Build()
+    b.seed = 7
+    for x in ((-32, -28), (28, 32)):
+        b.box(x, (0, 112), (0, 4), "steel_brushed", span=70)
+    b.box((-28, 28), (96, 112), (0, 4), "steel_brushed", span=70)
+    b.box((-28, 28), (0, 1), (0, 4), "steel_rust" if pried else "steel_brushed")
+    w = 28 - gap                                       # what still shows of a leaf: the rest is in the wall
+    if w > 0:
+        b.quad((-28, 96, 2), (-gap, 96, 2), (-28, 1, 2), "elevator_leaf", part=(1 - w / 28, 0, 1, 1), gain=0.95)
+        b.quad((gap, 96, 2), (28, 96, 2), (gap, 1, 2), "elevator_leaf", part=(0, 0, w / 28, 1), gain=0.95)
+        b.quad((-gap, 96, 2), (-gap, 96, 0.4), (-gap, 1, 2), "steel_black")
+        b.quad((gap, 96, 0.4), (gap, 96, 2), (gap, 1, 0.4), "steel_black")
+    if pried:
+        b.quad((-gap, 96, 0.3), (gap, 96, 0.3), (-gap, 1, 0.3), (7, 7, 8))
+    b.box((-7, 7), (99.5, 109), (3.6, 4.5), "steel_black", front="glass_dark")
+    if notice:
+        b.box((6, 18), (56, 72), (2.1, 2.5), (214, 208, 190))
+    s = b.shape()
+    for i, flip in ((-1, 1), (1, -1)):                 # direction arrows
+        m = on(s, "z+", lambda p: (p[..., 2] > 3.9) & (p[..., 1] > 98))
+        p = s.point[m]
+        a = np.clip((0.8 - far(np.stack([p[:, 0] - i * 16, (p[:, 1] - 104) * flip + 1.6], -1), ARROW)) * 3, 0, 1)
+        up = lit and i < 0
+        paint(s, m, (70, 235, 110) if up else (34, 36, 38), a, 1 if up else None)
+    if lit:
+        write_text(s, "z+", lit, (0, 104.2), 6, (255, 170, 50), 0.65, worn=0, glow=1, limit=lambda p: p[..., 2] > 4.3)
+    if notice:
+        m = on(s, "z+", lambda p: abs(p[..., 2] - 2.5) < 0.1)
+        p = s.point[m]
+        line = (np.abs((p[:, 1] * 0.5) % 1 - 0.5) < 0.2) & (p[:, 1] < 65) & (p[:, 1] > 58) & (np.abs(p[:, 0] - 12) < 4.5 - (p[:, 1] < 60) * 2)
+        paint(s, m, (70, 66, 60), line * 0.8)
+        paint(s, m, (150, 30, 24), ((np.abs(p[:, 1] - 68.5) < 1.6) & (np.abs(p[:, 0] - 12) < 4.5)) * 0.85)
+    if pried:
+        for k, (y, r) in enumerate(((58, 6), (47, 8), (36, 5), (70, 3), (28, 3))):
+            blot(s, (gap + 3, y, 2), r, (92, 10, 8), 0.85, k, "z+")
+    return holes(s, 4, "z+", (-26, 26), (20, 80), 3 + notice)
+
+
+SLIDE = (4, 10, 16, 21, 25.5, 28)       # the gap from the middle, frame by frame, as the doors slide open; the last = open
+
+
 def elevator_door():
-    def make(gap, notice=False, pried=False, lit=False):
-        b = Build()
-        b.seed = 7
-        for x in ((-32, -28), (28, 32)):
-            b.box(x, (0, 112), (0, 4), "steel_brushed", span=70)
-        b.box((-28, 28), (96, 112), (0, 4), "steel_brushed", span=70)
-        b.box((-28, 28), (0, 1), (0, 4), "steel_rust" if pried else "steel_brushed")
-        w = 28 - gap                                       # what still shows of a leaf: the rest is in the wall
-        if w > 0:
-            b.quad((-28, 96, 2), (-gap, 96, 2), (-28, 1, 2), "elevator_leaf", part=(1 - w / 28, 0, 1, 1), gain=0.95)
-            b.quad((gap, 96, 2), (28, 96, 2), (gap, 1, 2), "elevator_leaf", part=(0, 0, w / 28, 1), gain=0.95)
-            b.quad((-gap, 96, 2), (-gap, 96, 0.4), (-gap, 1, 2), "steel_black")
-            b.quad((gap, 96, 0.4), (gap, 96, 2), (gap, 1, 0.4), "steel_black")
-        if pried:
-            b.quad((-gap, 96, 0.3), (gap, 96, 0.3), (-gap, 1, 0.3), (7, 7, 8))
-        b.box((-7, 7), (99.5, 109), (3.6, 4.5), "steel_black", front="glass_dark")
-        if notice:
-            b.box((6, 18), (56, 72), (2.1, 2.5), (214, 208, 190))
-        s = b.shape()
-        for i, flip in ((-1, 1), (1, -1)):                 # direction arrows
-            m = on(s, "z+", lambda p: (p[..., 2] > 3.9) & (p[..., 1] > 98))
-            p = s.point[m]
-            a = np.clip((0.8 - far(np.stack([p[:, 0] - i * 16, (p[:, 1] - 104) * flip + 1.6], -1), ARROW)) * 3, 0, 1)
-            up = lit and i < 0
-            paint(s, m, (70, 235, 110) if up else (34, 36, 38), a, 1 if up else None)
-        if lit:
-            write_text(s, "z+", "1", (0, 104.2), 6, (255, 170, 50), 0.65, worn=0, glow=1, limit=lambda p: p[..., 2] > 4.3)
-        if notice:
-            m = on(s, "z+", lambda p: abs(p[..., 2] - 2.5) < 0.1)
-            p = s.point[m]
-            line = (np.abs((p[:, 1] * 0.5) % 1 - 0.5) < 0.2) & (p[:, 1] < 65) & (p[:, 1] > 58) & (np.abs(p[:, 0] - 12) < 4.5 - (p[:, 1] < 60) * 2)
-            paint(s, m, (70, 66, 60), line * 0.8)
-            paint(s, m, (150, 30, 24), ((np.abs(p[:, 1] - 68.5) < 1.6) & (np.abs(p[:, 0] - 12) < 4.5)) * 0.85)
-        if pried:
-            for k, (y, r) in enumerate(((58, 6), (47, 8), (36, 5), (70, 3), (28, 3))):
-                blot(s, (gap + 3, y, 2), r, (92, 10, 8), 0.85, k, "z+")
-        return holes(s, 4, "z+", (-26, 26), (20, 80), 3 + notice)
-    out = {"A": make(0.25), "B": make(0.25, notice=True), "C": make(5.5, pried=True), "I": make(28, lit=True),
+    make = elevator_leaves
+    out = {"A": make(0.25), "B": make(0.25, notice=True), "C": make(5.5, pried=True),
            "J": broken_elevator_door(burnt=False), "K": broken_elevator_door(burnt=True)}
-    for f, g in zip("DEFGH", (4, 10, 16, 21, 25.5)):
-        out[f] = make(g, lit=True)
+    for f, f3, g in zip("DEFGHI", "LMNOPQ", SLIDE):
+        out[f], out[f3] = make(g, lit="1"), make(g, lit="3")    # L-Q: ATRIUM's, floor 3
     return out
+
+
+def elevator_door_floors():
+    """The working door sliding open on the floors SVEL has no letters left for: A-F OFFICE's (2), G-L BASEMENT01's (B1)."""
+    return {f: elevator_leaves(g, lit=floor) for floor, letters in (("2", "ABCDEF"), ("B1", "GHIJKL")) for f, g in zip(letters, SLIDE)}
 
 
 def broken_elevator_door(burnt):
@@ -1555,6 +1566,7 @@ EXACT = {
     "lab_bench": ("SVAL", lab_bench, {"A": "C", "B": "F"}), "specimen_tank": ("SVAJ", specimen_tank, {}), "tank_glass": ("SVAU", tank_glass, {}),
     "glazing": ("SVGZ", glazing, {}), "glaze_glass": ("SVGX", glaze_glass, {}),
     "blast_door": ("SVDO", blast_door, {}), "swing_door": ("SVSD", swing_door, {}), "elevator_door": ("SVEL", elevator_door, {}),
+    "elevator_door_floors": ("SVEF", elevator_door_floors, {}),
     "elevator_panel": ("SVEP", elevator_panel, {}), "elevator_buttons": ("SVEB", elevator_buttons, {}),
     "reception_counter": ("SVRC", reception_counter, {"A": "E", "B": "H", "C": "K"}),
     "reception_drawers": ("SVRD", reception_drawers, {"A": "C", "B": "F"}),

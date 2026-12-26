@@ -239,6 +239,10 @@ class SurvEvents : EventHandler
 			let o = SurvObjectives.Get();
 			if (o) o.news = false;
 		}
+		else if (e.Name ~== "surv_recipes_seen")	// the crafting screen (C) is open: the HUD's gear stops flashing
+		{
+			p.recipeNews = false;
+		}
 		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then surv_table_craft)
 		{
 			SurvHandCraft.Open(p);
@@ -314,9 +318,9 @@ class SurvEvents : EventHandler
 			let def = cls ? GetDefaultByType(cls) : null;
 			if (def && SurvInvUtil.CanHotbar(def)) p.HotbarSet(e.Args[0], cls, e.Args[1]);	// arg 2 = which grid block of a tool
 		}
-		else if (e.Name ~== "surv_npc_talked")		// the talk screen closed, whatever was said: its objectives
+		else if (e.Name ~== "surv_npc_talked")		// the talk screen closed, whatever was said: its objectives and parting gifts
 		{
-			if (p.openNPC && p.openDialogue == 'None') p.openNPC.GiveObjectives(p);
+			if (p.openNPC && p.openDialogue == 'None') p.openNPC.TalkOver(p);
 			p.AnnounceLearned();						// what it gave and taught (SurvNPC.NodeShown)
 		}
 		else if (e.Name.Left(14) ~== "surv_npc_node:")	// the talk screen shows a node that gives or teaches something

@@ -350,7 +350,7 @@ class SurvDeadFixture : SurvProp
 // notice taped on, 2 pried apart, 3 one leaf torn off its track, 4 buckled and burnt (2-4: ATRIUM's upper storeys, where
 // nothing works any more). arg1 = the working one: the id of the line between its
 // alcove and the car behind it (blocking while shut). Using it slides its doors apart
-// (SVEL D-I, OPEN_TICS) and they stay open; the line is cleared and the car lights up
+// (SVEL D-I; on floor 3 L-Q, 2 SVEF A-F, B1 SVEF G-L; OPEN_TICS) and they stay open; the line is cleared and the car lights up
 // (CAR_LIGHT, the sector across the line, and its SurvCeilingLight: SwitchOnIn). Its
 // floor buttons stay locked until the emergency brake is released (SurvElevatorButtons).
 class SurvElevatorDoor : SurvDeadFixture
@@ -392,6 +392,18 @@ class SurvElevatorDoor : SurvDeadFixture
 		SVEL DEFGH 7;
 	Open:
 		SVEL I -1;
+		Stop;
+	Opening3:				// the same with the display reading this floor: ATRIUM 3, OFFICE 2, BASEMENT01 B1
+		SVEL LMNOP 7;
+		SVEL Q -1;
+		Stop;
+	Opening2:
+		SVEF ABCDE 7;
+		SVEF F -1;
+		Stop;
+	OpeningB1:
+		SVEF GHIJK 7;
+		SVEF L -1;
 		Stop;
 	}
 	override State VariantState(int v)
@@ -454,7 +466,11 @@ class SurvElevatorDoor : SurvDeadFixture
 	void SlideOpen()
 	{
 		openTic = max(1, level.maptime);
-		SetStateLabel("Opening");
+		int floor = SurvElevatorButtons.CurrentFloor();		// what its display shows
+		if (floor == 0) SetStateLabel("OpeningB1");
+		else if (floor == 2) SetStateLabel("Opening2");
+		else if (floor == 3) SetStateLabel("Opening3");
+		else SetStateLabel("Opening");
 		A_ChangeLinkFlags(1);	// open, nothing to use: its box (half of it in the car) stops catching look / use traces
 		A_StartSound("surv/elevding", CHAN_VOICE);
 		A_StartSound("surv/elevslide", CHAN_BODY);
@@ -662,24 +678,14 @@ class SurvElevatorButtons : SurvDeadFixture
 		return true;
 	}
 
-	// A button pressed (netevent surv_elevator).
+	// A button pressed (netevent surv_elevator). One that doesn't answer gives no message: the screen says why, under
+	// its buttons (SurvElevatorMenu.DrawDetails).
 	void Press(SurvivorPlayer p, int floor)
 	{
-		if (floor == CurrentFloor())
-		{
-			p.Notify(floor == 0 ? "You're on level B1 already." : "You're on floor " .. FloorName(floor) .. " already.");
-			return;
-		}
-		if (braked && floor != LEVEL_B2)
-		{
-			A_StartSound("surv/locked", CHAN_AUTO);
-			p.Notify("The button blinks red. A panel above it reads: EMERGENCY BRAKE ENGAGED.");
-			return;
-		}
+		if (floor == CurrentFloor()) return;
 		if (!Works(floor))
 		{
 			A_StartSound("surv/locked", CHAN_AUTO);
-			p.Notify("The button for " .. (floor == LEVEL_B2 ? "level " : "floor ") .. FloorName(floor) .. " is dead.");
 			return;
 		}
 		A_StartSound("surv/elevding", CHAN_AUTO);

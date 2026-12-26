@@ -194,10 +194,10 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         BRAKE_CHECK tics; a map without a brake unit is never braked): every button red, the current floor's too, and
                         refused ("EMERGENCY BRAKE ENGAGED"). The model on the wall shows the same (ShowLit: SVEB A all red, B / C / D / E released on floor 1 / B1 / 2 / 3, F / G / H on 1 / B1 / 2 with 3 working; props_exact.elevator_buttons). Released: B1, 1 and 2 Works() (white; `Answers`, not the current floor), and 3 once ShaftClear():
                         ATRIUM's arrival cutscene has played (SurvNPCMemo 'jane' .moved); 4-10 always dead (red);
-                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press: the current floor says you're there,
+                        one click presses: netevent surv_elevator (arg floor, 0 = B1) -> Press (a button that doesn't answer: no HUD message, only the screen's text under the buttons says why),
                         B1 = level.ChangeLevel BASEMENT01 (start 0, its car), 1 = LOBBY start LOBBY_CAR_START 2 (its car),
                         2 = OFFICE (start 0, its car), 3 = ATRIUM (start 0, its car). No elevator floor ends the game any more.
-                        The doors' display still shows "1" on every floor (props_exact elevator_door).
+                        The doors' display shows the map's floor: 1 (SVEL D-I), 3 (SVEL L-Q), 2 (SVEF A-F), B1 (SVEF G-L; props_exact elevator_door, elevator_door_floors).
                         Restrooms: SurvToiletStall 20069 (64x64, drawing only; 0 shut, 1 open, 2 door torn off),
                         SurvToilet 20070 (searchable tank, loot "toilet"), SurvSink 20071 (1 cracked; breakable, cracks C-E / F-H),
                         SurvMirror 20072 (0 dusty, 1 cracked, 2 shattered). SurvDeadFixture = a prop whose use
@@ -318,7 +318,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   actors/props/sunlamp.zs SurvSunLamp 20219 (SVSU A on / B off, a SurvDeadFixture, never damaged: not shootable, INVULNERABLE, NODAMAGE, no BREAKABLE flag; make_props.py sun_lamp: gen_props
                         sun_lamp drawn from its prompt alone (the existing mesh came from an outline guide that's gone: a new concept won't match it), one flat smooth silver metal (SUN_SILVER, flat normal map, low roughness), only the light ring round the hood's rim and the base's eight round windows glow orange (placed by position: SUN_RING, SUN_WINDOWS; the scan lost their colour), its power cable into a floor socket part of the same model:
                         props_scans SUN_CABLE / SUN_PLUG): use switches it on / off (surv/sunlampswitch, hum surv/sunlamphum), arg0 1 =
-                        starts off, arg1 = its reach (0 = DEFAULT_REACH 800). Shining (on and SurvFacilityPower.MapPowered()): a warm
+                        starts off, arg1 = its reach (0 = DEFAULT_REACH 1200). Shining (on and SurvFacilityPower.MapPowered()): a warm
                         dynamic light, and its room = the sectors reached from its own through two-sided lines that don't block, only
                         lines within its reach (MarkRoom; SurvDayNight.sunRooms, remade on SunChanged): those keep their day colour at any
                         hour (ApplyLight: indoor = their own colour, sky sectors white; SurvCeilingLights there use IndoorNightAt = 0),
@@ -414,8 +414,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SVNB A-C / SVNP (pickup + icon), cut by tools/import/import_nailboard.py from PixelLab edit_image
                         redraws of the wrench's own sources (references/nailboard/ ready / down / strike / pickup,
                         git-ignored): same glove, pose and canvas, so the pivots (PIVOT_X / _Y) fit unchanged
-                        SurvPistol (ednum 20095, slot 2; its own weapon, not a replacement of the engine's Pistol; found loaded): the seated marine's broken
-                        semi-automatic put back together by hand, held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96; the engine scales toward the screen bottom).
+                        SurvPistol (ednum 20095, slot 2; its own weapon, not a replacement of the engine's Pistol; found loaded): the seated marine's
+                        semi-automatic, which he gives the player (more can be crafted), held at 80% (Weapon.WeaponScaleX/Y 0.8 / 0.96; the engine scales toward the screen bottom).
                         Look: references/pistol/new_pistol.jpg (a reference only): dark steel seen from right behind, bright hammer, green night sights, in two
                         floating hands in the shotgun's black fingerless gloves (forearms cut off at the cuff).
                         Fires from a MAG_SIZE 15-round magazine, ammo 1 = SurvPistolChamber (Ammo, no icon: never in the grids, takes no block). Reload
@@ -519,7 +519,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         crafted (recipes.txt Clip / Shell). SurvWolfensteinSS replaces
                         the engine's just to empty the drop list (ChaingunGuy is replaced by SurvVulture) (DropItem "None"). Reaches map things and
                         waves (ALLOW_REPLACE); SurvDead* bodies spawn the originals (NO_REPLACE) and never die
-  actors/npc/npc.zs     People to talk to: SurvNPC (: Actor; solid, not shootable, so nothing hurts or targets it; not searchable or
+  actors/npc/npc.zs     People to talk to: SurvNPC (: Actor; solid, but players and NPCs pass through each other (CanCollideWith); not shootable, so nothing hurts or targets it; never hurts a player: SurvArmedNPC.Shoot's shots pass through players, SurvivorPlayer.DamageMobj refuses damage whose source / inflictor is a SurvNPC, a drum it blew up included; not searchable or
                         breakable). Use ("Talk to <Tag>") opens SurvTalkMenu (menus.zs; player.openNPC / ReachableNPC) with the
                         conversation named by SurvNPC.Dialogue from dialogue.txt (SurvData.dialogues: SurvDialogue /
                         SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
@@ -546,22 +546,21 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         Shared up the tree: SurvNPC has NearestPlayer / SeesPlayer / PlayerNear and TurnTo; SurvWalkingNPC (: SurvNPC,
                         npc.zs) = one that walks about: Walks() true, home / homeAngle (where the map put it), its SurvNavPath (path,
                         made on its first tic) and StepHome(speed, turn) (back along the mesh, the last bit straight); SurvNPCFlash
-                        (npc.zs) = the additive muzzle flash base (SurvMarineFlash, SurvGunBurst, SurvJaneFlash, SurvPistolFlash).
+                        (npc.zs) = the additive muzzle flash base (SurvMarineFlash, SurvJaneFlash, SurvPistolFlash).
                         SurvArmedNPC (: SurvWalkingNPC, npc.zs) = one that poses at its home by day and fights at night (SurvJane,
                         SurvMarine): all the behaviour described under jane.zs, tuned by properties (WalkSpeed, RunSpeed, ShootRange,
                         Magazine, ShotTics, ReloadTics, Pellets, Spread, Muzzle, ShotSound, Flash; PoseAlone = drops the pose to face a
                         player; NearbyOnly = leaves creatures alone that it neither sees nor can walk to, SurvNavPath.Reaches), with the
                         states Spawn, Walk, Run, Pose, PoseDown, Aim, Fire, Reload. SeesFoe: not through a shut solid door
                         (SurvSwingDoor.ShutBetween: the engine's sight and shots ignore our doors).
-  actors/npc/seated_marine.zs SurvSeatedMarine, SurvMarineFlash, SurvGunBurst, SurvBrokenPistol:
+  actors/npc/seated_marine.zs SurvSeatedMarine, SurvMarineFlash:
                         SurvSeatedMarine (20118, hint "Hey, over here", dialogue "marine"): the survivor against LOBBY's front desk. Until first talked to he
                         raises his pistol (SVMY A-D, Raise / Lower) at a player within RAISE_RANGE in sight; fires only in the cutscene (marinescene.zs),
-                        where it bursts in his hand after the last shot (BreakGun: Burst state SVMY F-J, a SurvGunBurst (SVMZ sparks, orange light),
-                        surv/toolbreak); from then on gunBroken (saved): no pistol, no raising (SVMY K, dead DyingBare -> L). GunSpot() = where its wreck lies.
-                        SurvBrokenPistol 20150 (a SurvDeadFixture, not solid; model SVBZ: gen_props broken_pistol draws it whole, props_scans broken_pistol() cuts it into frame / rear slide / front slide,
-                        laid flat and apart: PISTOL_SLIDE / _BREAK / _LAY): "Examine Broken Pistol",
-                        use = learns the SurvPistol recipe ("Learned recipe: Pistol" at once), later only a message.
-                        Once both his questions are asked he says his last words and dies (Dying: the hand falls, SVMY E, surv/marinedeath); his body
+                        then lowers it (LowerGun). When his conversation closes, however it ended (SurvNPC.TalkOver, virtual, netevent surv_npc_talked), he
+                        gives the player his loaded SurvPistol and SPARE_ROUNDS 15 Clip (GiveGun: two clips, 30 rounds in all at any skill; no room = on the floor by his hand); from then on
+                        gunGiven (saved): no pistol, no raising (HandOver SVMY I, J, then Bare K).
+                        Once both his questions are asked: he's done for, take his pistol (node farewell), find his squadmates, try the elevators (elevators),
+                        and he dies explaining that the monsters only come at night (dying; Dying / DyingBare: SVMY L, surv/marinedeath); his body
                         stays, solid, not searchable.
   actors/npc/jane.zs    SurvJane (a SurvArmedNPC) and SurvJaneFlash:
                         SurvJane (20180, "Jane", dialogue "jane", no hint): a scientist still alive (no power yet: asks who you are, wants to go upstairs, has the
@@ -715,9 +714,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         world freezes (level.setFrozen), a SurvSceneCamera flies from each player's eyes to him (MoveCameras; rises ARC halfway),
                         he raises the gun and fires SHOTS (5) times (SurvSeatedMarine.RaiseGun / Shoot: surv/pistol + SurvMarineFlash, sprite
                         SVMQ, with a yellow light), each shot kills one creature of the wave, the last the rest (off camera; bNoTimeFreeze so they
-                        fall while frozen), at BREAK_AT the pistol bursts in his hand (BreakGun) and he lowers the empty hand, the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
-                        (8 AM), the night's creatures / bodies and missiles are removed, a SurvBrokenPistol is put by his gun hand (GunSpot), the player is put STAND_DIST in front of the marine facing
-                        him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10.5 s (the tic consts).
+                        fall while frozen), at LOWER_AT he lowers the gun (LowerGun), the camera flies back, the screen fades to black and Morning() runs: the clock skips to MORNING_HOUR
+                        (8 AM), the night's creatures / bodies and missiles are removed, the player is put STAND_DIST in front of the marine facing
+                        him, the world unfreezes (lamps change to day); it fades in and the conversation with him opens (marine.Used). ~10 s (the tic consts).
                         Meanwhile SurvIntro.Playing() is true too (no HUD, keys eaten, messages held), grid screens close, hunger / thirst stand still, and from
                         the scene proper on (SurvMarineScene.Stopped(), not while holding) the clock and the waves too (the skipped night costs none). Never by day or on a later visit. Started on LOBBY directly (dev): only
                         with +surv_forcemarine 1
@@ -783,7 +782,11 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvTrashCan on the left of the SurvBlastDoor as seen walking up to it (within DOOR_REACH 256),
                         "BREAK" (SVHT C). Arrow and label go once that can is broken. The three targets are picked
                         once (FIND_TICS after spawn); a stage whose target is already done (wrench taken, box searched or
-                        broken, can broken) is skipped (Advance), never swapped for another box / can; nothing left = no arrow
+                        broken, can broken) is skipped (Advance), never swapped for another box / can; nothing left = no arrow.
+                        SurvHintArrow = the shared arrow + label (TipZ, Size, ShowLabel, Animate). SurvTableHint (one too): from the first
+                        use of LOBBY's emergency brake (SurvGenerator.Used, tableHinted, saved) over the nearest crafting table, "CRAFT"
+                        (SVHT D) until a player uses it (SurvCraftingTableBase.timesUsed); once the brake is repaired "BREAK" over the same table until it's broken; shrinks to
+                        fit under the ceiling. Not only in standalone games
   hud/worldsettings.zs  New Game's "World Settings" screen (MENUDEF OptionMenu "WorldSettings", Class
                         SurvWorldSettingsMenu: the engine's option menu laid out below the title art's subtitle, ArtY(TOP),
                         on a dark panel sized to its widest line). One Slider per setting, each on a CVar; room for more
@@ -1102,8 +1105,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   Scrap (by hand); Glass Bottle (SurvGlassBottle 20142, SVGB) 3 Broken Glass and Plastic Bottle (SurvPlasticBottle 20143, SVPO)
   3 Plastic Scrap (both `table`; gen_props.py glass_bottle / plastic_bottle, props_scans tint), empty bottles filled at a bloater's acid puddle
   for Chemicals (bloater.zs). Protein bars can be cooked in the microwave (SurvCookedProteinBar; gen_props.py
-  cooked_protein_bar). Pistol (SurvPistol) 1 Wiring + 1 Metal Scrap + 2 Wood Scrap (`table`; also learned from the
-  seated marine's SurvBrokenPistol). Trash Can (4 Metal Scrap + 1 Plastic Scrap), Toilet (4 Broken Glass + 1 Metal Tubing),
+  cooked_protein_bar). Pistol (SurvPistol) 1 Wiring + 1 Metal Scrap + 2 Wood Scrap (`table`). Trash Can (4 Metal Scrap + 1 Plastic Scrap), Toilet (4 Broken Glass + 1 Metal Tubing),
   Reception Desk (4 Wood Planks + 2 Metal Tubing), Potted Plant (3 Fiber Scrap + 1 Plastic Scrap), Microwave (2 Electronic
   Scrap + 3 Plastic Scrap + 1 Metal Tubing + 1 Broken Glass), Fridge (4 Metal Scrap + 3 Metal Tubing + 4 Plastic Scrap +
   1 Electronic Scrap), Plastic Chair (2 Plastic Scrap + 2 Metal Tubing), Security Desk (2 Metal Scrap + 1 Fiber Scrap),
@@ -1169,9 +1171,13 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   using a machine that needs a specific part
   (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Breaking a craftable prop
   with a player's melee weapon also teaches its matching placeable recipe, if unknown, but only one the map placed; one a player
-  placed gives its kit back instead (SurvBreakable.BreakKit, from BreakApart; the specimen tank's own Die calls it too). Crafting a weapon teaches the
-  recipes whose output is its AmmoType1 / AmmoType2 (`SurvivorPlayer.LearnAmmoFor`, from `CraftFor`; announced and
-  marked NEW like a discovery): the pistol teaches Clip. Picking items up teaches nothing.
+  placed gives its kit back instead (SurvBreakable.BreakKit, from BreakApart; the specimen tank's own Die calls it too). Getting a weapon in any way (SurvWeapon.AttachToOwner) or learning a weapon's recipe (LearnRecipe) teaches the
+  recipes whose output is its AmmoType1 / AmmoType2 (`SurvivorPlayer.LearnAmmoFor`; announced and
+  marked NEW like a discovery): the pistol teaches Clip, the shotgun Shell. With no crafting / machine screen open it is announced at once (SurvivorPlayer.Tick). Picking other items up teaches nothing.
+- Any recipe learned (SurvivorPlayer.LearnRecipe; not the `known` ones) sets SurvivorPlayer.recipeNews (saved): a yellow gear
+  (graphics/quest/svgear.png, make_quest_icon.py) flashes at the HUD's top left with "[C] Recipe", under the objectives' scroll if that shows
+  too, until the crafting screen (C) is open (SurvCraftMenu.Rebuild -> netevent surv_recipes_seen; a table's screen doesn't count). The
+  "Learned recipe: X" messages stay.
 - Debug: console `netevent surv_learnall` teaches every recipe.
 
 ## Objectives (objectives.zs, objectives.txt)
@@ -1180,7 +1186,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - objectives.txt: `objective <name>` / `title` / `text`. The name is its key everywhere. `SurvObjectives.Give(p, 'name')` lists it, `Complete(p, 'name')` ticks it off (and lists it if nobody gave it yet), `IsDone('name')` (clearscope) is
   what anything blocked by it asks.
 - No HUD message when one is given or done (only a console log line): SurvObjectives.news (saved) makes a yellow scroll flash at the
-  HUD's top left with "[Q] to open" (the bound key; SurvStatusBar.DrawQuestIcon, graphics/quest/svquest.png by
+  HUD's top left with "[Q] to open" (the bound key; SurvStatusBar.DrawNews, graphics/quest/svquest.png by
   tools/make/make_quest_icon.py) until the objectives screen is opened (netevent surv_objectives_seen).
 - An NPC's: `gives <name>` lines under `npc` in dialogue.txt; given when its talk screen closes, also early
   (netevent surv_npc_talked -> SurvNPC.GiveObjectives). The seated marine gives both below.
@@ -1759,7 +1765,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   scratch / bite at the fixed spots WOUNDS, where neither the arm nor the head moves over them), the same in every frame. A seated figure must be drawn from floor level: the sprite stands
   on its lowest pixel and the floor hides anything under it, so one seen from above floats on its boots. If the seated scale changes, change
   SurvMarineFlash's too.
-  Without his pistol (it bursts in LOBBY's cutscene): F / G the pistol in pieces flying off his aimed hand (arm_aim's pistol cut into PIECES,
+  Without his pistol (he gives it to the player: I-L; F-H, SVMZ and the broken pistol's model SVBZ are from when it burst in his hand, unused now): F / G the pistol in pieces flying off his aimed hand (arm_aim's pistol cut into PIECES,
   thrown FLY_F / FLY_G; kept apart from the speck clean-up), H aimed with an empty hand, I / J / K = C / B / A and L = E with the
   pistol taken out of each source (GUN: a polygon per source picture); SVMZ A-C the burst's sparks (burst_image, grab on the pistol).
 - Jane's sprites (sprites/jane/, SVJN A-F idle, G-N walk, O-P hand to hip, Q-T held there, U aim, V the shot (kick), W recovering,

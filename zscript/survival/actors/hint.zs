@@ -1,3 +1,130 @@
+// Hints: a yellow 3D arrow bouncing over something the player should use, a word above it.
+// SurvSearchHint = the first steps in CANYON, SurvTableHint = the crafting table by LOBBY's emergency brake.
+
+// The arrow and its label over target_. A subclass has a Spawn state with the model (SVHA A), picks the target
+// and decides when to go on (its Tick calls Animate).
+class SurvHintArrow : Actor abstract
+{
+	const ABOVE = 10;		// gap between the target's top and the arrow's tip
+	const BOUNCE = 6;		// bounce height
+	const BOUNCE_SPEED = 6;		// degrees of the bounce per tic (60 tics a bounce)
+	const SPIN = 2;			// degrees a tic
+	const ARROW_H = 50;		// the model's drawn height (42 units x the 1.2 stretch)
+	const LABEL_GAP = 4;
+	const LABEL_H = 17;		// the word's drawn height
+	const LABEL_SCALE = 0.75;
+
+	Actor target_;			// what the arrow points at now
+	SurvSearchHintLabel label;
+
+	Default
+	{
+		+NOINTERACTION
+		+NOGRAVITY
+		+NOBLOCKMAP
+		+DONTSPLASH
+		+NOTONAUTOMAP
+		Radius 8;
+		Height 50;
+	}
+
+	// Shows this word (a SurvSearchHintLabel state) over the target.
+	void ShowLabel(StateLabel word)
+	{
+		bInvisible = false;
+		if (!label) label = SurvSearchHintLabel(Spawn("SurvSearchHintLabel", pos));
+		if (label) label.SetStateLabel(word);
+		Place(false);
+	}
+
+	// The arrow tip's height at the bottom of its bounce.
+	virtual double TipZ() const { return target_.pos.z + target_.height * 1.2 + ABOVE; }
+
+	// Its size: a subclass standing under a low ceiling makes it smaller.
+	virtual double Size() const { return 1; }
+
+	void Animate()
+	{
+		angle += SPIN;
+		Place(true);
+	}
+
+	void Place(bool moving)
+	{
+		double k = Size();
+		double bob = k * BOUNCE * abs(sin(GetAge() * BOUNCE_SPEED));	// up and back down onto the bottom
+		Vector3 at = (target_.pos.xy, TipZ() + bob);
+		scale = (k, k);
+		SetOrigin(at, moving);
+		if (!label) return;
+		label.scale = (k, k) * LABEL_SCALE;
+		label.SetOrigin(at + (0, 0, (ARROW_H + LABEL_GAP) * k), moving);
+	}
+
+	void Remove()
+	{
+		if (label) label.Destroy();
+		Destroy();
+	}
+}
+
+// Over the crafting table nearest the elevators' emergency brake (SurvGenerator): "CRAFT" from the first time the player
+// uses the brake until they use the table, and "BREAK" from the brake's repair until the table is broken (into its kit).
+class SurvTableHint : SurvHintArrow
+{
+	SurvCraftingTable table;
+	int usesBefore;			// the table's uses when the hint came up
+	bool breaking;
+
+	States
+	{
+	Spawn:
+		SVHA A -1;
+		Stop;
+	}
+
+	// The crafting table nearest to an actor, or null.
+	static SurvCraftingTable Nearest(Actor from)
+	{
+		SurvCraftingTable best;
+		let it = ThinkerIterator.Create("SurvCraftingTable");
+		SurvCraftingTable t;
+		while ((t = SurvCraftingTable(it.Next())) != null)
+		{
+			if (t.GetClass() != "SurvCraftingTable" || t.health <= 0) continue;	// not a cooking table
+			if (!best || from.Distance2D(t) < from.Distance2D(best)) best = t;
+		}
+		return best;
+	}
+
+	// Puts the hint over the table, in place of the one there. No table (or a broken one): no hint.
+	static void Show(SurvCraftingTable over, bool toBreak)
+	{
+		let old = SurvTableHint(ThinkerIterator.Create("SurvTableHint").Next());
+		if (old) old.Remove();
+		if (!over || over.health <= 0) return;
+		let h = SurvTableHint(Spawn("SurvTableHint", over.pos));
+		h.table = over;
+		h.target_ = over;
+		h.usesBefore = over.timesUsed;
+		h.breaking = toBreak;
+		if (toBreak) h.ShowLabel("BreakIt");
+		else h.ShowLabel("Craft");
+	}
+
+	// Arrow and word fit under the room's ceiling.
+	override double Size() const
+	{
+		return clamp((target_.ceilingz - TipZ()) / (BOUNCE + ARROW_H + LABEL_GAP + LABEL_H), 0.4, 1.);
+	}
+
+	override void Tick()
+	{
+		if (!table || table.health <= 0 || (!breaking && table.timesUsed > usesBefore)) Remove();
+		else Animate();
+	}
+}
+
 // The first-steps hint: a fresh standalone game (CANYON's first load, not a save) shows a
 // yellow 3D arrow (model SVHA) bouncing over the wrench lying in front of the player
 // with "PICK UP" (sprite SVHT B) above it. Once the wrench is picked up, the arrow moves
@@ -7,15 +134,9 @@
 // already done (box searched, can broken) is skipped; nothing left to do = no arrow. SurvEvents.WorldLoaded spawns it;
 // in dev runs only with surv_forcehint 1.
 
-class SurvSearchHint : Actor
+class SurvSearchHint : SurvHintArrow
 {
-	const ABOVE = 10;		// gap between the target's top and the arrow's tip
 	const BOX_CLEAR = 128;		// a box's arrow tip at least this far over the floor: CANYON's boxes sit under truck canvas (drawn 115 high)
-	const BOUNCE = 6;		// bounce height
-	const BOUNCE_SPEED = 6;		// degrees of the bounce per tic (60 tics a bounce)
-	const SPIN = 2;			// degrees a tic
-	const ARROW_H = 50;		// the model's drawn height (42 units x the 1.2 stretch)
-	const LABEL_GAP = 4;
 	const FIND_TICS = 2;		// the trucks spawn their boxes after the map loads: wait this long before looking
 
 	enum EStage
@@ -30,21 +151,8 @@ class SurvSearchHint : Actor
 
 	int stage;
 	Vector2 home;			// the player's start: the box nearest it is the one
-	Actor target_;			// what the arrow points at now
 	Actor wrench, can;		// the three targets, in order
 	SurvContainer box;
-	SurvSearchHintLabel label;
-
-	Default
-	{
-		+NOINTERACTION
-		+NOGRAVITY
-		+NOBLOCKMAP
-		+DONTSPLASH
-		+NOTONAUTOMAP
-		Radius 8;
-		Height 50;
-	}
 
 	States
 	{
@@ -151,43 +259,26 @@ class SurvSearchHint : Actor
 			return;
 		}
 		if (Done(stage, target_)) { Advance(stage + 1); return; }
-		angle += SPIN;
-		Place(true);
+		Animate();
 	}
 
 	// Moves the arrow (and its label) to the target for a new stage.
 	void Point(int newStage)
 	{
 		stage = newStage;
-		bInvisible = false;
-		if (!label) label = SurvSearchHintLabel(Spawn("SurvSearchHintLabel", pos));
-		if (label)
-		{
-			if (stage == STAGE_BOX) label.SetStateLabel("Search");
-			else if (stage == STAGE_CAN) label.SetStateLabel("BreakIt");
-			else label.SetStateLabel("PickUp");
-		}
-		Place(false);
+		if (stage == STAGE_BOX) ShowLabel("Search");
+		else if (stage == STAGE_CAN) ShowLabel("BreakIt");
+		else ShowLabel("PickUp");
 	}
 
-	void Place(bool moving)
+	override double TipZ() const
 	{
-		double bob = BOUNCE * abs(sin(GetAge() * BOUNCE_SPEED));	// up and back down onto the bottom
-		double tip = target_.pos.z + target_.height * 1.2 + ABOVE;
-		if (stage == STAGE_BOX) tip = max(tip, target_.floorz + BOX_CLEAR);
-		Vector3 at = (target_.pos.xy, tip + bob);
-		SetOrigin(at, moving);
-		if (label) label.SetOrigin(at + (0, 0, ARROW_H + LABEL_GAP), moving);
-	}
-
-	void Remove()
-	{
-		if (label) label.Destroy();
-		Destroy();
+		double tip = Super.TipZ();
+		return stage == STAGE_BOX ? max(tip, target_.floorz + BOX_CLEAR) : tip;
 	}
 }
 
-// The word over the arrow (frame A "SEARCH", B "PICK UP", C "BREAK"): a camera-facing sprite, always lit.
+// The word over the arrow (frame A "SEARCH", B "PICK UP", C "BREAK", D "CRAFT"): a camera-facing sprite, always lit.
 class SurvSearchHintLabel : Actor
 {
 	Default
@@ -214,6 +305,9 @@ class SurvSearchHintLabel : Actor
 		Stop;
 	BreakIt:
 		SVHT C -1 Bright;
+		Stop;
+	Craft:
+		SVHT D -1 Bright;
 		Stop;
 	}
 }
