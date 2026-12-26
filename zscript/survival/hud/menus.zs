@@ -1877,12 +1877,13 @@ class SurvTalkMenu : SurvGridMenu
 		}
 	}
 
-	// What a node gives or teaches (dialogue.txt item / teaches) happens in the game: SurvNPC.NodeShown.
+	// What a node gives, takes or teaches (dialogue.txt item / gives / takes / completes / teaches) happens in the game: SurvNPC.NodeShown.
 	void Shown()
 	{
 		if (!node) return;
 		EventHandler.SendNetworkEvent("surv_npc_seen:" .. node.key);
-		if (node.items.Size() || node.teaches.Size()) EventHandler.SendNetworkEvent("surv_npc_node:" .. node.key);
+		if (node.items.Size() || node.teaches.Size() || node.gives.Size() || node.takes != 'None' || node.completes != 'None')
+			EventHandler.SendNetworkEvent("surv_npc_node:" .. node.key);
 	}
 
 	override void Ticker()

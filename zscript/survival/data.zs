@@ -452,7 +452,7 @@ class SurvData : StaticEventHandler
 
 	// ---------------------------------------------------------------------
 	// dialogue.txt: npc <id> / gives <objective> / node <name> / say <text> / ask <node> <text> / item <class> [n] / teaches <class>
-	// / by <speaker> / next <node> / when item <class> | done <objective>
+	// / by <speaker> / next <node> / when item <class> | done <objective> / takes <class> / completes <objective>
 	// ---------------------------------------------------------------------
 
 	clearscope SurvDialogue FindDialogue(Name key) const
@@ -491,7 +491,13 @@ class SurvData : StaticEventHandler
 				dialogues.Push(d);
 				node = null;
 			}
-			else if (word ~== "gives" && rest.Length() && d) d.gives.Push(rest);
+			else if (word ~== "gives" && rest.Length() && d)
+			{
+				if (node) node.gives.Push(rest);
+				else d.gives.Push(rest);
+			}
+			else if (word ~== "takes" && node && rest.Length()) node.takes = rest;
+			else if (word ~== "completes" && node && rest.Length()) node.completes = rest;
 			else if (word ~== "node" && rest.Length() && d)
 			{
 				node = new("SurvDialogueNode");
@@ -551,6 +557,14 @@ class SurvData : StaticEventHandler
 					class<Inventory> cls = node.items[k];
 					if (!cls) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no item class '%s'", d.key, node.key, node.items[k]);
 				}
+				for (int k = 0; k < node.gives.Size(); k++)
+				{
+					if (!FindObjective(node.gives[k])) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': '%s' isn't in objectives.txt", d.key, node.key, node.gives[k]);
+				}
+				if (node.completes != 'None' && !FindObjective(node.completes))
+					Console.Printf("\cgdialogue.txt: npc '%s', node '%s': '%s' isn't in objectives.txt", d.key, node.key, node.completes);
+				class<Inventory> taken = node.takes;
+				if (node.takes != 'None' && !taken) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no item class '%s'", d.key, node.key, node.takes);
 				class<Inventory> carried = node.whenItem;
 				if (node.whenItem != 'None' && !carried) Console.Printf("\cgdialogue.txt: npc '%s', node '%s': no item class '%s'", d.key, node.key, node.whenItem);
 				if (node.whenDone != 'None' && !FindObjective(node.whenDone))

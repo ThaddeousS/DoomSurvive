@@ -33,6 +33,12 @@ objective vault_doors
 title Open the vault doors
 text  Dr. Willard believes the answer to the portals may be behind the vault doors. Their access code is in a terminal in the security office on the fifth floor.
 
+// Given by Willard once the vault doors are open (dialogue.txt, node opened), done when the player brings him one (node specimen).
+// Until then a rift run with no specimen carried holds one, and its way out opens only once that is found (rift.zs WantsSpecimen).
+objective willard_specimen
+title Enter the portal and retrieve a specimen for Dr. Willard
+text  Dr. Willard needs a specimen from the other side of the portal to finish his research. Go in prepared, find one and bring it back to him.
+
 // The rift's run objective (rift.zs SurvRiftDirector): given anew at the start of every run (Reset), done once the players
 // carry the run's specimens; the way out opens then. {specimens} = "3 specimens", {got} = "1 of 3".
 objective rift_specimens

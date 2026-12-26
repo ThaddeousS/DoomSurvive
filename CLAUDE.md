@@ -525,6 +525,7 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvDialogueNode, checked at startup). Opens on node "start", from the second time (timesTalked,
                         saved) on "again" if it has one; with the power on (SurvFacilityPower.DoorsPowered) on "power" if it has one, then "power_again";
                         a node marked `when item <class>` (from the second conversation on, while the player carries one) or `when done <objective>` (always; only its own replies) goes first
+                        (both lines = both needed); a node's `gives <objective>`, `takes <class>` (one handed over) and `completes <objective>` happen in NodeShown (HandOver)
                         (SurvNPC.ChooseFirstNode, picked in Used: openNode). A node's `item <class> [n]` lines are given the first time it is shown (once:
                         `reached`, saved; no room = given next time) and its `teaches <class>` recipes learned (netevent surv_npc_node:<node> -> NodeShown;
                         announced when the screen closes, AnnounceLearned). A reply picked is never offered again (by its words, any node, any later
@@ -585,7 +586,8 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         right; PoseAlone, NearbyOnly. At night: single shots (10 rounds, 10-16 each, SHOOT 640, surv/pistol), reload
                         surv/magout, magin, rack. The room's shut doors keep him in.
   actors/npc/willard.zs SurvWillard (20218, a SurvWalkingNPC, "Willard", dialogue "willard": gives the objective
-                        `vault_doors`; node have_card while the player carries Jane's card, node opened once the doors are open; no hint): a senior
+                        `vault_doors`; node have_card while the player carries Jane's card, node opened (the portal, being prepared, the specimens he needs) once the doors are open, when he also stands in front
+                        of the middle one: vaultscene.zs; no hint): a senior
                         scientist still alive in ATRIUM, unarmed and unhurt, in a clean white lab coat, on the floor in front of the specimen
                         tanks on the hall's dais (build_atrium_things ground(): DAIS's north edge + 42, facing them). Idle SVWI A-F, now and
                         then (WAIT_MIN..WAIT_MAX tics) he paces PACE (72) to one side along the tanks and back on the navmesh (walk G-N,
@@ -750,7 +752,9 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
   vaultscene.zs         SurvVaultScene (event handler): the vault doors open, started by SurvVaultTerminal. The camera (SurvSceneCamera) leaves the player's
                         eyes LEAVE_AT tics after the screen turned green and flies along PATH (fixed points for ATRIUM: over the hall, round the column in
                         front of the door) to DOOR_CAM in front of the middle vault door: ACCESS DENIED (surv/carddeny), then OpenAll (surv/cardok; completes
-                        `vault_doors`, every door opens), fade, back to the player. Move the doors, columns or stairs: check PATH in the game.
+                        `vault_doors`, every door opens). The camera stays there: once it is open Willard walks in from the side (WALK_SIDE, put there
+                        out of view), stops in front of the door (STAND_SIDE / STAND_AHEAD) and looks in at the rift; that is his home from then on
+                        (SurvWillard.MoveHome). Fade, back to the player. Move the doors, columns or stairs: check PATH in the game.
   actors/enemies/portal.zs SurvPortal (ednum 20114): the rift creatures come through (replaced TeleportFog), a turning red swirl like CANYON's sky portal.
                         arg0 surface: 0 standing (upright billboard, SVPV), 1 wall (SVPV as a wall sprite, faces its
                         angle), 2 floor / 3 ceiling (SVPF, a round disc lying flat there: bFlatSprite, FLAT_WIDTH 72 across, FLAT_LIFT off it, so
@@ -1195,7 +1199,9 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   door, call panel or floor buttons while the brake is engaged (SurvElevatorButtons.NoticeBrake), completed by repairing LOBBY's
   brake unit (SurvGenerator.OnInserted); BrakeReleased() asks it too. `security_office` (the 5th floor's, ATRIUM's storey 2): completed by the first of ATRIUM's key readers
   to unlock its door (SurvKeyReader.Used); nothing waits for it yet. `vault_doors` ("Open the vault doors"): given by
-  Willard, completed by ATRIUM's security terminal (SurvVaultScene.OpenAll); the vault doors ask it.
+  Willard, completed by ATRIUM's security terminal (SurvVaultScene.OpenAll); the vault doors ask it. `willard_specimen` ("Enter the portal and
+  retrieve a specimen for Dr. Willard"): given by his node opened, completed by bringing him one (node specimen takes it; then node
+  delivered); see "The rift" for what it does to the run.
 - One that comes back each time (the rift's run objective): `SurvObjectives.Reset(name)` takes it off both lists, so Give
   lists it anew. Titles / texts may hold {words}: `SetVar(name, word, value)` fills them in (`Filled`, used by the
   objectives screen and the log lines).
@@ -1680,9 +1686,10 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
 - The objective (only one so far, SurvRiftState.OBJ_SPECIMENS): `need` 1-4 (NEED_WEIGHTS, at most the map's SPECIMEN spots)
   SurvSpecimens on random SPECIMEN spots; objectives.txt `rift_specimens` (Reset and given anew each run, {specimens} / {got}
   filled in by SurvObjectives.SetVar); progress = specimens the players carry minus what they carried as the run began
-  (`baseline`), checked every CHECK_TICS; all found = the objective is done (OpenExit). FOR TESTING, until the objectives are
+  (`baseline`), checked every CHECK_TICS; all found = the objective is done (OpenExit). Willard's run (SurvRiftDirector.WantsSpecimen:
+  `willard_specimen` given, not done, and no specimen carried): exactly one specimen, and the home gate only opens once it is found. Any other run, FOR TESTING, until the objectives are
   developed further: the home SurvRiftGate stands open at the EXIT spot from the run's start (SurvRiftDirector.SpawnExit, from
-  StartObjective), so every rift map can be left at once. Back out of the rift, the run ends (`active` false). The specimens are kept; nothing uses them yet.
+  StartObjective), so the map can be left at once. Back out of the rift, the run ends (`active` false). The specimens are kept; Willard takes the first, nothing uses the others yet.
 - A gate's portal (`look`) is destroyed with it (OnDestroy): a new run's Clear() takes the last home gate away,
   and its portal had stayed standing at the exit spot, a way out that did nothing.
 - The gate: ATRIUM's middle east vault room (build_atrium_things rift_gate, KINDS ("e", 0)[1]: nothing else in it) has the
@@ -1692,7 +1699,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
 - The clock: while a rift map is loaded SurvClock.TotalSeconds() reads midnight (SurvRift.FrozenSeconds: the coming midnight
   from noon on, the one just gone before) and SurvDayNight doesn't advance elapsedTics, so no time passes outside during a run;
   back in ATRIUM it goes on from where it was. Hunger, thirst and stamina run as anywhere.
-- Still to come: more objectives, a use for the specimens. Coming back to ATRIUM at night brings
+- Still to come: more objectives, a use for the other specimens. Coming back to ATRIUM at night brings
   its first wave at once, as entering any map at night does (and the clock stood still in the rift).
 
 ## Exit switch

@@ -8,7 +8,9 @@
 // and fills the map afresh from its blueprint (SurvRiftMap: everything the map placed, recorded on its first load): monsters
 // (some left out, each re-picked from waves.txt by its tier), floor pickups (re-rolled from loot.txt rift_floor) and props
 // (whole again, containers unsearched). Then the run's objective: SPECIMENS = collect `need` specimens (SurvSpecimen, put on
-// that many of the map's SPECIMEN spots), and the way out (a home gate at the EXIT spot) opens once the players carry them.
+// that many of the map's SPECIMEN spots), and the way out is a home gate at the EXIT spot.
+// Willard's run (WantsSpecimen: he has asked for one, the objective 'willard_specimen', and nobody carries any): one specimen,
+// and the gate opens only once it is found. Other runs still have it open from the start (StartObjective).
 //
 // The clock: while a rift map is loaded, SurvClock.TotalSeconds() reads midnight (FrozenSeconds) and SurvDayNight
 // doesn't advance it, so no time passes outside meanwhile: back in the facility it goes on from where it was.
@@ -215,8 +217,7 @@ class SurvRiftGate : SurvDeadFixture
 }
 
 // SurvRiftSpot (ednum 20227): a spot a run fills in. arg0 = kind: SPECIMEN = where a specimen may lie ("collect
-// specimens before escaping"), EXIT = where the way back out opens (the director spawns a home gate there once the
-// run's objective is done). Invisible, touches nothing.
+// specimens before escaping"), EXIT = where the way back out opens (the director spawns a home gate there). Invisible, touches nothing.
 class SurvRiftSpot : Actor
 {
 	enum EKind
@@ -245,7 +246,7 @@ class SurvRiftSpot : Actor
 
 // A specimen: what the facility was studying, sealed in a jar of preservative (make_props.py specimen_jar). The rift's
 // SPECIMENS objective puts them on SPECIMEN spots; a faint green glow (GLDEFS) shows them in the dark rooms. Kept after
-// the run (nothing uses them yet).
+// the run; Willard takes the first (dialogue.txt, node specimen).
 class SurvSpecimen : SurvResource
 {
 	Default
@@ -438,6 +439,12 @@ class SurvRiftDirector : EventHandler
 		return 0;
 	}
 
+	// Willard has asked for a specimen and nobody carries one yet: this run is for it.
+	static bool WantsSpecimen()
+	{
+		return SurvObjectives.IsGiven('willard_specimen') && !SurvObjectives.IsDone('willard_specimen') && Carried() == 0;
+	}
+
 	// SPECIMENS (the only objective so far): 1-4 specimens on random SPECIMEN spots.
 	void StartObjective(SurvRiftMap m, SurvRiftState rs)
 	{
@@ -460,23 +467,31 @@ class SurvRiftDirector : EventHandler
 			if (r <= 0) { rs.need = i + 1; break; }
 		}
 		rs.need = clamp(rs.need, 1, max(spots.Size(), 1));
+		bool shut = WantsSpecimen(), placed = false;
+		if (shut) rs.need = 1;
 		for (int i = 0; i < rs.need && spots.Size(); i++)
 		{
 			int k = Random[SurvRift](0, spots.Size() - 1);
 			let jar = Actor.Spawn("SurvSpecimen", spots[k].pos, NO_REPLACE);
-			if (jar) m.spawned.Push(jar);
+			if (jar)
+			{
+				m.spawned.Push(jar);
+				placed = true;
+			}
 			spots.Delete(k);
 		}
 		SurvObjectives.Reset('rift_specimens');
 		SurvObjectives.SetVar('rift_specimens', "specimens", Count(rs.need));
 		SurvObjectives.SetVar('rift_specimens', "got", String.Format("%d of %d", 0, rs.need));
 		SurvObjectives.Give(AnyPlayer(), 'rift_specimens');
-		SpawnExit(m);
-		Tell(String.Format("Find %s somewhere in here, then get out.", Count(rs.need)));
+		// FOR TESTING (until the objectives are developed further) the way out stands open from the start, so a rift map can be
+		// left at once; not on Willard's run, where OpenExit opens it (without a specimen to find it would never open)
+		if (!shut || !placed) SpawnExit(m);
+		Tell(shut ? "Find a specimen for Dr. Willard. There is no way out until you do."
+			: String.Format("Find %s somewhere in here, then get out.", Count(rs.need)));
 	}
 
-	// The home gate at the EXIT spot. FOR TESTING (until the objectives are developed further): it stands open from the run's
-	// start, so every rift map can be left at once; finishing the objective only completes it (OpenExit).
+	// The home gate at the EXIT spot.
 	static void SpawnExit(SurvRiftMap m)
 	{
 		let it = ThinkerIterator.Create("SurvRiftSpot");
@@ -506,7 +521,7 @@ class SurvRiftDirector : EventHandler
 		else OpenExit(rs);
 	}
 
-	// The objective done (the home gate already stands open: SpawnExit; one is spawned if it went missing).
+	// The objective done: the way out opens, unless it stands open already.
 	void OpenExit(SurvRiftState rs)
 	{
 		rs.exitOpen = true;
@@ -517,7 +532,8 @@ class SurvRiftDirector : EventHandler
 		let m = SurvRiftMap.Get();
 		if (!home && m) SpawnExit(m);
 		SurvObjectives.Complete(AnyPlayer(), 'rift_specimens');
-		Tell("You have them all. Time to get out.");
+		if (!home) Tell("You have the specimen. The way out has opened.");
+		else Tell("You have them all. Time to get out.");
 	}
 
 	static String Count(int n) { return n == 1 ? "1 specimen" : String.Format("%d specimens", n); }

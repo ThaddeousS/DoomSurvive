@@ -1,8 +1,9 @@
 // The vault doors open: the cutscene the security terminal (SurvVaultTerminal, actors/props/vault.zs) starts. Its screen has gone
 // green; after a moment the camera leaves the player's eyes, flies out over ATRIUM's hall and down to the middle vault door
 // (PATH), whose display says ACCESS DENIED. Then it goes to OPEN, the bolts go back and the door swings open, and every other
-// vault door with it (SurvVaultDoor.Unlock; the objective 'vault_doors' is done). Fade to black, and the player is back at the
-// terminal. Meanwhile, as in every scene: no HUD, no keys, the clock, waves, hunger and thirst stand still
+// vault door with it (SurvVaultDoor.Unlock; the objective 'vault_doors' is done). The camera stays on the open door: Willard walks
+// up from the side, stops in front of it and looks in at the rift; from then on that is his place (home), and his conversation is
+// the one about the portal (dialogue.txt, node opened). Fade to black, and the player is back at the terminal. Meanwhile, as in every scene: no HUD, no keys, the clock, waves, hunger and thirst stand still
 // (SurvMarineScene.Playing / Stopped ask Playing() here) and the level is frozen but for the doors.
 class SurvVaultScene : EventHandler
 {
@@ -10,6 +11,13 @@ class SurvVaultScene : EventHandler
 	const FLY_TICS = 135;
 	const DENIED_TICS = 40;			// in front of the locked door
 	const OPEN_TICS = 150;			// it opens (bolts 35, the swing 100)
+	const WALK_SIDE = 150;			// then Willard comes from this far to the door's right (seen from inside it: the camera's left,
+									// out of its view) ...
+	const STAND_SIDE = 34;			// ... to here, clear of the opening's middle, so the rift stays in view ...
+	const STAND_AHEAD = 36;			// ... this far in front of it (SurvVaultDoor.InTheWay: past 28 the door can still be shut)
+	const WALK_TURN = 6;
+	const WALK_MAX = 220;			// longer than the walk takes at his speed
+	const LOOK_TICS = 70;			// he stands looking in, then the fade
 	const FADE_OUT = 20;
 	const FADE_IN = 20;
 	const DOOR_CAM = 100;			// the flight ends this far in front of the door (past the hall's column, which stands 116 off it) ...
@@ -22,6 +30,12 @@ class SurvVaultScene : EventHandler
 	int fadeIn;
 	SurvivorPlayer user;
 	SurvVaultDoor door;				// the middle one
+	SurvWillard willard;
+	Vector2 stand;					// where he stops
+	double standAngle;				// facing the rift through the doorway
+	bool walked;					// he is there ...
+	int looked;						// ... for this many tics
+	int fadeAt;						// the tic the last fade begins; 0 = not known yet (he is still walking)
 	Actor cam;
 	const LAST = 4;					// path's last point
 	Vector3 path[5];				// the player's eyes, two points over the hall, one beside the column, in front of the door
@@ -87,9 +101,60 @@ class SurvVaultScene : EventHandler
 		let it = ThinkerIterator.Create("SurvVaultDoor");
 		SurvVaultDoor d;
 		while (d = SurvVaultDoor(it.Next())) Unfreeze(d, true);
+		willard = SurvWillard(ThinkerIterator.Create("SurvWillard").Next());
+		stand = Spot(STAND_SIDE);
+		Vector2 into = door.pos.xy - door.Dir(door.angle) * door.args[1] - stand;		// the room's back wall, where the rift stands
+		standAngle = atan2(into.y, into.x);
+		walked = false;
+		looked = 0;
+		fadeAt = 0;
 		on = true;
 		tic = 0;
 		return true;
+	}
+
+	// A point in front of the middle door, this far to the camera's left of its middle.
+	Vector2 Spot(double side) { return door.pos.xy + door.Dir(door.angle) * STAND_AHEAD + door.Dir(door.angle - 90) * side; }
+
+	// The door is open: Willard comes up to it and looks in. From the dais it would take him 15 seconds, so he starts just out
+	// of the camera's view.
+	void WillardWalk()
+	{
+		int t = tic - WalkAt();
+		if (t < 0 || fadeAt) return;
+		if (!willard)
+		{
+			fadeAt = tic;
+			return;
+		}
+		if (t == 0)
+		{
+			willard.scripted = true;
+			willard.bNoTimeFreeze = true;
+			SurvAtriumScene.Put(willard, Spot(WALK_SIDE), door.angle + 90);
+			willard.walking = false;
+			willard.SetWalking(true);
+		}
+		if (!walked)
+		{
+			if (!SurvAtriumScene.WalkTo(willard, stand, willard.WALK_SPEED, WALK_TURN) && t < WALK_MAX) return;
+			walked = true;
+			willard.SetWalking(false);
+		}
+		willard.TurnTo(standAngle, WALK_TURN);
+		if (++looked >= LOOK_TICS) fadeAt = tic;
+	}
+
+	// The scene is over: in front of the vault door is where he lives now.
+	void SettleWillard()
+	{
+		if (!willard) return;
+		if ((willard.pos.xy - stand).Length() > SurvAtriumScene.ARRIVE) SurvAtriumScene.Put(willard, stand, standAngle);
+		willard.angle = standAngle;
+		willard.bNoTimeFreeze = false;
+		willard.scripted = false;
+		willard.MoveHome();
+		willard = null;
 	}
 
 	static void Unfreeze(SurvVaultDoor d, bool moves)
@@ -140,16 +205,18 @@ class SurvVaultScene : EventHandler
 			door.A_StartSound("surv/cardok", CHAN_ITEM, attenuation: 0.6);
 			OpenAll(user);
 		}
-		if (tic >= FadeAt() + FADE_OUT) Finish();
+		WillardWalk();
+		if (fadeAt && tic >= fadeAt + FADE_OUT) Finish();
 	}
 
-	clearscope int FadeAt() const { return LEAVE_AT + FLY_TICS + DENIED_TICS + OPEN_TICS; }
+	clearscope int WalkAt() const { return LEAVE_AT + FLY_TICS + DENIED_TICS + OPEN_TICS; }
 
 	void Finish()
 	{
 		on = false;
 		fadeIn = FADE_IN;
 		if (!SurvObjectives.IsDone('vault_doors')) OpenAll(user);
+		SettleWillard();
 		level.setFrozen(false);
 		let it = ThinkerIterator.Create("SurvVaultDoor");
 		SurvVaultDoor d;
@@ -166,7 +233,7 @@ class SurvVaultScene : EventHandler
 	override void RenderOverlay(RenderEvent e)
 	{
 		double a = 0;
-		if (on) a = (tic + e.FracTic - FadeAt()) / FADE_OUT;
+		if (on) a = fadeAt ? (tic + e.FracTic - fadeAt) / FADE_OUT : 0;
 		else if (fadeIn > 0) a = (fadeIn - e.FracTic) / FADE_IN;
 		a = clamp(a, 0., 1.);
 		if (a > 0) Screen.Dim(0, a * a * (3 - 2 * a), 0, 0, Screen.GetWidth(), Screen.GetHeight());

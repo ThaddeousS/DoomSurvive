@@ -25,6 +25,9 @@ class SurvDialogueNode
 	Array<int> itemCounts;		// ... this many of each
 	Name whenItem;				// `when item <class>`: a later conversation opens here while the player carries one
 	Name whenDone;				// `when done <objective>`: every conversation opens here once that objective is done
+	Array<Name> gives;			// `gives <objective>` in a node: given when it has been shown (before the first node: SurvDialogue.gives)
+	Name takes;					// `takes <class>`: the player hands over one when it is shown ...
+	Name completes;				// `completes <objective>`: ... and this is done (without the item: neither)
 	Array<Name> teaches;		// `teaches <output class>`: recipes the player learns when it is shown
 }
 
@@ -288,7 +291,7 @@ class SurvNPC : Actor
 	// it has one ("power_again" once "power" has been shown, if there is one), otherwise "start", from the second
 	// time on "again" if there is one.
 	// Before all of these: a node whose `when` holds (`when done` in any conversation, `when item` from the second on); the last
-	// such one in the file wins.
+	// such one in the file wins. A node with both needs both, in any conversation.
 	Name ChooseFirstNode(SurvivorPlayer p)
 	{
 		let data = SurvData.Get();
@@ -297,9 +300,14 @@ class SurvNPC : Actor
 		for (int i = d.nodes.Size() - 1; i >= 0; i--)
 		{
 			let n = d.nodes[i];
-			if (n.whenDone != 'None' && SurvObjectives.IsDone(n.whenDone)) return n.key;
-			class<Inventory> cls = n.whenItem;
-			if (cls && timesTalked > 1 && p.CountInv(cls) > 0) return n.key;
+			if (n.whenDone == 'None' && n.whenItem == 'None') continue;
+			if (n.whenDone != 'None' && !SurvObjectives.IsDone(n.whenDone)) continue;
+			if (n.whenItem != 'None')
+			{
+				class<Inventory> cls = n.whenItem;
+				if (!cls || p.CountInv(cls) <= 0 || (n.whenDone == 'None' && timesTalked <= 1)) continue;
+			}
+			return n.key;
 		}
 		if (d.Find('power') && SurvFacilityPower.DoorsPowered())
 		{
@@ -321,6 +329,8 @@ class SurvNPC : Actor
 		{
 			for (int j = 0; j < data.recipes.Size(); j++) if (data.recipes[j].key == node.teaches[i]) p.LearnAtScreen(data.recipes[j]);
 		}
+		for (int i = 0; i < node.gives.Size(); i++) SurvObjectives.Give(p, node.gives[i]);
+		HandOver(p, node);
 		if (node.items.Size() == 0 || reached.Find(key) < reached.Size()) return;
 		bool all = true;
 		for (int i = 0; i < node.items.Size(); i++)
@@ -344,6 +354,20 @@ class SurvNPC : Actor
 			p.learnedPending.Push(GetTag() .. " gave you " .. (given > 1 ? given .. " x " .. what : what) .. ".");
 		}
 		if (all) reached.Push(key);
+	}
+
+	// What the node takes from the player, and the objective that finishes (once: not when it is done already).
+	void HandOver(SurvivorPlayer p, SurvDialogueNode node)
+	{
+		if (node.completes != 'None' && SurvObjectives.IsDone(node.completes)) return;
+		class<Inventory> cls = node.takes;
+		if (cls)
+		{
+			if (p.CountInv(cls) <= 0) return;
+			p.TakeInventory(cls, 1);
+			p.learnedPending.Push("You gave " .. GetTag() .. " a " .. GetDefaultByType(cls).GetTag() .. ".");
+		}
+		if (node.completes != 'None') SurvObjectives.Complete(p, node.completes);
 	}
 
 	// A reply picked / a node shown on the talk screen (netevents surv_npc_asked / surv_npc_seen, once the game goes on).

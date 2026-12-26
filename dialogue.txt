@@ -18,9 +18,13 @@
 //   by <name>               in a group talk: who says this node (shown over the text: the NPC's Tag, e.g. Jane, Willard,
 //                           Steve; it turns to the one it answers, the others to it)
 //   next <node>             no replies: "Continue" goes to that node (never remembered as a picked reply)
+//   gives <objective>       in a node: given once that node has been shown, instead of after any conversation
+//   takes <class>           the player hands over one of these when the node is shown
+//   completes <objective>   that objective is done when the node is shown (with `takes`: only if they had the item)
 //   when item <class>       later conversations (from the second on) open on this node while the player carries one
 //   when done <objective>   every conversation opens on this node once that objective is done; it offers only its own replies.
-//                           `when` comes before the rules below; of several that hold, the last in the file wins
+//                           `when` comes before the rules below; of several that hold, the last in the file wins.
+//                           A node with both `when` lines needs both
 //
 // A group talk (several NPCs talking to each other: SurvGroupTalk.Start, zscript/survival/grouptalk.zs) is an npc of its own,
 // each node one line. None is in the game now. An example:
@@ -274,6 +278,59 @@ ask end      End
 
 node opened
 when done vault_doors
-say The vault doors are open. If there is a way to stop the portals, it could be in there. Go and see.
-ask time     What happened here?
+gives willard_specimen
+say You did it, the vault doors are open! That portal in there leads to an alternate dimension, and it is where some of these monsters are coming from. I need a specimen from inside it to finish my research. Be properly prepared before you set foot in it.
+ask unstable What is it like on the other side?
+ask prepare  How should I prepare?
+ask research Can the portals be stopped now?
+ask time2    What happened here?
+ask end      End
+
+node unstable
+say It is another version of our own reality, and it is not stable. Parts of it may be malformed: rooms that don't belong together, halls that lead nowhere, places that look like this facility but aren't. Don't expect it to be the same twice.
+ask prepare  How should I prepare?
+ask research Can the portals be stopped now?
+ask time2    What happened here?
+ask end      End
+
+node prepare
+say Bring weapons, and plenty of ammunition for them. The monsters in there don't wait for the night. Craft what you need and stock up on supplies before you go exploring.
+ask unstable What is it like on the other side?
+ask research Can the portals be stopped now?
+ask time2    What happened here?
+ask end      End
+
+node research
+say Perhaps, but I have to finish my research first, and for that I need specimens from inside the portals. Bring me back what you can find in there. With enough of them I may be able to find a solution.
+ask unstable What is it like on the other side?
+ask prepare  How should I prepare?
+ask time2    What happened here?
+ask end      End
+
+// "time" again, without its question about the vault doors, which are open now.
+node time2
+say We were experimenting with time. Slowing it down, so that people might live longer. Then came the power surge. It took out most of the facility's power, and the portals have opened every night since.
+ask unstable What is it like on the other side?
+ask prepare  How should I prepare?
+ask research Can the portals be stopped now?
+ask end      End
+
+// The player is back with a specimen: he takes it.
+node specimen
+when done vault_doors
+when item SurvSpecimen
+takes SurvSpecimen
+completes willard_specimen
+say You made it back, and with a specimen! This is exactly what I needed. Let me have it, I will start studying it right away. If there is a way to stop the portals, this may lead us to it.
+ask unstable What is it like on the other side?
+ask prepare  How should I prepare?
+ask time2    What happened here?
+ask end      End
+
+node delivered
+when done willard_specimen
+say I am still studying the specimen you brought me. There is a lot to learn from it, give me time.
+ask unstable What is it like on the other side?
+ask prepare  How should I prepare?
+ask time2    What happened here?
 ask end      End

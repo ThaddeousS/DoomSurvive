@@ -2,6 +2,7 @@
 // tools/make/make_willard.py, 8 rotations: SVWI A-F idle, G-N walk). He stands in front of the specimen tanks on the hall's
 // dais, facing them, and now and then paces a few steps along them (PACE either side of his spot) and back, pausing at each
 // end. A player who comes near (NEAR, in sight) has his attention: he stops and turns to them until they're NEAR_LOSE away.
+// Once the vault doors are open (SurvVaultScene) his spot is in front of the middle one, facing the rift behind it.
 // He doesn't fight; like every NPC nothing hurts or targets him.
 class SurvWillard : SurvWalkingNPC
 {
@@ -45,6 +46,16 @@ class SurvWillard : SurvWalkingNPC
 		goal = home;
 		lastSide = 1;
 		waitLeft = random[Willard](WAIT_MIN, WAIT_MAX);
+	}
+
+	// Where he stands now is his spot from here on, facing as he does.
+	void MoveHome()
+	{
+		home = goal = pos;
+		homeAngle = angle;
+		SetWalking(false);
+		waitLeft = random[Willard](WAIT_MIN, WAIT_MAX);
+		if (path) path.Reset();
 	}
 
 	void SetWalking(bool on)
