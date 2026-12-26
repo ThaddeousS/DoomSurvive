@@ -1,15 +1,16 @@
-// The shotgun (SurvWeapon): a sawed-off over-under double barrel made from a cracked gun, the way Jane made hers
+// The shotgun (SurvWeapon): an old side-by-side double barrel, held in both hands: a gun like Jane's
 // (actors/npc/jane.zs). She teaches its recipe (dialogue.txt, node "weapon": `teaches SurvShotgun`); crafting
 // it teaches the Shell recipe (SurvivorPlayer.LearnAmmoFor). Each shot fires one barrel (PELLETS); the two loaded
 // shells are SurvShotgunChamber (ammo 1, like the pistol's magazine), the Shells carried ammo 2. After the second
-// shot (or on R with a barrel spent) it is reloaded: turned up on its side in the hand, broken open, the spent shells
-// fly out, the other hand pushes fresh ones in, and it is snapped shut and brought back down.
-// Sprites (tools/make/make_shotgun.py: the sawed-off's mesh, gen_props.py sawed_off, in the pistol's black-gloved hand;
-// the other hand a ComfyUI picture): SVOA A ready, B the shot; SVOB A-H the reload (A-C turning it onto its side,
-// D breaking open, E open and empty, F loaded, G snapping shut, H shut); SVOE A-D a spent shell tumbling (overlays
-// SHELL_LAYER, SHELL_LAYER + 1: as many as were spent), SVOG A the other hand with two shells, B empty (overlay HAND_LAYER); SVOI the pickup.
-// Every held sprite is on one canvas with the same offsets: MOUTH_*, LOWER_* and EJECT are canvas points / ways
-// (make_shotgun.py prints them). Sound: Jane's reload (surv/janereload: open, shells in, shut) timed to the frames.
+// shot (or on R with a barrel spent) it is reloaded: the barrels snapped down, the spent shells fly out, the gun tipped up,
+// the left hand (off the gun until then) pushes two fresh ones in, and it is snapped up, the hand back on the fore-end.
+// Sprites (tools/make/make_shotgun.py: the gun a shape built there with a ComfyUI picture projected on it, the hands ComfyUI
+// pictures): SVOA A ready, B the shot; SVOB A-L the reload (A-D the barrels snapping down, E-F tipped up,
+// G empty chambers, H loaded, I-J the barrels coming up, K shut, the left hand back, L settling); SVOE A-D a spent shell tumbling (overlays
+// SHELL_LAYER, SHELL_LAYER + 1: as many as were spent), SVOG the left hand (overlay HAND_LAYER): A two shells at the chambers,
+// B half in, C empty; SVOI the pickup.
+// Every held sprite is on one canvas with the same offsets: MOUTH_* and LOWER_* are canvas points (make_shotgun.py prints them).
+// Sound: Jane's reload (surv/janereload: open, shells in, shut) timed to the frames.
 class SurvShotgun : SurvWeapon
 {
 	const PELLETS = 10;			// one barrel
@@ -21,23 +22,22 @@ class SurvShotgun : SurvWeapon
 	// canvas -> overlay offset units (the weapon is drawn at WeaponScaleX / Y)
 	const SX = 0.8;
 	const SY = 0.96;
-	const LIFT = 40;				// the reload raises the gun this far (screen units): the open breech clears the hotbar
-	// make_shotgun.py's print: the chambers' mouths in SVOB E (canvas pixels) and the way out of them
-	const MOUTH_X = 164.4;
-	const MOUTH_Y = 106.1;
-	const LOWER_X = 157.4;
-	const LOWER_Y = 114.0;
-	const EJECT_X = -1.0;
-	const EJECT_Y = -0.09;
-	const SHELL_SPEED = 4.5;		// canvas pixels a tic, out of the chambers ...
+	// make_shotgun.py's print: the chambers' mouths (left, right) in SVOB D (canvas pixels); the way the shells fly out of them
+	const MOUTH_X = 145.2;
+	const MOUTH_Y = 102.9;
+	const LOWER_X = 162.6;
+	const LOWER_Y = 102.3;
+	const EJECT_X = 0.7;
+	const EJECT_Y = -0.35;
+	const SHELL_SPEED = 5.5;		// canvas pixels a tic, out of the chambers ...
 	const SHELL_UP = 3.0;			// ... and up
 	const SHELL_FALL = 0.7;			// gravity, a tic
 	const SHELL_LIFE = 24;
 	// the other hand's way in and out (canvas pixels from where its shells meet the chambers), tics
-	const HAND_FROM_X = -70;
-	const HAND_FROM_Y = 90;
+	const HAND_FROM_X = -45;
+	const HAND_FROM_Y = 120;
 	const HAND_IN = 6;
-	const HAND_OUT = 8;
+	const HAND_OUT = 5;
 
 	Vector2 shellPos[2], shellVel[2];
 	int shellAge;
@@ -91,24 +91,24 @@ class SurvShotgun : SurvWeapon
 		SVOA A 3 A_WeaponOffset(0, 32);
 		SVOA A 10;
 		Goto Ready;
-	// up on its side, broken open, shells out, two in, snapped shut, back down (surv/janereload: open at D, shells in at
-	// tic 14 after it (F), shut at tic 27 (G))
+	// the barrels snapped down, shells out, two in, snapped up (surv/janereload from B: the shells in at tic 14, shut at 27)
 	Reload:
 		SVOA A 0 A_JumpIf(!invoker.CanReload(), "Ready");
-		SVOB A 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.3);
-		SVOB B 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.6);
-		SVOB C 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.85);
-		SVOB D 2 A_OpenBreech;
-		SVOB E 6 A_EjectShells;
-		SVOB E 6 A_HandIn;
-		SVOB F 5 A_ShellsIn;
-		SVOB F 8 A_HandOut;
-		SVOB G 2 A_SnapShut;
-		SVOB H 3;
-		SVOB C 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.85);
-		SVOB B 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.6);
-		SVOB A 2 A_WeaponOffset(0, 32 - invoker.LIFT * 0.3);
-		SVOA A 3 A_WeaponOffset(0, 32);
+		SVOB A 3 A_WeaponOffset(0, 32);
+		SVOB B 2 A_OpenBreech;
+		SVOB C 2;
+		SVOB D 3 A_EjectShells;
+		SVOB E 2;
+		SVOB F 2 A_HandIn;
+		SVOB G 4;
+		SVOB G 2 A_HandFrame(1);
+		SVOB H 2 A_ShellsIn;
+		SVOB H 4 A_HandOut;
+		SVOB I 2 A_HandGone;
+		SVOB J 2;
+		SVOB K 4;
+		SVOB L 4;
+		SVOA A 5;
 		Goto Ready;
 	Flash:
 		TNT1 A 4 A_MuzzleLight(true);		// a light at the muzzle (A_Light1 would light the whole level)
@@ -139,7 +139,6 @@ class SurvShotgun : SurvWeapon
 
 	action void A_OpenBreech()
 	{
-		A_WeaponOffset(0, 32 - invoker.LIFT);
 		A_StartSound("surv/janereload", CHAN_WEAPON);
 		invoker.spent = invoker.Ammo1 ? invoker.Ammo1.MaxAmount - invoker.Ammo1.Amount : invoker.BARRELS;
 	}
@@ -165,7 +164,16 @@ class SurvShotgun : SurvWeapon
 		A_OverlayOffset(invoker.HAND_LAYER, invoker.HAND_FROM_X * invoker.SX, invoker.HAND_FROM_Y * invoker.SY);
 	}
 
-	// The hand's shells are in: the empty hand pushes them home. The chambers fill from the Shells carried.
+	// The other hand's picture (SVOG), at the chambers.
+	action void A_HandFrame(int f)
+	{
+		let psp = player.FindPSprite(invoker.HAND_LAYER);
+		if (psp) psp.Frame = f;
+		invoker.handPhase = 2;
+		A_OverlayOffset(invoker.HAND_LAYER, 0, 0);
+	}
+
+	// The hand's shells are in. The chambers fill from the Shells carried.
 	action void A_ShellsIn()
 	{
 		let ch = invoker.Ammo1, res = invoker.Ammo2;
@@ -175,10 +183,7 @@ class SurvShotgun : SurvWeapon
 			res.Amount -= take;
 			ch.Amount += take;
 		}
-		let psp = player.FindPSprite(invoker.HAND_LAYER);
-		if (psp) psp.Frame = 1;
-		invoker.handPhase = 2;
-		A_OverlayOffset(invoker.HAND_LAYER, 0, 0);
+		A_HandFrame(2);
 	}
 
 	action void A_HandOut()
@@ -187,9 +192,9 @@ class SurvShotgun : SurvWeapon
 		invoker.handTic = 0;
 	}
 
-	action void A_SnapShut()
+	// The other hand is out of view (drawn with the gun again from K on).
+	action void A_HandGone()
 	{
-		A_WeaponOffset(0, 32 - invoker.LIFT * 0.92);		// the flick that snaps it shut
 		A_ClearOverlays(invoker.HAND_LAYER, invoker.HAND_LAYER);
 		invoker.handPhase = 0;
 	}

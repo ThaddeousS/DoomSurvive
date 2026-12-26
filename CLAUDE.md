@@ -349,15 +349,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         MAPINFO ednum to place it, recipes.txt line to craft it; the how-to is at the top of base.zs):
                         base.zs = SurvWeapon (: Weapon) + SurvWear + mixin SurvWearStore; melee.zs = SurvMeleeWeapon (:
                         SurvWeapon: melee flags, swing keys, hit, Damage / Reach); wrench.zs, nailboard.zs (:
-                        SurvMeleeWeapon); pistol.zs = SurvPistol (: SurvWeapon, was DoomWeapon) + SurvPistolChamber; shotgun.zs = SurvShotgun (20197, slot 3: a sawed-off
-                        over-under double barrel like Jane's, one barrel a shot (10 pellets), two shots loaded (ammo 1 SurvShotgunChamber, MaxAmount 2, no
+                        SurvMeleeWeapon); pistol.zs = SurvPistol (: SurvWeapon, was DoomWeapon) + SurvPistolChamber; shotgun.zs = SurvShotgun (20197, slot 3: an old side-by-side
+                        double barrel (look: references/shotgun.jpg, a reference only), held in two floating hands (the left closed round the fore-end: palm behind the gun, fingertips in front) in black fingerless gloves, one barrel
+                        a shot (10 pellets), two shots loaded (ammo 1 SurvShotgunChamber, MaxAmount 2, no
                         icon, like the pistol's; ammo 2 Shell, the reserve; HUD "n /2"); after the second shot (or R with a barrel spent) the reload,
-                        loading what the Shells carried allow (A_ShellsIn); empty with no Shells = a dry click; held pointing ahead (the pistol's
-                        own ready pose SVPS A mirrored, drawn in perspective: make_shotgun EYE); the reload: up on its
-                        side in the hand (LIFT, like the pistol's), broken open, the spent shells fly out (overlays SHELL_LAYER, as many as were fired, moved in DoEffect),
-                        the other hand (HAND_LAYER) brings two shells to the chambers and pushes them home, snapped shut, back down; timed to Jane's
-                        reload sound surv/janereload (open, shells in at +14 tics, shut at +27), shot surv/janeshot. Sprites SVOA A-B, SVOB A-H,
-                        SVOE A-D, SVOG A-B, SVOI (pickup) by tools/make/make_shotgun.py (see there); recipe 2 Metal Tubing + 1 Wood Plank + 2 Metal
+                        loading what the Shells carried allow (A_ShellsIn); empty with no Shells = a dry click; the reload: the barrels snapped
+                        down (SVOB A-D; no left hand on the gun in A-J, back at K), the spent shells fly out (overlays SHELL_LAYER, as many as were fired, moved in DoEffect), the gun tipped up
+                        (E-G), the left hand (HAND_LAYER, SVOG A-C: shells at the chambers, half in, empty) puts two in (H) and snaps the barrels
+                        up (I-L); timed to Jane's reload sound surv/janereload (from B: shells in at ~+14 tics, shut at +27), shot surv/janeshot.
+                        Sprites SVOA A-B, SVOB A-L, SVOE A-D, SVOG A-C, SVOI (pickup) by tools/make/make_shotgun.py: the gun is a shape built
+                        there (gun(): tubes), painted once by ComfyUI over its own depth map and projected back onto it, so every frame shows the same
+                        gun; the hands are ComfyUI pictures (`--draw [gun side hold shells grip]` draws them again; a new hand take needs its
+                        points and outlines read off again; the painted gun belongs to the pose PAINT); poses in READY / KICK / RELOAD; it prints MOUTH_* / LOWER_*; recipe 2 Metal Tubing + 1 Wood Plank + 2 Metal
                         Scrap + 1 Wiring `table`, taught by Jane).
                         SurvWeapon (every weapon's base; wear: +SURVWEAPON.BREAKABLE,
                         SurvWeapon.Durability (starts at its default, 100) and .WearAmount: every hit that lands
@@ -1940,8 +1943,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   3.3M -> 1.25M triangles changed the frame time by nothing; its ~2000 props cost per actor drawn, not per triangle; props3d.py = the shared machinery, props_draw.py = lettering, holes, rust, chain link. A scan that
   faces the wrong way: give scan() its `turn`. See-through skins (fence, grass) work: alpha in the skin.
 - **Sprites**: `tools/redraw/redraw_sprites.py draw|build [group or lump]`: fire, smoke (the portals: tools/make/make_portal.py; the held weapons: tools/redraw/redraw_weapons.py for the wrench and nail board, make_pistol.py --redraw for the pistol, all in a black glove;
-  the shotgun, tools/make/make_shotgun.py: gen_props.py sawed_off's mesh (drawn over the outlines of Jane's gun, jane_shotgun) rendered into the
-  pistol's own gloved hands, frame by frame (its ready fist, its reload's turn onto the side), the other hand a ComfyUI picture levelled to that glove), drawn over the old
+  the shotgun: tools/make/make_shotgun.py, its own painted gun and two bare-fingered hands), drawn over the old
   sprites (references/sprites/plan/), same canvases and offsets. `build ammo`: weapon / ammo pickups (SVWP, SVNP, SVPG, CLIP, SHEL), bullet
   puff (PUFF) and blood (BLUD), whose names replace the engine's.
 - New actors: SurvDeadTree 20121 (nature.zs), SurvBarrel 20122 (a drum that explodes in fire particles) and SurvWorkLamp 20123 (effects.zs),

@@ -126,9 +126,8 @@ PROPS = {
     "repaired_pistol": (None, "One home made repaired black semi-automatic handgun lying on its side, crudely fixed by hand: rough carved pale wooden grip panels held on with screws,"
                         " a wooden block lashed under the barrel, the slide bound back together with twisted steel wire and a hose clamp, strips of black tape, scratched black steel,"
                         " nothing else beside it.", {"edges": "broken_pistol", "strength": 0.55, "seed": 3}),
-    # the player's shotgun: a sawed-off over-under double barrel made from a cracked gun, the way Jane made hers. jane_shotgun is
-    # Jane's gun picture (references/npc/jane/concept/gun_3.png, padded square), only its outlines are used (a picture only); the
-    # held sprites are rendered from sawed_off's mesh (tools/make/make_shotgun.py)
+    # the player's first shotgun (its held sprites; make_shotgun.py builds a side-by-side of its own now): a sawed-off over-under. jane_shotgun is
+    # Jane's gun picture (references/npc/jane/concept/gun_3.png, padded square), only its outlines are used (a picture only)
     "jane_shotgun": (None, "", {"ref": True}),
     "sawed_off": (None, "One home made sawed-off over-under double barrel shotgun lying on its side, muzzle to the left, two short stacked black steel barrels"
                   " crudely cut down, a dark worn wooden fore-end and pistol grip, a cracked receiver repaired by hand: bound with twisted steel wire and a"
