@@ -60,6 +60,7 @@ ZSCRIPT = os.path.join(ROOT, "zscript")
 ICONS = os.path.join(ROOT, "graphics", "icons")
 
 PIXEL_STRETCH = 1.2         # MODELDEF Scale z: models draw 1.2x tall, like sprites
+ACTOR_PITCH = {"SurvBearTentacle"}   # classes whose model is pitched with the actor (MODELDEF USEACTORPITCH)
 ANGLE_OFFSET = 90           # MODELDEF AngleOffset: OBJ z front -> the actor's angle
 DENSITY = 4                 # texels per map unit on a face (Mesh(density=...) overrides)
 MAX_ATLAS = 2048            # past this the density drops until the atlas fits
@@ -775,6 +776,8 @@ def write_definitions():
                     out += ['\tSurfaceSkin 0 %d "%s"' % (i, tex) for i, tex, _, _, _ in skins]
                 else:
                     out.append('\tSkin 0 "%s.png"' % name)
+                if cls in ACTOR_PITCH:
+                    out.append("\tUSEACTORPITCH")
                 out += ["\tScale 1 1 %g" % PIXEL_STRETCH,
                         "\tAngleOffset %g" % ANGLE_OFFSET,
                         "\tFrameIndex %s %s 0 0" % (spr, frame),

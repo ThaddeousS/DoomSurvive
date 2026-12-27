@@ -174,6 +174,7 @@ SURFACES = {
     "steel_brushed": ((64, 64), "Plain brushed stainless steel sheet, horizontal brushing, scratches, smudges, dirt."),
     "cabinet_grey": ((64, 64), "Plain clean light grey powder coated sheet steel, smooth even satin finish, factory new, perfectly clean, no scratches, no rust, no dirt, no stains, no marks."),
     "acid_green": ((48, 48), "Close-up of thick glossy bright green toxic slime spread flat, a wet shiny gel surface with bright specular highlights, vivid neon lime green, a few small bubbles, slightly uneven blobby surface.", {"vivid": True}),
+    "tentacle_flesh": ((48, 48), "Close-up of raw wet dark red and purple muscle flesh, slimy glistening skin with fine veins and faint sinewy ridges running across, uneven, organic."),
     "sign_yellow": ((64, 64), "Plain clean bright safety yellow enamelled steel sign plate, smooth glossy even colour, factory new, perfectly clean, no text, no marks, no dirt, no scratches."),
     "steel_grey": ((64, 64), "Plain mid grey painted steel sheet, scratches, chipped paint, small rust spots, dirt."),
     "steel_black": ((64, 64), "Plain black powder coated steel sheet, scuffed, dusty."),

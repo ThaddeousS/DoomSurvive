@@ -189,7 +189,7 @@ class SurvNavPath play
 	}
 }
 
-// Our own monsters' chase (SurvClimber: the zombies and the spider; SurvHound, SurvVulture): PathChase in place of
+// Our own monsters' chase (SurvClimber: the zombies and the spider; SurvHound, SurvVulture, SurvBear): PathChase in place of
 // A_Chase. The engine's A_Chase still does everything but the walking (targets, sounds, when to bite, spit or leap), with
 // CHF_DONTMOVE; the step goes along the map's mesh to the target (SurvNavPath), so they go round props and walls instead
 // of into them. Plain A_Chase walks: on a map without a mesh, close to a target in sight (the last bit and the attacks

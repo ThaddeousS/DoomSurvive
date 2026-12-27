@@ -488,6 +488,18 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         drawn by additive fullbright flame particles and some smoke (static Flame()), an orange attached light, a burst
                         where it hits, an orange tint on a player hit. Sounds surv/hound* (gen_sfx.py). Sprites: see "Hound sprites".
                         Drafted by the local code model (localcode.py), fixed by hand
+  actors/enemies/bear.zs SurvBear "Mutant Bear" (`replaces Spectre`; waves.txt tier 4, weight 15; ednum 20242; `spawn_enemy bear`;
+                        Health 240, GibHealth 50, Radius 28, Height 60, Speed 10 every 2 tics): a huge dead bear, mostly bald, its head a bare
+                        skull. Not hunting it ambles about (IdleStep / StrollStep: A_Look, A_Wander at WALK_SPEED); it runs at a player it
+                        sees. HuntStep picks the slam and the lash, PathChase only the Melee state: the bite (BITE_*) or two claw swipes
+                        (CLAW_* each). Slam (a target within SLAM_FROM 60 of touching, every SLAM_COOLDOWN 210 tics, headroom UPRIGHT):
+                        rears up for ~20 tics, lunges and comes down (SlamDown): everybody in front within SLAM_REACH takes SLAM_DAMAGE 30
+                        and is thrown back (SLAM_SHOVE, SLAM_LIFT), quake, dust. Lash (LASH_MIN..LASH_MAX 90-250 away in sight, every
+                        LASH_COOLDOWN 175): jaws wide, TENTACLES 5 shoot out, swing across and back (LashTick every tic, LASH_* timeline),
+                        each swing hits its target once (LASH_LOW-HIGH) and knocks it sideways; stepping back or behind something dodges it.
+                        SurvBearTentacle = one length of a tentacle, drawing only: a 3D model (SVBI A length / B tip, props_exact.py
+                        bear_tentacle, surface tentacle_flesh) put end to end along the curve by TentacleAt; its MODELDEF has USEACTORPITCH
+                        (make_models.py ACTOR_PITCH: the classes that get it). Sounds surv/bear*. Sprites: see "Bear sprites"
   actors/enemies/bloater.zs SurvZombieBloater "Bloater" (a SurvZombie, `replaces ShotgunGuy`; waves.txt tier 2, weight 30): a huge fat zombie
                         (Health 60, GibHealth 20, Radius 24, Mass 400, Speed 2.2 every 3 tics: a waddle). No claw: Melee and Missile
                         both spew (MaxTargetRange 480): rears back (SVZD O, P, surv/vomit), then Spew() every 2 tics over Q, R: SPEW_PER_TIC
@@ -989,7 +1001,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
                         local model the same.
                         make_sprites.py, make_textures.py, make_models.py, make_facility.py, make_facility_sky.py, make_sky_portal.py, make_portal.py, make_plain_sky.py, make_skybox.py, build_map.py, build_canyon.py,
                         build_lobby.py, build_basement01.py, build_office.py, build_rift.py (+ rift_rooms.txt, its room templates), make_fonts.py, make_watch.py, make_quest_icon.py, make_standalone.py, build_ipk3.py, build_release.py + launcher.cs (the release, see Standalone build), check_assets.py,
-                        make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_jane.py, make_marine.py, make_willard.py, scrapify.py (painted the pistol's scrap details, one-off),
+                        make_pistol.py (the pistol's sprites), make_shotgun.py (the shotgun's), import_pistol.py (old revolver, don't run), import_wrench.py, import_nailboard.py, redraw_weapons.py (the wrench's and nail board's black-gloved frames), import_lobby_wall.py, import_desert_floor.py, import_lobby_floor.py, import_dead_marine.py, import_portal.py, import_gibbed_marine.py, import_seated_marine.py, gen_scientists.py, make_zombies.py, make_charger.py (the charger's concept + mesh), make_spider.py, make_hound.py, make_vulture.py, make_bear.py, make_jane.py, make_marine.py, make_willard.py, scrapify.py (painted the pistol's scrap details, one-off),
                         navmesh/build_navmesh.js (Node.js: the navigation meshes, see Pathfinding),
                         clean_references.py (deletes references/ images no tool uses or names, moves .py files there to
                         tools/; dry run unless --apply), clean_meshes.py (deletes meshes/ images / meshes the game doesn't
@@ -1295,7 +1307,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - Debug: console `spawn_enemy <name> [amount]` (KEYCONF alias -> netevent `surv_spawn_enemy:<name> <amount>`,
   `SurvWaves.NetworkProcess`; amount 1-50, default 1) brings enemies in at any time of day, the way a wave does (TeleportIn:
   portals around the player, in view first; tagged, so the next dawn takes them). Names: shambler, limper, stalker, bloater,
-  spider, hound, charger, vulture, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
+  spider, hound, charger, vulture, bear, zombie (one of the three at random; `ENEMY_NAMES`) or any monster class (Cacodemon ...); none / unknown prints the
   list. Dev only: in DEV_COMMANDS and gated by SurvBuild.IsStandalone().
 - Debug: console `give_item <name> [amount]` (KEYCONF alias -> netevent `surv_give_item:<name> <amount>`,
   `SurvEvents.GiveItemCommand`; amount 1-999 (GIVE_MAX), default 1) gives the player that item, one at a time through the
@@ -1849,6 +1861,13 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   TIPS / RADIUS in mesh space; legs: thigh / shin / hock, upper / fore / paw, per side) skins it, poses (idle, run, bite, spit,
   leap, pain, death) and make_zombies.render / finish / save / burst / heap draw it at the marines' pixel size. Shoulder SHOULDER
   34 map units.
+- Bear sprites (sprites/bear/): SVBE A-D idle, E-L walk, M-T run, U pain; SVBA A-D bite, E-I claws, J-O slam (gathers, rears,
+  upright, comes down, hits, gets up), P-T tentacles (head back, jaws wide, held x 2, shut), 8 rotations; SVBV A-G death (onto its
+  side), H-O torn apart, one image. tools/make/make_bear.py (numpy + scipy, a few minutes, WORKERS processes; `--sheet DIR [SVBAJ ...]` =
+  rough contact sheets of those frames, seconds; `--concept` = the picture and mesh again) from references/bear/models/bear.glb
+  (git-ignored): built as the hound's (Z-Image picture b_11.png from its prompt alone, TRELLIS.2 at dense 1600000, or the skull loses its
+  eye sockets). outside() drops the mesh's inner wall (kept in bear_outside.npy), coloured() greys the hide, pales the skull and
+  smears the blood. The look follows references/bear.jpg (a reference only). Shoulder SHOULDER 68 map units as drawn.
 - Spider sprites (sprites/spider/): SVQA A-F idle, G-N walk, O-S bite, T-W spit, X pain, 8 rotations; SVQX A-G death (onto its back),
   H-O torn apart; SVQR A-J climbing out of the floor; SVQS A-B spit, C-F its burst (spit frames unused). tools/make/make_spider.py (numpy + scipy, ~10 min;
   `--sheet DIR` = contact sheets only) from references/spider/models/body.glb + leg.glb (git-ignored; pictures in concept/, made into
@@ -1873,7 +1892,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
   Its steps allow drops (TryMove dropoff 1): a wide body on stairs hangs over more than 24, which the engine takes for a ledge.
   A goal outside the group (behind a shut door) is reached as near as the group goes: STEP_ARRIVED there.
 - The rift maps (RIFTLAB1-4, RIFTBAS1-4, RIFTOFF1-4, RIFTSEC1-4) have meshes too (tools/build/build_rift.py's maps; rerun after rebuilding them).
-- Our monsters (SurvClimber: the zombies, bloater, charger and spider; SurvHound; SurvVulture), not Freedoom's: mixin SurvPathChaser,
+- Our monsters (SurvClimber: the zombies, bloater, charger and spider; SurvHound; SurvVulture; SurvBear), not Freedoom's: mixin SurvPathChaser,
   PathChase in place of A_Chase in their walking states (the charger's ChaseStep, the vulture's FlyChase). It calls the engine's
   A_Chase with CHF_DONTMOVE | CHF_NODIRECTIONTURN, which still picks targets and decides every attack as before, then steps along
   the route to the target at the monster's Speed (CHASE_TURN 45 a step, as the engine turns), counting movecount down as A_Chase
@@ -1935,7 +1954,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   SurvCookedProteinBar (gen_props.py cooked_protein_bar),
   SurvCookingTableKit 20128, SurvCookingTable 20129, SurvMeatStew 20130 (gen_props.py cooking_table / meat_stew),
   SurvGlassBottle 20142, SurvPlasticBottle 20143, SurvDeadScientist 20144, SurvGibbedScientist 20145, SurvScientistCorpse 20146,
-  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs),
+  SurvDeadFemaleScientist 20147, SurvFemaleScientistCorpse 20148, SurvHound 20149 (actors/enemies/hound.zs), SurvVulture 20159 (actors/enemies/vulture.zs), SurvBear 20242 (actors/enemies/bear.zs),
   SurvJane 20180 (actors/npc/jane.zs), SurvVaultDoor 20220, SurvVaultTerminal 20233 (actors/props/vault.zs; props_exact.py vault_frame / vault_door / vault_terminal), SurvSunLamp 20219 (actors/props/sunlamp.zs; gen_props.py sun_lamp), SurvMarine 20181 (actors/npc/marine.zs), SurvKeyReader 20177, SurvSecurityCard 20178 (actors/props/security.zs; props_exact.py key_reader / key_card),
   OFFICE's furniture 20160-20176 (actors/props/office.zs; gen_props.py filing_cabinet / task_chair / photocopier / water_cooler /
   bookshelf, props_exact.py office_desk / cubicle_panel / whiteboard / office_window / office_glass / glass_leaf; textures SVOF*:
@@ -1999,7 +2018,7 @@ import_gibbed_marine, import_seated_marine, make_zombies and make_spider stay cu
   long sustained warm analog synth pads, soft low drones, slowly evolving chords, gentle swells, melancholic and eerie, lonely desert at
   night, no drums, no percussion, no beat, no vocals, soft and steady volume"; finished with --target -21); TEST_BED still plays Freedoom's.
   Open question: the VAE's provenance (asked upstream whether it holds Stable Audio Open weights, unanswered): settle before shipping music.
-- Still Freedoom: the monsters other than our zombies (bloater and charger included), the spider, the hound and the vulture, sounds, the music of TEST_BED. Sky images and title art are the earlier ones.
+- Still Freedoom: the monsters other than our zombies (bloater and charger included), the spider, the hound, the vulture and the bear, sounds, the music of TEST_BED. Sky images and title art are the earlier ones.
 - references/props, textures, sprites and facility/gen are git-ignored sources (~1 GB), kept by clean_references.py (KEEP).
 
 ## 3D models (props and item pickups)

@@ -293,6 +293,28 @@ material texture "meshes/barricade/svbra.png"
 	texture aomap "meshes/barricade/svbra_ao.png"
 }
 
+material texture "meshes/bear/svbia.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/bear/svbia_n.png"
+	specular "meshes/bear/svbia_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/bear/svbia_r.png"
+	texture aomap "meshes/bear/svbia_ao.png"
+}
+
+material texture "meshes/bear/svbib.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/bear/svbib_n.png"
+	specular "meshes/bear/svbib_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/bear/svbib_r.png"
+	texture aomap "meshes/bear/svbib_ao.png"
+}
+
 material texture "meshes/blast_door/svdoa.png"
 {
 	shader "shaders/surv/surface.fp"

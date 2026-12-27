@@ -41,6 +41,15 @@ surv/houndbite      svhndbit    // SurvHound's bite, on foot or leaping (houndbi
 surv/houndspit      svhndspt    // SurvHound spitting fire (houndspit_3)
 surv/houndleap      svhndlp     // SurvHound launching its leap (houndleap_1)
 surv/houndfirehit   svhndfh     // SurvHoundFireball bursting (houndfirehit_3)
+surv/bearsight      svbrsee     // SurvBear sees you (gen_sfx.py bearsight_3, seed 6203)
+surv/bearactive     svbract     // SurvBear breathing and growling about (bearactive_2, seed 6212)
+surv/bearpain       svbrpn      // SurvBear hurt (bearpain_3, seed 6223)
+surv/beardeath      svbrdth     // SurvBear dying (beardeath_1, seed 6231)
+surv/bearbite       svbrbit     // SurvBear's jaws (bearbite_1, seed 6241, --length 0.6)
+surv/bearclaw       svbrclw     // SurvBear's claws, its tentacles hitting (bearclaw_2, seed 6252, --length 0.8)
+surv/bearrear       svbrrear    // SurvBear rearing up to slam (bearrear_3, seed 6263)
+surv/bearslam       svbrslm     // SurvBear coming down (bearslam_2, seed 6272)
+surv/beartentacle   svbrtnt     // SurvBear's tentacles whipping out (beartent_2, seed 6282)
 surv/chargersight   svchsee     // gen_sfx.py seed 5301: short guttural recognition roar
 surv/chargeractive  svchact     // gen_sfx.py seed 5302: low irregular growl
 surv/chargerwindup  svchwup     // gen_sfx.py seed 5303: deep breath, then aggressive roar

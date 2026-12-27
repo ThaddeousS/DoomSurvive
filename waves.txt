@@ -79,7 +79,7 @@ monster SurvZombieBloater   2  30     // our bloater (actors/enemies/bloater.zs)
 monster SurvHound           2  10     // our hound (actors/enemies/hound.zs): bites, spits fire, leaps
 monster SurvZombieCharger 3  25     // charging zombie (actors/enemies/charger.zs)
 monster SurvVulture       3  20     // our vulture (actors/enemies/vulture.zs): flies, casts homing orbs, dives
-monster Spectre       4  15
+monster SurvBear          4  15     // our mutant bear (actors/enemies/bear.zs): claws, slams, lashes with tentacles
 monster Cacodemon     4  20
 monster HellKnight    5  15
 monster Revenant      5  12

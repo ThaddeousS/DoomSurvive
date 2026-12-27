@@ -1072,6 +1072,31 @@ def acid_puddle():
     return out
 
 
+TENTACLE_LEN, TENTACLE_R = 12.0, 4.2      # one length of the bear's tentacles (SurvBearTentacle.SEG_LENGTH; the actor scales it)
+
+
+def bear_tentacle():
+    """The mutant bear's tentacles, a length at a time (SurvBearTentacle, laid end to end along a curve): A a round length
+    standing on its end, two swollen rings, rounded ends reaching into its neighbours; B the last one, tapering to a hook."""
+    out = {}
+    for f, tip in (("A", False), ("B", True)):
+        def at(u, v, tip=tip):
+            t = 1 - v                                       # v runs from the top down
+            w = -u * 2 * math.pi
+            if tip:
+                r = TENTACLE_R * np.sqrt(np.clip(1 - t, 0, 1)) * (1 + 0.10 * np.cos(t * 6 * math.pi))
+                y, lean = t * TENTACLE_LEN * 1.9, 5.0 * t ** 3
+            else:
+                end = np.clip(np.minimum(t, 1 - t) / 0.12, 0, 1)
+                r = TENTACLE_R * (0.55 + 0.45 * np.sqrt(end * (2 - end))) * (1 + 0.09 * np.cos((t - 0.25) * 4 * math.pi))
+                y, lean = -1.2 + t * (TENTACLE_LEN + 2.4), 0.0
+            return np.stack((r * np.cos(w), y + 0 * u, r * np.sin(w) + lean), -1)
+        b = Build(density=4)
+        b.patch(at, 2 * math.pi * TENTACLE_R, TENTACLE_LEN * (1.9 if tip else 1.2), "tentacle_flesh", nu=10, nv=12, span=24, glow=0.0)
+        out[f] = b.shape(seed=41)
+    return out
+
+
 def key_reader():
     """A wall key card reader, its back at z 0: a charcoal body in a silver shell, a light bar in its sloping top, a card and
     waves printed low on it (no maker's badge). A dead, B red, C green."""
@@ -1578,7 +1603,7 @@ EXACT = {
     "office_desk": ("SVWK", office_desk, {"A": "C", "B": "F"}), "cubicle_panel": ("SVCU", cubicle_panel, {"A": "D", "B": "G"}),
     "whiteboard": ("SVWB", whiteboard, {"A": "B"}), "office_window": ("SVOW", office_window, {}), "office_glass": ("SVOX", office_glass, {}),
     "door_planks": ("SVYP", door_planks, {}), "key_reader": ("SVKR", key_reader, {}), "key_card": ("SVKU", key_card, {}),
-    "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}),
+    "tube_light": ("SVTL", tube_light, {}), "acid_puddle": ("SVAP", acid_puddle, {}), "bear_tentacle": ("SVBI", bear_tentacle, {}),
     "monitor_wall": ("SVQW", monitor_wall, {}), "security_console": ("SVQK", security_console, {"A": "B", "H": "E"}),
     "tunnel_headwall": ("SVTH", tunnel_headwall, {}), "fence": ("SVFN", fence, {}), "fence_gate": ("SVFG", fence_gate, {}),
 }

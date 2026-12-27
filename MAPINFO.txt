@@ -241,6 +241,7 @@ DoomEdNums
 	20239 = SurvCandySmall
 	20240 = SurvCandyMedium
 	20241 = SurvCandyLarge
+	20242 = SurvBear                 // the mutant bear (actors/enemies/bear.zs; waves bring it, only the rift's maps place monsters)
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

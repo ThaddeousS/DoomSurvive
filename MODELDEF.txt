@@ -233,6 +233,28 @@ Model SurvBarricadeKit
 	FrameIndex SVBK A 0 0
 }
 
+Model SurvBearTentacle
+{
+	Path "meshes/bear"
+	Model 0 "svbia.obj"
+	Skin 0 "svbia.png"
+	USEACTORPITCH
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBI A 0 0
+}
+
+Model SurvBearTentacle
+{
+	Path "meshes/bear"
+	Model 0 "svbib.obj"
+	Skin 0 "svbib.png"
+	USEACTORPITCH
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVBI B 0 0
+}
+
 Model SurvBlastDoor
 {
 	Path "meshes/blast_door"

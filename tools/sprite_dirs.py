@@ -63,6 +63,7 @@ DIRS = {
     "SVIA": "zombie", "SVIB": "zombie", "SVIC": "zombie", "SVID": "zombie", "SVIE": "zombie",  # ... climbing out of the floor
     "SVQA": "spider", "SVQX": "spider", "SVQR": "spider", "SVQS": "spider",   # mutant spider: alive, deaths, climbing out, spit (tools/make/make_spider.py)
     "SVHN": "hound", "SVHX": "hound",   # hound: alive, deaths (tools/make/make_hound.py)
+    "SVBE": "bear", "SVBA": "bear", "SVBV": "bear", "SVBI": "bear",   # mutant bear: alive, attacks, deaths (tools/make/make_bear.py), a tentacle's models
     "SVVU": "vulture", "SVVY": "vulture", "SVVO": "vulture",   # vulture: alive, deaths, its orb (tools/make/make_vulture.py)
     "SVMY": "seated_marine", "SVMQ": "seated_marine", "SVMZ": "seated_marine",  # + his pistol bursting
     "SVJN": "jane",                                     # Jane, the armed scientist (tools/make/make_jane.py)
