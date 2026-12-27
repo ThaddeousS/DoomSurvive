@@ -416,6 +416,169 @@ class SurvCookedProteinBar : SurvConsumable
 	}
 }
 
+// Snacks the staff left behind, only found (loot.txt). The bigger the item, the more food and health.
+class SurvApple : SurvConsumable
+{
+	Default
+	{
+		Tag "Apple";
+		Inventory.Icon "SVEAICON";
+		Inventory.PickupMessage "Picked up an apple.";
+		SurvConsumable.HungerGain 10;
+		SurvConsumable.HealAmount 3;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Bruised, but still crisp.";
+	}
+	States
+	{
+	Spawn:
+		SVEA A -1;
+		Stop;
+	}
+}
+
+class SurvBanana : SurvConsumable
+{
+	Default
+	{
+		Tag "Banana";
+		Inventory.Icon "SVENICON";
+		Inventory.PickupMessage "Picked up a banana.";
+		SurvConsumable.HungerGain 13;
+		SurvConsumable.HealAmount 4;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Soft and sweet, brown spots and all.";
+	}
+	States
+	{
+	Spawn:
+		SVEN A -1;
+		Stop;
+	}
+}
+
+// Three made-up brands of chips: a small, a medium and a large bag.
+class SurvChipsSmall : SurvConsumable
+{
+	Default
+	{
+		Tag "Poff Cheese Puffs";
+		Inventory.Icon "SVEHICON";
+		Inventory.PickupMessage "Picked up a small bag of Poff cheese puffs.";
+		SurvConsumable.HungerGain 16;
+		SurvConsumable.HealAmount 5;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "The puffs are stale. You lick the orange dust off your fingers.";
+	}
+	States
+	{
+	Spawn:
+		SVEH A -1;
+		Stop;
+	}
+}
+
+class SurvChipsMedium : SurvConsumable
+{
+	Default
+	{
+		Tag "Krax Chili Tortillas";
+		Inventory.Icon "SVEIICON";
+		Inventory.PickupMessage "Picked up a bag of Krax chili tortillas.";
+		SurvConsumable.HungerGain 22;
+		SurvConsumable.HealAmount 7;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Sharp corners and a slow burn. Not bad at all.";
+	}
+	States
+	{
+	Spawn:
+		SVEI A -1;
+		Stop;
+	}
+}
+
+class SurvChipsLarge : SurvConsumable
+{
+	Default
+	{
+		Tag "Old Mesa Ridged Chips";
+		Inventory.Icon "SVEJICON";
+		Inventory.PickupMessage "Picked up a big bag of Old Mesa ridged chips.";
+		SurvConsumable.HungerGain 30;
+		SurvConsumable.HealAmount 9;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "A whole family bag, and no family to share it with.";
+	}
+	States
+	{
+	Spawn:
+		SVEJ A -1;
+		Stop;
+	}
+}
+
+// Three made-up brands of candy bars: a small, a medium and a large one. Mostly sugar.
+class SurvCandySmall : SurvConsumable
+{
+	Default
+	{
+		Tag "Nubbi Coconut Bar";
+		Inventory.Icon "SVEOICON";
+		Inventory.PickupMessage "Picked up a small Nubbi coconut bar.";
+		SurvConsumable.HungerGain 6;
+		SurvConsumable.HealAmount 1;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Two bites of coconut and it's gone.";
+	}
+	States
+	{
+	Spawn:
+		SVEO A -1;
+		Stop;
+	}
+}
+
+class SurvCandyMedium : SurvConsumable
+{
+	Default
+	{
+		Tag "Torvo Caramel Bar";
+		Inventory.Icon "SVNAICON";
+		Inventory.PickupMessage "Picked up a Torvo caramel bar.";
+		SurvConsumable.HungerGain 9;
+		SurvConsumable.HealAmount 2;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "The caramel has set like glue, but it's sweet.";
+	}
+	States
+	{
+	Spawn:
+		SVNA A -1;
+		Stop;
+	}
+}
+
+class SurvCandyLarge : SurvConsumable
+{
+	Default
+	{
+		Tag "Big Dune Peanut Bar";
+		Inventory.Icon "SVNCICON";
+		Inventory.PickupMessage "Picked up a Big Dune peanut bar.";
+		SurvConsumable.HungerGain 12;
+		SurvConsumable.HealAmount 3;
+		Inventory.UseSound "surv/eat";
+		SurvConsumable.UseMessage "Peanuts, chocolate, more peanuts. Your hands stop shaking.";
+	}
+	States
+	{
+	Spawn:
+		SVNC A -1;
+		Stop;
+	}
+}
+
 // A bowl of meat stew, cooked on a cooking table (recipes.txt "cook"): food, water and health.
 class SurvMeatStew : SurvConsumable
 {

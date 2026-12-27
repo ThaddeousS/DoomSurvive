@@ -39,8 +39,8 @@ class SurvivorPlayer : DoomPlayer
 	bool recipeNews;			// a recipe learned since the player last had the crafting screen (C) open: the HUD's gear icon flashes
 	SurvContainer openContainer;	// container whose loot screen is open
 	SurvMachine openMachine;		// machine whose screen is open (machines.zs)
-	Array<String> learnedPending;	// recipes learned at a machine / crafting table, announced once its screen closes
-	Array<class<Inventory> > learnedNew;	// ... their outputs (the recipe grid marks them NEW meanwhile)
+	Array<String> learnedPending;	// recipes learned at a machine or from an NPC, announced once its screen closes
+	Array<Name> newRecipes;		// SurvRecipe.key of learned recipes not yet shown in a recipe grid, which marks them NEW
 	SurvCraftingTableBase openTable;	// crafting table whose screen is open (placement.zs)
 	SurvHandCraft handCraft;	// what the C screen crafts with (placement.zs)
 	SurvNPC openNPC;			// who the player is talking to (actors/npc/npc.zs)
@@ -113,6 +113,7 @@ class SurvivorPlayer : DoomPlayer
 			if (data.recipes[i].startKnown) LearnRecipe(data.recipes[i]);
 		}
 		recipeNews = false;		// those aren't news
+		newRecipes.Clear();
 	}
 
 	clearscope bool KnowsRecipe(SurvRecipe r) const
@@ -124,23 +125,47 @@ class SurvivorPlayer : DoomPlayer
 	{
 		if (!r || KnowsRecipe(r)) return;
 		knownRecipes.Push(r.key);
+		newRecipes.Push(r.key);
 		recipeNews = true;
 		LearnAmmoFor(r.output);		// a weapon's: its ammo's too
 	}
 
-	// Learned at a machine or crafting table: "Learned recipe: X" shows like a pickup
+	// Learned at a machine or from an NPC: "Learned recipe: X" shows like a pickup
 	// message once that screen closes (AnnounceLearned).
 	void LearnAtScreen(SurvRecipe r)
 	{
 		if (!r || KnowsRecipe(r)) return;
 		learnedPending.Push("Learned recipe: " .. r.OutputName());
-		learnedNew.Push(r.output);
 		LearnRecipe(r);			// last: a weapon's ammo recipe is announced after it
 	}
 
-	// Getting a weapon (SurvWeapon.AttachToOwner, crafting) or its recipe (LearnRecipe) teaches the recipes for its ammo
-	// (AmmoType1 / AmmoType2: the pistol's Clip, the shotgun's Shell; the chambers have no recipe). Announced with the
-	// others when the screen closes, or at once with none open (Tick).
+	// Every recipe that makes this item. Recipes are learned in four ways only: getting the
+	// item itself for the first time (AddInventory), breaking a craftable prop the map placed
+	// (SurvBreakable.BreakKit), an NPC teaching one or giving a weapon (SurvNPC, SurvSeatedMarine), and an objective's
+	// device that needs a part (SurvMachine.LearnRequired, SurvExitSwitch).
+	void LearnRecipesFor(class<Inventory> output)
+	{
+		let data = SurvData.Get();
+		for (int i = 0; data && i < data.recipes.Size(); i++) if (data.recipes[i].output == output) LearnAtScreen(data.recipes[i]);
+	}
+
+	// The first of an item to come into the inventory (picked up, searched out of a container, given, taken out of a
+	// machine) teaches how to make one. Not what the game starts with.
+	override void AddInventory(Inventory item)
+	{
+		class<Inventory> cls = item ? item.GetClass() : null;
+		Super.AddInventory(item);
+		if (cls && startApplied) LearnRecipesFor(cls);
+	}
+
+	// An NPC gave the player this weapon: its recipe and its ammo's.
+	void LearnWeapon(class<Inventory> weap)
+	{
+		LearnRecipesFor(weap);
+		LearnAmmoFor(weap);
+	}
+
+	// A weapon's recipe (LearnRecipe) comes with the recipes for its ammo
 	void LearnAmmoFor(class<Inventory> output)
 	{
 		class<Weapon> wcls = (class<Weapon>)(output);
@@ -154,16 +179,21 @@ class SurvivorPlayer : DoomPlayer
 		}
 	}
 
-	clearscope bool LearnedJustNow(class<Inventory> output) const
+	// However it was learned and whether or not it can be made now: new until a recipe grid that showed it has closed.
+	clearscope bool IsNewRecipe(SurvRecipe r) const
 	{
-		return learnedNew.Find(output) != learnedNew.Size();
+		return r && newRecipes.Find(r.key) < newRecipes.Size();
+	}
+
+	void RecipeSeen(SurvRecipe r)
+	{
+		if (IsNewRecipe(r)) newRecipes.Delete(newRecipes.Find(r.key));
 	}
 
 	void AnnounceLearned()
 	{
 		for (int i = 0; i < learnedPending.Size(); i++) Inventory.PrintPickupMessage(CheckLocalView(), learnedPending[i]);
 		learnedPending.Clear();
-		learnedNew.Clear();
 	}
 
 	// --- hotbar ---------------------------------------------------------------------

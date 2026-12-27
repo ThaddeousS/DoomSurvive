@@ -104,6 +104,7 @@ class SurvSeatedMarine : SurvNPC
 		gunGiven = true;
 		aiming = false;
 		if (!dead) SetStateLabel("HandOver");
+		p.LearnWeapon("SurvPistol");
 		int had = p.CountInv("SurvPistol");
 		p.GiveInventory("SurvPistol", 1);
 		if (p.CountInv("SurvPistol") > had)

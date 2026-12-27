@@ -15,6 +15,10 @@ table crate 2 3
 	SurvChemicals    15 1 1
 	SurvElectronicScrap 14 1 2
 	SurvCannedFood   12 1 1
+	SurvProteinBar        3 1 1
+	SurvChipsSmall        2 1 1
+	SurvChipsMedium       2 1 1
+	SurvChipsLarge        2 1 1
 	none             9
 
 table locker 1 3
@@ -25,6 +29,15 @@ table locker 1 3
 	SurvBandage      12 1 1
 	SurvChemicals     8 1 1
 	SurvElectronicScrap 12 1 2
+	SurvProteinBar        5 1 1
+	SurvApple             2 1 1
+	SurvBanana            2 1 1
+	SurvChipsSmall        3 1 1
+	SurvChipsMedium       2 1 1
+	SurvChipsLarge        1 1 1
+	SurvCandySmall        3 1 1
+	SurvCandyMedium       2 1 1
+	SurvCandyLarge        2 1 1
 	none             13
 
 // dead marines
@@ -33,6 +46,10 @@ table corpse 1 2
 	SurvCannedFood   15 1 1
 	SurvFiberScrap   15 2 2
 	SurvElectronicScrap  6 1 1
+	SurvProteinBar        8 1 1
+	SurvChipsSmall        3 1 1
+	SurvCandySmall        3 1 1
+	SurvCandyMedium       2 1 1
 	none             12
 
 // a dead scientist (SurvScientistCorpse): what a lab worker had on them
@@ -44,6 +61,13 @@ table scientist 1 2
 	SurvGlassBottle       8 1 1
 	SurvBandage          10 1 1
 	SurvFiberScrap       10 2 2
+	SurvProteinBar        6 1 1
+	SurvApple             4 1 1
+	SurvBanana            3 1 1
+	SurvChipsSmall        3 1 1
+	SurvCandySmall        4 1 1
+	SurvCandyMedium       3 1 1
+	SurvCandyLarge        2 1 1
 	none                 12
 
 table desk 1 3
@@ -54,6 +78,14 @@ table desk 1 3
 	SurvCleanWater    8 1 1
 	SurvChemicals     8 1 1
 	SurvElectronicScrap  8 1 1
+	SurvProteinBar        4 1 1
+	SurvApple             3 1 1
+	SurvBanana            2 1 1
+	SurvChipsSmall        3 1 1
+	SurvChipsMedium       2 1 1
+	SurvCandySmall        4 1 1
+	SurvCandyMedium       3 1 1
+	SurvCandyLarge        2 1 1
 	none             17
 
 table computer 1 3
@@ -69,6 +101,13 @@ table trashcan 1 2
 	SurvCannedFood   10 1 1
 	SurvChemicals     8 1 1
 	SurvDirtyWater    8 1 1
+	SurvProteinBar        2 1 1
+	SurvApple             3 1 1
+	SurvBanana            3 1 1
+	SurvChipsSmall        3 1 1
+	SurvChipsMedium       2 1 1
+	SurvCandySmall        3 1 1
+	SurvCandyMedium       2 1 1
 	none             30
 
 table reception 1 3
@@ -78,6 +117,14 @@ table reception 1 3
 	SurvCleanWater   10 1 1
 	SurvChemicals     8 1 1
 	SurvFiberScrap    8 2 2
+	SurvProteinBar        3 1 1
+	SurvApple             2 1 1
+	SurvBanana            1 1 1
+	SurvChipsSmall        3 1 1
+	SurvChipsMedium       2 1 1
+	SurvCandySmall        4 1 1
+	SurvCandyMedium       3 1 1
+	SurvCandyLarge        2 1 1
 	none             17
 
 // OFFICE: desk drawer cabinets, the copier, the water cooler (always some), the bookshelves
@@ -89,6 +136,12 @@ table filing 1 3
 	SurvElectronicScrap 10 1 1
 	SurvScrapMetal    8 1 1
 	SurvChemicals     5 1 1
+	SurvApple             2 1 1
+	SurvChipsSmall        4 1 1
+	SurvChipsMedium       3 1 1
+	SurvCandySmall        3 1 1
+	SurvCandyMedium       3 1 1
+	SurvCandyLarge        2 1 1
 	none             20
 
 table photocopier 2 3
@@ -107,6 +160,10 @@ table bookshelf 1 2
 	SurvPlasticScrap 12 1 2
 	SurvBandage       5 1 1
 	SurvProteinBar    5 1 1
+	SurvApple             2 1 1
+	SurvChipsSmall        2 1 1
+	SurvCandySmall        2 1 1
+	SurvCandyMedium       1 1 1
 	none             28
 
 // BASEMENT01's parking garage: glovebox, boot and seats of the abandoned cars
@@ -120,6 +177,14 @@ table car 1 3
 	SurvProteinBar    8 1 1
 	SurvBandage       8 1 1
 	SurvChemicals     6 1 1
+	SurvApple             2 1 1
+	SurvBanana            2 1 1
+	SurvChipsSmall        3 1 1
+	SurvChipsMedium       3 1 1
+	SurvChipsLarge        2 1 1
+	SurvCandySmall        4 1 1
+	SurvCandyMedium       3 1 1
+	SurvCandyLarge        2 1 1
 	none             16
 
 // the pay machine: coins are no use, its works are
@@ -151,6 +216,9 @@ table fridge 1 2
 	SurvCannedFood   30 1 2
 	SurvCleanWater   22 1 2
 	SurvDirtyWater   10 1 1
+	SurvProteinBar        4 1 1
+	SurvApple            10 1 1
+	SurvBanana            6 1 1
 	none             25
 
 table kitchen 1 2
@@ -158,6 +226,15 @@ table kitchen 1 2
 	SurvChemicals    20 1 1
 	SurvCannedFood   12 1 1
 	SurvScrapMetal   10 1 1
+	SurvProteinBar        6 1 1
+	SurvApple             5 1 1
+	SurvBanana            6 1 1
+	SurvChipsSmall        6 1 1
+	SurvChipsMedium       6 1 1
+	SurvChipsLarge        5 1 1
+	SurvCandySmall        4 1 1
+	SurvCandyMedium       4 1 1
+	SurvCandyLarge        4 1 1
 	none             25
 
 // LOBBY mechanical / janitor room: cart and supply shelf
@@ -166,6 +243,12 @@ table janitor 1 3
 	SurvFiberScrap   30 2 4
 	SurvDirtyWater   10 1 1
 	SurvScrapMetal    8 1 1
+	SurvProteinBar        4 1 1
+	SurvApple             2 1 1
+	SurvBanana            2 1 1
+	SurvChipsSmall        3 1 1
+	SurvCandySmall        2 1 1
+	SurvCandyMedium       2 1 1
 	none             15
 
 // ATRIUM's laboratories: racks and analyzers for their parts, cabinets and hoods for what stands in them
@@ -212,4 +295,12 @@ table rift_floor 1 1
 	SurvWiring            5 1 1
 	SurvMetalCogs         3 1 1
 	SurvProteinBar        4 1 1
+	SurvApple             2 1 1
+	SurvBanana            2 1 1
+	SurvChipsSmall        2 1 1
+	SurvChipsMedium       2 1 1
+	SurvChipsLarge        1 1 1
+	SurvCandySmall        2 1 1
+	SurvCandyMedium       2 1 1
+	SurvCandyLarge        1 1 1
 	none                 40

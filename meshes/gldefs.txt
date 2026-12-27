@@ -128,6 +128,17 @@ material texture "meshes/analyzer_kit/svyxa.png"
 	texture aomap "meshes/analyzer_kit/svyxa_ao.png"
 }
 
+material texture "meshes/apple/sveaa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/apple/sveaa_n.png"
+	specular "meshes/apple/sveaa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/apple/sveaa_r.png"
+	texture aomap "meshes/apple/sveaa_ao.png"
+}
+
 material texture "meshes/atrium_glazing/svgxa.png"
 {
 	shader "shaders/surv/surface.fp"
@@ -225,6 +236,17 @@ material texture "meshes/backpack/svbxa.png"
 	specularlevel 0.6
 	texture roughmap "meshes/backpack/svbxa_r.png"
 	texture aomap "meshes/backpack/svbxa_ao.png"
+}
+
+material texture "meshes/banana/svena.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/banana/svena_n.png"
+	specular "meshes/banana/svena_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/banana/svena_r.png"
+	texture aomap "meshes/banana/svena_ao.png"
 }
 
 material texture "meshes/bandage/svbda.png"
@@ -559,6 +581,39 @@ material texture "meshes/bush/svbuc.png"
 	specularlevel 0.6
 	texture roughmap "meshes/bush/svbuc_r.png"
 	texture aomap "meshes/bush/svbuc_ao.png"
+}
+
+material texture "meshes/candy_large/svnca.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/candy_large/svnca_n.png"
+	specular "meshes/candy_large/svnca_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/candy_large/svnca_r.png"
+	texture aomap "meshes/candy_large/svnca_ao.png"
+}
+
+material texture "meshes/candy_medium/svnaa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/candy_medium/svnaa_n.png"
+	specular "meshes/candy_medium/svnaa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/candy_medium/svnaa_r.png"
+	texture aomap "meshes/candy_medium/svnaa_ao.png"
+}
+
+material texture "meshes/candy_small/sveoa.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/candy_small/sveoa_n.png"
+	specular "meshes/candy_small/sveoa_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/candy_small/sveoa_r.png"
+	texture aomap "meshes/candy_small/sveoa_ao.png"
 }
 
 material texture "meshes/canned_food/svfda.png"
@@ -904,6 +959,39 @@ material texture "meshes/chemicals/svcha.png"
 	specularlevel 0.6
 	texture roughmap "meshes/chemicals/svcha_r.png"
 	texture aomap "meshes/chemicals/svcha_ao.png"
+}
+
+material texture "meshes/chips_large/sveja.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/chips_large/sveja_n.png"
+	specular "meshes/chips_large/sveja_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/chips_large/sveja_r.png"
+	texture aomap "meshes/chips_large/sveja_ao.png"
+}
+
+material texture "meshes/chips_medium/sveia.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/chips_medium/sveia_n.png"
+	specular "meshes/chips_medium/sveia_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/chips_medium/sveia_r.png"
+	texture aomap "meshes/chips_medium/sveia_ao.png"
+}
+
+material texture "meshes/chips_small/sveha.png"
+{
+	shader "shaders/surv/surface.fp"
+	normal "meshes/chips_small/sveha_n.png"
+	specular "meshes/chips_small/sveha_s.png"
+	glossiness 12
+	specularlevel 0.6
+	texture roughmap "meshes/chips_small/sveha_r.png"
+	texture aomap "meshes/chips_small/sveha_ao.png"
 }
 
 material texture "meshes/clean_water/svcwa.png"

@@ -233,6 +233,14 @@ DoomEdNums
 	20231 = SurvSecurityConsole      // ... the operators' console (breakable)
 	20232 = SurvSecurityConsoleKit   // ... and its kit
 	20233 = SurvVaultTerminal        // ... the terminal that opens the vault doors (actors/props/vault.zs)
+	20234 = SurvApple
+	20235 = SurvBanana
+	20236 = SurvChipsSmall
+	20237 = SurvChipsMedium
+	20238 = SurvChipsLarge
+	20239 = SurvCandySmall
+	20240 = SurvCandyMedium
+	20241 = SurvCandyLarge
 }
 
 // Skills 1-5: the World Settings screen's Skill slider (MENUDEF, hud/worldsettings.zs) picks one;

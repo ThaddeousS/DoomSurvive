@@ -66,6 +66,7 @@ class SurvExitSwitch : Actor
 		{
 			if (p.CountInv("SurvSwitchPart") <= 0)
 			{
+				p.LearnRecipesFor("SurvSwitchPart");		// seeing what it needs teaches how to make it
 				p.Notify("\cgThe exit switch is broken. Craft a Switch Assembly to repair it.");
 				p.A_StartSound("*usefail", CHAN_VOICE);
 				return true;

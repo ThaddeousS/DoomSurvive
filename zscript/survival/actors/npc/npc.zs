@@ -350,6 +350,7 @@ class SurvNPC : Actor
 			}
 			int given = p.CountInv(cls) - before;
 			if (given <= 0) continue;
+			if (cls is "Weapon") p.LearnWeapon(cls);
 			String what = GetDefaultByType(cls).GetTag();
 			p.learnedPending.Push(GetTag() .. " gave you " .. (given > 1 ? given .. " x " .. what : what) .. ".");
 		}

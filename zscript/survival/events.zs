@@ -243,6 +243,11 @@ class SurvEvents : EventHandler
 		{
 			p.recipeNews = false;
 		}
+		else if (e.Name ~== "surv_recipe_shown")	// a recipe grid that showed this one (SurvData.recipes index) closed: not NEW any more
+		{
+			let data = SurvData.Get();
+			if (data && e.Args[0] >= 0 && e.Args[0] < data.recipes.Size()) p.RecipeSeen(data.recipes[e.Args[0]]);
+		}
 		else if (e.Name ~== "surv_hands_open")		// C: crafting by hand (then surv_table_craft)
 		{
 			SurvHandCraft.Open(p);

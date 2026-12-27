@@ -98,6 +98,13 @@ zscript/survival/       our ZScript. Keep it in this subfolder: a file at a path
                         SurvProteinBar 20125 (SVPN): +25 food / +15 health; recipe 3 Fiber Scrap
                         by hand;
                         SurvCookedProteinBar (SVCP) is made by cooking it in a microwave
+                        Found snacks (only loot.txt; the bigger, the more: food / health): SurvApple 20234 (SVEA) 10 / 3, SurvBanana 20235
+                        (SVEN) 13 / 4, and three made-up brands of chips: SurvChipsSmall 20236 (SVEH, "Poff Cheese Puffs") 16 / 5,
+                        SurvChipsMedium 20237 (SVEI, "Krax Chili Tortillas") 22 / 7, SurvChipsLarge 20238 (SVEJ, "Old Mesa Ridged
+                        Chips") 30 / 9, and of candy bars: SurvCandySmall 20239 (SVEO, "Nubbi Coconut Bar") 6 / 1, SurvCandyMedium 20240
+                        (SVNA, "Torvo Caramel Bar") 9 / 2, SurvCandyLarge 20241 (SVNC, "Big Dune Peanut Bar") 12 / 3
+                        (gen_props.py apple / banana / chips_* / candy_*; props_scans chips() / candy() letter the wrappers). Protein bars are
+                        in most of the same tables too
                         SurvConsumable.CooksInto (raw meat -> cooked meat, protein bar -> cooked protein bar);
                         +SURVCONSUMABLE.METAL (canned food: no microwave). Their pickups
                         (and the barricade / crafting table kits) are 3D models; their sprite images are front views
@@ -1097,7 +1104,7 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   table gives it, only a few floor pickups placed in the maps do.
 - Metal Tubing (`SurvMetalTubing`, ednum 20120, model by make_models.py metal_tubing): crafted, 2 Metal Scrap each (`table`:
   only made on a crafting table). Used by the Crafting Table Kit and to repair the elevator brake unit. 
-- Crafting Table recipe (learned by using a built table, `LearnOwnKit`: LOBBY's mechanical room has one): 2 Metal Tubing + 2 Wood Planks.
+- Crafting Table recipe (learned by breaking the one in LOBBY's mechanical room): 2 Metal Tubing + 2 Wood Planks.
   Nail Board (weapons.zs): 1 Metal Scrap + 1 Wood Plank, made anywhere.
 - Storage Crate: 4 Wood Scrap + 2 Wood Plank (`table`); Break Room Table: 2 Plastic Scrap + 2 Metal Tubing
   (`table`); Office Chair (craftable_props.zs): 2 Metal Tubing + 2 Cloth
@@ -1146,9 +1153,10 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   once, taking its items out of the player's inventory (grid, split-off singles and hotbar alike) and putting the output straight into
   it. No room for the output (checked with the ingredients already gone) = nothing is used, "No room" message.
 - `SurvRecipe.TimesFrom(actor)`: how many times the recipe can be made from what is carried; 0 = something is missing (the cell is red).
-- `Discover` (when a table is used / C opens, and after each craft) teaches every unknown recipe this station can make whose
-  ingredients the player carries in full; "NEW" marks them in the grid, "Learned recipe: X" is announced when the screen closes
-  (`surv_table_closed`). The table's own kit recipe (`LearnOwnKit`) is announced the same way.
+- Order (`SurvTableMenu.Rebuild`, every crafting screen): recipes whose ingredients are all carried first, then the rest, each by name.
+  After a craft the order holds while the pointer stays on the recipe grid (`holdOrder`), so another click can't make something else.
+- "NEW" marks every recipe learned in any way, makeable or not (`SurvivorPlayer.newRecipes`, saved), until a crafting screen that had
+  it in view is closed (`shownNew` -> netevent `surv_recipe_shown`); one never scrolled to stays NEW.
 - **Crafting by hand (C)**: `SurvCraftMenu` is the same `SurvTableMenu`, anywhere. `SurvHandCraft` (placement.zs), an unseen
   `SurvCraftingTableBase` the player owns (`SurvivorPlayer.handCraft`, gone when leaving the map), made `openTable` by netevent
   `surv_hands_open` when the screen opens, says what hands can make (`CanMake`) and crafts. Its grid lists every known recipe;
@@ -1159,9 +1167,9 @@ tools/                  The tool scripts, one folder per kind (by file name pref
   recipes marked `cook` (`SurvRecipe.needsCook`, `Station()`), which are made only there; it makes nothing else (`CanMake`: the
   crafting table and C refuse `cook`). Its grid lists known cooking recipes only. Cook recipes now: Cooked Meat = 1 Raw Meat, Clean
   Water = 1 Dirty Water (known: shares Clean Water's key), Meat Stew (`SurvMeatStew` 20130, SVSW: +70 food, +20 water, +25 health) =
-  2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens; LearnOwnKit matches the exact class.
-- recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`, `MatchRecipe(..., byHand)`); nor
-  learned; known ones appear as disabled recipe cells marked "Needs a Crafting Table".
+  2 Raw Meat + 1 Canned Food + 1 Dirty Water. `ScreenMenu()` = the menu a table opens.
+- recipes.txt `table` = only made on a table: by hand it can't be made (`CanMake`);
+  known ones appear as disabled recipe cells marked "Needs a Crafting Table".
 - The recipe grid scrolls with the mouse wheel (a row), the yellow arrows (a page) or the keyboard. Pointing at a recipe shows it under
   the grid: name, description, "Needs a <station>." if it can't be made here, and its ingredients as carried / needed
   ("Metal Scrap 5/2", what's short in red). The selected inventory item's details are under the player's grid. No key-help text.
@@ -1170,14 +1178,20 @@ tools/                  The tool scripts, one folder per kind (by file name pref
 - Players start knowing only recipes marked `known` in recipes.txt (only Clean Water).
 - `SurvivorPlayer.knownRecipes` holds learned recipe keys (= output class name, so two recipes
   with the same output share known state). It lives on the pawn, so it persists through hubs/saves.
-- Learning: opening a crafting screen while carrying everything the recipe needs (on a table, or by hand with C: not `table` recipes), using a crafting table (its own kit's recipe:
-  `SurvCraftingTable.LearnOwnKit`, any recipe whose output is a SurvPlaceableItem placing this class), or
-  using a machine that needs a specific part
-  (`SurvMachine.Used` -> `LearnRequired`, also when pointing at the ghosted part). Breaking a craftable prop
-  with a player's melee weapon also teaches its matching placeable recipe, if unknown, but only one the map placed; one a player
-  placed gives its kit back instead (SurvBreakable.BreakKit, from BreakApart; the specimen tank's own Die calls it too). Getting a weapon in any way (SurvWeapon.AttachToOwner) or learning a weapon's recipe (LearnRecipe) teaches the
-  recipes whose output is its AmmoType1 / AmmoType2 (`SurvivorPlayer.LearnAmmoFor`; announced and
-  marked NEW like a discovery): the pistol teaches Clip, the shotgun Shell. With no crafting / machine screen open it is announced at once (SurvivorPlayer.Tick). Picking other items up teaches nothing.
+- Learning, four ways only (the user's rule, 2026-12-27; don't add others):
+  - Getting an item for the first time, however it comes (floor, container, prop drop, gift, out of a machine), teaches the recipe that makes
+    it (`SurvivorPlayer.AddInventory` -> LearnRecipesFor), not what the game starts with. A weapon brings its ammo's recipe too.
+  - Breaking a craftable prop with a player's melee weapon teaches its kit's recipe, but only one the map placed; one a player placed gives
+    its kit back instead (SurvBreakable.BreakKit, from BreakApart; the specimen tank's own Die calls it too).
+  - An NPC: a dialogue node's `teaches`, or a weapon it gives (dialogue `item`, SurvSeatedMarine.GiveGun -> `SurvivorPlayer.LearnWeapon`:
+    the weapon's recipe and its AmmoType1 / AmmoType2's). Learning a weapon's recipe always brings its ammo's (LearnRecipe -> LearnAmmoFor):
+    the pistol Clip, the shotgun Shell.
+  - An objective's device that needs a part: using it, or pointing at the ghosted part (`SurvMachine.LearnRequired`: the elevator brake
+    Metal Cogs + Metal Tubing, BASEMENT01's generators also Wiring; SurvExitSwitch its Switch Assembly).
+  Carrying the ingredients, opening a crafting screen, and using a crafting table teach nothing. With no
+  crafting / machine screen open a recipe is announced at once (SurvivorPlayer.Tick).
+  Without any source so far (no map, loot table or NPC gives one): Nail Board, Backpack, Barricade Kit, Plastic Bottle, Meat Stew and the
+  Cooking Table Kit.
 - Any recipe learned (SurvivorPlayer.LearnRecipe; not the `known` ones) sets SurvivorPlayer.recipeNews (saved): a yellow gear
   (graphics/quest/svgear.png, make_quest_icon.py) flashes at the HUD's top left with "[C] Recipe", under the objectives' scroll if that shows
   too, until the crafting screen (C) is open (SurvCraftMenu.Rebuild -> netevent surv_recipes_seen; a table's screen doesn't count). The
@@ -1704,7 +1718,7 @@ theme, 8 room templates per theme, more varied geometry and some larger rooms; t
 
 ## Exit switch
 - TEST_BED has an exit room east of the courtyard (EXITDOOR door) with a `SurvExitSwitch` (ednum 20006).
-- It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned in play, recipe:
+- It starts broken (sparks). Using it with a Switch Assembly (`SurvSwitchPart`, learned by using the broken switch, recipe:
   3 Metal Scrap, 4 Wiring, 1 Chemicals) repairs it; using it again calls `level.ExitLevel`, which
   follows the map's `Next`. Wiring (`SurvWiring`, ednum 20019) is only crafted: 1 Plastic Scrap + 1
   Electronic Scrap (made anywhere).

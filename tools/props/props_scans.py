@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # tools/: the shared modules
 import toolpaths  # noqa: E402  (the other tool folders on the path too)
 from props3d import DENSITY, Build, Scan, crispen, picture, scanned
-from props_draw import blot, on, paint, strokes, far, turn
+from props_draw import blot, on, paint, strokes, far, turn, write_text
 from sprite_dirs import ROOT
 
 MODELS = os.path.join(ROOT, "references", "props", "models")
@@ -221,6 +221,34 @@ def broken_pistol():
 
 def single(name, x, y, z, **k):
     return lambda: {"A": scan(name, x, y, z, **k)}
+
+
+def banana():
+    """Drawn standing on its curve, laid flat on its side (front up)."""
+    s = scan("banana", (-6, 6), (0, 11), (-1.6, 1.6)).moved(turn=np.array(((1, 0, 0), (0, 0, 1), (0, -1, 0))))
+    mid = (s.v.min(0) + s.v.max(0)) / 2
+    return {"A": s.moved(by=(-mid[0], -s.v[:, 1].min(), -mid[2]))}
+
+
+def candy(name, x, y, z, text, height, colour, fine=2):
+    """A candy bar lying flat, its made up brand written on the blank panel on top."""
+    def build():
+        s = scan(name, x, y, z, density=fine * DENSITY)
+        m = on(s, "y+")
+        p = s.point[m]
+        d = far(np.stack([p[:, 0], -p[:, 2]], -1), strokes(text, height, 1.7, 0.8))
+        return {"A": paint(s, m, colour, np.clip((0.2 - d) * s.d + 0.5, 0, 1))}
+    return build
+
+
+def chips(name, x, y, z, lines, colour):
+    """A bag of crisps with its made up brand on the blank band of its front: lines = (text, height over the floor, letter height)."""
+    def build():
+        s = scan(name, x, y, z, density=2 * DENSITY)      # finer than other props: the name has to be readable
+        for text, up, height in lines:
+            write_text(s, "z+", text, (0, up), height, colour, 0.27, gap=1.7, wide=0.72, worn=0)
+        return {"A": s}
+    return build
 
 
 def inside(x, y, z, skin, back=None, floor=None, openside="z+", gain=0.6, **k):
@@ -858,6 +886,14 @@ SCANNED = {
     "robot_arm": ("SVAO", single("robot_arm", (-42, 42), (0, 98), (-21, 21)), {}),
     "scanner": ("SVAQ", single("scanner", (-44, 44), (0, 92), (-46, 46)), {}),
     "meat_stew": ("SVSW", single("meat_stew", (-6, 6), (0, 5), (-6, 6)), {}),
+    "apple": ("SVEA", single("apple", (-3.2, 3.2), (0, 5.8), (-3.2, 3.2), density=1.5 * DENSITY, sharp=0.1), {}),
+    "banana": ("SVEN", banana, {}),
+    "chips_small": ("SVEH", chips("chips_small", (-5, 5), (0, 13.5), (-2, 2), (("POFF", 7.6, 2.4),), (255, 214, 60)), {}),
+    "chips_medium": ("SVEI", chips("chips_medium", (-6.5, 6.5), (0, 17.5), (-2.5, 2.5), (("KRAX", 10.2, 3.1),), (250, 240, 225)), {}),
+    "chips_large": ("SVEJ", chips("chips_large", (-8.5, 8.5), (0, 23), (-3.3, 3.3), (("OLD", 17.0, 2.8), ("MESA", 13.2, 2.8)), (40, 84, 48)), {}),
+    "candy_small": ("SVEO", candy("candy_small", (-4, 4), (0, 1.9), (-1.4, 1.4), "NUBBI", 1.25, (24, 78, 150), fine=3), {}),
+    "candy_medium": ("SVNA", candy("candy_medium", (-5.5, 5.5), (0, 2.3), (-1.8, 1.8), "TORVO", 1.65, (255, 214, 90)), {}),
+    "candy_large": ("SVNC", candy("candy_large", (-7.5, 7.5), (0, 2.8), (-2.3, 2.3), "BIG DUNE", 1.55, (92, 44, 16)), {}),
     "protein_bar": ("SVPN", single("protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "cooked_protein_bar": ("SVCP", single("cooked_protein_bar", (-6, 6), (0, 2.5), (-2.5, 2.5)), {}),
     "glass_bottle": ("SVGB", single("glass_bottle", (-3, 3), (0, 15), (-3, 3), tint=(1, 0.86, 1.04, 0.88)), {}),

@@ -14,10 +14,12 @@
 //
 // "cook" recipes are only made on a cooking table (SurvCookingTable), and that table makes only them.
 //
-// "known" recipes are known from the start. The rest are learned by opening a
-// crafting screen that can make them while carrying all their items, or from a
-// machine that needs the item (SurvMachine.RequiredItems). Using a crafting table teaches
-// the recipe for its own kit (SurvCraftingTable.LearnOwnKit).
+// "known" recipes are known from the start. The rest are learned in four ways only:
+//   - getting the item itself for the first time (found, searched out of a container, given),
+//   - breaking a craftable prop the map placed (its kit),
+//   - from an NPC: dialogue.txt `teaches`, or a weapon the NPC gives (the weapon and its ammo),
+//   - from an objective's device that needs the part (SurvMachine.RequiredItems, SurvExitSwitch).
+// Carrying the ingredients, or using a crafting table, teaches nothing.
 
        SurvCloth            = SurvFiberScrap 2
        SurvProteinBar       = SurvFiberScrap 3

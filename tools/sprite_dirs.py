@@ -160,6 +160,8 @@ ITEM_DIRS = {
     "SVMX": "microwave_kit", "SVFQ": "fridge_kit", "SVKX": "kitchen_chair_kit", "SVXQ": "storage_crate_kit",
     "SVDX": "security_desk_kit", "SVYQ": "parking_kiosk_kit",
     "SVCP": "cooked_protein_bar",
+    "SVEA": "apple", "SVEN": "banana", "SVEH": "chips_small", "SVEI": "chips_medium", "SVEJ": "chips_large",
+    "SVEO": "candy_small", "SVNA": "candy_medium", "SVNC": "candy_large",
     "SVWQ": "office_desk_kit", "SVFX": "filing_cabinet_kit", "SVTX": "task_chair_kit", "SVCQ": "cubicle_panel_kit",
     "SVCX": "photocopier_kit", "SVWX": "water_cooler_kit", "SVWZ": "whiteboard_kit", "SVBW": "bookshelf_kit",
     "SVYA": "coffee_table_kit",

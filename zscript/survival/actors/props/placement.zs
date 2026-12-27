@@ -86,9 +86,7 @@ class SurvCraftingTableBase : Actor
 		let p = SurvivorPlayer(user);
 		if (!p) return false;
 		timesUsed++;
-		LearnOwnKit(p);
 		p.openTable = self;
-		Discover(p);
 		if (p.PlayerNumber() == consoleplayer) Menu.SetMenu(ScreenMenu());
 		return true;
 	}
@@ -96,39 +94,8 @@ class SurvCraftingTableBase : Actor
 	virtual clearscope Name ScreenMenu() const { return 'SurvTableMenu'; }
 	virtual String CraftSound() const { return "surv/craft"; }
 
-	// Using a table shows how it's put together: learn the recipe for the kit that builds
-	// one (a placeable item whose PlaceClass is this class).
-	void LearnOwnKit(SurvivorPlayer p)
-	{
-		let data = SurvData.Get();
-		for (int i = 0; data && i < data.recipes.Size(); i++)
-		{
-			let r = data.recipes[i];
-			let kit = SurvPlaceableItem(GetDefaultByType(r.output));
-			if (!kit || GetClass() != kit.placeClass || p.KnowsRecipe(r)) continue;
-			p.LearnAtScreen(r);	// announced when the table's screen closes
-		}
-	}
-
 	// Can this recipe be made here at all? (the cooking table's are made only there)
 	virtual clearscope bool CanMake(SurvRecipe r) const { return !r.needsCook; }
-
-	// Carrying everything an unknown recipe needs teaches it (by hand: not the table-only ones), so it
-	// appears in the grid. Checked when the screen opens and after each craft (what was made may be an ingredient).
-	void Discover(SurvivorPlayer p)
-	{
-		let data = SurvData.Get();
-		if (!data) return;
-		bool learned = false;
-		for (int i = 0; i < data.recipes.Size(); i++)
-		{
-			let rec = data.recipes[i];
-			if (!CanMake(rec) || p.KnowsRecipe(rec) || rec.TimesFrom(p) <= 0) continue;
-			p.LearnAtScreen(rec);	// marked NEW in the grid; announced when the screen closes
-			learned = true;
-		}
-		if (learned) p.A_StartSound("misc/p_pkup", CHAN_AUTO, CHANF_UI);
-	}
 
 	// Makes recipe r (SurvData.recipes index) once: its items out of the player's inventory, the
 	// output into it. Without room for the output nothing is used.
@@ -151,8 +118,6 @@ class SurvCraftingTableBase : Actor
 		p.GiveInventory(rec.output, rec.outCount);
 		A_StartSound(CraftSound(), CHAN_ITEM);
 		p.Notify(String.Format("\cdCrafted %d %s.", rec.outCount, label));
-		p.LearnAmmoFor(rec.output);		// a weapon teaches its ammo's recipe
-		Discover(p);
 	}
 }
 
@@ -186,7 +151,6 @@ class SurvHandCraft : SurvCraftingTableBase
 		if (!p.handCraft) return;
 		p.handCraft.SetOrigin(p.pos, false);	// its sounds
 		p.openTable = p.handCraft;
-		p.handCraft.Discover(p);
 	}
 
 	override bool CanMake(SurvRecipe r) const { return !r.needsTable && !r.needsCook; }

@@ -113,6 +113,16 @@ Model SurvAnalyzerKit
 	FrameIndex SVYX A 0 0
 }
 
+Model SurvApple
+{
+	Path "meshes/apple"
+	Model 0 "sveaa.obj"
+	Skin 0 "sveaa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEA A 0 0
+}
+
 Model SurvAtriumGlazing
 {
 	Path "meshes/atrium_glazing"
@@ -171,6 +181,16 @@ Model SurvBackpack
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVBX A 0 0
+}
+
+Model SurvBanana
+{
+	Path "meshes/banana"
+	Model 0 "svena.obj"
+	Skin 0 "svena.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEN A 0 0
 }
 
 Model SurvBandage
@@ -493,6 +513,36 @@ Model SurvBush
 	FrameIndex SVBU C 0 0
 }
 
+Model SurvCandyLarge
+{
+	Path "meshes/candy_large"
+	Model 0 "svnca.obj"
+	Skin 0 "svnca.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVNC A 0 0
+}
+
+Model SurvCandyMedium
+{
+	Path "meshes/candy_medium"
+	Model 0 "svnaa.obj"
+	Skin 0 "svnaa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVNA A 0 0
+}
+
+Model SurvCandySmall
+{
+	Path "meshes/candy_small"
+	Model 0 "sveoa.obj"
+	Skin 0 "sveoa.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEO A 0 0
+}
+
 Model SurvCannedFood
 {
 	Path "meshes/canned_food"
@@ -651,6 +701,36 @@ Model SurvChemicals
 	Scale 1 1 1.2
 	AngleOffset 90
 	FrameIndex SVCH A 0 0
+}
+
+Model SurvChipsLarge
+{
+	Path "meshes/chips_large"
+	Model 0 "sveja.obj"
+	Skin 0 "sveja.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEJ A 0 0
+}
+
+Model SurvChipsMedium
+{
+	Path "meshes/chips_medium"
+	Model 0 "sveia.obj"
+	Skin 0 "sveia.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEI A 0 0
+}
+
+Model SurvChipsSmall
+{
+	Path "meshes/chips_small"
+	Model 0 "sveha.obj"
+	Skin 0 "sveha.png"
+	Scale 1 1 1.2
+	AngleOffset 90
+	FrameIndex SVEH A 0 0
 }
 
 Model SurvCleanWater

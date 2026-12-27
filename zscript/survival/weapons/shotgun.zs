@@ -1,6 +1,6 @@
 // The shotgun (SurvWeapon): an old side-by-side double barrel, held in both hands: a gun like Jane's
-// (actors/npc/jane.zs). She teaches its recipe (dialogue.txt, node "weapon": `teaches SurvShotgun`); crafting
-// it teaches the Shell recipe (SurvivorPlayer.LearnAmmoFor). Each shot fires one barrel (PELLETS); the two loaded
+// (actors/npc/jane.zs). She teaches its recipe (dialogue.txt, node "weapon": `teaches SurvShotgun`), and
+// the Shell recipe with it (SurvivorPlayer.LearnAmmoFor). Each shot fires one barrel (PELLETS); the two loaded
 // shells are SurvShotgunChamber (ammo 1, like the pistol's magazine), the Shells carried ammo 2. After the second
 // shot (or on R with a barrel spent) it is reloaded: the barrels snapped down, the spent shells fly out, the gun tipped up,
 // the left hand (off the gun until then) pushes two fresh ones in, and it is snapped up, the hand back on the fore-end.

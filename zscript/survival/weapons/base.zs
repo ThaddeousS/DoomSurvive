@@ -78,14 +78,6 @@ class SurvWeapon : Weapon
 		Permute(perm);
 	}
 
-	// Whoever gets one, however (picked up, given, taken, crafted), knows how to make its ammo.
-	override void AttachToOwner(Actor other)
-	{
-		Super.AttachToOwner(other);
-		let p = SurvivorPlayer(other);
-		if (p) p.LearnAmmoFor(GetClass());
-	}
-
 	// Another of the same tool: it adds to Amount and brings its durability along.
 	override bool HandlePickup(Inventory item)
 	{

@@ -1170,7 +1170,7 @@ class SurvMachineMenu : SurvGridMenu
 // Crafting table screen (placement.zs SurvCraftingTableBase): the scrollable grid of known
 // recipes on the left, your inventory on the right. One click on a recipe (or Enter) makes it
 // once: its items come straight out of the inventory and the output goes into it. Recipes you
-// can't make now are red.
+// can't make now are red. Those you carry everything for come first, then the rest, each by name.
 // ---------------------------------------------------------------------------
 
 class SurvTableMenu : SurvGridMenu
@@ -1190,10 +1190,14 @@ class SurvTableMenu : SurvGridMenu
 	const PLAYER = 1;
 
 	Array<class<Inventory> > playerClass;
+	Array<int> shownNew;	// NEW recipes that have been in view (SurvData.recipes indices)
+	bool holdOrder;			// just crafted with the pointer on the grid: no re-sorting until it leaves (Rebuild)
 
-	// Closed (any way): recipes worked out here are announced now, like a pickup.
+	// Closed (any way): recipes worked out here are announced now, like a pickup, and the
+	// NEW ones that were in view aren't new any more.
 	override void OnDestroy()
 	{
+		for (int i = 0; i < shownNew.Size(); i++) EventHandler.SendNetworkEvent("surv_recipe_shown", shownNew[i]);
 		EventHandler.SendNetworkEvent("surv_table_closed");
 		Super.OnDestroy();
 	}
@@ -1305,16 +1309,40 @@ class SurvTableMenu : SurvGridMenu
 		let data = SurvData.Get();
 		let rg = grids[RECIPES];
 		let pg = grids[PLAYER];
+		// Crafting can move recipes about; while the pointer stays on the grid they keep their places, so
+		// clicking again never makes something else that slid under it.
+		if (holdOrder && GridAt(mouseX, mouseY) != RECIPES) holdOrder = false;
+		bool hold = holdOrder || pressed;
+		int selected = rg.hasSelection && rg.Filled(rg.sel) ? rg.ref[rg.sel] : -1;
+		Array<int> order;		// SurvData.recipes indices as shown
+		if (hold) order.Copy(rg.ref);
 		rg.Clear();
 		pg.Clear();
 		playerClass.Clear();
 		if (!pmo || !data) return;
 
+		Array<String> keys;		// what they are sorted by: ingredients carried or not, then the name
 		for (int i = 0; i < data.recipes.Size(); i++)
 		{
 			let r = data.recipes[i];
 			if (!Browses(r) || !pmo.KnowsRecipe(r)) continue;
-			rg.Add(SurvInvUtil.IconFor(r.output), r.outCount, i, !Makes(r) || r.TimesFrom(pmo) <= 0);
+			if (hold)
+			{
+				if (order.Find(i) == order.Size()) order.Push(i);
+				continue;
+			}
+			String label = GetDefaultByType(r.output).GetTag();
+			String key = (r.TimesFrom(pmo) > 0 ? "0" : "1") .. label.MakeLower();
+			int at = keys.Size();
+			while (at > 0 && key < keys[at - 1]) at--;
+			keys.Insert(at, key);
+			order.Insert(at, i);
+		}
+		for (int i = 0; i < order.Size(); i++)
+		{
+			let r = data.recipes[order[i]];
+			rg.Add(SurvInvUtil.IconFor(r.output), r.outCount, order[i], !Makes(r) || r.TimesFrom(pmo) <= 0);
+			if (order[i] == selected) rg.sel = i;	// the selection stays on its recipe
 		}
 		int totalRows = (rg.Size() + rg.cols - 1) / rg.cols;
 		rg.topRow = clamp(rg.topRow, 0, max(0, totalRows - rg.rows));
@@ -1343,6 +1371,7 @@ class SurvTableMenu : SurvGridMenu
 			MenuSound("menu/invalid");
 			return;
 		}
+		holdOrder = true;
 		EventHandler.SendNetworkEvent("surv_table_craft", g.ref[index]);
 		MenuSound("menu/choose");
 	}
@@ -1403,8 +1432,9 @@ class SurvTableMenu : SurvGridMenu
 		{
 			double x = rg.x + (i % rg.cols) * PITCH;
 			double y = rg.y + (i / rg.cols - rg.topRow) * PITCH;
-			if (pmo.LearnedJustNow(data.recipes[rg.ref[i]].output))
-				Text(SmallFont, Font.CR_GOLD, x + SLOT - 2, y + 2, "NEW", 2);
+			if (!pmo.IsNewRecipe(data.recipes[rg.ref[i]])) continue;
+			Text(SmallFont, Font.CR_GOLD, x + SLOT - 2, y + 2, "NEW", 2);
+			if (shownNew.Find(rg.ref[i]) == shownNew.Size()) shownNew.Push(rg.ref[i]);
 		}
 
 		if (rg.hasSelection && rg.Filled(rg.sel))
